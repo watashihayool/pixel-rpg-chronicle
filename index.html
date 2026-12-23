@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a18">
+<title>재의 성역 : 픽셀 연대기</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="frame" data-mode="title">
+    <!-- HUD -->
+    <header id="hud">
+      <div class="hud-row hud-top">
+        <span id="hud-map">여명의 마을</span>
+        <span id="hud-class">견습 모험가 · Lv.1</span>
+        <span id="hud-gold">🪙 0 G</span>
+      </div>
+      <div class="hud-row hud-bars">
+        <div class="bar hp"><i id="bar-hp"></i><span id="txt-hp">HP 42/42</span></div>
+        <div class="bar mp"><i id="bar-mp"></i><span id="txt-mp">MP 12/12</span></div>
+        <div class="bar exp"><i id="bar-exp"></i><span id="txt-exp">EXP 0/22</span></div>
+      </div>
+      <div id="hud-quest">◆ 촌장 말든을 만나 보자</div>
+    </header>
+
+    <!-- STAGE -->
+    <div id="stage">
+      <canvas id="canvas" width="480" height="270"></canvas>
+      <div id="banner"></div>
+    </div>
+
+    <!-- PANEL -->
+    <div id="panel">
+      <div id="hint-bar">
+        <span class="hint-pc">이동 <b>WASD/방향키</b> · 대화/조사 <b>Space·Z·Enter</b> · 메뉴 <b>Esc·X·M</b></span>
+        <span class="hint-mobile">방향 버튼으로 이동 · <b>A</b> 대화/조사 · <b>B</b> 메뉴</span>
+        <div id="hint-info"></div>
+      </div>
+
+      <div id="dialogue" class="hidden">
+        <div id="portrait-wrap"><canvas id="portrait" width="48" height="48"></canvas></div>
+        <div class="dlg-main">
+          <div id="dlg-name"></div>
+          <div id="dlg-text"></div>
+          <div id="dlg-choices"></div>
+        </div>
+        <div id="dlg-next">▼</div>
+      </div>
+
+      <div id="battle-ui" class="hidden">
+        <div id="battle-log"></div>
+        <div id="battle-targets" class="hidden"></div>
+        <div id="battle-sub" class="hidden"></div>
+        <div id="battle-cmds"></div>
+      </div>
+
+      <div id="shop-ui" class="hidden">
+        <div class="shop-head">
+          <span id="shop-title">상점</span>
+          <span id="shop-gold">🪙 0 G</span>
+          <button id="btn-shop-close" data-act="shop-close">나가기</button>
+        </div>
+        <div id="shop-list"></div>
+      </div>
+    </div>
+
+    <!-- TOUCH CONTROLS -->
+    <div id="touch">
+      <div class="dpad">
+        <button class="dbtn up" data-dir="up" aria-label="위">▲</button>
+        <button class="dbtn left" data-dir="left" aria-label="왼쪽">◀</button>
+        <button class="dbtn right" data-dir="right" aria-label="오른쪽">▶</button>
+        <button class="dbtn down" data-dir="down" aria-label="아래">▼</button>
+        <div class="dpad-center"></div>
+      </div>
+      <div class="abtns">
+        <button id="btn-b" data-act="menu" aria-label="메뉴">B<span>메뉴</span></button>
+        <button id="btn-a" data-act="confirm" aria-label="확인">A<span>확인</span></button>
+      </div>
+    </div>
+
+    <div id="controls-hint">팁: 기억의 샘에서 회복하고 저장할 수 있어요 · 전직은 여명의 신전 앞 <b>신관 아렌</b>에게</div>
+
+    <!-- TITLE OVERLAY -->
+    <div id="title-screen" class="overlay">
+      <div class="title-top">
+        <div class="title-emblem">✦</div>
+        <h1 class="game-logo">재의 성역</h1>
+        <div class="game-sub">픽셀 연대기</div>
+        <p class="title-tag">기억을 잃은 세계, 황혼의 균열을 봉인한 옛 수호자의 이야기</p>
+      </div>
+      <div class="title-btns">
+        <button class="big-btn primary" id="btn-new" data-act="new-game">새 게임</button>
+        <button class="big-btn" id="btn-continue" data-act="continue">이어하기</button>
+        <div class="title-row">
+          <button class="big-btn small" id="btn-sound" data-act="toggle-sound">소리: ON</button>
+          <button class="big-btn small" id="btn-help" data-act="help">조작법</button>
+        </div>
+        <div id="title-help" class="hidden">
+          <b>PC</b> 이동 WASD / 방향키 · 대화·확인 Space·Z·Enter · 메뉴·닫기 Esc·X·M<br>
+          <b>모바일</b> 왼쪽 방향패드 이동 · A 대화/확인 · B 메뉴<br>
+          <b>진행</b> 기억의 샘에서 회복·자동 저장 · 전직은 신관 아렌에게 (1차 Lv.3+, 2차 Lv.7+)
+        </div>
+      </div>
+      <div class="title-foot">© 재의 성역 : 픽셀 연대기 — 자동 저장 지원</div>
+    </div>
+
+    <!-- MENU OVERLAY -->
+    <div id="menu-screen" class="overlay hidden">
+      <div class="menu-box">
+        <div class="menu-head">
+          <div class="menu-title">모험 기록</div>
+          <div id="menu-tabs">
+            <button class="tab-btn active" data-tab="status" data-act="menu-tab-status">상태</button>
+            <button class="tab-btn" data-tab="bag" data-act="menu-tab-bag">가방</button>
+            <button class="tab-btn" data-tab="equip" data-act="menu-tab-equip">장비</button>
+            <button class="tab-btn" data-tab="save" data-act="menu-tab-save">저장</button>
+          </div>
+          <button id="btn-menu-close" data-act="menu-close">닫기 ✕</button>
+        </div>
+        <div id="menu-body"></div>
+      </div>
+    </div>
+
+    <!-- ENDING OVERLAY -->
+    <div id="ending-screen" class="overlay hidden">
+      <div class="ending-box">
+        <div id="ending-kicker">ENDING</div>
+        <h2 id="ending-title"></h2>
+        <div id="ending-body"></div>
+        <div id="ending-credits"></div>
+        <button class="big-btn primary" id="btn-ending-close" data-act="ending-close">여명의 마을로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/maps.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
