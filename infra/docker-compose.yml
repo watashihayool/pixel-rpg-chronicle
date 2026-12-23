@@ -1,0 +1,60 @@
+# ============================================================
+#  모험왕국 — (설계 산출물) 멀티플레이 서버 스택
+#  ※ 이 배포에서는 실행·검증되지 않았습니다. 온라인 로드맵 참고용입니다.
+#  사용법(서버 구현 후): docker compose -f infra/docker-compose.yml up
+# ============================================================
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ak_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-adventure_kingdom}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ak} -d ${POSTGRES_DB:-adventure_kingdom}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  game-server:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ak}:${POSTGRES_PASSWORD:-ak_dev_password}@postgres:5432/${POSTGRES_DB:-adventure_kingdom}?schema=public
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "8080:8080"
+      - "2567:2567"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # 클라이언트(정적) — 개발용 정적 서버. 운영은 GitHub Pages 사용
+  client:
+    image: nginx:1.27-alpine
+    volumes:
+      - ..:/usr/share/nginx/html:ro
+    ports:
+      - "8000:80"
+
+volumes:
+  pgdata:

@@ -1,0 +1,24 @@
+{
+  "name": "adventure-kingdom-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "모험왕국 멀티플레이 서버 (설계 산출물 스텁 — 이 배포에서는 미구동)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@colyseus/schema": "^3.0.0",
+    "@colyseus/ws-transport": "^0.16.0",
+    "@prisma/client": "^5.22.0",
+    "argon2": "^0.41.1",
+    "colyseus": "^0.16.0",
+    "fastify": "^4.28.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}

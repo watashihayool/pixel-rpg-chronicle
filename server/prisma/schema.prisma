@@ -1,0 +1,92 @@
+// 모험왕국 — (설계 산출물) PostgreSQL / Prisma 스키마 예시
+// ※ 이 배포에서는 실행·검증되지 않았습니다. 온라인 멀티플레이 로드맵용 참고 스키마입니다.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  role         String      @default("player") // player | gm | admin
+  createdAt    DateTime    @default(now())
+  characters   Character[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Character {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  classId    String    @default("swordsman")
+  level      Int       @default(1)
+  exp        Int       @default(0)
+  statPoints Int       @default(0)
+  str        Int       @default(6)
+  dex        Int       @default(4)
+  int        Int       @default(2)
+  vit        Int       @default(6)
+  hp         Int       @default(156)
+  mp         Int       @default(56)
+  gold       Int       @default(120)
+  mapId      String    @default("village")
+  posX       Float     @default(400)
+  posY       Float     @default(480)
+  bossDefeated Boolean @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  items      ItemInstance[]
+  quests     QuestProgress[]
+
+  @@unique([name, userId])
+  @@index([classId, level])
+}
+
+model ItemInstance {
+  id          String    @id @default(uuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  itemId      String    // js/config.js AK.ITEMS 의 id 와 동일한 카탈로그 키
+  quantity    Int       @default(1)
+  enhance     Int       @default(0)
+  equippedSlot String?  // weapon | helmet | armor | pants | gloves | shoes | cape | necklace | ring
+  acquiredAt  DateTime  @default(now())
+
+  @@index([characterId, itemId])
+}
+
+model QuestProgress {
+  id          String    @id @default(uuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  questId     String    // js/config.js AK.QUESTS 의 id
+  state       String    @default("active") // active | ready | done
+  progress    Int       @default(0)
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([characterId, questId])
+}
+
+model ServerLog {
+  id        BigInt   @id @default(autoincrement())
+  level     String
+  message   String
+  meta      Json?
+  createdAt DateTime @default(now())
+}

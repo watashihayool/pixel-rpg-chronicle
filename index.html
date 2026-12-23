@@ -3,146 +3,164 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0d0a18">
-<title>재의 성역 : 픽셀 연대기</title>
+<meta name="theme-color" content="#6a4424">
+<title>모험왕국 — ADVENTURE KINGDOM</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
-  <div id="frame" data-mode="title">
-    <!-- HUD -->
-    <header id="hud">
-      <div class="hud-row hud-top">
-        <span id="hud-map">여명의 마을</span>
-        <span id="hud-class">견습 모험가 · Lv.1</span>
-        <span id="hud-gold">🪙 0 G</span>
-      </div>
-      <div class="hud-row hud-bars">
-        <div class="bar hp"><i id="bar-hp"></i><span id="txt-hp">HP 42/42</span></div>
-        <div class="bar mp"><i id="bar-mp"></i><span id="txt-mp">MP 12/12</span></div>
-        <div class="bar exp"><i id="bar-exp"></i><span id="txt-exp">EXP 0/22</span></div>
-      </div>
-      <div id="hud-quest">◆ 촌장 말든을 만나 보자</div>
-    </header>
-
-    <!-- STAGE -->
+  <div id="frame">
     <div id="stage">
-      <canvas id="canvas" width="480" height="270"></canvas>
-      <div id="banner"></div>
-    </div>
+      <canvas id="game" width="640" height="360"></canvas>
 
-    <!-- PANEL -->
-    <div id="panel">
-      <div id="hint-bar">
-        <span class="hint-pc">이동 <b>WASD/방향키</b> · 대화/조사 <b>Space·Z·Enter</b> · 메뉴 <b>Esc·X·M</b></span>
-        <span class="hint-mobile">방향 버튼으로 이동 · <b>A</b> 대화/조사 · <b>B</b> 메뉴</span>
-        <div id="hint-info"></div>
-      </div>
-
-      <div id="dialogue" class="hidden">
-        <div id="portrait-wrap"><canvas id="portrait" width="48" height="48"></canvas></div>
-        <div class="dlg-main">
-          <div id="dlg-name"></div>
-          <div id="dlg-text"></div>
-          <div id="dlg-choices"></div>
-        </div>
-        <div id="dlg-next">▼</div>
-      </div>
-
-      <div id="battle-ui" class="hidden">
-        <div id="battle-log"></div>
-        <div id="battle-targets" class="hidden"></div>
-        <div id="battle-sub" class="hidden"></div>
-        <div id="battle-cmds"></div>
-      </div>
-
-      <div id="shop-ui" class="hidden">
-        <div class="shop-head">
-          <span id="shop-title">상점</span>
-          <span id="shop-gold">🪙 0 G</span>
-          <button id="btn-shop-close" data-act="shop-close">나가기</button>
-        </div>
-        <div id="shop-list"></div>
-      </div>
-    </div>
-
-    <!-- TOUCH CONTROLS -->
-    <div id="touch">
-      <div class="dpad">
-        <button class="dbtn up" data-dir="up" aria-label="위">▲</button>
-        <button class="dbtn left" data-dir="left" aria-label="왼쪽">◀</button>
-        <button class="dbtn right" data-dir="right" aria-label="오른쪽">▶</button>
-        <button class="dbtn down" data-dir="down" aria-label="아래">▼</button>
-        <div class="dpad-center"></div>
-      </div>
-      <div class="abtns">
-        <button id="btn-b" data-act="menu" aria-label="메뉴">B<span>메뉴</span></button>
-        <button id="btn-a" data-act="confirm" aria-label="확인">A<span>확인</span></button>
-      </div>
-    </div>
-
-    <div id="controls-hint">팁: 기억의 샘에서 회복하고 저장할 수 있어요 · 전직은 여명의 신전 앞 <b>신관 아렌</b>에게</div>
-
-    <!-- TITLE OVERLAY -->
-    <div id="title-screen" class="overlay">
-      <div class="title-top">
-        <div class="title-emblem">✦</div>
-        <h1 class="game-logo">재의 성역</h1>
-        <div class="game-sub">픽셀 연대기</div>
-        <p class="title-tag">기억을 잃은 세계, 황혼의 균열을 봉인한 옛 수호자의 이야기</p>
-      </div>
-      <div class="title-btns">
-        <button class="big-btn primary" id="btn-new" data-act="new-game">새 게임</button>
-        <button class="big-btn" id="btn-continue" data-act="continue">이어하기</button>
-        <div class="title-row">
-          <button class="big-btn small" id="btn-sound" data-act="toggle-sound">소리: ON</button>
-          <button class="big-btn small" id="btn-help" data-act="help">조작법</button>
-        </div>
-        <div id="title-help" class="hidden">
-          <b>PC</b> 이동 WASD / 방향키 · 대화·확인 Space·Z·Enter · 메뉴·닫기 Esc·X·M<br>
-          <b>모바일</b> 왼쪽 방향패드 이동 · A 대화/확인 · B 메뉴<br>
-          <b>진행</b> 기억의 샘에서 회복·자동 저장 · 전직은 신관 아렌에게 (1차 Lv.3+, 2차 Lv.7+)
-        </div>
-      </div>
-      <div class="title-foot">© 재의 성역 : 픽셀 연대기 — 자동 저장 지원</div>
-    </div>
-
-    <!-- MENU OVERLAY -->
-    <div id="menu-screen" class="overlay hidden">
-      <div class="menu-box">
-        <div class="menu-head">
-          <div class="menu-title">모험 기록</div>
-          <div id="menu-tabs">
-            <button class="tab-btn active" data-tab="status" data-act="menu-tab-status">상태</button>
-            <button class="tab-btn" data-tab="bag" data-act="menu-tab-bag">가방</button>
-            <button class="tab-btn" data-tab="equip" data-act="menu-tab-equip">장비</button>
-            <button class="tab-btn" data-tab="save" data-act="menu-tab-save">저장</button>
+      <!-- ============ HUD ============ -->
+      <div id="hud" class="hidden">
+        <div id="status-panel" class="paper">
+          <div class="portrait-frame"><canvas id="hud-portrait" width="44" height="44"></canvas></div>
+          <div class="sp-main">
+            <div class="sp-row"><span id="hud-name">모험가</span><span id="hud-lv">Lv.1 검사</span></div>
+            <div class="hud-bar hp"><i id="hud-hp"></i><span id="hud-hp-txt">120/120</span></div>
+            <div class="hud-bar mp"><i id="hud-mp"></i><span id="hud-mp-txt">50/50</span></div>
+            <div class="hud-bar exp"><i id="hud-exp"></i><span id="hud-exp-txt">EXP 0%</span></div>
           </div>
-          <button id="btn-menu-close" data-act="menu-close">닫기 ✕</button>
         </div>
-        <div id="menu-body"></div>
+
+        <div id="loc-panel" class="paper">
+          <div id="hud-loc">초록마을</div>
+          <canvas id="minimap" width="120" height="74"></canvas>
+        </div>
+
+        <div id="boss-bar" class="hidden">
+          <div class="boss-name"><span class="skull">☠</span> <span id="boss-name">고목의 수호자 모르가</span> <span id="boss-phase"></span></div>
+          <div class="boss-track"><i id="boss-fill"></i></div>
+        </div>
+
+        <div id="quest-tracker" class="paper"></div>
+
+        <div id="chat-box">
+          <div id="chat-log"></div>
+          <div id="chat-input-row">
+            <span class="chat-tag">근처</span>
+            <input id="chat-input" maxlength="80" autocomplete="off" placeholder="Enter: 채팅 — 현재 오프라인(이 화면에만 표시)">
+            <span id="chat-offline" title="현재 정적 배포판은 싱글플레이 모드입니다">오프라인</span>
+          </div>
+        </div>
+
+        <div id="quick-bar"></div>
+
+        <div id="menu-bar">
+          <button data-open="inventory" data-act="open-inv"><b>I</b><span>인벤토리</span></button>
+          <button data-open="skills" data-act="open-skills"><b>K</b><span>스킬</span></button>
+          <button data-open="character" data-act="open-char"><b>C</b><span>캐릭터</span></button>
+          <button data-open="quests" data-act="open-quests"><b>J</b><span>퀘스트</span></button>
+          <button data-open="world" data-act="open-map"><b>M</b><span>월드맵</span></button>
+          <button data-open="settings" data-act="open-settings"><b>⚙</b><span>설정</span></button>
+          <button id="btn-mobile-menu" data-act="open-menu"><b>☰</b><span>메뉴</span></button>
+        </div>
+      </div>
+
+      <div id="banner"></div>
+      <div id="toast"></div>
+
+      <!-- ============ NPC 대화 ============ -->
+      <div id="npc-dialog" class="hidden">
+        <div class="npc-box paper">
+          <div class="npc-head">
+            <div class="portrait-frame big"><canvas id="npc-portrait" width="64" height="64"></canvas></div>
+            <div>
+              <div id="npc-name">NPC</div>
+              <div id="npc-role">역할</div>
+            </div>
+            <button id="npc-close" data-act="npc-close">✕</button>
+          </div>
+          <div id="npc-text"></div>
+          <div id="npc-options"></div>
+        </div>
+      </div>
+
+      <!-- ============ 모달 ============ -->
+      <div id="modal" class="hidden">
+        <div id="modal-box" class="paper">
+          <div id="modal-head">
+            <span id="modal-title">창</span>
+            <button id="modal-close" data-act="modal-close">✕</button>
+          </div>
+          <div id="modal-body"></div>
+        </div>
+      </div>
+
+      <!-- ============ 타이틀 ============ -->
+      <div id="title-screen" class="overlay">
+        <div class="title-logo-wrap">
+          <div class="logo-leaf">🌿</div>
+          <h1 class="game-logo">모험왕국</h1>
+          <div class="game-logo-en">ADVENTURE KINGDOM</div>
+          <div class="title-tagline">따뜻한 클래식 횡스크롤 MMORPG — 초록마을에서 시작하는 나의 모험</div>
+        </div>
+        <div class="title-panel paper">
+          <label class="title-label" for="title-name">모험가 이름</label>
+          <input id="title-name" maxlength="10" placeholder="이름을 입력하세요" value="하율">
+          <div class="title-btns">
+            <button class="big-btn green" id="btn-new" data-act="new-adventure">새 모험 시작</button>
+            <button class="big-btn" id="btn-continue" data-act="continue">이어하기</button>
+          </div>
+          <div class="title-note" id="title-note">현재 버전: <b>싱글플레이(로컬 저장)</b> — 온라인 서버·파티·길드 멀티플레이는 로드맵 단계입니다.</div>
+        </div>
+        <div class="title-foot">© 모험왕국 ADVENTURE KINGDOM · 클래식 2D 횡스크롤 판타지</div>
+      </div>
+
+      <!-- ============ 캐릭터 생성 ============ -->
+      <div id="create-screen" class="overlay hidden">
+        <div class="create-box paper">
+          <h2>캐릭터 만들기</h2>
+          <div class="create-sub">모험왕국에 첫 발을 내딛을 직업을 골라요. <b>검사</b>는 지금 바로 플레이할 수 있어요!</div>
+          <div id="class-cards"></div>
+          <div class="create-row">
+            <label for="create-name">캐릭터 이름</label>
+            <input id="create-name" maxlength="10" value="하율">
+            <button class="big-btn green" id="btn-create-go" data-act="create-go">모험 시작!</button>
+            <button class="big-btn" id="btn-create-back" data-act="create-back">뒤로</button>
+          </div>
+          <div class="create-note">로드맵: 5개 기본 직업(검사·마법사·궁수·도적·기계사) → 2계열씩 총 10개 전직 → Lv.120 (1차 Lv.10 · 2차 Lv.30 · 3차 Lv.60 · 4차 Lv.100). 현재 정적 배포판은 <b>검사 · 최대 Lv.20</b>까지 완성되어 있어요.</div>
+        </div>
       </div>
     </div>
 
-    <!-- ENDING OVERLAY -->
-    <div id="ending-screen" class="overlay hidden">
-      <div class="ending-box">
-        <div id="ending-kicker">ENDING</div>
-        <h2 id="ending-title"></h2>
-        <div id="ending-body"></div>
-        <div id="ending-credits"></div>
-        <button class="big-btn primary" id="btn-ending-close" data-act="ending-close">여명의 마을로 돌아가기</button>
+    <!-- ============ 모바일 터치 컨트롤 ============ -->
+    <div id="touch">
+      <div class="tp-left">
+        <div class="tp-dpad">
+          <button class="tbtn up" data-key="up" aria-label="위/대화">▲</button>
+          <button class="tbtn left" data-key="left" aria-label="왼쪽">◀</button>
+          <div class="tp-center"></div>
+          <button class="tbtn right" data-key="right" aria-label="오른쪽">▶</button>
+          <button class="tbtn down" data-key="down" aria-label="아래">▼</button>
+        </div>
+      </div>
+      <div class="tp-right">
+        <div class="tp-skills">
+          <button class="tbtn skill" data-skill="q">Q<span>연속</span></button>
+          <button class="tbtn skill" data-skill="e">E<span>회전</span></button>
+          <button class="tbtn skill" data-skill="r">R<span>돌진</span></button>
+          <button class="tbtn skill" data-skill="f">F<span>방어</span></button>
+        </div>
+        <div class="tp-actions">
+          <button class="tbtn pick" data-key="pickup">Z<span>줍기</span></button>
+          <button class="tbtn jump" data-key="jump">▲<span>점프</span></button>
+          <button class="tbtn atk" data-key="attack">⚔<span>공격</span></button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/maps.js"></script>
-<script src="js/data.js"></script>
-<script src="js/sprites.js"></script>
+<script src="js/art.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/game.js"></script>
-<script src="js/battle.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
