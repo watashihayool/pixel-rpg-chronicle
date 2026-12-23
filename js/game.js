@@ -1371,12 +1371,14 @@
   R.renderTitle = function (t) {
     const cvs = $('canvas'); const ctx = R._ctx || (R._ctx = cvs.getContext('2d'));
     ctx.imageSmoothingEnabled = false;
-    // sky bands
-    const bands = ['#070614', '#0c0a22', '#141033', '#1e1646', '#2c1c58', '#442466', '#6a2c6a'];
-    for (let i = 0; i < bands.length; i++) {
-      ctx.fillStyle = bands[i]; ctx.fillRect(0, i * 22, 480, 22);
-    }
-    ctx.fillStyle = '#1a1030'; ctx.fillRect(0, 154, 480, 116);
+    // sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, 270);
+    sky.addColorStop(0, '#060513'); sky.addColorStop(0.3, '#120e30'); sky.addColorStop(0.55, '#2a1a56');
+    sky.addColorStop(0.68, '#5a2868'); sky.addColorStop(0.78, '#2a1440'); sky.addColorStop(1, '#0a0818');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, 480, 270);
+    // distant stars haze stripes
+    ctx.fillStyle = 'rgba(180,140,255,0.05)';
+    for (let i = 0; i < 5; i++) ctx.fillRect(0, 120 + i * 8, 480, 2);
     // stars
     for (const s of titleStars) {
       ctx.globalAlpha = 0.35 + 0.6 * Math.abs(Math.sin(t / 900 * s.sp + s.ph));
