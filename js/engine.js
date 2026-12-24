@@ -322,7 +322,8 @@
 
   // ---------------- popups & effects ----------------
   G.popup = function (x, y, text, color, big) {
-    G.popups.push({ x, y, text: String(text), color: color || '#fff', t: 0, life: 800, big: !!big, vy: -36, vx: rand(-10, 10) });
+    G.popups.push({ x, y, text: String(text), color: color || '#fff', t: 0, life: big ? 780 : 660, big: !!big, vy: -26, vx: rand(-5, 5) });
+    if (G.popups.length > 12) G.popups.splice(0, G.popups.length - 12);
   };
 
   // ---------------- player actions ----------------
@@ -357,8 +358,7 @@
   function hitMonster(m, dmg, crit, kbx, kby) {
     m.hp -= dmg; m.hurtT = 0.16;
     m.vx += kbx; if (kby && !m.def.flying) m.vy = Math.min(m.vy, kby);
-    G.popup(m.x + rand(-8, 8), m.y - m.def.h - 8, dmg, crit ? '#ffb03a' : '#ffffff', crit);
-    if (crit) G.popup(m.x, m.y - m.def.h - 26, 'CRITICAL!', '#ffd84a');
+    G.popup(m.x + rand(-5, 5), m.y - m.def.h - 8, dmg, crit ? '#ffd85a' : '#ffffff', crit);
     G.effects.push({ type: 'hitSpark', x: m.x, y: m.y - m.def.h * 0.6, t: 0, life: 200, crit });
     G.inCombatT = 6;
     if (m.hp <= 0) killMonster(m);
@@ -415,8 +415,15 @@
   function damageBoss(dmg, crit) {
     const b = G.boss; if (!b || b.dead) return;
     b.hp = Math.max(0, b.hp - dmg); b.hitFlash = 0.15;
-    G.popup(b.x + rand(-30, 30), b.y - 130 + rand(-10, 10), dmg, crit ? '#ffb03a' : '#ffffff', crit);
-    if (crit) G.popup(b.x, b.y - 160, 'CRITICAL!', '#ffd84a');
+    // 빠른 연타 데미지는 하나의 숫자로 합산해 전투 화면을 깔끔하게 유지
+    let pp = G.popups.find((q) => q.boss && q.t < 320);
+    if (pp) {
+      pp.val = (pp.val || 0) + dmg; pp.text = String(pp.val); pp.crit = pp.crit || crit;
+      pp.color = pp.crit ? '#ffd85a' : '#ffffff'; pp.big = pp.big || crit; pp.t = 0; pp.life = 780; pp.y = b.y - 132;
+    } else {
+      G.popup(b.x + rand(-8, 8), b.y - 132, dmg, crit ? '#ffd85a' : '#ffffff', crit);
+      pp = G.popups[G.popups.length - 1]; pp.boss = true; pp.val = dmg;
+    }
     G.effects.push({ type: 'hitSpark', x: b.x + rand(-20, 20), y: b.y - 90, t: 0, life: 220, crit });
     Snd.sfx(crit ? 'crit' : 'hit'); G.shake = Math.max(G.shake, crit ? 8 : 5); G.inCombatT = 6;
     if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
@@ -935,10 +942,10 @@
       }
     }
     G.drops = G.drops.filter((d) => !d.picked && d.life > 0);
-    // effects & popups
-    for (const e of G.effects) e.t += dt;
+    // effects & popups (life는 ms 단위 — dt(초)를 ms로 환산해 누적)
+    for (const e of G.effects) e.t += dt * 1000;
     G.effects = G.effects.filter((e) => e.t < e.life);
-    for (const pp of G.popups) { pp.t += dt; pp.y += pp.vy * dt; pp.x += pp.vx * dt; pp.vy += 30 * dt; }
+    for (const pp of G.popups) { pp.t += dt * 1000; pp.y += pp.vy * dt; pp.x += pp.vx * dt; pp.vy += 30 * dt; }
     G.popups = G.popups.filter((pp) => pp.t < pp.life);
     // chests proximity etc nothing
   };

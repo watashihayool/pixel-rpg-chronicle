@@ -28,17 +28,27 @@
     $('btn-continue').addEventListener('click', () => { Snd.init(); Snd.sfx('open'); if (G.load()) { UI.hideOverlays(); G.startPlay(); UI.refreshAll(); UI.banner('초록마을', '다시 모험을 시작해요!'); } });
     $('btn-create-go').addEventListener('click', () => { Snd.init(); UI.createAndStart(); });
     $('btn-create-back').addEventListener('click', () => { UI.showTitle(); });
-    // 채팅 입력
+    // 채팅 입력 / 접힘–펼침
     const ci = $('chat-input');
+    const cbox = $('chat-box');
+    const openChat = () => cbox.classList.add('open');
+    const closeChatSoon = () => { setTimeout(() => { if (document.activeElement !== ci && !ci.value) cbox.classList.remove('open'); }, 1600); };
+    ci.addEventListener('focus', openChat);
     ci.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') {
         const v = ci.value.trim();
         if (v) { G.chat(`[${G.S.name}] ${v}`, 'me'); UI.renderChat(); G.save(true); }
-        ci.value = ''; ci.blur();
-      } else if (e.key === 'Escape') { ci.blur(); }
+        ci.value = ''; ci.blur(); closeChatSoon();
+      } else if (e.key === 'Escape') { ci.blur(); cbox.classList.remove('open'); }
     });
-    $('chat-input').addEventListener('click', (e) => e.stopPropagation());
+    ci.addEventListener('blur', () => { if (!ci.value) closeChatSoon(); });
+    $('chat-box').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target === ci) return;
+      cbox.classList.toggle('open');
+      if (cbox.classList.contains('open')) ci.focus();
+    });
     // modal body 범용 클릭 위임
     $('modal-body').addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -158,22 +168,24 @@
   };
   UI.renderQuestTracker = function () {
     const box = $('quest-tracker'); if (!G.S) return; const S = G.S;
-    let h = '<h4>📜 진행 중인 퀘스트</h4>'; let n = 0;
+    let h = '<h4>진행 중인 퀘스트</h4>'; let n = 0;
     for (const id in S.quests) {
       const st = S.quests[id]; if (!st || !st.active) continue;
       const q = AK.QUESTS[id]; const prog = G.questProgress(id);
       const done = prog >= q.count;
-      h += `<div class="qt-item"><div class="t">${q.title}${done ? ' <span class="done">✓완료!</span>' : ''}</div><div class="p">${q.type === 'kill' ? `처치 ${prog}/${q.count}` : q.type === 'collect' ? `수집 ${prog}/${q.count}` : `전달 ${prog}/${q.count}`} · ${AK.NPCS[q.giver].name}</div></div>`;
+      h += `<div class="qt-item"><div class="t">${q.title}${done ? ' <span class="done">✓완료</span>' : ''}</div><div class="p">${q.type === 'kill' ? `처치 ${prog}/${q.count}` : q.type === 'collect' ? `수집 ${prog}/${q.count}` : `전달 ${prog}/${q.count}`} · ${AK.NPCS[q.giver].name}</div></div>`;
       n++;
-      if (n >= 4) break;
+      if (n >= 3) break;
     }
-    if (!n) h += '<div class="qt-empty">NPC의 ! 표시를 찾아가 퀘스트를 받아 보세요. (J: 퀘스트 창)</div>';
+    if (!n) h += '<div class="qt-empty">NPC의 ! 표시를 찾아가 퀘스트를 받아 보세요.</div>';
     box.innerHTML = h;
   };
   UI.renderChat = function () {
     const box = $('chat-log'); if (!G.S) return;
-    const log = (G.S.chatLog || []).slice(-8);
-    box.innerHTML = log.map((l) => `<div class="${l.type || 'sys'}">${escapeHtml(l.text)}</div>`).join('');
+    const all = G.S.chatLog || [];
+    box.innerHTML = all.slice(-6).map((l) => `<div class="${l.type || 'sys'}">${escapeHtml(l.text)}</div>`).join('');
+    const tk = $('chat-ticker');
+    if (tk) tk.textContent = all.length ? all[all.length - 1].text : '채팅 (오프라인) — Enter 또는 클릭';
   };
   function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   UI.toast = function (msg) {
@@ -208,7 +220,8 @@
     AK.QUICK_KEYS.forEach((id) => {
       const def = AK.SKILLS[id];
       const el = document.createElement('div'); el.className = 'qslot'; el.dataset.skill = id;
-      el.innerHTML = `<span class="k">${def.key}</span><canvas width="40" height="40"></canvas><span class="nm">${def.name}</span><span class="cd"></span>`;
+      el.title = `${def.name} (${def.key}) — MP ${def.mp}${def.cd ? ' · 쿨타임 ' + (def.cd / 1000) + '초' : ''}`;
+      el.innerHTML = `<span class="k">${def.key}</span><canvas width="40" height="40"></canvas><span class="cd"></span>`;
       drawSkillIcon(el.querySelector('canvas'), id);
       el.addEventListener('click', () => { if (G.scene === 'play' && !G.paused) G.trySkill(id); });
       bar.appendChild(el);
@@ -217,28 +230,26 @@
   UI.renderQuickBar = function () { if (!G.p) return; UI.tickAcc = 1; UI.tickHud(0); };
   function drawSkillIcon(cvs, id) {
     const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false; const S = 40;
-    const bg = { basic: '#fff4d8', q: '#fff0c8', e: '#ffe8a8', r: '#ffd8a0', f: '#d8ecff' }[id] || '#fff4d8';
-    x.fillStyle = bg; x.fillRect(0, 0, S, S);
-    x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(2, 2, S - 4, 6);
+    x.clearRect(0, 0, S, S);
     const P = (px, py, w, h, c) => { x.fillStyle = c; x.fillRect(px, py, w, h); };
     if (id === 'basic') {
-      for (let i = 0; i < 16; i++) P(9 + i, 30 - i, 5, 5, i % 3 === 2 ? '#ffffff' : '#c8d4e4');
-      P(6, 28, 6, 6, '#e0b84a'); P(4, 32, 6, 6, '#8a5a2c'); P(24, 6, 5, 5, '#ffffff');
-      x.strokeStyle = '#ffd76a'; x.lineWidth = 3; x.beginPath(); x.arc(20, 20, 13, -1.2, 0.5); x.stroke();
+      for (let i = 0; i < 16; i++) P(9 + i, 30 - i, 5, 5, i % 3 === 2 ? '#ffffff' : '#8fa4c0');
+      P(6, 28, 6, 6, '#d8962a'); P(4, 32, 6, 6, '#6e4624'); P(24, 6, 5, 5, '#d8962a');
+      x.strokeStyle = '#e8892e'; x.lineWidth = 3; x.beginPath(); x.arc(20, 20, 13, -1.2, 0.5); x.stroke();
     } else if (id === 'q') {
-      x.strokeStyle = '#f08a2a'; x.lineWidth = 4; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.4, 0.9); x.stroke(); }
-      x.strokeStyle = '#fff6c8'; x.lineWidth = 2; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.3, 0.8); x.stroke(); }
+      x.strokeStyle = '#d8701e'; x.lineWidth = 4; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.4, 0.9); x.stroke(); }
+      x.strokeStyle = '#ffe8a0'; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.3, 0.8); x.stroke(); }
     } else if (id === 'e') {
-      x.strokeStyle = '#f08a2a'; x.lineWidth = 5; x.beginPath(); x.ellipse(20, 22, 15, 7, 0, 0, Math.PI * 2); x.stroke();
-      x.strokeStyle = '#fff0a0'; x.lineWidth = 3; x.beginPath(); x.ellipse(20, 16, 7, 12, 0, 0, Math.PI * 2); x.stroke();
-      P(18, 4, 4, 8, '#e8603a'); P(20, 2, 3, 3, '#e8603a');
+      x.strokeStyle = '#d8701e'; x.lineWidth = 5; x.beginPath(); x.ellipse(20, 22, 15, 7, 0, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = '#ffe08a'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(20, 16, 7, 12, 0, 0, Math.PI * 2); x.stroke();
+      P(18, 4, 4, 8, '#d85a34'); P(20, 2, 3, 3, '#d85a34');
     } else if (id === 'r') {
-      for (let i = 0; i < 12; i++) P(4, 12 + i, 14 + i, 2, i % 2 ? '#ffd76a' : '#f08a2a');
-      for (let i = 0; i < 14; i++) P(20 + i, 26 - i, 4, 4, '#c8d4e4');
+      for (let i = 0; i < 12; i++) P(4, 12 + i, 14 + i, 2, i % 2 ? '#f6c93c' : '#e8892e');
+      for (let i = 0; i < 14; i++) P(20 + i, 26 - i, 4, 4, i === 13 ? '#ffffff' : '#8fa4c0');
       P(31, 7, 5, 5, '#ffffff');
     } else if (id === 'f') {
-      P(10, 8, 20, 22, '#3f7fd8'); P(12, 10, 16, 18, '#8fc8ff'); P(16, 12, 8, 14, '#e8f4ff'); P(12, 10, 16, 4, '#c8e4ff'); P(18, 4, 4, 5, '#3f7fd8');
-      P(18, 16, 4, 8, '#3f7fd8'); P(15, 19, 10, 4, '#3f7fd8');
+      P(10, 8, 20, 22, '#2f6fc4'); P(12, 10, 16, 18, '#7fbcf4'); P(16, 12, 8, 14, '#e8f4ff'); P(12, 10, 16, 4, '#c8e4ff'); P(18, 4, 4, 5, '#2f6fc4');
+      P(18, 16, 4, 8, '#2f6fc4'); P(15, 19, 10, 4, '#2f6fc4');
     }
   }
 
@@ -291,7 +302,7 @@
   };
   UI.modalTitle = function () {
     const k = UI.modal.kind;
-    return { inventory: '🎒 인벤토리', skills: '✨ 스킬', character: '🧝 캐릭터 정보', quests: '📜 퀘스트', world: '🗺 월드맵', settings: '⚙ 설정', menu: '☰ 메뉴', shop: '🛒 상점', enhance: '⚒ 무기 강화' }[k] || '';
+    return { inventory: '인벤토리', skills: '스킬', character: '캐릭터', quests: '퀘스트', world: '월드맵', settings: '설정', menu: '메뉴', shop: '상점', enhance: '무기 강화' }[k] || '';
   };
   UI.renderModal = function () {
     $('modal-title').textContent = UI.modalTitle();

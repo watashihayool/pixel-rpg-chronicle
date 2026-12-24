@@ -12,66 +12,94 @@
   function renderTitleScene(c, t) {
     const W = 640, H = 360;
     c.imageSmoothingEnabled = false;
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#7fd0ff'); g.addColorStop(0.55, '#c9f0ff'); g.addColorStop(1, '#fff2c8');
+    // sky
+    const g = c.createLinearGradient(0, 0, 0, 320);
+    g.addColorStop(0, '#7cc4e8'); g.addColorStop(0.55, '#c4e6f0'); g.addColorStop(1, '#eef6e6');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    // sun
-    c.fillStyle = 'rgba(255,250,200,0.6)'; c.beginPath(); c.ellipse(520, 72, 46, 46, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,235,0.92)'; c.beginPath(); c.ellipse(520, 72, 32, 32, 0, 0, Math.PI * 2); c.fill();
+    // sun with soft halo
+    const sx = 520, sy = 74;
+    const sg = c.createRadialGradient(sx, sy, 6, sx, sy, 92);
+    sg.addColorStop(0, 'rgba(255,250,214,0.85)'); sg.addColorStop(0.45, 'rgba(255,246,190,0.26)'); sg.addColorStop(1, 'rgba(255,246,190,0)');
+    c.fillStyle = sg; c.fillRect(sx - 92, sy - 92, 184, 184);
+    c.fillStyle = '#fffbe4'; c.beginPath(); c.ellipse(sx, sy, 24, 24, 0, 0, Math.PI * 2); c.fill();
     // clouds
-    for (let i = 0; i < 5; i++) {
-      const cx = ((i * 150 + t * 0.012 * (1 + i % 2)) % 780) - 70, cy = 36 + (i * 47) % 80;
-      c.fillStyle = 'rgba(255,255,255,0.95)';
-      for (const [ox, oy, rx, ry] of [[0, 0, 28, 12], [-20, 5, 17, 9], [20, 5, 20, 9], [4, -5, 15, 8]]) { c.beginPath(); c.ellipse(cx + ox, cy + oy, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 190 + t * 0.010 * (1 + i % 2)) % 860) - 110, cy = 34 + (i * 41) % 66;
+      c.fillStyle = 'rgba(232,244,250,0.85)';
+      for (const [ox, oy, rx, ry] of [[0, 2, 30, 11], [-20, 6, 17, 8], [20, 6, 19, 9]]) { c.beginPath(); c.ellipse(cx + ox, cy + oy, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,0.92)';
+      for (const [ox, oy, rx, ry] of [[3, -4, 17, 9], [-9, 1, 12, 6]]) { c.beginPath(); c.ellipse(cx + ox, cy + oy, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
     }
-    // far hills
+    // far hills (atmospheric)
+    for (let i = 0; i < 9; i++) {
+      const hx = ((i * 170 - t * 0.004) % 1530 + 1530) % 1530 - 130;
+      c.fillStyle = '#b6d8c6'; c.beginPath(); c.ellipse(hx, 290, 150, 86, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#c4e0cc'; c.beginPath(); c.ellipse(hx + 54, 288, 100, 60, 0, 0, Math.PI * 2); c.fill();
+    }
+    // haze band
+    const hz = c.createLinearGradient(0, 190, 0, 320);
+    hz.addColorStop(0, 'rgba(238,248,236,0)'); hz.addColorStop(0.7, 'rgba(238,248,236,0.42)'); hz.addColorStop(1, 'rgba(238,248,236,0)');
+    c.fillStyle = hz; c.fillRect(0, 190, W, 130);
+    // mid hills
     for (let i = 0; i < 8; i++) {
-      const hx = ((i * 180 - t * 0.004) % 1440 + 1440) % 1440 - 120;
-      c.fillStyle = '#a8d8b0'; c.beginPath(); c.ellipse(hx, 280, 130, 86, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#93c8a0'; c.beginPath(); c.ellipse(hx + 70, 286, 90, 62, 0, 0, Math.PI * 2); c.fill();
-    }
-    // mid hills + houses
-    for (let i = 0; i < 7; i++) {
-      const hx = ((i * 210 - t * 0.009) % 1470 + 1470) % 1470 - 140;
-      c.fillStyle = '#6fb86a'; c.beginPath(); c.ellipse(hx, 330, 140, 74, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#82c878'; c.beginPath(); c.ellipse(hx + 60, 322, 90, 56, 0, 0, Math.PI * 2); c.fill();
+      const hx = ((i * 220 - t * 0.008) % 1760 + 1760) % 1760 - 140;
+      c.fillStyle = '#8cc084'; c.beginPath(); c.ellipse(hx, 336, 150, 68, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#9ecb90'; c.beginPath(); c.ellipse(hx + 58, 328, 96, 48, 0, 0, Math.PI * 2); c.fill();
       if (i % 2 === 0) {
-        const bx = hx - 26, by = 274;
-        c.fillStyle = '#f4e2bc'; c.fillRect(bx, by, 34, 26); c.fillStyle = '#d86a4a'; c.beginPath(); c.moveTo(bx - 6, by); c.lineTo(bx + 17, by - 16); c.lineTo(bx + 40, by); c.closePath(); c.fill();
-        c.fillStyle = '#a8703c'; c.fillRect(bx + 13, by + 10, 8, 16); c.fillStyle = '#bfe8ff'; c.fillRect(bx + 4, by + 8, 7, 7); c.fillRect(bx + 24, by + 8, 7, 7);
-        c.fillStyle = '#8a5a34'; c.fillRect(bx + 30, by - 26, 5, 14); c.fillStyle = '#98888a'; c.fillRect(bx + 29, by - 28, 7, 4);
+        const bx = hx - 22, by = 284;
+        c.fillStyle = '#f4e6c6'; c.fillRect(bx, by, 30, 22);
+        c.fillStyle = '#c9704c'; c.fillRect(bx - 4, by - 3, 38, 8); c.fillRect(bx + 2, by - 10, 26, 8);
+        c.fillStyle = '#8a5a34'; c.fillRect(bx + 11, by + 9, 8, 13);
+        c.fillStyle = '#bfe4f8'; c.fillRect(bx + 4, by + 8, 6, 6); c.fillRect(bx + 20, by + 8, 6, 6);
       }
       if (i % 3 === 1) {
-        const tx = hx + 62, ty = 286;
-        c.fillStyle = '#8a5a34'; c.fillRect(tx, ty, 6, 26); c.fillStyle = '#3f9a3c'; c.beginPath(); c.ellipse(tx + 3, ty - 6, 22, 18, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#5fbf4a'; c.beginPath(); c.ellipse(tx, ty - 10, 13, 10, 0, 0, Math.PI * 2); c.fill();
+        const tx = hx + 58, ty = 300;
+        c.fillStyle = '#7a5230'; c.fillRect(tx, ty, 5, 26);
+        c.fillStyle = '#5a9c54'; c.beginPath(); c.ellipse(tx + 2, ty - 2, 21, 17, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#72b866'; c.beginPath(); c.ellipse(tx - 1, ty - 7, 13, 10, 0, 0, Math.PI * 2); c.fill();
       }
     }
     // ground
-    c.fillStyle = '#6cc44a'; c.fillRect(0, 312, W, 48);
-    c.fillStyle = '#8fe066'; c.fillRect(0, 312, W, 6);
-    c.fillStyle = '#4f9a3c'; c.fillRect(0, 318, W, 4);
-    for (let i = 0; i < 60; i++) { const fx = (i * 23) % W, s = Math.sin(t / 700 + i) * 2; c.fillStyle = i % 4 === 0 ? '#ffe07a' : i % 4 === 1 ? '#ff9ab0' : '#3f8f34'; c.fillRect(fx + s, 314 + (i % 3) * 4, 3, i % 4 < 2 ? 4 : 3); }
-    // hero & slime standing
-    const hero = A.heroFrame('idle', Math.floor(t / 360) % 4, Object.assign(A.defaultGear(), { weapon: 'wood', top: 'top_cloth', cape: 'cloak_init' }));
-    c.save(); c.imageSmoothingEnabled = false;
-    c.fillStyle = 'rgba(40,24,10,0.25)'; c.beginPath(); c.ellipse(200, 332, 18, 5, 0, 0, Math.PI * 2); c.fill();
-    c.drawImage(hero, 0, 0, 48, 64, 176, 268, 48, 64); c.restore();
-    const slime = document.createElement('canvas'); // draw slime via A.drawMonster on temp? draw directly:
-    c.save(); c.translate(262, 334); c.imageSmoothingEnabled = false;
-    A.drawMonster(c, 'slime', t, { state: 'idle', animT: 0, hurt: 0 });
+    c.fillStyle = '#7c5a38'; c.fillRect(0, 318, W, 42);
+    for (let i = 0; i < 26; i++) { const gx = (i * 53) % W, gy = 324 + (i * 17) % 30; c.fillStyle = i % 3 ? '#8c6a46' : '#6c4c2e'; c.fillRect(gx, gy, 5 + (i % 3) * 2, 2); }
+    c.fillStyle = '#6cba52'; c.fillRect(0, 306, W, 14);
+    c.fillStyle = '#8fd668'; c.fillRect(0, 306, W, 4);
+    c.fillStyle = '#4f9a40'; c.fillRect(0, 319, W, 2);
+    for (let i = 0; i < 32; i++) { const fx = (i * 23 + 7) % W; c.fillStyle = i % 3 === 0 ? '#8fd668' : '#5aa648'; c.fillRect(fx, 309, 2, 3); }
+    for (let i = 0; i < 5; i++) { const fx = 40 + i * 131; c.fillStyle = '#ffe27a'; c.fillRect(fx, 304, 2, 2); c.fillStyle = '#ff9cbc'; c.fillRect(fx + 66, 303, 2, 2); }
+    // bottom fade
+    const bg = c.createLinearGradient(0, 320, 0, 360);
+    bg.addColorStop(0, 'rgba(30,18,8,0)'); bg.addColorStop(1, 'rgba(30,18,8,0.34)');
+    c.fillStyle = bg; c.fillRect(0, 320, W, 40);
+    // characters on the grass
+    c.save();
+    // hero
+    c.fillStyle = 'rgba(28,18,8,0.22)'; c.beginPath(); c.ellipse(122, 329, 17, 4.5, 0, 0, Math.PI * 2); c.fill();
+    const hero = A.heroFrame('idle', Math.floor(t / 420) % 4, Object.assign(A.defaultGear(), { weapon: 'wood', top: 'top_cloth', cape: 'cloak_init' }));
+    c.imageSmoothingEnabled = false; c.drawImage(hero, 0, 0, 48, 64, 98, 265, 48, 64);
+    // slime
+    c.fillStyle = 'rgba(28,18,8,0.2)'; c.beginPath(); c.ellipse(176, 329, 15, 4, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(178, 328); A.drawMonster(c, 'slime', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
+    // snail
+    c.fillStyle = 'rgba(28,18,8,0.2)'; c.beginPath(); c.ellipse(58, 329, 17, 4, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(58, 329); c.scale(-1, 1); A.drawMonster(c, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
     c.restore();
-    c.save(); c.translate(110, 334); c.scale(-1, 1); c.imageSmoothingEnabled = false;
-    A.drawMonster(c, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
-    // butterflies
+    // tree on the right + bush
+    c.fillStyle = '#7a5230'; c.fillRect(566, 292, 8, 38); c.fillStyle = '#9a6c40'; c.fillRect(566, 292, 3, 38);
+    c.fillStyle = '#3a7f3f'; c.beginPath(); c.ellipse(572, 272, 32, 24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4a9548'; c.beginPath(); c.ellipse(566, 264, 25, 19, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#5fae54'; c.beginPath(); c.ellipse(562, 256, 17, 12, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#73c162'; c.beginPath(); c.ellipse(566, 250, 11, 7, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3a7f3f'; c.beginPath(); c.ellipse(536, 318, 16, 10, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#5fae54'; c.beginPath(); c.ellipse(532, 314, 10, 6, 0, 0, Math.PI * 2); c.fill();
+    // drifting petals
     for (let i = 0; i < 5; i++) {
-      const bx = 60 + i * 118 + Math.sin(t / 800 + i * 2) * 40, by = 210 + Math.cos(t / 600 + i) * 22;
-      const fl = Math.sin(t / 90 + i * 3);
-      c.fillStyle = i % 2 ? '#fff0a0' : '#ffb0d0'; c.fillRect(bx - 3, by, 3, 2 + Math.abs(fl) * 2); c.fillRect(bx + 1, by, 3, 2 + Math.abs(fl) * 2);
+      const px = (i * 137 + t * 0.012 * (1 + i % 2)) % 660 - 10, py = 150 + (i * 47) % 120 + Math.sin(t / 900 + i) * 8;
+      c.fillStyle = i % 2 ? 'rgba(255,214,226,0.75)' : 'rgba(255,244,248,0.75)'; c.fillRect(Math.round(px), Math.round(py), 2, 2);
     }
-    // vinette
-    const vg = c.createRadialGradient(320, 180, 200, 320, 180, 430);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(70,36,10,0.25)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    // soft vignette
+    const vg = c.createRadialGradient(320, 170, 240, 320, 170, 440);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,32,10,0.16)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
   }
 
   // ---------------- 입력: PC ----------------

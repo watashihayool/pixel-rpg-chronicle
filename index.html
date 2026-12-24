@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#6a4424">
+<meta name="theme-color" content="#4a2f18">
 <title>모험왕국 — ADVENTURE KINGDOM</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261224">
 </head>
 <body>
 <div id="app">
@@ -31,17 +31,18 @@
         </div>
 
         <div id="boss-bar" class="hidden">
-          <div class="boss-name"><span class="skull">☠</span> <span id="boss-name">고목의 수호자 모르가</span> <span id="boss-phase"></span></div>
+          <div class="boss-name"><span id="boss-name">고목의 수호자 모르가</span> <span id="boss-phase"></span></div>
           <div class="boss-track"><i id="boss-fill"></i></div>
         </div>
 
         <div id="quest-tracker" class="paper"></div>
 
-        <div id="chat-box">
+        <div id="chat-box" class="collapsed">
           <div id="chat-log"></div>
+          <div id="chat-ticker"></div>
           <div id="chat-input-row">
             <span class="chat-tag">근처</span>
-            <input id="chat-input" maxlength="80" autocomplete="off" placeholder="Enter: 채팅 — 현재 오프라인(이 화면에만 표시)">
+            <input id="chat-input" maxlength="80" autocomplete="off" placeholder="Enter: 채팅 (오프라인)">
             <span id="chat-offline" title="현재 정적 배포판은 싱글플레이 모드입니다">오프라인</span>
           </div>
         </div>
@@ -49,12 +50,12 @@
         <div id="quick-bar"></div>
 
         <div id="menu-bar">
-          <button data-open="inventory" data-act="open-inv"><b>I</b><span>인벤토리</span></button>
-          <button data-open="skills" data-act="open-skills"><b>K</b><span>스킬</span></button>
-          <button data-open="character" data-act="open-char"><b>C</b><span>캐릭터</span></button>
-          <button data-open="quests" data-act="open-quests"><b>J</b><span>퀘스트</span></button>
-          <button data-open="world" data-act="open-map"><b>M</b><span>월드맵</span></button>
-          <button data-open="settings" data-act="open-settings"><b>⚙</b><span>설정</span></button>
+          <button data-open="inventory" data-act="open-inv" title="인벤토리 (I)"><b>I</b><span>인벤토리</span></button>
+          <button data-open="skills" data-act="open-skills" title="스킬 (K)"><b>K</b><span>스킬</span></button>
+          <button data-open="character" data-act="open-char" title="캐릭터 (C)"><b>C</b><span>캐릭터</span></button>
+          <button data-open="quests" data-act="open-quests" title="퀘스트 (J)"><b>J</b><span>퀘스트</span></button>
+          <button data-open="world" data-act="open-map" title="월드맵 (M)"><b>M</b><span>월드맵</span></button>
+          <button data-open="settings" data-act="open-settings" title="설정 (Esc)"><b>⚙</b><span>설정</span></button>
           <button id="btn-mobile-menu" data-act="open-menu"><b>☰</b><span>메뉴</span></button>
         </div>
       </div>
@@ -92,10 +93,10 @@
       <!-- ============ 타이틀 ============ -->
       <div id="title-screen" class="overlay">
         <div class="title-logo-wrap">
-          <div class="logo-leaf">🌿</div>
+          <div class="logo-kicker">CLASSIC DOT RPG</div>
           <h1 class="game-logo">모험왕국</h1>
           <div class="game-logo-en">ADVENTURE KINGDOM</div>
-          <div class="title-tagline">따뜻한 클래식 횡스크롤 MMORPG — 초록마을에서 시작하는 나의 모험</div>
+          <div class="title-tagline">초록마을에서 시작하는 따뜻한 도트 판타지</div>
         </div>
         <div class="title-panel paper">
           <label class="title-label" for="title-name">모험가 이름</label>
@@ -104,24 +105,24 @@
             <button class="big-btn green" id="btn-new" data-act="new-adventure">새 모험 시작</button>
             <button class="big-btn" id="btn-continue" data-act="continue">이어하기</button>
           </div>
-          <div class="title-note" id="title-note">현재 버전: <b>싱글플레이(로컬 저장)</b> — 온라인 서버·파티·길드 멀티플레이는 로드맵 단계입니다.</div>
+          <div class="title-note" id="title-note">싱글플레이 · 로컬 저장 (온라인 멀티는 로드맵 단계)</div>
         </div>
-        <div class="title-foot">© 모험왕국 ADVENTURE KINGDOM · 클래식 2D 횡스크롤 판타지</div>
+        <div class="title-foot">© 모험왕국 ADVENTURE KINGDOM</div>
       </div>
 
       <!-- ============ 캐릭터 생성 ============ -->
       <div id="create-screen" class="overlay hidden">
         <div class="create-box paper">
           <h2>캐릭터 만들기</h2>
-          <div class="create-sub">모험왕국에 첫 발을 내딛을 직업을 골라요. <b>검사</b>는 지금 바로 플레이할 수 있어요!</div>
+          <div class="create-sub">지금은 <b>검사</b>로 바로 모험을 시작할 수 있어요.</div>
           <div id="class-cards"></div>
           <div class="create-row">
             <label for="create-name">캐릭터 이름</label>
             <input id="create-name" maxlength="10" value="하율">
-            <button class="big-btn green" id="btn-create-go" data-act="create-go">모험 시작!</button>
+            <button class="big-btn green" id="btn-create-go" data-act="create-go">모험 시작</button>
             <button class="big-btn" id="btn-create-back" data-act="create-back">뒤로</button>
           </div>
-          <div class="create-note">로드맵: 5개 기본 직업(검사·마법사·궁수·도적·기계사) → 2계열씩 총 10개 전직 → Lv.120 (1차 Lv.10 · 2차 Lv.30 · 3차 Lv.60 · 4차 Lv.100). 현재 정적 배포판은 <b>검사 · 최대 Lv.20</b>까지 완성되어 있어요.</div>
+          <div class="create-note">로드맵: 5개 기본 직업 · 2계열씩 10전직 · 최대 Lv.120. 현재 정적 배포판은 <b>검사 · 최대 Lv.20</b>까지 플레이할 수 있어요.</div>
         </div>
       </div>
     </div>
@@ -154,13 +155,13 @@
   </div>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/maps.js"></script>
-<script src="js/art.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/config.js?v=20261224"></script>
+<script src="js/maps.js?v=20261224"></script>
+<script src="js/art.js?v=20261224"></script>
+<script src="js/audio.js?v=20261224"></script>
+<script src="js/engine.js?v=20261224"></script>
+<script src="js/render.js?v=20261224"></script>
+<script src="js/ui.js?v=20261224"></script>
+<script src="js/main.js?v=20261224"></script>
 </body>
 </html>

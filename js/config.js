@@ -6,7 +6,7 @@ window.AK = window.AK || {};
 
 AK.TITLE = '모험왕국';
 AK.TITLE_EN = 'ADVENTURE KINGDOM';
-AK.VER = 'v1.0.0 (싱글플레이 정적 배포판)';
+AK.VER = 'v1.1.0 (도트 리뉴얼 · 싱글플레이 정적 배포판)';
 AK.SAVE_KEY = 'adventure_kingdom_save_v1';
 AK.PROFILE_KEY = 'adventure_kingdom_profiles_v1';
 
