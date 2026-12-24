@@ -18,6 +18,7 @@
     time: 0, dt: 0, shake: 0, flash: 0, flashColor: '#fff',
     paused: false, scene: 'title', opening: false, chatFocus: false,
     lastSave: 0, idleT: 0, inCombatT: 0,
+    hitStop: 0, cutscene: null, pendingCutscene: null,
     onEvent: null,
   };
 
@@ -36,20 +37,24 @@
   const isClimb = (ch) => ch === 'H' || ch === 'R';
 
   // ---------------- state ----------------
-  G.newState = function (name) {
+  G.newState = function (name, look) {
     return {
-      v: 1, name: name || '모험가', classId: 'swordsman',
+      v: 2, name: name || '모험가', classId: 'swordsman',
+      look: Object.assign({}, AK.DEFAULT_LOOK, look || {}),
       lv: 1, exp: 0, statPoints: 0,
       stats: { STR: 6, DEX: 4, INT: 2, VIT: 6 },
       hp: 100, mp: 50, gold: 120,
       map: 'village', x: 12 * 32 + 16, y: 15 * 32, facing: 1,
       inventory: [], equip: { weapon: null, helmet: null, armor: null, pants: null, gloves: null, shoes: null, cape: null, necklace: null, ring: null },
-      quests: {}, openedChests: {}, bossDefeated: false,
+      quests: {}, trackedQuest: null, openedChests: {}, bossDefeated: false,
+      seenChapter: 1, epilogueSeen: false, flags: {},
       settings: { bgm: true, sfx: true, shake: true },
       chatLog: [], playtime: 0, uid: 1, startedAt: Date.now(), selClass: 'swordsman',
     };
   };
-  G.expNext = (lv) => 25 + 18 * lv;
+  // v2 레벨 곡선: Lv.1→2 60, 2→3 110, 3→4 180 … 8→9 900 … 19→20 8000 (총 필요 EXP ≈ 35,300)
+  G.EXP_TABLE = [0, 60, 110, 180, 280, 400, 540, 700, 900, 1150, 1450, 1800, 2200, 2700, 3300, 4000, 4800, 5700, 6800, 8000];
+  G.expNext = (lv) => G.EXP_TABLE[lv] || 0;
 
   G.uid = function () { const s = G.S; return 'u' + (s.uid++); };
 
@@ -111,35 +116,49 @@
       gear: gb,
     };
   };
-  G.gear = function () { AK.ART_GEAR = A.gearFromEquip(Object.fromEntries(Object.entries(G.S.equip).map(([k, v]) => [k, v ? v.id : null]))); return AK.ART_GEAR; };
+  G.gear = function () {
+    AK.ART_LOOK = Object.assign({}, AK.DEFAULT_LOOK, (G.S && G.S.look) || {});
+    AK.ART_GEAR = A.gearFromEquip(Object.fromEntries(Object.entries(G.S.equip).map(([k, v]) => [k, v ? v.id : null])), AK.ART_LOOK);
+    return AK.ART_GEAR;
+  };
 
   // ---------------- save / load ----------------
+  G.saveKey = function (uid) { return AK.Auth ? AK.Auth.saveKey(uid) : (AK.SAVE_PREFIX + (uid ? 'u_' + uid : 'guest')); };
   G.save = function (silent) {
     if (!G.S || G.scene === 'title' || G.scene === 'create') return;
     try {
       G.S.playtime = Math.floor(G.time);
       G.S.chatLog = (G.S.chatLog || []).slice(-24);
-      localStorage.setItem(AK.SAVE_KEY, JSON.stringify(G.S));
+      localStorage.setItem(G.saveKey(), JSON.stringify(G.S));
       if (!silent) { G.toast('모험을 저장했어요!'); }
     } catch (e) { /* ignore */ }
   };
-  G.hasSave = function () { try { return !!localStorage.getItem(AK.SAVE_KEY); } catch (e) { return false; } };
+  G.hasSave = function (uid) { try { return !!localStorage.getItem(G.saveKey(uid)); } catch (e) { return false; } };
+  G.peekSave = function (uid) {
+    try { const raw = localStorage.getItem(G.saveKey(uid)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  };
   G.load = function () {
     try {
-      const raw = localStorage.getItem(AK.SAVE_KEY); if (!raw) return false;
+      const raw = localStorage.getItem(G.saveKey()); if (!raw) return false;
       const d = G.newState();
       const s = Object.assign(d, JSON.parse(raw));
+      s.v = 2;
+      s.look = Object.assign({}, d.look, s.look || {});
       s.stats = Object.assign(d.stats, s.stats || {});
       s.equip = Object.assign(d.equip, s.equip || {});
       s.settings = Object.assign(d.settings, s.settings || {});
+      s.flags = Object.assign({}, s.flags || {});
       s.inventory = Array.isArray(s.inventory) ? s.inventory : [];
+      if (!s.seenChapter) s.seenChapter = G.currentChapterFor(s);
+      s.trackedQuest = s.trackedQuest || null;
       G.S = s;
       G.time = s.playtime || 0;
+      G.cutscene = null; G.pendingCutscene = null; G.hitStop = 0;
       const st = G.calcStats(); s.hp = clamp(s.hp, 1, st.maxHp); s.mp = clamp(s.mp, 0, st.maxMp);
       return true;
     } catch (e) { return false; }
   };
-  G.wipeSave = function () { try { localStorage.removeItem(AK.SAVE_KEY); } catch (e) { } };
+  G.wipeSave = function (uid) { try { localStorage.removeItem(G.saveKey(uid)); } catch (e) { } };
 
   // ---------------- map loading ----------------
   G.loadMap = function (mapId, tx, ty) {
@@ -154,6 +173,7 @@
     const px = tx !== undefined ? tx * T + 16 : M.spawn.x * T + 16;
     const py = ty !== undefined ? ty * T + 32 : M.spawn.y * T + 32;
     G.p.x = px; G.p.y = py; G.p.vx = 0; G.p.vy = 0; G.p.onGround = true; G.p.action = null; G.p.climb = null; G.p.facing = 1; G.p.state = 'idle'; G.p.stateT = 0; G.p.guardT = 0; G.p.dropTimer = 0; G.p.invuln = 0;
+    G.p.coyote = 0; G.p.jumpBuf = 0; G.p.combo = 0; G.p.comboT = 0;
     G.p.x = px; G.p.y = py;
     G.S.map = mapId; G.S.x = px; G.S.y = py;
     G.cam.x = clamp(px - VIEW_W / 2, 0, Math.max(0, G.mw * T - VIEW_W));
@@ -221,7 +241,7 @@
     G.p = {
       x: S.x, y: S.y, vx: 0, vy: 0, facing: S.facing || 1, onGround: false, onPlat: false,
       state: 'idle', stateT: 0, animT: 0, action: null, climb: null, guardT: 0, dropTimer: 0,
-      invuln: 0, hitFlash: 0, cd: { basic: 0, q: 0, e: 0, r: 0, f: 0 }, comboT: 0,
+      invuln: 0, hitFlash: 0, cd: { basic: 0, q: 0, e: 0, r: 0, f: 0 }, comboT: 0, combo: 0, coyote: 0, jumpBuf: 0,
       dead: false, deadT: 0, lastGroundY: S.y,
     };
     G.time = S.playtime || 0;
@@ -266,6 +286,7 @@
   };
   function openChest(c) {
     c.opened = true; G.S.openedChests[c.id] = true;
+    if (G.onChestOpen) G.onChestOpen(c.id);
     Snd.sfx('pickup'); G.effects.push({ type: 'chestburst', x: c.x * T + 16, y: c.y * T + 16, t: 0, life: 500 });
     if (c.gold) dropGold(c.gold, c.x * T + 16, c.y * T + 4);
     if (c.item) dropItem(c.item.id, c.item.n || 1, c.x * T + 32, c.y * T + 4);
@@ -330,7 +351,9 @@
   function startAction(type, def) {
     const p = G.p;
     const dur = { attack: 0.36, q: 0.62, e: 0.58, r: 0.38, f: 0.22 }[type];
-    p.action = { type, t: 0, dur, hits: new Set(), skill: def || null, dashed: 0 };
+    let combo = 0;
+    if (type === 'attack') { combo = (p.comboT > 0) ? (p.combo + 1) % 3 : 0; p.combo = combo; p.comboT = 0.72; }
+    p.action = { type, t: 0, dur, hits: new Set(), skill: def || null, dashed: 0, combo };
     p.state = type === 'attack' ? 'attack' : type;
     p.stateT = 0;
     if (type === 'attack') { p.cd.basic = 0.06; }
@@ -361,6 +384,7 @@
     G.popup(m.x + rand(-5, 5), m.y - m.def.h - 8, dmg, crit ? '#ffd85a' : '#ffffff', crit);
     G.effects.push({ type: 'hitSpark', x: m.x, y: m.y - m.def.h * 0.6, t: 0, life: 200, crit });
     G.inCombatT = 6;
+    G.hitStop = Math.max(G.hitStop, crit ? 0.055 : 0.03);
     if (m.hp <= 0) killMonster(m);
   }
 
@@ -426,6 +450,7 @@
     }
     G.effects.push({ type: 'hitSpark', x: b.x + rand(-20, 20), y: b.y - 90, t: 0, life: 220, crit });
     Snd.sfx(crit ? 'crit' : 'hit'); G.shake = Math.max(G.shake, crit ? 8 : 5); G.inCombatT = 6;
+    G.hitStop = Math.max(G.hitStop, crit ? 0.06 : 0.035);
     if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
       b.phase = 2; b.state = 'roar'; b.stateT = 0; b.telegraphs = [];
       G.shake = 12; G.flash = 0.5; G.flashColor = '#ffb080'; Snd.sfx('roar');
@@ -470,22 +495,85 @@
     if (pre.every((p) => S.quests[p] === 'done')) return 'available';
     return 'locked';
   };
+  G.currentChapterFor = function (S) {
+    if (!S) return 1;
+    if (S.bossDefeated) return 5;
+    const done = (id) => S.quests[id] === 'done', act = (id) => S.quests[id] && S.quests[id].active;
+    if (done('q14') || act('q16')) return 4;
+    if (done('q06') || act('q12') || done('q12') || act('q15')) return 3;
+    if (done('q03') || act('q06') || act('q04') || done('q04') || act('q05')) return 2;
+    return 1;
+  };
+  G.currentChapter = function () { return G.currentChapterFor(G.S); };
   G.questProgress = function (id) {
     const S = G.S, q = AK.QUESTS[id], st = S.quests[id]; if (!st || !st.active) return 0;
     if (q.type === 'kill') return Math.min(q.count, st.progress || 0);
     if (q.type === 'collect') return Math.min(q.count, G.countItem(q.target));
     if (q.type === 'deliver') return G.countItem(q.item) > 0 ? q.count : 0;
+    if (q.type === 'chest') return S.openedChests[q.target] ? q.count : 0;
     return 1;
   };
   G.questComplete = function (id) {
     const q = AK.QUESTS[id];
     return G.questState(id) === 'active' && G.questProgress(id) >= q.count;
   };
+  G.activeQuests = function () {
+    const S = G.S; return Object.keys(AK.QUESTS).filter((id) => S.quests[id] && S.quests[id].active);
+  };
+  G.trackedQuestId = function () {
+    const S = G.S; if (!S) return null;
+    if (S.trackedQuest && S.quests[S.trackedQuest] && S.quests[S.trackedQuest].active) return S.trackedQuest;
+    const act = G.activeQuests(); return act[0] || null;
+  };
+  G.setTracked = function (id) {
+    const S = G.S; if (!S || !AK.QUESTS[id]) return;
+    S.trackedQuest = (S.trackedQuest === id) ? null : id;
+    if (AK.UI) AK.UI.refreshAll(); G.save(true);
+  };
+  G.refreshChapter = function (silent) {
+    const S = G.S; if (!S) return 1;
+    const ch = G.currentChapter();
+    if (ch > (S.seenChapter || 1)) {
+      S.seenChapter = ch;
+      const C = AK.CHAPTERS[ch];
+      if (C && !silent) G.banner(C.title, C.sub, ch >= 5 ? '#ffe06a' : '#fff2c8');
+      if (ch >= 2 && ch <= 4 && !S.flags['cut_ch' + ch] && AK.CUTSCENES['ch' + ch]) {
+        S.flags['cut_ch' + ch] = true; G.pendingCutscene = 'ch' + ch;
+      }
+      if (AK.UI && AK.UI.refreshAll) AK.UI.refreshAll();
+      G.save(true);
+    }
+    return ch;
+  };
+  // 퀘스트 목표 가이드(맵·타일) — 미니맵 하이라이트·포탈 방향에 사용
+  G.questGuide = function (id) {
+    const q = AK.QUESTS[id]; if (!q) return null;
+    const giver = AK.NPCS[q.giver];
+    if (q.type === 'deliver') { const n = AK.NPCS[q.target]; return n ? { map: n.map, tx: n.x, ty: n.y } : null; }
+    const mapId = q.map || (giver ? giver.map : G.mapId);
+    let tx = null, ty = null;
+    if (q.type === 'talk') { const n = AK.NPCS[q.target]; if (n) { tx = n.x; ty = n.y; } }
+    else if (q.type === 'chest') { const c = (AK.MAPS[mapId].chests || []).find((c) => c.id === q.target); if (c) { tx = c.x; ty = c.y; } }
+    else if (q.target === 'morgan') { tx = AK.MAPS.nest.bossSpawn.x; ty = AK.MAPS.nest.bossSpawn.y - 1; }
+    else {
+      const mons = Object.values(AK.MONSTERS).filter((m) => m.id === q.target || (m.drops || []).some((d) => d.id === q.target));
+      const sp = (AK.SPAWNERS[mapId] || []).find((s) => mons.some((m) => m.id === s.type));
+      if (sp) { tx = Math.round((sp.x0 + sp.x1) / 2); ty = mapId === 'forest' ? 23 : (mapId === 'hill' ? 21 : 14); }
+    }
+    if (G.questComplete(id) && q.type !== 'talk' && giver) return { map: giver.map, tx: giver.x, ty: giver.y };
+    return { map: mapId, tx, ty };
+  };
+  G.portalTowards = function (targetMap) {
+    const order = AK.MAP_ORDER || ['village', 'forest', 'hill', 'nest'];
+    const ci = order.indexOf(G.mapId), ti = order.indexOf(targetMap);
+    if (ci < 0 || ti < 0 || ci === ti) return null;
+    const next = order[ci + (ti > ci ? 1 : -1)];
+    return G.portals.find((pt) => pt.to === next) || null;
+  };
   G.acceptQuest = function (id) {
     const S = G.S, q = AK.QUESTS[id];
     if (G.questState(id) !== 'available') return false;
     if (q.type === 'talk') {
-      // 즉시 완료형 등록 퀘스트
       S.quests[id] = 'done';
       G.giveQuestReward(id);
       G.log(`퀘스트 수락: 【${q.title}】 — 대화로 바로 완료!`, 'quest');
@@ -493,9 +581,13 @@
     } else {
       S.quests[id] = { active: true, progress: 0 };
       if (q.type === 'deliver') G.addItem(q.item, 1);
-      G.log(`퀘스트 수락: 【${q.title}】 — ${q.desc}`, 'quest');
+      if (q.type === 'chest' && S.openedChests[q.target]) S.quests[id].progress = q.count;
+      if (!S.trackedQuest) S.trackedQuest = id;
+      G.log(`퀘스트 수락: 【${q.title}】 — ${q.region}에서 목표를 확인하세요!`, 'quest');
+      G.chat(`✦ 새 퀘스트: 【${q.title}】 — ${q.story}`, 'quest');
       Snd.sfx('quest');
     }
+    G.refreshChapter();
     if (AK.UI) AK.UI.refreshAll(); G.save(true);
     return true;
   };
@@ -516,8 +608,21 @@
     Snd.sfx('quest');
     G.log(`퀘스트 완료: 【${q.title}】!`, 'quest');
     G.banner('퀘스트 완료!', q.title, '#ffe06a');
+    if (S.trackedQuest === id) { const nextA = G.activeQuests()[0]; S.trackedQuest = nextA || null; }
+    G.refreshChapter();
     if (AK.UI) AK.UI.refreshAll(); G.save(true);
     return true;
+  };
+  G.onChestOpen = function (chestId) {
+    const S = G.S;
+    for (const id in AK.QUESTS) {
+      const q = AK.QUESTS[id], st = S.quests[id];
+      if (q.type === 'chest' && q.target === chestId && st && st.active) {
+        st.progress = q.count;
+        G.log(`[퀘스트] ${q.title}: 보물상자 확인!`, 'quest');
+        G.chat(`✦ 【${q.title}】 완료 조건 달성! ${AK.NPCS[q.giver].name}에게 보고하세요.`, 'quest');
+      }
+    }
   };
   G.onKill = function (type) {
     const S = G.S;
@@ -531,6 +636,57 @@
     }
     if (type === 'morgan') { S.bossDefeated = true; }
   };
+  // ---------------- 스토리 컷신 ----------------
+  G.playCutscene = function (key, onDone) {
+    const lines = AK.CUTSCENES && AK.CUTSCENES[key]; if (!lines || G.cutscene) return false;
+    G.cutscene = { key, lines, idx: 0, onDone: onDone || null };
+    G.paused = true;
+    if (G.p) { G.p.vx = 0; G.p.action = null; }
+    if (AK.UI && AK.UI.showCutscene) AK.UI.showCutscene(G.cutscene);
+    return true;
+  };
+  G.advanceCutscene = function () {
+    const c = G.cutscene; if (!c) return;
+    c.idx++;
+    if (c.idx >= c.lines.length) {
+      const cb = c.onDone; G.cutscene = null; G.paused = false;
+      if (AK.UI && AK.UI.hideCutscene) AK.UI.hideCutscene();
+      if (cb) cb();
+      if (AK.UI && AK.UI.refreshAll) AK.UI.refreshAll();
+      G.save(true);
+    } else if (AK.UI && AK.UI.renderCutscene) AK.UI.renderCutscene();
+  };
+  // ---------------- 빠른 물약 (1/2) ----------------
+  G.usePotion = function (kind) {
+    const S = G.S; if (!S || !G.p || G.p.dead) return false;
+    const st = G.calcStats();
+    if (kind === 'mp') {
+      if (S.mp >= st.maxMp - 1) { G.toast('MP가 이미 가득해요'); return false; }
+      const deficit = st.maxMp - S.mp;
+      const id = (deficit > 70 && G.countItem('potion_mp_m') > 0) ? 'potion_mp_m' : (G.countItem('potion_mp_s') > 0 ? 'potion_mp_s' : (G.countItem('potion_mp_m') > 0 ? 'potion_mp_m' : null));
+      if (!id) { G.toast('마나 물약이 없어요'); Snd.sfx('error'); return false; }
+      const d = AK.ITEMS[id], b = S.mp; S.mp = Math.min(st.maxMp, S.mp + d.mp); G.removeItemById(id, 1);
+      G.popup(G.p.x, G.p.y - 70, `+${Math.round(S.mp - b)} MP`, '#8fc8ff'); Snd.sfx('potion');
+    } else {
+      if (S.hp >= st.maxHp - 1) { G.toast('HP가 이미 가득해요'); return false; }
+      const deficit = st.maxHp - S.hp;
+      let id = (deficit > 110 && G.countItem('potion_hp_m') > 0) ? 'potion_hp_m' : null;
+      if (!id) { if (G.countItem('potion_hp_s') > 0) id = 'potion_hp_s'; else if (G.countItem('potion_hp_m') > 0) id = 'potion_hp_m'; else if (G.countItem('apple') > 0) id = 'apple'; }
+      if (!id) { G.toast('회복 아이템이 없어요'); Snd.sfx('error'); return false; }
+      const d = AK.ITEMS[id], b = S.hp; S.hp = Math.min(st.maxHp, S.hp + (d.heal || 0)); G.removeItemById(id, 1);
+      G.popup(G.p.x, G.p.y - 70, `+${Math.round(S.hp - b)}`, '#8fe87a'); Snd.sfx('potion');
+    }
+    if (AK.UI) AK.UI.refreshAll(); G.save(true);
+    return true;
+  };
+  // 커스터마이징 즉시 반영
+  G.applyLook = function (look) {
+    const S = G.S; if (!S) return;
+    S.look = Object.assign({}, AK.DEFAULT_LOOK, look || S.look || {});
+    G.gear();
+    if (AK.UI) AK.UI.refreshAll();
+    G.save(true);
+  };
 
   // ---------------- damage to player ----------------
   G.hurtPlayer = function (rawAtk, srcX, power, opts) {
@@ -540,7 +696,7 @@
     let dmg = Math.max(1, Math.round(rawAtk * power * rand(0.9, 1.12) - st.def * 0.55));
     if (p.guardT > 0) {
       dmg = Math.max(1, Math.round(dmg * 0.3));
-      S.mp = Math.min(st.maxMp, S.mp + 2);
+      S.mp = Math.min(st.maxMp, S.mp + 3);
       Snd.sfx('block');
       G.popup(p.x, p.y - 62, `가드! ${dmg}`, '#9fd4ff');
       G.effects.push({ type: 'guardSpark', x: p.x + p.facing * 16, y: p.y - 30, t: 0, life: 240 });
@@ -562,6 +718,8 @@
   // ---------------- update ----------------
   G.update = function (dt) {
     if (G.scene !== 'play' || G.paused || !G.S) return;
+    if (G.cutscene) return;
+    if (G.hitStop > 0) { G.hitStop -= dt; if (AK.UI) AK.UI.tickHud(dt); return; }
     G.dt = dt; G.time += dt; G.S.playtime = Math.floor(G.time);
     if (G.inCombatT > 0) G.inCombatT -= dt;
     const p = G.p, S = G.S, st = G.calcStats();
@@ -573,6 +731,9 @@
     for (const k of ['q', 'e', 'r', 'f']) p.cd[k] = Math.max(0, p.cd[k] - dt);
     if (p.guardT > 0) p.guardT -= dt;
     p.dropTimer = Math.max(0, p.dropTimer - dt);
+    p.jumpBuf = Math.max(0, (p.jumpBuf || 0) - dt);
+    p.comboT = Math.max(0, (p.comboT || 0) - dt);
+    p.coyote = p.onGround ? 0.1 : Math.max(0, (p.coyote || 0) - dt);
     for (const m of G.monsters) { m.hurtT = Math.max(0, m.hurtT - dt); m.attackCd = Math.max(0, m.attackCd - dt); }
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
     if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.2);
@@ -603,8 +764,13 @@
     for (const sp of G.spawners) {
       while (sp.respawn.length && sp.respawn[0] <= G.time) { sp.respawn.shift(); if (sp.alive < sp.count) spawnMonster(sp); }
     }
-    // boss trigger
-    if (G.mapId === 'nest' && G.bossPending && !G.boss && !S.bossDefeated && p.x > AK.MAPS.nest.bossTriggerX * T) spawnBoss();
+    // boss trigger (스토리 컷신 후 등장)
+    if (G.mapId === 'nest' && G.bossPending && !G.boss && !S.bossDefeated && p.x > AK.MAPS.nest.bossTriggerX * T) {
+      if (!S.flags.cut_boss) { S.flags.cut_boss = true; G.playCutscene('boss', () => { if (G.mapId === 'nest' && !G.boss && !G.S.bossDefeated) spawnBoss(); }); return; }
+      spawnBoss();
+    }
+    // 대기 중인 스토리 컷신
+    if (G.pendingCutscene && !G.cutscene) { const key = G.pendingCutscene; G.pendingCutscene = null; if (G.playCutscene(key)) return; }
 
     // autosave
     if (G.time - G.lastSave > 8) { G.lastSave = G.time; G.save(true); }
@@ -674,7 +840,7 @@
       };
       if (a.type === 'attack') {
         // active 0.06~0.20
-        if (a.t >= 0.06 && a.t <= 0.2) doHit('a', 1.0, { rect: [6, 56, -58, -6], kb: 130 });
+        if (a.t >= 0.06 && a.t <= 0.2) doHit('a', 1.0 + (a.combo === 2 ? 0.3 : 0), { rect: [6, 56, -58, -6], kb: 130 });
         p.vx = p.vx * 0.8;
       } else if (a.type === 'q') {
         const wins = [[0.08, 0.16], [0.24, 0.32], [0.40, 0.48]];
@@ -719,13 +885,11 @@
         if (dir !== 0) p.vx += clamp(target - p.vx, -ACCEL * dt, ACCEL * dt);
         else p.vx += clamp(0 - p.vx, -DECEL * dt, DECEL * dt);
         if (Math.abs(p.vx) < 3) p.vx = 0;
-        // jump
-        if (G.jumpQueued) {
-          G.jumpQueued = false;
-          if (p.onGround) {
-            if (G.keys.down && p.onPlat) { p.dropTimer = 0.22; p.vy = 40; p.onGround = false; p.y += 2; }
-            else { p.vy = -JUMP_V; p.onGround = false; p.onPlat = false; Snd.sfx('jump'); G.effects.push({ type: 'jumpDust', x: p.x, y: p.y, t: 0, life: 260 }); }
-          }
+        // jump (코요테 타임 + 점프 버퍼링)
+        if (G.jumpQueued) { G.jumpQueued = false; p.jumpBuf = 0.13; }
+        if (p.jumpBuf > 0 && (p.onGround || p.coyote > 0)) {
+          if (G.keys.down && p.onPlat && p.onGround) { p.dropTimer = 0.22; p.vy = 40; p.onGround = false; p.y += 2; }
+          else { p.vy = -JUMP_V; p.onGround = false; p.onPlat = false; p.coyote = 0; p.jumpBuf = 0; Snd.sfx('jump'); G.effects.push({ type: 'jumpDust', x: p.x, y: p.y, t: 0, life: 260 }); }
         }
         // gravity
         p.vy = Math.min(MAX_FALL, p.vy + GRAV * dt);
@@ -891,7 +1055,12 @@
 
   // ---------------- camera ----------------
   function updateCamera(dt) {
-    const targetX = clamp(G.p.x - VIEW_W / 2 + G.p.facing * 36, 0, Math.max(0, G.mw * T - VIEW_W));
+    let targetX;
+    if (G.boss && !G.boss.dead) {
+      // 보스전: 플레이어와 보스가 함께 보이도록 중간 지점을 프레이밍
+      const mid = G.p.x * 0.64 + G.boss.x * 0.36;
+      targetX = clamp(mid - VIEW_W / 2, 0, Math.max(0, G.mw * T - VIEW_W));
+    } else targetX = clamp(G.p.x - VIEW_W / 2 + G.p.facing * 36, 0, Math.max(0, G.mw * T - VIEW_W));
     const targetY = clamp(G.p.y - VIEW_H * 0.64, 0, Math.max(0, G.mh * T - VIEW_H));
     if (G.bossIntro > 0) {
       G.bossIntro -= dt;
@@ -1135,9 +1304,12 @@
         S.bossDefeated = true;
         G.gainExp(def.exp);
         G.onKill('morgan');
-        G.banner('토벌 완료!', '고목의 수호자 모르가를 쓰러뜨렸다!', '#ffe06a');
+        G.banner('토벌 완료!', '고목의 수호자 모르가를 잠재웠다!', '#ffe06a');
         G.log('모르가가 쓰러졌다! 전리품이 바닥에 떨어졌어요 (Z: 줍기)', 'quest');
-        Snd.bgm('nest'); G.save(true);
+        Snd.bgm('nest');
+        if (!S.flags.cut_epi) { S.flags.cut_epi = true; G.pendingCutscene = 'epilogue'; }
+        G.refreshChapter(true);
+        G.save(true);
       }
       if (b.deadT > 2.2) { G.boss = null; }
       return;
@@ -1226,6 +1398,7 @@
   // start game from state (new or loaded)
   G.startPlay = function () {
     G.scene = 'play';
+    AK.ART_LOOK = Object.assign({}, AK.DEFAULT_LOOK, G.S.look || {});
     AK.ART_GEAR = G.gear();
     G.initPlayer();
     G.loadMap(G.S.map, Math.floor(G.S.x / T), Math.floor(G.S.y / T) - 1);
@@ -1234,6 +1407,7 @@
     G.cam.x = clamp(G.p.x - VIEW_W / 2, 0, Math.max(0, G.mw * T - VIEW_W));
     G.cam.y = clamp(G.p.y - VIEW_H * 0.64, 0, Math.max(0, G.mh * T - VIEW_H));
     Snd.bgm(AK.MAPS[G.mapId].bgm);
-    G.log(`모험왕국에 오신 것을 환영합니다, ${G.S.name}님! (이동 A/D · 점프 Space · 공격 X · 스킬 Q/E/R/F · 줍기 Z)`, 'sys');
+    G.log(`모험왕국에 오신 것을 환영합니다, ${G.S.name}님! (A/D 이동 · Space 점프 · X 공격 · Q/E/R/F 스킬 · 1/2 물약 · Z 줍기 · V 커마)`, 'sys');
+    G.refreshChapter(true);
   };
 })();

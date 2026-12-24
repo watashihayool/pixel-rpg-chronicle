@@ -74,17 +74,18 @@
           P(x, wx - 6, wy, 4, 20, A.shade(pr.roof, -0.16)); P(x, wx + 22, wy, 4, 20, A.shade(pr.roof, -0.16));
         });
         // kind signboard
-        if (pr.kind === 'shop_weapon' || pr.kind === 'shop_armor' || pr.kind === 'smith' || pr.kind === 'guild') {
+        if (pr.kind === 'shop_weapon' || pr.kind === 'shop_armor' || pr.kind === 'smith' || pr.kind === 'guild' || pr.kind === 'apothecary') {
           const sx = Math.round(x0 + W / 2), sy = wallY + 3;
           P(x, sx - 17, sy - 2, 34, 24, '#5a3c20');
           P(x, sx - 15, sy, 30, 20, '#f6e7c1'); P(x, sx - 15, sy, 30, 2, '#fff8e0'); P(x, sx - 15, sy + 18, 30, 2, '#d8bc86');
           if (pr.kind === 'shop_weapon') { for (let i = 0; i < 9; i++) P(x, sx - 8 + i, sy + 12 - i, 4, 4, i % 3 === 2 ? '#ffffff' : '#c8d4e4'); P(x, sx - 10, sy + 13, 4, 4, '#c8a04a'); }
           else if (pr.kind === 'shop_armor') { P(x, sx - 7, sy + 3, 14, 13, '#6a94c8'); P(x, sx - 5, sy + 5, 10, 9, '#d8ecff'); P(x, sx - 2, sy + 6, 4, 7, '#e0b84a'); }
           else if (pr.kind === 'smith') { P(x, sx - 9, sy + 9, 18, 5, '#8a9098'); P(x, sx - 4, sy + 4, 8, 6, '#6a7078'); P(x, sx - 2, sy + 14, 4, 4, '#5a6068'); P(x, sx + 8, sy + 6, 4, 4, '#ffb04a'); }
+          else if (pr.kind === 'apothecary') { P(x, sx - 3, sy + 3, 6, 3, '#8a5a34'); P(x, sx - 7, sy + 6, 14, 11, '#6a4a9a'); P(x, sx - 5, sy + 8, 10, 7, '#7fd07a'); P(x, sx - 2, sy + 9, 4, 2, '#d8ffd0'); P(x, sx + 6, sy + 2, 3, 3, '#c8a0ff'); }
           else { P(x, sx - 2, sy + 3, 4, 14, '#e8c04a'); P(x, sx - 8, sy + 6, 16, 4, '#e8c04a'); P(x, sx - 5, sy + 11, 10, 6, '#d85a4a'); }
         }
-        // chimney (smith)
-        if (pr.kind === 'smith') {
+        // chimney (smith / apothecary)
+        if (pr.kind === 'smith' || pr.kind === 'apothecary') {
           P(x, x0 + W - 30, y0 - 16, 16, 30, '#7a7a86'); P(x, x0 + W - 30, y0 - 16, 4, 30, '#9a9aa6'); P(x, x0 + W - 34, y0 - 20, 24, 6, '#8e8e9c');
           for (let i = 0; i < 4; i++) { const sy = y0 - 28 - i * 9 - ((t / 26 + i * 7) % 9); const al = Math.max(0, 0.42 - i * 0.09); ctx_rgba(x, x0 + W - 22 + Math.sin(t / 340 + i * 1.4) * 4, sy, 8 - i, 8 - i, `rgba(238,236,244,${al})`); }
         }
@@ -255,7 +256,27 @@
     for (let i = 0; i < 4; i++) { const a = t / 480 + i * 1.57; P(ctx, px + Math.cos(a) * 8, py - 30 + Math.sin(a) * 14, 2, 2, '#ffffff'); }
     ctx.restore();
     outlineText(ctx, pt.label || '이동', px, py - 79, '#fff6dc', 8);
+    // 추적 퀘스트 목표가 다른 맵이면 이 포탈로 가라는 안내 화살표
+    if (G.S) {
+      const tid = G.trackedQuestId();
+      if (tid) {
+        const gd = G.questGuide(tid);
+        if (gd && gd.map && gd.map !== G.mapId) {
+          const route = G.portalTowards(gd.map);
+          if (route === pt) {
+            const bounce = Math.sin(t / 260) * 2.5;
+            const ay = py - 92 + bounce;
+            ell(ctx, px, ay, 9, 9, 'rgba(30, 20, 8, .82)');
+            ell(ctx, px, ay, 7.5, 7.5, '#ffd85a');
+            ell(ctx, px - 1.5, ay - 1.5, 4, 4, '#fff3b0');
+            outlineText(ctx, '!', px, ay + 3.5, '#6a3a08', 10);
+            poly3(ctx, px, ay + 12, 5, '#ffd85a');
+          }
+        }
+      }
+    }
   }
+  function poly3(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x, y + s * 0.8); ctx.closePath(); ctx.fill(); }
   function drawChest(ctx, c, t) {
     const cx = c.x * T + 16, cy = c.y * T + 32;
     ell(ctx, cx, cy - 1, 16, 4, 'rgba(28,18,8,0.22)');
@@ -475,19 +496,43 @@
         const n = item.o; const nx = n.x * T + 16, ny = n.y * T + 32;
         const fr = Math.floor(t / 420) % 4;
         shadow(ctx, nx, ny, 14);
-        ctx.drawImage(A.npcFrame(n.look, fr), nx - 24, ny - 64);
-        outlineText(ctx, n.name, nx, ny - 73, '#fff8e4', 8);
+        ctx.drawImage(A.npcFrame(n.look, fr), Math.round(nx - 24), Math.round(ny - 64));
+        // 이름표 (얇은 어두운 칩 위에)
+        ctx.font = 'bold 8px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+        const tw = ctx.measureText(n.name).width;
+        ctx.fillStyle = 'rgba(24, 18, 12, .62)'; ctx.beginPath(); ctx.roundRect(nx - tw / 2 - 5, ny - 79, tw + 10, 12, 6); ctx.fill();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e2'; ctx.fillText(n.name, nx, ny - 70); ctx.textAlign = 'left';
+        // 퀘스트 상태 마커: 수락 가능 ! / 완료 ? / 진행 ...
         let mark = null;
-        for (const qid of n.quests || []) {
+        for (const qid in AK.QUESTS) { const q = AK.QUESTS[qid]; if (q.type === 'deliver' && q.target === n.id && G.questComplete(qid)) { mark = '?'; break; } }
+        if (mark !== '?') for (const qid of n.quests || []) {
           const st = G.questState(qid);
           if (st === 'active' && G.questComplete(qid)) { mark = '?'; break; }
           if (st === 'available') mark = mark || '!';
         }
-        for (const qid in AK.QUESTS) { const q = AK.QUESTS[qid]; if (q.type === 'deliver' && q.target === n.id && G.questComplete(qid)) { mark = '?'; break; } }
-        if (mark) {
-          const by = ny - 91 + Math.sin(t / 300) * 2;
-          ell(ctx, nx, by, 8, 8, '#8a5216'); ell(ctx, nx, by, 7, 7, '#ffd85a'); ell(ctx, nx - 1, by - 1, 5, 5, '#fff0a8');
-          outlineText(ctx, mark, nx, by + 4, '#8a3a10', 10);
+        if (mark === '!') {
+          const by = ny - 97 + Math.abs(Math.sin(t / 280)) * 4;
+          ell(ctx, nx, by + 1.5, 10.5, 10.5, 'rgba(30, 18, 6, .55)');
+          ell(ctx, nx, by, 10, 10, '#c9861a'); ell(ctx, nx, by, 8.6, 8.6, '#ffd84a'); ell(ctx, nx - 2.5, by - 2.5, 4.5, 4.5, '#fff2ae');
+          outlineText(ctx, '!', nx, by + 4.5, '#5c3408', 13);
+        } else if (mark === '?') {
+          const by = ny - 97 + Math.sin(t / 360) * 1.5;
+          const sp = 0.5 + 0.5 * Math.sin(t / 180);
+          ell(ctx, nx, by + 1.5, 11, 11, 'rgba(40, 22, 4, .55)');
+          ell(ctx, nx, by, 10.5, 10.5, '#b8781a'); ell(ctx, nx, by, 9, 9, '#ffe07a'); ell(ctx, nx - 2.5, by - 2.5, 4.5, 4.5, '#fff6c8');
+          outlineText(ctx, '?', nx, by + 4.5, '#5c3408', 13);
+          // 반짝임
+          for (let k = 0; k < 2; k++) { const a = t / 500 + k * 2.4, r = 12 + sp * 2; P(ctx, nx + Math.cos(a) * r, by + Math.sin(a) * r, 2, 2, '#fff8d0'); }
+        } else if (mark === '...') {
+          const by = ny - 95;
+          ell(ctx, nx, by, 9.5, 6.5, 'rgba(30, 24, 18, .62)'); ell(ctx, nx, by, 8.5, 5.6, 'rgba(120, 190, 240, .85)');
+          P(ctx, nx - 5, by - 1, 2.4, 2.4, '#ffffff'); P(ctx, nx - 1, by - 1, 2.4, 2.4, '#ffffff'); P(ctx, nx + 3, by - 1, 2.4, 2.4, '#ffffff');
+        }
+        // 가까이 있으면 발 옆에 [↑] 배지
+        if (G.p && Math.abs(G.p.x - nx) < 62 && Math.abs(G.p.y - ny) < 70) {
+          const bx = nx + 20, by2 = ny - 16 + Math.sin(t / 300) * 1.2;
+          ell(ctx, bx, by2, 8.5, 8.5, 'rgba(28, 18, 8, .78)'); ell(ctx, bx, by2, 7, 7, '#fbf1d8');
+          outlineText(ctx, '↑', bx, by2 + 3, '#5c3612', 9);
         }
       } else if (item.kind === 'b') {
         const b = item.o;
@@ -537,9 +582,14 @@
             if (!hint) for (const pt of G.portals) { const px = pt.x * T + 16, py = pt.y * T + 32; if (Math.abs(pl.x - px) < 30 && Math.abs((pl.y - 20) - (py - 22)) < 40) { hint = '↑ 포탈'; break; } }
           }
           if (hint) {
-            const hy = pl.y - 84 + Math.sin(t / 320) * 1.5;
-            P(ctx, pl.x - 21, hy - 11, 42, 13, 'rgba(38,22,10,0.78)'); P(ctx, pl.x - 20, hy - 10, 40, 11, '#fbf0d6');
-            outlineText(ctx, hint, pl.x, hy - 0.5, '#5c3612', 8);
+            // 이름표·퀘스트 아이콘과 겹치지 않게 플레이어 발 옆에 표시
+            const hx2 = pl.x + pl.facing * 24, hy = pl.y - 16 + Math.sin(t / 320) * 1.2;
+            ctx.font = 'bold 8px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+            const tw = ctx.measureText(hint).width;
+            const bx = pl.facing > 0 ? hx2 : hx2 - tw - 12;
+            ctx.fillStyle = 'rgba(38, 22, 10, .82)'; ctx.beginPath(); ctx.roundRect(bx, hy - 11, tw + 12, 14, 7); ctx.fill();
+            ctx.fillStyle = '#fbf1d8'; ctx.beginPath(); ctx.roundRect(bx + 1.5, hy - 9.5, tw + 9, 11, 6); ctx.fill();
+            outlineText(ctx, hint, bx + tw / 2 + 6, hy + 0.5, '#5c3612', 8);
           }
           if (!hint && G.drops.length) {
             for (const d of G.drops) { if (Math.abs(d.x - pl.x) + Math.abs(d.y - (pl.y - 10)) * 0.5 < 58) { ell(ctx, d.x, d.y - 36, 7, 7, '#3a2310'); ell(ctx, d.x, d.y - 36, 5.5, 5.5, '#fbf0d6'); outlineText(ctx, 'Z', d.x, d.y - 33.5, '#5c3612', 8); break; } }

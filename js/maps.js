@@ -74,7 +74,7 @@ AK.MAPS = {
     "y": 15,
     "w": 5,
     "h": 4,
-    "kind": "shop_weapon",
+    "kind": "apothecary",
     "roof": "#4a86d8",
     "wall": "#f6e7c1"
    },
@@ -781,7 +781,7 @@ AK.MAPS = {
     "y": 16
    }
   ],
-  "bossTriggerX": 16,
+  "bossTriggerX": 22,
   "bossSpawn": {
    "x": 31,
    "y": 15

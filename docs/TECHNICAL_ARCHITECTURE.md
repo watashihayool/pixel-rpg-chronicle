@@ -1,5 +1,18 @@
 # 모험왕국 — 기술 아키텍처 (TECHNICAL ARCHITECTURE)
 
+## v2.0 클라이언트·인증·저장 구조 (2026-12-24)
+
+- **모듈 순서**: `config.js → maps.js → art.js → art_v2.js → audio.js → auth.js → engine.js → render.js → ui.js → main.js` (모두 전역 `window.AK` 네임스페이스).
+- **Google 로그인** (`js/auth.js` → `AK.Auth`): Firebase JS SDK **compat 11.0.2**를 CDN에서 동적 로드.
+  - Firebase 프로젝트: `bible-quiz-racing` (기존 게임과 공유, `watashihayool.github.io` 승인 도메인).
+  - `ALLOWED_DOMAIN = null` → 모든 Google 계정 허용. `signInWithPopup` 실패/차단 시 `signInWithRedirect` 폴백.
+  - CDN/네트워크 실패 시 `status='offline'`으로 조용히 전환 → 게스트 플레이 유지. RTDB는 읽지도 쓰지도 않음(다른 게임 데이터와 분리).
+- **세이브 스키마**: `localStorage['ak_save_v2_u_<uid>']`(로그인) / `localStorage['ak_save_v2_guest']`(게스트). 통합 `AK.Auth.saveKey(uid)`.
+  - v2 상태 필드: `v:2, look{hair,hairColor,skin,eyes,eyeColor,outfit,outfitColor}, trackedQuest, seenChapter, epilogueSeen, flags{cut_*}, quests, openedChests, bossDefeated, ...`
+- **스토리/퀘스트 엔진** (`engine.js`): `G.currentChapterFor(S)`, `G.refreshChapter()`, `G.playCutscene(key, cb)`/`G.advanceCutscene()`, `G.questGuide(id)`(맵·타일 목표), `G.portalTowards(map)`(포탈 방향).
+- **전투 feel**: 코요테 타임 0.1s, 점프 버퍼 0.13s, 3타 콤보(3타 +30%), 히트스톱 30~60ms, 방어 MP 회복 +3, `usePotion('hp'|'mp')`.
+- **검증**: `work/ak-tests/play_full_v2.py`(106 체크) · `live_check_v2.py`(라이브) · `mobile_check_v2.py`.
+
 ## 1. 개요
 | 항목 | 내용 |
 |---|---|

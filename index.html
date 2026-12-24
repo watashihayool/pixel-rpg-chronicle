@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#4a2f18">
+<meta name="theme-color" content="#2a2118">
 <title>모험왕국 — ADVENTURE KINGDOM</title>
-<link rel="stylesheet" href="css/style.css?v=20261224">
+<link rel="stylesheet" href="css/style.css?v=20261224v2">
 </head>
 <body>
 <div id="app">
@@ -15,48 +15,60 @@
 
       <!-- ============ HUD ============ -->
       <div id="hud" class="hidden">
-        <div id="status-panel" class="paper">
-          <div class="portrait-frame"><canvas id="hud-portrait" width="44" height="44"></canvas></div>
-          <div class="sp-main">
-            <div class="sp-row"><span id="hud-name">모험가</span><span id="hud-lv">Lv.1 검사</span></div>
-            <div class="hud-bar hp"><i id="hud-hp"></i><span id="hud-hp-txt">120/120</span></div>
-            <div class="hud-bar mp"><i id="hud-mp"></i><span id="hud-mp-txt">50/50</span></div>
-            <div class="hud-bar exp"><i id="hud-exp"></i><span id="hud-exp-txt">EXP 0%</span></div>
+        <!-- 좌상단 프로필 -->
+        <div id="profile-chip">
+          <div class="pc-avatar"><canvas id="hud-portrait" width="48" height="48"></canvas></div>
+          <div class="pc-main">
+            <div class="pc-top"><span id="hud-name">모험가</span><span id="hud-lv">Lv.1 검사</span></div>
+            <div class="bar hp"><i id="hud-hp"></i><span id="hud-hp-txt">120/120</span></div>
+            <div class="bar mp"><i id="hud-mp"></i><span id="hud-mp-txt">50/50</span></div>
+            <div class="bar exp"><i id="hud-exp"></i></div>
           </div>
         </div>
 
-        <div id="loc-panel" class="paper">
-          <div id="hud-loc">초록마을</div>
-          <canvas id="minimap" width="120" height="74"></canvas>
+        <!-- 우상단 미니맵 + 퀘스트 트래커 -->
+        <div id="right-hud">
+          <div id="minimap-wrap">
+            <div class="mm-head"><span id="hud-loc">초록마을</span><span id="hud-chapter">제1장</span></div>
+            <canvas id="minimap" width="132" height="80"></canvas>
+          </div>
+          <div id="quest-tracker"></div>
         </div>
 
+        <!-- 중앙 상단 보스 바 (보스전에서만) -->
         <div id="boss-bar" class="hidden">
-          <div class="boss-name"><span id="boss-name">고목의 수호자 모르가</span> <span id="boss-phase"></span></div>
-          <div class="boss-track"><i id="boss-fill"></i></div>
+          <div class="boss-head"><span id="boss-name">고목의 수호자 모르가</span><span id="boss-phase"></span></div>
+          <div class="boss-track"><b id="boss-ghost"></b><i id="boss-fill"></i></div>
         </div>
 
-        <div id="quest-tracker" class="paper"></div>
+        <!-- 하단 중앙 액션 독 -->
+        <div id="action-dock">
+          <div id="quick-bar"></div>
+          <div class="dock-sep"></div>
+          <div id="potion-bar"></div>
+        </div>
 
+        <!-- 하단 우측 미니 메뉴 -->
+        <div id="menu-bar">
+          <button data-open="inventory" data-act="open-inv" title="인벤토리 (I)"><span class="mi">🎒</span><b>I</b></button>
+          <button data-open="skills" data-act="open-skills" title="스킬 (K)"><span class="mi">✨</span><b>K</b></button>
+          <button data-open="character" data-act="open-char" title="캐릭터 (C)"><span class="mi">🧝</span><b>C</b></button>
+          <button data-open="quests" data-act="open-quests" title="퀘스트 (J)"><span class="mi">📜</span><b>J</b></button>
+          <button data-open="world" data-act="open-map" title="월드맵 (M)"><span class="mi">🗺</span><b>M</b></button>
+          <button data-open="customize" data-act="open-customize" title="캐릭터 꾸미기 (V)"><span class="mi">🎨</span><b>V</b></button>
+          <button data-open="settings" data-act="open-settings" title="설정 (Esc)"><span class="mi">⚙</span><b>Esc</b></button>
+          <button id="btn-mobile-menu" data-act="open-menu"><span class="mi">☰</span><b>메뉴</b></button>
+        </div>
+
+        <!-- 좌하단 채팅/로그 티커 -->
         <div id="chat-box" class="collapsed">
           <div id="chat-log"></div>
           <div id="chat-ticker"></div>
           <div id="chat-input-row">
-            <span class="chat-tag">근처</span>
-            <input id="chat-input" maxlength="80" autocomplete="off" placeholder="Enter: 채팅 (오프라인)">
-            <span id="chat-offline" title="현재 정적 배포판은 싱글플레이 모드입니다">오프라인</span>
+            <span class="chat-tag">로그</span>
+            <input id="chat-input" maxlength="80" autocomplete="off" placeholder="Enter: 메모 (이 화면에만 표시)">
+            <span id="chat-status" title="GitHub Pages 정적 배포판 · 싱글 플레이 · 계정별 로컬 저장">싱글·로컬</span>
           </div>
-        </div>
-
-        <div id="quick-bar"></div>
-
-        <div id="menu-bar">
-          <button data-open="inventory" data-act="open-inv" title="인벤토리 (I)"><b>I</b><span>인벤토리</span></button>
-          <button data-open="skills" data-act="open-skills" title="스킬 (K)"><b>K</b><span>스킬</span></button>
-          <button data-open="character" data-act="open-char" title="캐릭터 (C)"><b>C</b><span>캐릭터</span></button>
-          <button data-open="quests" data-act="open-quests" title="퀘스트 (J)"><b>J</b><span>퀘스트</span></button>
-          <button data-open="world" data-act="open-map" title="월드맵 (M)"><b>M</b><span>월드맵</span></button>
-          <button data-open="settings" data-act="open-settings" title="설정 (Esc)"><b>⚙</b><span>설정</span></button>
-          <button id="btn-mobile-menu" data-act="open-menu"><b>☰</b><span>메뉴</span></button>
         </div>
       </div>
 
@@ -65,13 +77,14 @@
 
       <!-- ============ NPC 대화 ============ -->
       <div id="npc-dialog" class="hidden">
-        <div class="npc-box paper">
+        <div class="npc-box">
           <div class="npc-head">
             <div class="portrait-frame big"><canvas id="npc-portrait" width="64" height="64"></canvas></div>
-            <div>
+            <div class="npc-id">
               <div id="npc-name">NPC</div>
               <div id="npc-role">역할</div>
             </div>
+            <div id="npc-chapter-tag"></div>
             <button id="npc-close" data-act="npc-close">✕</button>
           </div>
           <div id="npc-text"></div>
@@ -79,9 +92,22 @@
         </div>
       </div>
 
+      <!-- ============ 스토리 컷신 ============ -->
+      <div id="cutscene" class="hidden">
+        <div class="cs-wash"></div>
+        <div class="cs-box">
+          <div class="cs-portrait"><canvas id="cs-portrait" width="72" height="72"></canvas></div>
+          <div class="cs-main">
+            <div id="cs-name"></div>
+            <div id="cs-text"></div>
+            <div class="cs-hint"><span id="cs-step"></span><button id="cs-next">계속 ▸</button></div>
+          </div>
+        </div>
+      </div>
+
       <!-- ============ 모달 ============ -->
       <div id="modal" class="hidden">
-        <div id="modal-box" class="paper">
+        <div id="modal-box">
           <div id="modal-head">
             <span id="modal-title">창</span>
             <button id="modal-close" data-act="modal-close">✕</button>
@@ -92,37 +118,42 @@
 
       <!-- ============ 타이틀 ============ -->
       <div id="title-screen" class="overlay">
-        <div class="title-logo-wrap">
-          <div class="logo-kicker">CLASSIC DOT RPG</div>
+        <div class="title-top">
+          <div class="logo-kicker">CLASSIC DOT RPG · v2.0</div>
           <h1 class="game-logo">모험왕국</h1>
           <div class="game-logo-en">ADVENTURE KINGDOM</div>
           <div class="title-tagline">초록마을에서 시작하는 따뜻한 도트 판타지</div>
         </div>
-        <div class="title-panel paper">
-          <label class="title-label" for="title-name">모험가 이름</label>
-          <input id="title-name" maxlength="10" placeholder="이름을 입력하세요" value="하율">
+        <div class="title-actions">
+          <div id="title-account"></div>
           <div class="title-btns">
-            <button class="big-btn green" id="btn-new" data-act="new-adventure">새 모험 시작</button>
-            <button class="big-btn" id="btn-continue" data-act="continue">이어하기</button>
+            <button id="btn-google" class="tbtn-main google"><span class="g-ico">G</span>Google로 로그인</button>
+            <button id="btn-guest" class="tbtn-main green">게스트로 시작</button>
+            <button id="btn-continue" class="tbtn-main">이어하기</button>
           </div>
-          <div class="title-note" id="title-note">싱글플레이 · 로컬 저장 (온라인 멀티는 로드맵 단계)</div>
+          <div class="title-note" id="title-note">Google 계정별로 세이브가 분리돼요 · 게스트도 바로 플레이 가능</div>
         </div>
-        <div class="title-foot">© 모험왕국 ADVENTURE KINGDOM</div>
+        <div class="title-foot">© 모험왕국 ADVENTURE KINGDOM v2.0 — 싱글 플레이 · 계정별 로컬 저장</div>
       </div>
 
-      <!-- ============ 캐릭터 생성 ============ -->
+      <!-- ============ 캐릭터 생성 · 커스터마이징 ============ -->
       <div id="create-screen" class="overlay hidden">
-        <div class="create-box paper">
-          <h2>캐릭터 만들기</h2>
-          <div class="create-sub">지금은 <b>검사</b>로 바로 모험을 시작할 수 있어요.</div>
-          <div id="class-cards"></div>
-          <div class="create-row">
-            <label for="create-name">캐릭터 이름</label>
-            <input id="create-name" maxlength="10" value="하율">
-            <button class="big-btn green" id="btn-create-go" data-act="create-go">모험 시작</button>
-            <button class="big-btn" id="btn-create-back" data-act="create-back">뒤로</button>
+        <div class="create-wrap">
+          <div class="create-left">
+            <h2 id="create-title">모험가 만들기</h2>
+            <div class="create-class-chip">⚔ 검사 <span>Lv.1~20 · 검과 스킬 5종</span></div>
+            <div class="create-preview"><canvas id="create-preview" width="168" height="224"></canvas></div>
+            <div class="create-pose" id="create-pose"></div>
+            <input id="create-name" maxlength="10" value="하율" placeholder="모험가 이름">
           </div>
-          <div class="create-note">로드맵: 5개 기본 직업 · 2계열씩 10전직 · 최대 Lv.120. 현재 정적 배포판은 <b>검사 · 최대 Lv.20</b>까지 플레이할 수 있어요.</div>
+          <div class="create-right">
+            <div id="look-options"></div>
+            <div class="create-actions" id="create-actions">
+              <button class="big-btn green" id="btn-create-go">모험 시작</button>
+              <button class="big-btn" id="btn-create-back">뒤로</button>
+            </div>
+            <div class="create-note" id="create-note">헤어·머리색·피부·눈·의상을 자유롭게 골라 보세요. 언제든 게임 안에서 <b>V</b>로 다시 바꿀 수 있어요.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -139,6 +170,11 @@
         </div>
       </div>
       <div class="tp-right">
+        <div class="tp-utilities">
+          <button class="tbtn util" data-key="potion_hp">+HP</button>
+          <button class="tbtn util" data-key="potion_mp">+MP</button>
+          <button class="tbtn pick" data-key="pickup">Z<span>줍기</span></button>
+        </div>
         <div class="tp-skills">
           <button class="tbtn skill" data-skill="q">Q<span>연속</span></button>
           <button class="tbtn skill" data-skill="e">E<span>회전</span></button>
@@ -146,7 +182,6 @@
           <button class="tbtn skill" data-skill="f">F<span>방어</span></button>
         </div>
         <div class="tp-actions">
-          <button class="tbtn pick" data-key="pickup">Z<span>줍기</span></button>
           <button class="tbtn jump" data-key="jump">▲<span>점프</span></button>
           <button class="tbtn atk" data-key="attack">⚔<span>공격</span></button>
         </div>
@@ -155,13 +190,15 @@
   </div>
 </div>
 
-<script src="js/config.js?v=20261224"></script>
-<script src="js/maps.js?v=20261224"></script>
-<script src="js/art.js?v=20261224"></script>
-<script src="js/audio.js?v=20261224"></script>
-<script src="js/engine.js?v=20261224"></script>
-<script src="js/render.js?v=20261224"></script>
-<script src="js/ui.js?v=20261224"></script>
-<script src="js/main.js?v=20261224"></script>
+<script src="js/config.js?v=20261224v2"></script>
+<script src="js/maps.js?v=20261224v2"></script>
+<script src="js/art.js?v=20261224v2"></script>
+<script src="js/art_v2.js?v=20261224v2"></script>
+<script src="js/audio.js?v=20261224v2"></script>
+<script src="js/auth.js?v=20261224v2"></script>
+<script src="js/engine.js?v=20261224v2"></script>
+<script src="js/render.js?v=20261224v2"></script>
+<script src="js/ui.js?v=20261224v2"></script>
+<script src="js/main.js?v=20261224v2"></script>
 </body>
 </html>
