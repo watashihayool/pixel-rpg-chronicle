@@ -50,257 +50,185 @@
   }
   A.addOutline = addOutline;
 
-  // ---------- theme palettes (soft, atmospheric) ----------
+  // ---------- theme palettes (pastel, soft atmospheric) ----------
   const THEMES = {
-    village: { sky: ['#86c8ea', '#bfe4ef', '#eef7ea'], grass: '#69b64b', grassL: '#8fd668', grassD: '#438537', dirt: '#a8794c', dirtD: '#7f5936', dirtL: '#c29466', deep: '#8a6642', deepD: '#7a5a3a', stone: '#c9c1ab', stoneD: '#9c927b', far: '#b3d6c4', mid: '#86ba7c', leaf: '#4f9a4a', leafL: '#86cf6c', front: '#40753a', haze: '#eaf6e6' },
-    forest: { sky: ['#6cb6c8', '#a4d8cc', '#dcefcf'], grass: '#4fa24a', grassL: '#79c968', grassD: '#357a3c', dirt: '#8f6a45', dirtD: '#6b4b2e', dirtL: '#ab865c', deep: '#7a5d40', deepD: '#6b5138', stone: '#a3ab96', stoneD: '#7b8375', far: '#a3cdb4', mid: '#5f9873', leaf: '#377f4a', leafL: '#66bc68', front: '#2f6a42', haze: '#dff2df' },
-    hill:   { sky: ['#7fbfe0', '#b9e0f0', '#f7efcc'], grass: '#9bc153', grassL: '#c0dc72', grassD: '#6f9538', dirt: '#bd9660', dirtD: '#95713f', dirtL: '#d6b27c', deep: '#a5875a', deepD: '#94784e', stone: '#c3bb9e', stoneD: '#999274', far: '#c3d9ad', mid: '#9dc07e', leaf: '#78ab4c', leafL: '#b2d76e', front: '#6b8f3a', haze: '#f2f2da' },
-    nest:   { sky: ['#e8a878', '#f4c68a', '#fbe6c0'], grass: '#b98040', grassL: '#dba55a', grassD: '#855525', dirt: '#7a5034', dirtD: '#5b3a25', dirtL: '#96694a', deep: '#664534', deepD: '#583a2c', stone: '#8a7a6a', stoneD: '#665b4e', far: '#c99a72', mid: '#9a6a4a', leaf: '#c9782f', leafL: '#e8a64e', front: '#6a4028', haze: '#f6dcb8' },
+    village: { sky: ['#87cdee', '#c8ebf7', '#fff3d6'], sun: '#fff6d0', far: '#b8dfd1', farL: '#cdeade', mid: '#8ecb8b', midL: '#a9dba2', midD: '#6ea971', grass: '#72c35c', grassL: '#a2e48a', grassD: '#4e9a48', grassLip: '#3d8240', dirt: '#b88a5e', dirtD: '#9a6f48', dirtL: '#cfa476', deep: '#96704c', deepD: '#84623f', stone: '#c9c4b6', stoneD: '#9c978a', leaf: '#4f9f52', leafL: '#7bc86c', leafD: '#377c44', front: '#3b7a44', water: '#5fb0e8', waterD: '#3f86cc', haze: '#fff5e0', trunk: '#8a5e3c', trunkD: '#6b462c', trunkL: '#a8784e', outline: '#4a3524' },
+    forest: { sky: ['#74c2d6', '#b4e4da', '#e9f7d9'], sun: '#f6f7d8', far: '#a3d2ba', farL: '#b9e0cb', mid: '#69aa7a', midL: '#85c193', midD: '#4f8a64', grass: '#58ad55', grassL: '#86d27a', grassD: '#3a8444', grassLip: '#2e6d3a', dirt: '#a07b55', dirtD: '#82603e', dirtL: '#b9966c', deep: '#7c5f44', deepD: '#6b5038', stone: '#a9b09d', stoneD: '#7f8778', leaf: '#3f8f52', leafL: '#69bd6e', leafD: '#2d6c42', front: '#295f3c', water: '#57aee0', waterD: '#3a83c2', haze: '#e8f7e3', trunk: '#7c5a3e', trunkD: '#5e422c', trunkL: '#997455', outline: '#3a2e22' },
+    hill:   { sky: ['#8cc9ed', '#c8e8f6', '#fff1cc'], sun: '#fff4c8', far: '#c3dcb0', farL: '#d3e7c2', mid: '#9ec97c', midL: '#b7db96', midD: '#7ea760', grass: '#9ccb5a', grassL: '#c6e57b', grassD: '#74a040', grassLip: '#5f8a36', dirt: '#c29c66', dirtD: '#a17f4e', dirtL: '#d7b585', deep: '#a3875a', deepD: '#92774c', stone: '#c6bfa4', stoneD: '#9c967c', leaf: '#7fb24f', leafL: '#a9d371', leafD: '#5f933b', front: '#688f3c', water: '#63b4e8', waterD: '#4389c8', haze: '#fff6dc', trunk: '#8c6640', trunkD: '#6c4b2c', trunkL: '#ab8258', outline: '#443222' },
+    nest:   { sky: ['#f0a374', '#f7c58a', '#fde8c2'], sun: '#ffe7b0', far: '#d3a47c', farL: '#e2b892', mid: '#a9744f', midL: '#c48a5e', midD: '#8a5c3e', grass: '#b98246', grassL: '#dba85e', grassD: '#8c5c2a', grassLip: '#74491f', dirt: '#7c5236', dirtD: '#64402a', dirtL: '#97694a', deep: '#664534', deepD: '#583a2c', stone: '#8d7d6c', stoneD: '#6b6052', leaf: '#d47a30', leafL: '#f0aa52', leafD: '#a85222', front: '#6a4028', water: '#e0a050', waterD: '#b87332', haze: '#fbe3c0', trunk: '#7c5236', trunkD: '#5c3b26', trunkL: '#9c6e4e', outline: '#3b2618' }
   };
   A.THEMES = THEMES;
 
   // ============================================================
-  //  TILES (32 x 32) — soft, low-noise, seamless pixel tiles
+  //  VECTOR UTILS (부드러운 캔버스 일러스트용 공용 도구)
   // ============================================================
-  A.tiles = {};
-  A.buildTiles = function () {
-    for (const th in THEMES) {
-      const T = THEMES[th];
-      const set = { groundTop: [], groundFill: [], groundDeep: [], stone: [], platform: [], ladder: [], rope: [], water: [] };
-      const light = (c) => shade(c, 0.12), dark = (c) => shade(c, -0.10);
-
-      // ---- ground top: 깨끗한 잔디 캡 + 평평한 흙 ----
-      for (let v = 0; v < 4; v++) set.groundTop.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 32, T.dirt);
-        P(x, 0, 9, 32, 1, dark(T.dirt));
-        // 잔디 (3색 면)
-        P(x, 0, 0, 32, 9, T.grass);
-        P(x, 0, 0, 32, 2, T.grassL);
-        P(x, 0, 8, 32, 1, T.grassD);
-        // 아주 옅은 흙 결 1줄
-        if (v === 0) P(x, 8, 21, 10, 1, shade(T.dirt, 0.05));
-        if (v === 1) P(x, 18, 17, 8, 1, shade(T.dirt, -0.05));
-        if (v === 2) P(x, 4, 25, 12, 1, shade(T.dirt, -0.05));
-        if (v === 3) P(x, 16, 22, 10, 1, shade(T.dirt, 0.05));
-        // 잔디 풀 두 가닥 (v1, v3만)
-        if (v === 1) { P(x, 6, 2, 2, 3, T.grassL); P(x, 21, 3, 2, 2, T.grassL); }
-        if (v === 3) { P(x, 13, 2, 2, 3, T.grassL); P(x, 27, 3, 2, 2, T.grassL); }
-        return c;
-      })());
-
-      // ---- ground fill: 조용한 흙 면 ----
-      for (let v = 0; v < 3; v++) set.groundFill.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 32, T.dirt);
-        if (v === 1) P(x, 6, 15, 12, 1, shade(T.dirt, 0.05));
-        if (v === 2) P(x, 14, 24, 10, 1, shade(T.dirt, -0.05));
-        if (v === 0) P(x, 3, 26, 4, 1, shade(T.dirt, -0.04));
-        return c;
-      })());
-
-      // ---- deep earth: 깊은 흙 ----
-      for (let v = 0; v < 2; v++) set.groundDeep.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 32, T.deep);
-        if (v === 1) P(x, 10, 18, 12, 1, T.deepD);
-        return c;
-      })());
-
-      // ---- stone bricks ----
-      for (let v = 0; v < 2; v++) set.stone.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 32, shade(T.stoneD, -0.16));
-        const brick = (bx, by, bw, bh) => {
-          P(x, bx, by, bw, bh, T.stone);
-          P(x, bx, by, bw, 2, light(T.stone));
-          P(x, bx, by + bh - 2, bw, 2, T.stoneD);
-          P(x, bx + bw - 2, by, 2, bh, T.stoneD);
-        };
-        brick(0, 0, 16, 15); brick(16, 0, 16, 15);
-        brick(-8, 16, 16, 16); brick(8, 16, 16, 16); brick(24, 16, 16, 16);
-        return c;
-      })());
-
-      // ---- one-way wooden plank platform ----
-      for (let v = 0; v < 2; v++) set.platform.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 10, '#c08a4c');
-        P(x, 0, 0, 32, 2, '#e2b478');
-        P(x, 0, 8, 32, 2, '#9a6c3c');
-        P(x, 0, 10, 32, 1, '#6e4a28');
-        if (v === 1) P(x, 15, 2, 1, 6, '#b07c42');
-        return c;
-      })());
-
-      // ---- ladder ----
-      set.ladder.push((() => {
-        const [c, x] = mk(32, 32);
-        for (const rx of [4, 25]) {
-          P(x, rx, 0, 4, 32, '#b67f46'); P(x, rx, 0, 1, 32, '#e2b478'); P(x, rx + 3, 0, 1, 32, '#7c5228');
-        }
-        for (const yy of [6, 22]) {
-          P(x, 4, yy, 25, 4, '#c99252'); P(x, 4, yy, 25, 1, '#e8bc7c'); P(x, 4, yy + 3, 25, 1, '#8a5e34');
-        }
-        return c;
-      })());
-
-      // ---- rope ----
-      set.rope.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 13, 0, 6, 32, '#b8854a');
-        for (let yy = 0; yy < 32; yy += 8) {
-          P(x, 13, yy, 3, 4, '#ead098');
-          P(x, 16, yy + 4, 3, 4, '#8a6234');
-        }
-        return c;
-      })());
-
-      // ---- water (3 frames) ----
-      for (let f = 0; f < 3; f++) set.water.push((() => {
-        const [c, x] = mk(32, 32);
-        P(x, 0, 0, 32, 32, '#3f8ad2');
-        P(x, 0, 0, 32, 3, '#6fb2e8'); P(x, 0, 3, 32, 1, '#8fcbf4');
-        P(x, 0, 30, 32, 2, '#2f6cb0');
-        for (let i = 0; i < 2; i++) {
-          const wx = (i * 14 + f * 6) % 26;
-          P(x, wx, 10 + i * 12, 8, 2, '#9fd4f8');
-        }
-        return c;
-      })());
-
-      A.tiles[th] = set;
-    }
+  const U = A.U = {};
+  U.OL = '#3b2a1e';
+  U.rgba = (hex, a) => { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; };
+  U.lingrad = (c, x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [p, col] of stops) g.addColorStop(p, col); return g; };
+  U.radgrad = (c, x0, y0, r0, x1, y1, r1, stops) => { const g = c.createRadialGradient(x0, y0, r0, x1, y1, r1); for (const [p, col] of stops) g.addColorStop(p, col); return g; };
+  U.ell = (c, cx, cy, rx, ry, rot) => { c.beginPath(); c.ellipse(cx, cy, Math.max(0.01, rx), Math.max(0.01, ry), rot || 0, 0, Math.PI * 2); };
+  U.rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, Math.min(Math.abs(w), Math.abs(h)) / 2))); };
+  // 점들을 지나는 부드러운 닫힌 곡선(blob) 경로
+  U.blobPath = (c, pts) => {
+    const n = pts.length;
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const m0 = mid(pts[n - 1], pts[0]);
+    c.beginPath(); c.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % n]); c.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
+    c.closePath();
   };
+  U.fs = (c, fill, stroke, lw) => {
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1.6; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
+  };
+  U.stroke = (c, color, lw) => { c.strokeStyle = color; c.lineWidth = lw || 1.6; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
+  // 둥근 사각형 + 외곽선
+  U.rrFS = (c, x, y, w, h, r, fill, stroke, lw) => { U.rr(c, x, y, w, h, r); U.fs(c, fill, stroke, lw); };
+  // 타원 + 외곽선
+  U.ellFS = (c, cx, cy, rx, ry, rot, fill, stroke, lw) => { U.ell(c, cx, cy, rx, ry, rot); U.fs(c, fill, stroke, lw); };
+  // blob + 외곽선
+  U.blobFS = (c, pts, fill, stroke, lw) => { U.blobPath(c, pts); U.fs(c, fill, stroke, lw); };
+  // 공 모양 그라데이션(위 밝고 아래 어두운 3-stop)
+  U.ball = (c, base, light, dark, x0, y0, x1, y1) => U.lingrad(c, x0, y0, x1, y1, [[0, light], [0.5, base], [1, dark]]);
+  // 부드러운 바닥 그림자
+  U.shadow = (c, cx, cy, rx, ry, a) => { const g = c.createRadialGradient(cx, cy, 0, cx, cy, 1); /* placeholder to keep simple */ };
+  A.buildTiles = function () { A.tiles = {}; };
 
   // ============================================================
   //  BACKGROUNDS (layered parallax, desaturated + atmospheric haze)
   // ============================================================
-  function drawCloud(x, cx, cy, s, alpha) {
-    // 단색 실루엣 구름
-    const c = `rgba(255,255,255,${alpha})`;
-    Ep(x, cx, cy, 32 * s, 12 * s, c);
-    Ep(x, cx - 15 * s, cy - 6 * s, 17 * s, 11 * s, c);
-    Ep(x, cx + 13 * s, cy - 8 * s, 19 * s, 12 * s, c);
-  }
   A.drawBackground = function (ctx, theme, camX, camY, t, mapW, mapH) {
     const T = THEMES[theme] || THEMES.village;
-    // sky gradient (soft 3-stop)
-    const g = ctx.createLinearGradient(0, 0, 0, 360);
-    g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 360);
     const W = mapW * 32, H = mapH * 32;
     const maxY = Math.max(0, H - 360);
-    const cy = Math.min(camY, maxY) * 0.3;
-    // sun
-    const sx = 536, sy = 68 - cy * 0.12;
-    const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 82);
-    sg.addColorStop(0, theme === 'nest' ? 'rgba(255,236,180,0.62)' : 'rgba(255,250,214,0.58)');
-    sg.addColorStop(1, 'rgba(255,246,190,0)');
-    ctx.fillStyle = sg; ctx.fillRect(sx - 82, sy - 82, 164, 164);
-    Ep(ctx, sx, sy, 25, 25, theme === 'nest' ? '#ffe9b4' : '#fffbe4');
-
-    // ---- FAR layer (0.12x) — 깔끔한 두 색 면 ----
-    const fx = camX * 0.12;
-    if (theme === 'forest') {
-      for (let i = 0; i < 10; i++) {
-        const hx = ((i * 230 - fx) % 2300 + 2300) % 2300 - 160;
-        Ep(ctx, hx, 292 - cy * 0.35, 130, 112, T.far);
-        Ep(ctx, hx + 40, 260 - cy * 0.35, 80, 72, shade(T.far, 0.14));
-      }
-    } else if (theme === 'nest') {
-      for (let i = 0; i < 8; i++) {
-        const hx = ((i * 300 - fx) % 2400 + 2400) % 2400 - 200;
-        Ep(ctx, hx, 258 - cy * 0.35, 160, 124, T.far);
-      }
-    } else {
-      for (let i = 0; i < 8; i++) {
-        const hx = ((i * 270 - fx) % 2160 + 2160) % 2160 - 200;
-        const bh = 100 + (i * 37 % 46);
-        Ep(ctx, hx, 306 - cy * 0.35, 168, bh, T.far);
-        Ep(ctx, hx + 44, 298 - cy * 0.35, 100, bh * 0.6, shade(T.far, 0.14));
-      }
-    }
-    // clouds (0.2x) — flat, calm
+    const cy = Math.min(camY, maxY) * 0.25;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    // ---- 하늘 (파스텔 3색 그라데이션) ----
+    const g = ctx.createLinearGradient(0, 0, 0, 360);
+    g.addColorStop(0, T.sky[0]); g.addColorStop(0.55, T.sky[1]); g.addColorStop(1, T.sky[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 360);
+    // ---- 해 + 부드러운 빛무리 ----
+    const sx = 512, sy = 76 - cy * 0.14;
+    const glow = ctx.createRadialGradient(sx, sy, 8, sx, sy, 130);
+    glow.addColorStop(0, U.rgba(T.sun, 0.85)); glow.addColorStop(0.32, U.rgba(T.sun, 0.3)); glow.addColorStop(1, U.rgba(T.sun, 0));
+    ctx.fillStyle = glow; ctx.fillRect(sx - 130, sy - 130, 260, 260);
+    U.ell(ctx, sx, sy, 26, 26); ctx.fillStyle = T.sun; ctx.fill();
+    // ---- 구름 (부드러운 실루엣 + 아래쪽 옅은 그림자) ----
+    const cloud = (cx, cyy, sc, a) => {
+      ctx.save(); ctx.globalAlpha = a;
+      const pts = [[-38, 5], [-32, -7], [-16, -15], [-2, -13], [12, -20], [28, -13], [40, -1], [32, 9], [10, 13], [-16, 12]];
+      U.blobPath(ctx, pts.map(([px, py]) => [cx + px * sc, cyy + py * sc]));
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.save(); ctx.clip();
+      U.ell(ctx, cx + 2, cyy + 18 * sc, 46 * sc, 14 * sc); ctx.fillStyle = T.haze; ctx.globalAlpha = a * 0.5; ctx.fill();
+      ctx.restore();
+      U.ell(ctx, cx - 10 * sc, cyy - 9 * sc, 13 * sc, 6 * sc); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+      ctx.restore();
+    };
     for (let i = 0; i < 4; i++) {
-      const cx = ((i * 300 + t * 0.003 * (1 + i % 2) - camX * 0.2) % 1700 + 1700) % 1700 - 150;
-      const cyy = 32 + (i * 47) % 74 - cy * 0.16;
-      drawCloud(ctx, cx, cyy, 0.72 + (i % 3) * 0.2, 0.82);
+      const cx = ((i * 250 + t * 0.004 * (1 + (i % 2) * 0.4) - camX * 0.12) % 1180 + 1180) % 1180 - 120;
+      const yy = 34 + (i * 41) % 70 - cy * 0.12;
+      cloud(cx, yy, 0.72 + (i % 3) * 0.2, 0.94);
     }
-
-    // ---- MID layer (0.34x) — muted, low contrast ----
-    const mx = camX * 0.34, my = camY * 0.32;
-    const midL = shade(T.mid, 0.14), midD = shade(T.mid, -0.14);
-    if (theme === 'village' || theme === 'hill') {
-      for (let i = 0; i < 9; i++) {
-        const hx = ((i * 250 - mx) % 2250 + 2250) % 2250 - 180;
-        Ep(ctx, hx, 354 - my, 150, 78, T.mid);
-        Ep(ctx, hx + 46, 336 - my, 84, 46, midL);
+    // ---- 먼 능선 (부드러운 곡선 레이어) ----
+    const ridge = (par, baseY, amp, wave, color, phase) => {
+      const ox = -camX * par - cy * 0.15;
+      ctx.beginPath(); ctx.moveTo(-10, 360); ctx.lineTo(-10, baseY);
+      for (let x = -10; x <= 650; x += 18) {
+        const y = baseY - Math.sin((x + ox) * wave + phase) * amp - Math.sin((x + ox) * wave * 2.3 + phase * 1.7) * amp * 0.32;
+        ctx.lineTo(x, Math.round(y * 10) / 10);
       }
-      if (theme === 'village') {
-        for (let i = 0; i < 6; i++) {
-          const hx = ((i * 360 - mx + 140) % 2160 + 2160) % 2160 - 120;
-          if (i % 2 === 0) {
-            P(ctx, hx - 12, 278 - my, 24, 16, shade(T.mid, 0.36));
-            P(ctx, hx - 16, 272 - my, 32, 8, shade(T.mid, -0.22));
-          }
-          const tx = hx + 76;
-          P(ctx, tx, 296 - my, 5, 22, shade(T.mid, -0.28));
-          Ep(ctx, tx + 2, 286 - my, 20, 15, midL);
+      ctx.lineTo(650, 360); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    };
+    if (theme === 'forest') {
+      ridge(0.05, 258, 34, 0.011, T.far, 0.4);
+      ridge(0.11, 286, 24, 0.016, T.farL, 2.1);
+    } else if (theme === 'nest') {
+      ridge(0.05, 250, 40, 0.009, T.far, 1.2);
+      ridge(0.11, 288, 24, 0.013, T.farL, 3.4);
+    } else {
+      ridge(0.04, 256, 46, 0.008, T.far, 0.8);
+      ridge(0.09, 286, 30, 0.012, T.farL, 2.7);
+    }
+    // ---- 수평선 대기 원근 안개 ----
+    const hz = ctx.createLinearGradient(0, 190, 0, 325);
+    hz.addColorStop(0, U.rgba(T.haze, 0)); hz.addColorStop(0.65, U.rgba(T.haze, 0.4)); hz.addColorStop(1, U.rgba(T.haze, 0));
+    ctx.fillStyle = hz; ctx.fillRect(0, 190, 640, 135);
+
+    // ---- 중경 언덕 + 작은 마을/숲 실루엣 ----
+    const mx = camX * 0.35, my = cy * 0.5;
+    const hillPath = (x0, base, w, h, color) => {
+      ctx.beginPath(); ctx.moveTo(x0 - w, 360);
+      ctx.quadraticCurveTo(x0 - w * 0.55, base - h, x0 - w * 0.05, base - h * 0.98);
+      ctx.quadraticCurveTo(x0 + w * 0.45, base - h * 0.92, x0 + w, 360); ctx.closePath();
+      ctx.fillStyle = color; ctx.fill();
+    };
+    for (let i = 0; i < 8; i++) {
+      const hx = ((i * 280 - mx) % 2240 + 2240) % 2240 - 160;
+      hillPath(hx, 352 - my, 195, 92, T.mid);
+      hillPath(hx + 72, 344 - my, 150, 62, T.midL);
+      const bx = hx + 26, by = 352 - my - 80;
+      if (theme === 'village' || theme === 'hill') {
+        if (i % 2 === 0) {
+          ctx.fillStyle = T.midD; U.rr(ctx, bx, by, 26, 18, 3); ctx.fill();
+          ctx.fillStyle = T.midL; ctx.beginPath(); ctx.moveTo(bx - 4, by + 1); ctx.lineTo(bx + 13, by - 12); ctx.lineTo(bx + 30, by + 1); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = T.midD; U.rr(ctx, bx + 8, by + 4, 5, 18, 2); ctx.fill();
+          U.ell(ctx, bx + 10, by - 1, 19, 16); ctx.fillStyle = T.midD; ctx.fill();
+          U.ell(ctx, bx + 4, by - 7, 12, 9); ctx.fillStyle = T.midL; ctx.fill();
         }
       } else {
-        for (let i = 0; i < 3; i++) {
-          const wx = ((i * 760 - mx + 300) % 2280 + 2280) % 2280 - 100;
-          const wy = 236 - my;
-          P(ctx, wx - 5, wy, 10, 56, '#d6c9a8');
-          P(ctx, wx + 2, wy, 3, 56, '#c2b594');
-          P(ctx, wx - 8, wy - 4, 16, 6, shade(T.mid, -0.28));
-          ctx.save(); ctx.translate(wx, wy + 2); ctx.rotate(t / 5200 + i);
-          for (let k = 0; k < 4; k++) {
-            ctx.rotate(Math.PI / 2);
-            P(ctx, 2, -2, 19, 4, '#ece2c8');
-          }
-          ctx.restore();
-          P(ctx, wx - 2, wy, 4, 4, shade(T.mid, -0.3));
-        }
-      }
-    } else if (theme === 'forest') {
-      for (let i = 0; i < 10; i++) {
-        const tx = ((i * 210 - mx) % 2100 + 2100) % 2100 - 120;
-        const th = 118 + (i * 29) % 44;
-        P(ctx, tx + 4, 352 - th - my, 8, th, shade(T.mid, -0.3));
-        Ep(ctx, tx + 8, 352 - th - my, 44, 34, T.mid);
-        Ep(ctx, tx - 10, 344 - th - my, 26, 20, midL);
-      }
-    } else {
-      for (let i = 0; i < 9; i++) {
-        const tx = ((i * 240 - mx) % 2160 + 2160) % 2160 - 150;
-        const th = 150 + (i * 41) % 66;
-        P(ctx, tx + 4, 372 - th - my, 14, th, shade(T.mid, -0.26));
-        Ep(ctx, tx + 11, 372 - th - my, 54, 38, T.mid);
-        Ep(ctx, tx - 14, 360 - th - my, 28, 22, midL);
+        ctx.fillStyle = T.midD; U.rr(ctx, bx + 8, by + 4, 5, 20, 2); ctx.fill();
+        U.ell(ctx, bx + 10, by - 2, 21, 18); ctx.fillStyle = T.midD; ctx.fill();
+        U.ell(ctx, bx + 4, by - 9, 13, 10); ctx.fillStyle = T.midL; ctx.fill();
       }
     }
+    if (theme === 'hill') {
+      for (let i = 0; i < 2; i++) {
+        const wx = ((i * 900 - mx + 260) % 2050 + 2050) % 2050 - 100, wy = 236 - my;
+        ctx.fillStyle = '#f2e7cf'; U.rr(ctx, wx - 6, wy, 12, 56, 3); ctx.fill();
+        ctx.fillStyle = '#d6c8ac'; U.rr(ctx, wx + 1, wy, 4, 56, 2); ctx.fill();
+        ctx.fillStyle = T.midD; ctx.beginPath(); ctx.moveTo(wx - 9, wy + 1); ctx.lineTo(wx, wy - 10); ctx.lineTo(wx + 9, wy + 1); ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.translate(wx, wy + 2); ctx.rotate(t / 5200 + i * 1.3);
+        for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.fillStyle = '#fcf4e2'; U.rr(ctx, 2, -2.5, 22, 5, 2); ctx.fill(); }
+        ctx.restore();
+        ctx.fillStyle = '#8a6238'; U.ell(ctx, wx, wy + 2, 2.5, 2.5); ctx.fill();
+      }
+    }
+    // ---- 부드러운 빛줄기 (숲·언덕) ----
+    if (theme === 'forest' || theme === 'hill') {
+      ctx.save(); ctx.globalAlpha = 0.1;
+      for (let i = 0; i < 3; i++) {
+        const rx = ((i * 240 + 90 - camX * 0.18) % 960 + 960) % 960 - 140;
+        const lg = ctx.createLinearGradient(rx, 0, rx - 70, 330);
+        lg.addColorStop(0, '#fff8d0'); lg.addColorStop(1, 'rgba(255,248,208,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 46, 0); ctx.lineTo(rx - 30, 330); ctx.lineTo(rx - 110, 330); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   };
   A.drawForeground = function (ctx, theme, camX, camY, t, mapW, mapH) {
     const T = THEMES[theme] || THEMES.village;
-    // 잔잔한 입자 4개만
     const kind = (AK.MAPS && AK.MAPS[theme] && AK.MAPS[theme].ambient) || 'petals';
-    for (let i = 0; i < 4; i++) {
+    ctx.save();
+    for (let i = 0; i < 7; i++) {
       const seed = i * 137.3 + 11;
-      let px, py, col;
-      if (kind === 'petals') { px = ((seed + t * 0.012 - camX * 0.9) % 700 + 700) % 700 - 30; py = ((seed * 1.7 + t * 0.018) % 230) - 6 + Math.sin(t / 700 + i) * 6; col = '#fff4f8'; }
-      else if (kind === 'spores') { px = ((seed + Math.sin(t / 1100 + i) * 18 - camX * 0.9) % 700 + 700) % 700 - 30; py = 22 + ((seed * 1.3 - t * 0.007) % 210 + 210) % 210; col = '#fff2a8'; }
-      else if (kind === 'wind') { px = ((seed * 2 + t * 0.18 - camX * 0.9) % 760 + 760) % 760 - 40; py = 30 + (seed * 1.1) % 176 + Math.sin(t / 700 + i) * 8; col = '#fff0a8'; }
-      else { px = ((seed + Math.sin(t / 900 + i) * 20 - camX * 0.9) % 700 + 700) % 700 - 30; py = ((seed * 1.5 + t * 0.024) % 220) - 6; col = '#e8a850'; }
-      ctx.globalAlpha = 0.38; ctx.fillStyle = col;
-      ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+      let px, py, col, rot;
+      if (kind === 'petals') { px = ((seed + t * 0.012 - camX * 0.9) % 700 + 700) % 700 - 30; py = ((seed * 1.7 + t * 0.016) % 240) - 8 + Math.sin(t / 800 + i) * 7; col = i % 2 ? '#ffd9e6' : '#fff3f7'; rot = t / 900 + i; }
+      else if (kind === 'spores') { px = ((seed + Math.sin(t / 1100 + i) * 18 - camX * 0.9) % 700 + 700) % 700 - 30; py = 24 + ((seed * 1.3 - t * 0.006) % 220 + 220) % 220; col = i % 2 ? '#fff2a8' : '#d8f6b8'; rot = 0; }
+      else if (kind === 'wind') { px = ((seed * 2 + t * 0.16 - camX * 0.9) % 760 + 760) % 760 - 40; py = 30 + (seed * 1.1) % 186 + Math.sin(t / 800 + i) * 8; col = i % 2 ? '#fff0a8' : '#e2f2d0'; rot = t / 600 + i; }
+      else { px = ((seed + Math.sin(t / 1000 + i) * 20 - camX * 0.9) % 700 + 700) % 700 - 30; py = ((seed * 1.5 + t * 0.02) % 230) - 6; col = i % 2 ? '#f0b060' : '#e08a4e'; rot = t / 700 + i; }
+      ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.globalAlpha = 0.55;
+      ctx.fillStyle = col; U.ell(ctx, 0, 0, 3.2, 1.8); ctx.fill();
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    // soft bottom grounding gradient
-    const bg = ctx.createLinearGradient(0, 292, 0, 360);
+    ctx.restore();
+    const bg = ctx.createLinearGradient(0, 296, 0, 360);
     bg.addColorStop(0, 'rgba(30,18,8,0)'); bg.addColorStop(1, 'rgba(30,18,8,0.18)');
-    ctx.fillStyle = bg; ctx.fillRect(0, 292, 640, 68);
+    ctx.fillStyle = bg; ctx.fillRect(0, 296, 640, 64);
   };
 
   // ============================================================
@@ -648,216 +576,177 @@
   };
 
   // ============================================================
-  //  MONSTERS — colored outline + 3~4 tone shading (feet-center origin)
+  //  MONSTERS — 부드러운 벡터 일러스트 (feet-center origin)
   // ============================================================
-  const MON_OUTLINE = { slime: '#24421f', snail: '#4a2c1a', mushroom: '#4d221d', wolf: '#28303f', hedgehog: '#3b2717', golem: '#34363a', bat: '#2a1c3c' };
-  const MON_SIL_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
-
-  function monsterBody(ctx, type, t, opt, sil) {
-    const C = (c) => sil ? sil : c;
-    const F = (px, py, w, h, c) => { ctx.fillStyle = C(c); ctx.fillRect(Math.round(px), Math.round(py), Math.round(w), Math.round(h)); };
-    const E = (cx, cy, rx, ry, c) => { ctx.fillStyle = C(c); ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); ctx.fill(); };
+  const MON_OL = '#33261c';
+  function monsterBody(ctx, type, t, opt) {
     const state = opt.state || 'idle', animT = opt.animT || 0;
+    const OL = MON_OL;
+    const fs = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = OL; ctx.lineWidth = lw || 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); };
+    const eye = (x, y, r, dark, light) => {
+      U.ell(ctx, x, y, r, r * 1.15); ctx.fillStyle = dark; ctx.fill();
+      U.ell(ctx, x, y + r * 0.38, r * 0.66, r * 0.5); ctx.fillStyle = light; ctx.fill();
+      U.ell(ctx, x - r * 0.32, y - r * 0.42, r * 0.44, r * 0.44); ctx.fillStyle = '#ffffff'; ctx.fill();
+      U.ell(ctx, x + r * 0.36, y + r * 0.38, r * 0.2, r * 0.2); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+    };
+    const blush = (x, y, rx, ry) => { U.ell(ctx, x, y, rx || 3, ry || 1.8); ctx.fillStyle = 'rgba(255,130,140,.42)'; ctx.fill(); };
     switch (type) {
       case 'slime': {
         const hop = Math.max(0, Math.sin(animT * 6));
-        const sq = state === 'move' ? 1 + hop * 0.12 : 1 + Math.sin(t / 500) * 0.03;
+        const sq = state === 'move' ? 1 + hop * 0.12 : 1 + Math.sin(t / 600) * 0.03;
         const w = 17 * sq, h = 14 / sq;
-        const top = -h * 2 - 1;
-        // leaf on head (behind body)
-        F(-1, top - 4, 2, 6, '#3f8a34'); F(1, top - 9, 8, 5, '#6fd05a'); F(3, top - 8, 4, 2, '#b4f28a');
-        E(0, -h - 1, w, h, '#4fa842');
-        E(0, -h - 2.2, w - 2, h - 2, '#6ccf58');
-        E(-1, -h - 4.5, w - 5.5, h - 4, '#96e67a');
-        if (!sil) {
-          E(-5, -h - 6.5, 4.5, 3, '#d0fcb2');
-          E(0, -h + 4.5, w - 5, 3, '#3f9338');
-          // eyes
-          F(-8, -h - 3, 5, 6, '#1f331b'); F(3, -h - 3, 5, 6, '#1f331b');
-          F(-8, -h - 3, 2, 2, '#ffffff'); F(3, -h - 3, 2, 2, '#ffffff');
-          F(-2, -h + 4, 4, 2, '#2a5a24');
-        }
+        const top = -h * 2;
+        // 새싹
+        ctx.beginPath(); ctx.moveTo(0, top + 3); ctx.quadraticCurveTo(-1, top - 3, 1, top - 7); U.stroke(ctx, OL, 5);
+        ctx.beginPath(); ctx.moveTo(0, top + 3); ctx.quadraticCurveTo(-1, top - 3, 1, top - 7); U.stroke(ctx, '#5fae4a', 2.2);
+        U.ellFS(ctx, 6.5, top - 8, 6.5, 3.8, -0.5, U.lingrad(ctx, 0, top - 12, 10, top - 4, [[0, '#b0ee90'], [1, '#5fbe4e']]), OL, 2);
+        // 몸통
+        ctx.beginPath(); ctx.moveTo(-w, 0);
+        ctx.bezierCurveTo(-w * 1.06, -h * 1.6, -w * 0.55, -h * 2.12, 0, -h * 2.12);
+        ctx.bezierCurveTo(w * 0.55, -h * 2.12, w * 1.06, -h * 1.6, w, 0); ctx.closePath();
+        fs(U.lingrad(ctx, 0, -h * 2.1, 0, 0, [[0, '#b6f096'], [0.5, '#64c254'], [1, '#3f9442']]));
+        // 광택
+        U.ell(ctx, -w * 0.42, -h * 1.45, w * 0.28, h * 0.26, -0.5); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill();
+        U.ell(ctx, w * 0.42, -h * 0.55, w * 0.18, h * 0.14, -0.4); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+        // 얼굴
+        eye(-6, -h - 2, 2.9, '#1f3a1c', '#5fbe52'); eye(6, -h - 2, 2.9, '#1f3a1c', '#5fbe52');
+        blush(-10.5, -h + 2.5, 3, 1.8); blush(10.5, -h + 2.5, 3, 1.8);
+        ctx.beginPath(); ctx.arc(0, -h + 1, 3, 0.2, Math.PI - 0.2); U.stroke(ctx, '#245a22', 1.8);
         break;
       }
       case 'snail': {
-        const stretch = state === 'attack' ? 4 : Math.sin(t / 600) * 1.5;
-        // body
-        E(-2 + stretch, -6, 18, 6.5, '#d2b070');
-        E(-2 + stretch, -7.5, 17, 6, '#f0d9a4');
-        E(-3 + stretch, -9, 14.5, 4, '#fff0cc');
-        if (!sil) {
-          // eyestalks
-          F(-15 + stretch, -19, 3, 11, '#e6c68c'); F(-8 + stretch, -21, 3, 13, '#e6c68c');
-          E(-14 + stretch, -21, 2.8, 2.8, '#ffffff'); E(-7 + stretch, -23, 2.8, 2.8, '#ffffff');
-          F(-14 + stretch, -22, 2, 2, '#33241a'); F(-7 + stretch, -24, 2, 2, '#33241a');
-          // smile
-          F(-11 + stretch, -10, 6, 1, '#c8804a');
+        const stretch = state === 'attack' ? 4 : Math.sin(t / 700) * 1.6;
+        // 몸통
+        U.ell(ctx, -2 + stretch, -6, 18, 6.5); fs(U.lingrad(ctx, 0, -12, 0, 0, [[0, '#fff0cc'], [0.6, '#f2dba6'], [1, '#d8b87c']]));
+        // 더듬이
+        for (const [sx, sy] of [[-15, -21], [-7, -23]]) {
+          ctx.beginPath(); ctx.moveTo(sx + stretch + 1, -8); ctx.quadraticCurveTo(sx + stretch - 1, sy + 5, sx + stretch, sy); U.stroke(ctx, OL, 5);
+          ctx.beginPath(); ctx.moveTo(sx + stretch + 1, -8); ctx.quadraticCurveTo(sx + stretch - 1, sy + 5, sx + stretch, sy); U.stroke(ctx, '#f0d9a4', 2.2);
+          U.ellFS(ctx, sx + stretch, sy - 1, 3.2, 3.2, 0, '#ffffff', OL, 1.8);
+          U.ell(ctx, sx + stretch + 0.8, sy - 1.2, 1.3, 1.4); ctx.fillStyle = '#33241a'; ctx.fill();
+          U.ell(ctx, sx + stretch + 0.2, sy - 2, 0.6, 0.6); ctx.fillStyle = '#fff'; ctx.fill();
         }
-        // shell (3색 면 + 나선 1줄)
-        E(7, -17, 15.5, 15, '#b85524');
-        E(7, -17, 14, 13.5, '#de7438');
-        E(6, -18, 11.5, 11, '#f0964c');
-        E(5, -19, 8, 7.5, '#ffb66a');
-        if (!sil) {
-          ctx.strokeStyle = '#c25a28'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.arc(7, -17, 8.5, -0.6, 2.2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(6, -18, 4.2, 0.4, 3.0); ctx.stroke();
-        }
+        blush(-13 + stretch, -11, 2.6, 1.5);
+        ctx.beginPath(); ctx.arc(-10 + stretch, -11, 2.2, 0.2, Math.PI - 0.5); U.stroke(ctx, '#b87848', 1.4);
+        // 껍데기
+        U.ell(ctx, 7, -17, 15.5, 15); fs(U.radgrad(ctx, 2, -24, 2, 7, -15, 18, [[0, '#ffd28c'], [0.45, '#f2964c'], [1, '#c2602a']]));
+        ctx.beginPath(); ctx.arc(7, -17, 9.5, -0.8, 2.6); U.stroke(ctx, '#b85524', 2.2);
+        ctx.beginPath(); ctx.arc(6, -17, 4.2, 0.3, 3.2); U.stroke(ctx, '#b85524', 2.2);
+        U.ell(ctx, 1, -25, 4.5, 2.4, -0.5); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
         break;
       }
       case 'mushroom': {
-        const bob = Math.sin(t / 420) * 1.5;
+        const bob = Math.sin(t / 480) * 1.4;
         const shoot = state === 'attack' ? Math.max(0, 1 - Math.abs(animT - 0.15) * 6) : 0;
         const capY = -22 + bob - shoot * 2;
-        // stem
-        F(-8, -22 + bob, 16, 22, '#e6d2aa');
-        F(-8, -22 + bob, 4, 22, '#fff0d2'); F(4, -22 + bob, 4, 22, '#c6ae86');
-        if (!sil) {
-          F(-11, -3, 4, 3, '#7fae5a'); F(8, -2, 4, 2, '#7fae5a');
-          F(-5, -15 + bob, 3, 4, '#33241a'); F(2, -15 + bob, 3, 4, '#33241a');
-          F(-5, -16 + bob, 1, 1, '#ffffff'); F(2, -16 + bob, 1, 1, '#ffffff');
-          F(-1, -10 + bob, 4, 2, '#8a3a2a');
-          F(-8, -11 + bob, 2, 2, '#ffb0a0'); F(6, -11 + bob, 2, 2, '#ffb0a0');
-        }
-        // cap
-        E(0, capY - 4, 19.5, 12.5, '#b23628');
-        E(0, capY - 5, 18.5, 11.5, '#de4f3e');
-        E(-1, capY - 8, 15, 8.5, '#f06a52');
-        E(-4, capY - 11, 9, 4.5, '#ff9a7c');
-        if (!sil) {
-          F(-19, capY + 3, 38, 3, '#9a2f24');
-          F(-11, capY - 8, 5, 4, '#fff0d8'); F(4, capY - 12, 6, 5, '#fff0d8'); F(10, capY - 4, 4, 3, '#fff0d8'); F(-3, capY - 2, 4, 3, '#fff0d8');
-          if (shoot > 0) F(-2, capY - 17, 4, 4, '#fff6a0');
-        }
+        // 줄기
+        U.rrFS(ctx, -8, -22 + bob, 16, 22, 7, U.lingrad(ctx, -8, 0, 8, 0, [[0, '#fff2d8'], [0.6, '#eedcba'], [1, '#d2ba92']]), OL, 2.4);
+        // 얼굴
+        eye(-4.2, -13 + bob, 2.2, '#3a2418', '#8a5a34'); eye(4.2, -13 + bob, 2.2, '#3a2418', '#8a5a34');
+        blush(-7, -9.5 + bob, 2.4, 1.4); blush(7, -9.5 + bob, 2.4, 1.4);
+        ctx.beginPath(); ctx.arc(0, -10 + bob, 2.4, 0.2, Math.PI - 0.2); U.stroke(ctx, '#8a3a2a', 1.6);
+        // 갓
+        ctx.beginPath(); ctx.moveTo(-19.5, capY + 2);
+        ctx.bezierCurveTo(-21, capY - 10, -10, capY - 17, 0, capY - 17);
+        ctx.bezierCurveTo(10, capY - 17, 21, capY - 10, 19.5, capY + 2);
+        ctx.quadraticCurveTo(0, capY + 8, -19.5, capY + 2); ctx.closePath();
+        fs(U.lingrad(ctx, 0, capY - 17, 0, capY + 6, [[0, '#ff8a6c'], [0.5, '#e8563e'], [1, '#c23a2c']]));
+        U.ell(ctx, 0, capY + 3, 14, 2.8); ctx.fillStyle = '#f4e2c0'; ctx.fill();
+        const spot = (x, y, rx, ry, rot) => { U.ell(ctx, x, capY + y, rx, ry, rot); ctx.fillStyle = '#fff3df'; ctx.fill(); U.ell(ctx, x + rx * 0.2, capY + y + ry * 0.25, rx * 0.5, ry * 0.5); ctx.fillStyle = 'rgba(220,190,150,.5)'; ctx.fill(); };
+        spot(-10, -7, 3.6, 2.8, -0.4); spot(2, -11, 4, 3, 0); spot(11, -5, 2.8, 2.2, 0.3); spot(-2, -2, 2.6, 2, 0.1);
+        U.ell(ctx, -6, capY - 12, 7, 2.6, -0.35); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fill();
+        if (shoot > 0) { U.ell(ctx, -2, capY - 20, 3.4, 3.4); ctx.fillStyle = '#fff6a0'; ctx.fill(); }
         break;
       }
       case 'wolf': {
         const run = state === 'move' || state === 'attack';
-        const sp = run ? animT * 14 : t / 320;
+        const sp = run ? animT * 14 : t / 360;
         const bob = Math.sin(sp) * 1.6;
-        const head = state === 'attack' ? 6 : 0;
-        // tail
-        E(-24, -24 + bob, 6, 4, '#5c6d86'); E(-29, -27 + bob, 6, 4, '#7a8ca6');
-        if (!sil) F(-33, -29 + bob, 4, 3, '#c8d4e8');
-        // body
-        E(-2, -18 + bob, 19, 11, '#5c6d86');
-        E(-2, -20 + bob, 17, 9, '#7a8ca6');
-        E(-4, -24 + bob, 13, 5, '#9fb0c8');
-        if (!sil) E(0, -11 + bob, 13, 3.5, '#c8d4e8');
-        // legs
-        const lg = (ph) => Math.sin(sp + ph) * 4;
-        F(-15 + lg(0), -10 + bob, 5, 10, '#52627a'); F(-7 + lg(2), -10 + bob, 5, 10, '#6f809a');
-        F(3 + lg(3), -10 + bob, 5, 10, '#52627a'); F(10 + lg(1), -10 + bob, 5, 10, '#6f809a');
-        if (!sil) {
-          F(-16 + lg(0), -2, 7, 3, '#313d4c'); F(10 + lg(1), -2, 7, 3, '#313d4c');
-          F(-8 + lg(2), -2, 6, 2, '#3c495a'); F(2 + lg(3), -2, 6, 2, '#3c495a');
-        }
-        // head
-        const hx = 16 + head, hy = -22 + bob + (state === 'attack' ? 3 : 0);
-        F(hx - 8, hy - 15, 5, 8, '#52627a'); F(hx - 1, hy - 13, 5, 7, '#6f809a');
-        if (!sil) { F(hx - 7, hy - 13, 3, 4, '#e8a0a8'); F(hx, hy - 11, 3, 3, '#e8a0a8'); }
-        E(hx, hy, 11, 10, '#66778f');
-        E(hx + 2, hy - 1, 9.5, 8, '#8698b2');
-        E(hx + 5, hy + 3, 7.5, 5.5, '#d0dbec');
-        if (!sil) {
-          F(hx + 2, hy - 2, 4, 4, state === 'attack' ? '#ff4a3a' : '#243040'); F(hx + 3, hy - 2, 2, 2, '#ffffff');
-          F(hx + 10, hy + 3, 4, 3, '#2a2a34');
-          F(hx + 7, hy + 7, 2, 3, '#ffffff'); F(hx + 11, hy + 7, 2, 3, '#ffffff');
-          F(hx - 9, hy + 4, 3, 3, '#8698b2'); F(hx - 10, hy + 7, 3, 3, '#6f809a');
-        }
+        const lunge = state === 'attack' ? 5 : 0;
+        // 꼬리
+        ctx.beginPath(); ctx.moveTo(-18, -20 + bob); ctx.quadraticCurveTo(-30, -28 + bob, -30, -36 + bob); ctx.quadraticCurveTo(-22, -36 + bob, -16, -26 + bob); ctx.closePath();
+        fs(U.lingrad(ctx, -30, -36 + bob, -16, -20 + bob, [[0, '#d0dcf0'], [0.5, '#90a4c2'], [1, '#667a98']]), 2.2);
+        U.ell(ctx, -30, -36 + bob, 2.6, 2.6); ctx.fillStyle = '#f2f6ff'; ctx.fill();
+        // 다리
+        const leg = (lx, ph, col) => { const off = Math.sin(sp + ph) * 3.2; U.rrFS(ctx, lx + off, -11 + bob, 5.5, 11, 2.6, col, OL, 2); U.ellFS(ctx, lx + off + 2.7, -1.2, 3.6, 2.2, 0, '#4a566c', OL, 1.6); };
+        leg(-13, 0, '#6b7e9c'); leg(-6, 2, '#8297b6'); leg(4, 3, '#6b7e9c'); leg(11, 1, '#8297b6');
+        // 몸통
+        U.ellFS(ctx, -2, -19 + bob, 18, 11.5, 0, U.lingrad(ctx, 0, -30 + bob, 0, -8 + bob, [[0, '#a4b4d0'], [0.55, '#7d92b2'], [1, '#5f7492']]), OL, 2.4);
+        U.ell(ctx, -1, -13 + bob, 12, 4.5); ctx.fillStyle = 'rgba(232,240,252,.85)'; ctx.fill();
+        // 머리
+        const hx = 15 + lunge, hy = -25 + bob + (state === 'attack' ? 2 : 0);
+        U.blobFS(ctx, [[hx - 8, hy - 6], [hx - 10, hy - 17], [hx - 1, hy - 10]], '#6f84a4', OL, 2.2);
+        U.blobFS(ctx, [[hx + 3, hy - 8], [hx + 6, hy - 18], [hx + 11, hy - 8]], '#8196b6', OL, 2.2);
+        U.blobFS(ctx, [[hx - 7, hy - 8], [hx - 8.5, hy - 14], [hx - 3, hy - 10]], '#f4a8b4', null, 0);
+        U.ellFS(ctx, hx, hy, 12, 11, 0, U.lingrad(ctx, hx, hy - 11, hx, hy + 11, [[0, '#acbcd8'], [0.55, '#8196b6'], [1, '#647a98']]), OL, 2.4);
+        U.blobFS(ctx, [[hx - 2, hy + 1], [hx + 9, hy + 4], [hx + 2, hy + 9], [hx - 4, hy + 7]], '#dbe6f6', OL, 2);
+        U.ellFS(ctx, hx + 10, hy + 3, 2.6, 2.2, 0, '#2f3440', OL, 1.4);
+        eye(hx + 2, hy - 2, 2.8, state === 'attack' || state === 'windup' ? '#b83228' : '#243040', '#5f7fa8');
+        ctx.beginPath(); ctx.moveTo(hx + 3, hy + 7); ctx.quadraticCurveTo(hx + 7, hy + 9, hx + 11, hy + 6); U.stroke(ctx, '#3a3340', 1.5);
+        U.blobFS(ctx, [[hx + 8, hy + 7], [hx + 10, hy + 11], [hx + 11.5, hy + 7]], '#ffffff', OL, 1.2);
+        blush(hx - 3, hy + 4, 2.6, 1.5);
         break;
       }
       case 'hedgehog': {
         const rolling = state === 'move' || state === 'attack';
         if (rolling) {
-          const ang = t / 60;
-          E(0, -14, 15.5, 15, '#6a4022');
-          E(0, -14, 14, 13.5, '#8a5a34');
-          E(0, -14, 10.5, 10, '#b07a44');
-          E(0, -14, 5, 5, '#e8c088');
-          if (!sil) {
-            for (let i = 0; i < 8; i++) { const a = ang + i * Math.PI / 4; const px = Math.cos(a) * 10, py = -14 + Math.sin(a) * 10; F(px - 1.5, py - 1.5, 4, 4, i % 2 ? '#f0c078' : '#c88a4a'); }
-            E(0, -14, 2.5, 2.5, '#fff0c8');
-          }
+          const ang = t / 70;
+          for (let i = 0; i < 10; i++) { const a = ang + i * Math.PI / 5; ctx.save(); ctx.translate(0, -14); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(13, -3.5); ctx.lineTo(21, 0); ctx.lineTo(13, 3.5); ctx.closePath(); fs(i % 2 ? '#c48a4e' : '#a86e3a', 2); ctx.restore(); }
+          U.ell(ctx, 0, -14, 15, 14.5); fs(U.radgrad(ctx, -4, -19, 2, 0, -14, 15, [[0, '#d8a468'], [0.55, '#a86e3a'], [1, '#7a4a26']]));
+          U.ell(ctx, -4, -19, 5, 3.2, -0.5); ctx.fillStyle = 'rgba(255,236,200,.55)'; ctx.fill();
         } else {
-          for (let i = 0; i < 7; i++) { const sx = -15 + i * 3.6; const sh = 8 + (i % 2) * 3 + (i === 3 ? 2 : 0); F(sx, -14 - sh, 4, sh + 2, i % 2 ? '#7a4b28' : '#a86e3c'); if (!sil) F(sx + 1, -14 - sh, 2, 3, i % 2 ? '#c88a4a' : '#e8b068'); }
-          E(-2, -14, 15, 11, '#744626');
-          E(-2, -15.5, 13, 9, '#9a663a');
-          E(-4, -18, 9, 5, '#c88a52');
-          // face
-          E(10, -12, 8, 8, '#e8c898');
-          E(11, -13, 7, 6.5, '#fbe4bc');
-          if (!sil) {
-            F(9, -14, 3, 4, '#33241a'); F(14, -14, 3, 4, '#33241a'); F(9, -15, 1, 1, '#ffffff'); F(14, -15, 1, 1, '#ffffff');
-            F(17, -11, 3, 3, '#3a2a1e');
-            F(12, -8, 3, 2, '#8a3a2a');
-            F(7, -9, 3, 2, '#ffb0a0'); F(16, -8, 2, 2, '#ffb0a0');
-          }
+          for (let i = 0; i < 6; i++) { const a = -2.55 + i * 0.32; const bx = -2 + Math.cos(a) * 15, by = -15 + Math.sin(a) * 13; ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.PI / 2); U.blobFS(ctx, [[-4, 3], [0, -8], [4, 3]], i % 2 ? '#b67c44' : '#98622f', OL, 2); ctx.restore(); }
+          U.ellFS(ctx, -2, -14, 15, 11.5, 0, U.lingrad(ctx, 0, -26, 0, -2, [[0, '#b67c44'], [0.6, '#8e5a2c'], [1, '#6e4420']]), OL, 2.4);
+          U.ell(ctx, -3, -18, 9, 4.5); ctx.fillStyle = 'rgba(230,180,120,.5)'; ctx.fill();
+          U.ellFS(ctx, 9, -12, 8.2, 8, 0, U.lingrad(ctx, 9, -20, 9, -4, [[0, '#fff0d4'], [1, '#f2d4a6']]), OL, 2.2);
+          eye(10.5, -14, 2.2, '#33241a', '#7a5430');
+          U.ellFS(ctx, 16.5, -10.5, 2.2, 1.8, 0, '#3a2a1e', OL, 1.2);
+          ctx.beginPath(); ctx.arc(11.5, -8, 2, 0.1, Math.PI - 0.6); U.stroke(ctx, '#8a4a36', 1.4);
+          blush(7.5, -9, 2.4, 1.4);
+          U.ellFS(ctx, 6, -2, 3.5, 2.2, 0, '#f2d4a6', OL, 1.6);
         }
         break;
       }
       case 'golem': {
         const armY = state === 'windup' ? -Math.min(1, animT / 0.5) * 22 : (state === 'attack' ? -14 + Math.min(1, animT * 5) * 20 : 0);
         const bob = state === 'move' ? Math.abs(Math.sin(animT * 5)) * 2 : 0;
-        // legs
-        F(-17, -14, 13, 14, '#676d78'); F(4, -14, 13, 14, '#585e69');
-        F(-18, -4, 17, 4, '#4c515b'); F(2, -4, 17, 4, '#4c515b');
-        if (!sil) { F(-17, -14, 13, 3, '#9aa2ac'); F(4, -14, 13, 3, '#868e98'); }
-        // body
-        F(-19, -40 + bob, 38, 27, '#767c86');
-        F(-19, -40 + bob, 38, 4, '#a8b0ba');
-        F(-19, -40 + bob, 5, 27, '#8a919c');
-        F(11, -40 + bob, 8, 27, '#5c626c');
-        F(-19, -17 + bob, 38, 4, '#5c626c');
-        if (!sil) {
-          F(2, -28 + bob, 2, 8, '#4a505a'); F(-11, -34 + bob, 5, 2, '#4a505a');
-          F(-15, -38 + bob, 9, 4, '#6fb04a');
-          E(-1, -27 + bob, 6, 5.5, '#e8962a'); E(-1, -27 + bob, 4, 3.5, '#ffd060'); E(-1, -27 + bob, 2, 1.8, '#fff4b0');
-        }
-        // head
-        F(-11, -53 + bob, 22, 14, '#858c96');
-        F(-11, -53 + bob, 22, 3, '#b4bcc6'); F(5, -53 + bob, 6, 14, '#656b75');
-        if (!sil) {
-          F(-7, -47 + bob, 4, 4, '#ffe07a'); F(3, -47 + bob, 4, 4, '#ffe07a');
-          F(-3, -42 + bob, 6, 1, '#4a505a');
-          F(-15, -50 + bob, 4, 5, '#6fb04a');
-        }
-        // arms
-        F(-30, -42 + bob + armY, 12, 23, '#676d78'); F(18, -42 + bob + armY, 12, 23, '#585e69');
-        if (!sil) { F(-30, -42 + bob + armY, 12, 3, '#9aa2ac'); F(18, -42 + bob + armY, 12, 3, '#868e98'); }
-        F(-33, -22 + bob + armY, 18, 14, '#858c96'); F(15, -22 + bob + armY, 18, 14, '#747a84');
-        if (!sil) {
-          F(-33, -22 + bob + armY, 18, 3, '#b4bcc6'); F(15, -22 + bob + armY, 18, 3, '#a8b0ba');
-          F(-29, -16 + bob + armY, 2, 6, '#5c626c'); F(-24, -16 + bob + armY, 2, 6, '#5c626c');
-          F(20, -16 + bob + armY, 2, 6, '#4c515b'); F(25, -16 + bob + armY, 2, 6, '#4c515b');
-          if (state === 'windup') { F(-30, -46 + bob + armY, 4, 4, '#ffe07a'); F(26, -46 + bob + armY, 4, 4, '#ffe07a'); }
-        }
+        const stone = U.lingrad(ctx, -20, -50 + bob, 20, 0, [[0, '#b6c0cc'], [0.45, '#8a94a2'], [1, '#5d6672']]);
+        U.rrFS(ctx, -16, -14, 12, 14, 4, '#6b7480', OL, 2.4); U.rrFS(ctx, 4, -14, 12, 14, 4, '#5d6672', OL, 2.4);
+        U.rrFS(ctx, -19, -40 + bob, 38, 27, 9, stone, OL, 2.6);
+        U.rr(ctx, -15, -37 + bob, 10, 5, 2.5); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
+        U.blobFS(ctx, [[-17, -36 + bob], [-8, -39 + bob], [-5, -33 + bob], [-12, -30 + bob]], U.lingrad(ctx, -17, -40 + bob, -5, -30 + bob, [[0, '#8fd070'], [1, '#5f9e46']]), OL, 1.6);
+        const cg = ctx.createRadialGradient(-1, -27 + bob, 0, -1, -27 + bob, 13);
+        cg.addColorStop(0, 'rgba(255,214,120,.55)'); cg.addColorStop(1, 'rgba(255,214,120,0)');
+        ctx.fillStyle = cg; ctx.fillRect(-16, -42 + bob, 30, 30);
+        U.ellFS(ctx, -1, -27 + bob, 6, 5.5, 0, U.radgrad(ctx, -1, -27 + bob, 0.5, -1, -27 + bob, 6, [[0, '#fff4b0'], [0.5, '#ffc45a'], [1, '#e08a2a']]), OL, 1.8);
+        U.rrFS(ctx, -11, -54 + bob, 22, 15, 6, U.lingrad(ctx, 0, -54 + bob, 0, -39 + bob, [[0, '#c4ceda'], [0.5, '#8f99a6'], [1, '#646d79']]), OL, 2.4);
+        eye(-5.5, -47 + bob, 2.4, '#4a3a12', '#ffd45a'); eye(5.5, -47 + bob, 2.4, '#4a3a12', '#ffd45a');
+        U.ell(ctx, -9.5, -50 + bob, 5, 2.4, -0.2); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+        U.rrFS(ctx, -30, -42 + bob + armY, 12, 23, 5, '#727c8a', OL, 2.4); U.rrFS(ctx, 18, -42 + bob + armY, 12, 23, 5, '#646d79', OL, 2.4);
+        U.rrFS(ctx, -32, -22 + bob + armY, 17, 14, 5, U.lingrad(ctx, -32, -22 + armY + bob, -15, -8 + armY + bob, [[0, '#a2acb8'], [1, '#727c8a']]), OL, 2.4);
+        U.rrFS(ctx, 15, -22 + bob + armY, 17, 14, 5, U.lingrad(ctx, 15, -22 + armY + bob, 32, -8 + armY + bob, [[0, '#949eac'], [1, '#646d79']]), OL, 2.4);
         break;
       }
       case 'bat': {
-        const flap = Math.sin(t / 95);
+        const flap = Math.sin(t / 110);
         const wy = flap * 7;
-        // wings
-        E(-17, -18 - wy * 0.8, 11, 7, '#4e366c');
-        E(-23, -16 - wy * 0.5, 6, 4, '#684a8c');
-        E(17, -18 - wy * 0.8, 11, 7, '#4e366c');
-        E(23, -16 - wy * 0.5, 6, 4, '#684a8c');
-        if (!sil) {
-          F(-24, -19 - wy * 0.8, 12, 1, '#8a68b0'); F(12, -19 - wy * 0.8, 12, 1, '#8a68b0');
-          F(-20, -14 - wy * 0.6, 5, 4, '#684a8c'); F(15, -14 - wy * 0.6, 5, 4, '#684a8c');
-        }
-        // ears
-        F(-7, -26, 4, 8, '#3a2858'); F(3, -26, 4, 8, '#3a2858');
-        if (!sil) { F(-6, -24, 2, 4, '#8a68b0'); F(4, -24, 2, 4, '#8a68b0'); }
-        // body
-        E(0, -14, 9, 9, '#3b2858');
-        E(0, -15.5, 7.5, 7, '#573c7e');
-        if (!sil) {
-          E(0, -18, 4, 3, '#7a5aa8');
-          F(-7, -15, 4, 4, '#ffe04a'); F(3, -15, 4, 4, '#ffe04a');
-          F(-6, -15, 2, 2, '#fff6c8'); F(4, -15, 2, 2, '#fff6c8');
-          F(-2, -9, 2, 3, '#ffffff'); F(1, -9, 2, 3, '#ffffff');
-        }
+        const wing = (sgn) => {
+          ctx.beginPath(); ctx.moveTo(sgn * 5, -18);
+          ctx.quadraticCurveTo(sgn * 16, -26 - wy, sgn * 27, -20 - wy * 0.8);
+          ctx.quadraticCurveTo(sgn * 22, -16 - wy * 0.4, sgn * 24, -10 - wy * 0.3);
+          ctx.quadraticCurveTo(sgn * 16, -14, sgn * 11, -10);
+          ctx.quadraticCurveTo(sgn * 8, -14, sgn * 5, -12); ctx.closePath();
+          fs(U.lingrad(ctx, sgn * 5, -24 - wy, sgn * 26, -10, [[0, '#a884d8'], [0.5, '#7a58b0'], [1, '#543a86']]), 2.2);
+        };
+        wing(-1); wing(1);
+        U.blobFS(ctx, [[-7, -25], [-9, -34], [-2, -28]], '#6c4aa4', OL, 2);
+        U.blobFS(ctx, [[7, -25], [9, -34], [2, -28]], '#6c4aa4', OL, 2);
+        U.blobFS(ctx, [[-6.5, -27], [-7.5, -31.5], [-3.5, -28.5]], '#f6a8c8', null, 0);
+        U.ellFS(ctx, 0, -16, 9.5, 10, 0, U.radgrad(ctx, -2, -21, 1, 0, -16, 11, [[0, '#b494e4'], [0.55, '#7c5cb4'], [1, '#553c88']]), OL, 2.4);
+        eye(-3.8, -17, 2.3, '#3a2a10', '#ffd84a'); eye(3.8, -17, 2.3, '#3a2a10', '#ffd84a');
+        U.blobFS(ctx, [[-2.4, -10.5], [-1.2, -7.5], [0, -10.5]], '#ffffff', OL, 1);
+        U.blobFS(ctx, [[1.4, -10.5], [2.6, -7.5], [3.8, -10.5]], '#ffffff', OL, 1);
+        blush(-6, -13.5, 2, 1.2); blush(6, -13.5, 2, 1.2);
         break;
       }
     }
@@ -865,16 +754,9 @@
 
   A.drawMonster = function (ctx, type, t, opt) {
     opt = opt || {};
-    const hurt = opt.hurt || 0;
     ctx.save();
-    if (hurt > 0) ctx.globalAlpha = (Math.floor(t / 40) % 2) ? 0.6 : 1;
-    const sil = MON_OUTLINE[type] || '#3a2616';
-    for (const [dx, dy] of MON_SIL_DIRS) {
-      ctx.save(); ctx.translate(dx, dy);
-      monsterBody(ctx, type, t, opt, sil);
-      ctx.restore();
-    }
-    monsterBody(ctx, type, t, opt, null);
+    if (opt.hurt) ctx.globalAlpha = (Math.floor(t / 40) % 2) ? 0.62 : 1;
+    monsterBody(ctx, type, t, opt);
     ctx.restore();
   };
 

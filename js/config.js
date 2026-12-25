@@ -6,7 +6,7 @@ window.AK = window.AK || {};
 
 AK.TITLE = '모험왕국';
 AK.TITLE_EN = 'ADVENTURE KINGDOM';
-AK.VER = 'v2.1.0 (깔끔한 디자인)';
+AK.VER = 'v2.1.0 (벡터 리디자인)';
 AK.SAVE_PREFIX = 'ak_save_v2_';
 AK.LEGACY_SAVE_KEY = 'adventure_kingdom_save_v1';
 AK.CUTSCENE_FLAGS_KEY = 'ak_flags_v2_';
