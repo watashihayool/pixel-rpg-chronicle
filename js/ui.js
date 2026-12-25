@@ -389,8 +389,9 @@
     AK.QUICK_KEYS.forEach((id) => {
       const def = AK.SKILLS[id];
       const el = document.createElement('div'); el.className = 'qslot'; el.dataset.skill = id;
-      el.title = `${def.name} (${def.key}) — MP ${def.mp}${def.cd ? ' · 쿨타임 ' + (def.cd / 1000) + '초' : ''}`;
-      el.innerHTML = `<span class="k">${def.key}</span><canvas width="40" height="40"></canvas><span class="cd"></span>`;
+      const keyTxt = `${def.key}${def.altKey ? ' / ' + def.altKey : ''}`;
+      el.title = `${def.name} (${keyTxt}) — MP ${def.mp}${def.cd ? ' · 쿨타임 ' + (def.cd / 1000) + '초' : ''}${id === 'basic' ? ' · 길게 누르면 연속 공격' : ''}`;
+      el.innerHTML = `<span class="k">${def.badge || def.key}</span><canvas width="40" height="40"></canvas><span class="cd"></span>`;
       drawSkillIcon(el.querySelector('canvas'), id);
       el.addEventListener('click', () => { if (G.scene === 'play' && !G.paused) G.trySkill(id); });
       bar.appendChild(el);
@@ -759,7 +760,7 @@
 
   // ---------------- skills ----------------
   UI.htmlSkills = function () {
-    let h = `<div class="m-note" style="margin-bottom:6px">검사 스킬 5종 — <b>X</b> 기본 검격(3타 콤보) / <b>Q</b> 연속 베기 / <b>E</b> 회전 베기 / <b>R</b> 돌진 베기(무적 대시) / <b>F</b> 방어 자세. 빠른 물약은 <b>1</b>(HP)·<b>2</b>(MP).</div>`;
+    let h = `<div class="m-note" style="margin-bottom:6px">검사 스킬 5종 — <b>좌클릭</b> 기본 검격(캔버스 꾹 누르면 연속 · 3타 콤보, <b>X</b> 키도 가능) / <b>Q</b> 연속 베기 / <b>E</b> 회전 베기 / <b>R</b> 돌진 베기(무적 대시) / <b>F</b> 방어 자세. 빠른 물약은 <b>1</b>(HP)·<b>2</b>(MP).</div>`;
     AK.QUICK_KEYS.forEach((id) => {
       const d = AK.SKILLS[id];
       h += `<div class="skill-row"><canvas width="34" height="34" data-skillicon="${id}"></canvas><span class="keycap">${d.key}</span><div style="flex:1"><span class="sn">${d.name}</span> <span class="sm">· MP ${d.mp}${d.cd ? ' · 쿨타임 ' + (d.cd / 1000) + '초' : ''}${d.power ? ' · 위력 ' + Math.round(d.power * 100) + '%' + (d.hits > 1 ? ' ×' + d.hits : '') : ''}</span><div class="sd">${d.desc}</div></div></div>`;
@@ -930,7 +931,7 @@
       <div class="set-card"><h4>🔊 소리</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="toggle ${Snd.bgmOn ? 'on' : 'off'}" data-act="set-bgm">BGM ${Snd.bgmOn ? 'ON' : 'OFF'}</button><button class="toggle ${Snd.sfxOn ? 'on' : 'off'}" data-act="set-sfx">효과음 ${Snd.sfxOn ? 'ON' : 'OFF'}</button></div><div class="m-note" style="margin-top:5px">Web Audio 칩튠 BGM 6트랙 + 효과음 29종.</div></div>
       <div class="set-card"><h4>🖥 화면</h4><button class="toggle ${S.settings.shake ? 'on' : 'off'}" data-act="set-shake">화면 흔들림 ${S.settings.shake ? 'ON' : 'OFF'}</button><div class="m-note" style="margin-top:5px">기준 해상도 1280×720 · 모바일 390×844 터치 조작 지원.</div></div>
       <div class="set-card"><h4>💾 저장</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="m-btn green" data-act="set-save">지금 저장하기</button><button class="m-btn ${UI.modal.titleArm ? 'red' : ''}" data-act="set-title">${UI.modal.titleArm ? '한 번 더 누르면 타이틀로!' : '타이틀로 돌아가기'}</button></div><div class="m-note" style="margin-top:5px">자동 저장: 8초마다 · 지역 이동 · 아이템/퀘스트/레벨업 시. 저장 위치: 브라우저 localStorage(계정별).</div></div>
-      <div class="set-card"><h4>⌨ 조작법</h4><div class="m-note">이동 <b>A/D</b>·<b>←/→</b> · 달리기 <b>Shift</b> · 점프 <b>Space</b>(코요테 타임·버퍼 지원, ↓+Space로 발판 내려가기)<br>사다리·밧줄 <b>W/S</b> · 대화·포탈·상자 <b>W/↑</b><br>기본 공격 <b>X</b>(3타 콤보) · 스킬 <b>Q/E/R/F</b> · 줍기 <b>Z</b> · 빠른 물약 <b>1/2</b><br>인벤 <b>I</b> · 스킬 <b>K</b> · 캐릭터 <b>C</b> · 퀘스트 <b>J</b> · 월드맵 <b>M</b> · 꾸미기 <b>V</b> · 설정 <b>Esc</b></div></div>
+      <div class="set-card"><h4>⌨ 조작법</h4><div class="m-note">이동 <b>A/D</b>·<b>←/→</b> · 달리기 <b>Shift</b> · 점프 <b>Space</b>(코요테 타임·버퍼 지원, ↓+Space로 발판 내려가기)<br>사다리·밧줄 <b>W/S</b> · 대화·포탈·상자 <b>W/↑</b><br>기본 공격 <b>좌클릭</b>(캔버스를 꾹 누르면 연속 · 클릭한 쪽을 바라보고 3타 콤보, <b>X</b> 키도 가능) · 스킬 <b>Q/E/R/F</b> · 줍기 <b>Z</b> · 빠른 물약 <b>1/2</b><br>인벤 <b>I</b> · 스킬 <b>K</b> · 캐릭터 <b>C</b> · 퀘스트 <b>J</b> · 월드맵 <b>M</b> · 꾸미기 <b>V</b> · 설정 <b>Esc</b></div></div>
       <div class="set-card" style="grid-column:1/-1"><h4>🌐 현재 버전 안내 — ${esc(AK.VER)}</h4><div class="m-note">이 페이지는 <b>GitHub Pages 정적 호스팅</b>에서 동작하는 <b>싱글플레이(계정별 로컬 저장) 클라이언트</b>예요. 실시간 멀티플레이(Colyseus + PostgreSQL) 서버는 Node.js 서버 환경이 필요해 여기서는 구동되지 않아요. 로그는 이 화면에만 표시되며, 다른 접속자·파티·길드·친구 기능은 로드맵입니다. (설계: docs/TECHNICAL_ARCHITECTURE.md)</div></div>
     </div>`;
   };

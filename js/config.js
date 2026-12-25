@@ -6,7 +6,7 @@ window.AK = window.AK || {};
 
 AK.TITLE = '모험왕국';
 AK.TITLE_EN = 'ADVENTURE KINGDOM';
-AK.VER = 'v2.1.0 (벡터 리디자인)';
+AK.VER = 'v2.1.1 (좌클릭 평타)';
 AK.SAVE_PREFIX = 'ak_save_v2_';
 AK.LEGACY_SAVE_KEY = 'adventure_kingdom_save_v1';
 AK.CUTSCENE_FLAGS_KEY = 'ak_flags_v2_';
@@ -88,7 +88,7 @@ AK.DEFAULT_LOOK = { hair: 1, hairColor: 2, skin: 1, eyes: 2, eyeColor: 0, outfit
 
 // ---------- 스킬 (검사) ----------
 AK.SKILLS = {
-  basic: { id: 'basic', key: 'X', name: '기본 검격', mp: 0, cd: 0, power: 1.0, hits: 1, desc: '빠른 기본 베기. 연달아 쓰면 3타째에 조금 더 세게 벤다.' },
+  basic: { id: 'basic', key: '좌클릭', badge: '클릭', altKey: 'X', name: '기본 검격', mp: 0, cd: 0, power: 1.0, hits: 1, desc: '빠른 기본 베기. 캔버스를 좌클릭(꾹 누르면 연속 공격)하거나 X로 발동한다. 연달아 쓰면 3타째에 조금 더 세게 벤다.' },
   q:     { id: 'q', key: 'Q', name: '연속 베기', mp: 8, cd: 3500, power: 0.82, hits: 3, desc: '전방을 3번 연속으로 베어낸다. (각 82%)' },
   e:     { id: 'e', key: 'E', name: '회전 베기', mp: 12, cd: 6000, power: 1.5, hits: 1, aoe: true, desc: '빙글 돌며 주위 모든 적을 후려친다. (150% · 넉백)' },
   r:     { id: 'r', key: 'R', name: '돌진 베기', mp: 12, cd: 6500, power: 1.8, hits: 1, dash: true, desc: '앞으로 돌진하며 지나가는 모든 적을 벤다. (180% · 이동 중 무적)' },

@@ -214,9 +214,55 @@
   window.addEventListener('keyup', (e) => {
     for (const k in KEYS) if (KEYS[k].includes(e.code)) G.keys[k] = false;
   });
-  window.addEventListener('blur', () => { G.keys.left = G.keys.right = G.keys.up = G.keys.down = G.keys.run = false; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.scene === 'play') G.save(true); });
+  window.addEventListener('blur', () => { G.keys.left = G.keys.right = G.keys.up = G.keys.down = G.keys.run = false; atkHold = null; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.scene === 'play') G.save(true); if (document.hidden) atkHold = null; });
   window.addEventListener('beforeunload', () => { if (G.scene === 'play') G.save(true); });
+
+  // ---------------- 입력: PC 마우스 좌클릭 = 평타 ----------------
+  // 캔버스 자체를 좌클릭하면 그 쪽을 바라보며 기본 공격(3타 콤보)을 발동하고,
+  // 꾹 누르고 있으면 공격이 끝나는대로 연속 발동한다. UI·모달·대화·컷신 위 클릭은 무시.
+  let atkHold = null; // { id, x } — 좌클릭을 누르고 있는 포인터
+  function canCanvasAttack() {
+    if (G.scene !== 'play' || !G.S || !G.p) return false;
+    if (G.paused || G.cutscene) return false;
+    if (modalOpen()) return false;
+    if (document.hidden) return false;
+    const title = $('title-screen'), create = $('create-screen');
+    if (title && !title.classList.contains('hidden')) return false;
+    if (create && !create.classList.contains('hidden')) return false;
+    return true;
+  }
+  function aimByClientX(clientX) {
+    const p = G.p; if (!p) return;
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    const lx = ((clientX - r.left) / r.width) * 640; // 캔버스 논리 좌표(640×360) → 월드 좌표
+    const wx = G.cam.x + lx;
+    if (wx < p.x - 6) p.facing = -1;
+    else if (wx > p.x + 6) p.facing = 1;
+  }
+  function queueBasicAttack() {
+    const p = G.p;
+    if (!p || p.dead || p.climb || p.action || p.cd.basic > 0) return false;
+    G.trySkill('basic'); flashSlot('basic');
+    return true;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target !== canvas) return;
+    if (!canCanvasAttack()) return;
+    atkHold = { id: e.pointerId, x: e.clientX };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    aimByClientX(e.clientX);
+    queueBasicAttack();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!atkHold || e.pointerId !== atkHold.id) return;
+    atkHold.x = e.clientX;
+  });
+  const endAtkHold = (e) => { if (!atkHold || e.pointerId === atkHold.id) atkHold = null; };
+  canvas.addEventListener('pointerup', endAtkHold);
+  canvas.addEventListener('pointercancel', endAtkHold);
+  canvas.addEventListener('lostpointercapture', endAtkHold);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------------- 입력: 모바일 터치 ----------------
   document.querySelectorAll('#touch [data-key]').forEach((b) => {
@@ -253,6 +299,11 @@
   let last = performance.now(), acc = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // 좌클릭을 꾹 누르고 있으면 평타 연속 발동
+    if (atkHold) {
+      if (!canCanvasAttack() || !G.p || G.p.dead) atkHold = null;
+      else if (!G.p.action && !G.p.climb && G.p.cd.basic <= 0) { aimByClientX(atkHold.x); queueBasicAttack(); }
+    }
     if (G.scene === 'play' && G.S && G.p) {
       if (!G.paused && !G.cutscene) {
         acc += dt; let steps = 0;
@@ -316,7 +367,7 @@
       const S = G.S; if (!S) return { scene: G.scene };
       return {
         scene: G.scene, map: G.mapId, x: Math.round(G.p.x), y: Math.round(G.p.y), lv: S.lv, exp: S.exp, expNext: G.expNext(S.lv),
-        hp: Math.round(S.hp), mp: Math.round(S.mp), gold: S.gold, inv: S.inventory.length,
+        facing: G.p.facing, action: G.p.action ? G.p.action.type : null, combo: G.p.combo, hp: Math.round(S.hp), mp: Math.round(S.mp), gold: S.gold, inv: S.inventory.length,
         equip: Object.fromEntries(Object.entries(S.equip).map(([k, v]) => [k, v ? v.id + (v.enh ? '+' + v.enh : '') : null])),
         look: S.look, trackedQuest: S.trackedQuest, chapter: G.currentChapter(), seenChapter: S.seenChapter,
         quests: S.quests, boss: G.boss ? { hp: Math.round(G.boss.hp), phase: G.boss.phase, state: G.boss.state } : null,
