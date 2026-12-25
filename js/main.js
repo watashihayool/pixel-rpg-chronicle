@@ -1,5 +1,5 @@
 // ============================================================
-//  모험왕국 v2.0 — 진입점 · 입력(PC/모바일) · 루프 · 타이틀 배경
+//  모험왕국 v2.1 — 진입점 · 입력(PC/모바일) · 루프 · 타이틀 배경
 // ============================================================
 (function () {
   const AK = window.AK;
@@ -9,114 +9,88 @@
   ctx.imageSmoothingEnabled = false;
   const $ = (id) => document.getElementById(id);
 
-  // ---------------- 타이틀 배경 애니메이션 (살아 움직이는 초록마을 풍경) ----------------
+  // ---------------- 타이틀 배경 애니메이션 (깔끔한 플랫 풍경) ----------------
   function renderTitleScene(c, t) {
     const W = 640, H = 360;
     c.imageSmoothingEnabled = false;
     // 하늘
-    const g = c.createLinearGradient(0, 0, 0, 320);
-    g.addColorStop(0, '#6fbfe6'); g.addColorStop(0.55, '#bfe4f0'); g.addColorStop(1, '#eef6e6');
+    const g = c.createLinearGradient(0, 0, 0, 330);
+    g.addColorStop(0, '#78c0e6'); g.addColorStop(0.6, '#b8e2ee'); g.addColorStop(1, '#eef6e8');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // 해
-    const sx = 520, sy = 74;
-    const sg = c.createRadialGradient(sx, sy, 6, sx, sy, 96);
-    sg.addColorStop(0, 'rgba(255,250,214,0.85)'); sg.addColorStop(0.45, 'rgba(255,246,190,0.26)'); sg.addColorStop(1, 'rgba(255,246,190,0)');
-    c.fillStyle = sg; c.fillRect(sx - 96, sy - 96, 192, 192);
-    c.fillStyle = '#fffbe4'; c.beginPath(); c.ellipse(sx, sy, 24, 24, 0, 0, Math.PI * 2); c.fill();
-    // 구름
-    for (let i = 0; i < 5; i++) {
-      const cx = ((i * 160 + t * 0.008 * (1 + i % 2)) % 860) - 110, cy = 28 + (i * 37) % 72;
-      c.fillStyle = 'rgba(232,244,250,0.85)';
-      for (const [ox, oy, rx, ry] of [[0, 2, 30, 11], [-20, 6, 17, 8], [20, 6, 19, 9]]) { c.beginPath(); c.ellipse(cx + ox, cy + oy, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = 'rgba(255,255,255,0.92)';
-      for (const [ox, oy, rx, ry] of [[3, -4, 17, 9], [-9, 1, 12, 6]]) { c.beginPath(); c.ellipse(cx + ox, cy + oy, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
+    const sx = 520, sy = 70;
+    const sg = c.createRadialGradient(sx, sy, 10, sx, sy, 86);
+    sg.addColorStop(0, 'rgba(255,250,220,.6)'); sg.addColorStop(1, 'rgba(255,250,220,0)');
+    c.fillStyle = sg; c.fillRect(sx - 86, sy - 86, 172, 172);
+    c.fillStyle = '#fff8dc'; c.beginPath(); c.arc(sx, sy, 24, 0, Math.PI * 2); c.fill();
+    // 구름 (3개, 단색 실루엣)
+    const cloud = (cx, cy, s) => {
+      c.fillStyle = 'rgba(255,255,255,.82)';
+      c.beginPath(); c.ellipse(cx, cy, 34 * s, 12 * s, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx - 14 * s, cy - 6 * s, 16 * s, 11 * s, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx + 12 * s, cy - 8 * s, 19 * s, 12 * s, 0, 0, Math.PI * 2); c.fill();
+    };
+    for (const [bx, by, s] of [[110, 52, 0.9], [330, 38, 0.72], [520, 96, 0.6]]) {
+      const cx = ((bx + t * 0.006 * (1 + (bx % 3) * 0.15)) % 760 + 760) % 760 - 60;
+      cloud(cx, by, s);
     }
-    // 새 두 마리
-    for (let i = 0; i < 3; i++) {
-      const bx = ((t * 0.022 * (1 + i * 0.3) + i * 240) % 760) - 60, by = 84 + i * 22 - Math.sin(t / 900 + i) * 10;
-      c.strokeStyle = 'rgba(70, 80, 90, .55)'; c.lineWidth = 1.5;
-      const flap = Math.sin(t / 180 + i * 2) * 4;
-      c.beginPath(); c.moveTo(bx - 6, by + flap); c.quadraticCurveTo(bx - 2, by - 3, bx, by); c.quadraticCurveTo(bx + 2, by - 3, bx + 6, by + flap); c.stroke();
+    // 먼 언덕 (2색 면)
+    for (let i = 0; i < 7; i++) {
+      const hx = ((i * 210 - t * 0.004) % 1470 + 1470) % 1470 - 110;
+      c.fillStyle = '#b7dcc7'; c.beginPath(); c.ellipse(hx, 296, 160, 84, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#c6e4d2'; c.beginPath(); c.ellipse(hx + 40, 288, 96, 52, 0, 0, Math.PI * 2); c.fill();
     }
-    // 먼 산
-    for (let i = 0; i < 9; i++) {
-      const hx = ((i * 170 - t * 0.004) % 1530 + 1530) % 1530 - 130;
-      c.fillStyle = '#b6d8c6'; c.beginPath(); c.ellipse(hx, 290, 150, 86, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#c4e0cc'; c.beginPath(); c.ellipse(hx + 54, 288, 100, 60, 0, 0, Math.PI * 2); c.fill();
+    // 중경 언덕 + 작은 마을
+    const houseAt = (x, y) => {
+      c.fillStyle = '#f2e6c8'; c.fillRect(x, y, 30, 26);
+      c.fillStyle = '#dccba6'; c.fillRect(x + 24, y, 6, 26);
+      c.fillStyle = '#c46a48'; c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 15, y - 12); c.lineTo(x + 35, y); c.closePath(); c.fill();
+      c.fillStyle = '#8a5a36'; c.fillRect(x + 11, y + 11, 8, 15);
+      c.fillStyle = '#bfe4f8'; c.fillRect(x + 4, y + 6, 6, 6); c.fillRect(x + 21, y + 6, 6, 6);
+    };
+    const treeAt = (x, y, s) => {
+      c.fillStyle = '#7a5230'; c.fillRect(x - 2 * s, y - 1, 4 * s, 20 * s);
+      c.fillStyle = '#4f9c4c'; c.beginPath(); c.arc(x, y - 8 * s, 16 * s, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#6ab860'; c.beginPath(); c.arc(x - 4 * s, y - 14 * s, 11 * s, 0, Math.PI * 2); c.fill();
+    };
+    const millAt = (x, y) => {
+      c.fillStyle = '#eadcc0'; c.fillRect(x - 7, y - 34, 14, 34);
+      c.fillStyle = '#c8b492'; c.fillRect(x + 2, y - 34, 5, 34);
+      c.fillStyle = '#b06a44'; c.beginPath(); c.moveTo(x - 10, y - 34); c.lineTo(x, y - 43); c.lineTo(x + 10, y - 34); c.closePath(); c.fill();
+      const rot = t / 1800;
+      for (let k = 0; k < 4; k++) { c.save(); c.translate(x, y - 36); c.rotate(rot + k * Math.PI / 2); c.fillStyle = '#f6ecd6'; c.fillRect(0, -2, 22, 4); c.restore(); }
+      c.fillStyle = '#7a5230'; c.beginPath(); c.arc(x, y - 36, 2.5, 0, Math.PI * 2); c.fill();
+    };
+    for (let i = 0; i < 7; i++) {
+      const hx = ((i * 230 - t * 0.008) % 1610 + 1610) % 1610 - 120;
+      c.fillStyle = '#8cc084'; c.beginPath(); c.ellipse(hx, 336, 150, 66, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#9dcc93'; c.beginPath(); c.ellipse(hx + 50, 326, 92, 44, 0, 0, Math.PI * 2); c.fill();
+      if (i % 2 === 0) houseAt(hx - 22, 284);
+      if (i === 3) millAt(hx + 64, 294);
+      if (i % 3 === 1) treeAt(hx + 74, 302, 0.9);
     }
-    const hz = c.createLinearGradient(0, 190, 0, 320);
-    hz.addColorStop(0, 'rgba(238,248,236,0)'); hz.addColorStop(0.7, 'rgba(238,248,236,0.42)'); hz.addColorStop(1, 'rgba(238,248,236,0)');
-    c.fillStyle = hz; c.fillRect(0, 190, W, 130);
-    // 중경 언덕 + 마을
-    for (let i = 0; i < 8; i++) {
-      const hx = ((i * 220 - t * 0.008) % 1760 + 1760) % 1760 - 140;
-      c.fillStyle = '#8cc084'; c.beginPath(); c.ellipse(hx, 336, 150, 68, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#9ecb90'; c.beginPath(); c.ellipse(hx + 58, 328, 96, 48, 0, 0, Math.PI * 2); c.fill();
-      if (i % 2 === 0) {
-        const bx = hx - 22, by = 284;
-        c.fillStyle = '#f4e6c6'; c.fillRect(bx, by, 30, 22);
-        c.fillStyle = '#c9704c'; c.fillRect(bx - 4, by - 3, 38, 8); c.fillRect(bx + 2, by - 10, 26, 8);
-        c.fillStyle = '#8a5a34'; c.fillRect(bx + 11, by + 9, 8, 13);
-        c.fillStyle = '#bfe4f8'; c.fillRect(bx + 4, by + 8, 6, 6); c.fillRect(bx + 20, by + 8, 6, 6);
-        // 굴뚝 연기
-        for (let k = 0; k < 3; k++) { const sy2 = by - 14 - k * 7 - ((t / 30 + k * 8) % 8); c.fillStyle = `rgba(244,240,232,${Math.max(0, 0.28 - k * 0.08)})`; c.beginPath(); c.arc(bx + 24 + Math.sin(t / 400 + k) * 3, sy2, 3 + k * 0.8, 0, Math.PI * 2); c.fill(); }
-      }
-      if (i % 3 === 1) {
-        const tx = hx + 58, ty = 300;
-        c.fillStyle = '#7a5230'; c.fillRect(tx, ty, 5, 26);
-        c.fillStyle = '#5a9c54'; c.beginPath(); c.ellipse(tx + 2, ty - 2, 21, 17, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#72b866'; c.beginPath(); c.ellipse(tx - 1, ty - 7, 13, 10, 0, 0, Math.PI * 2); c.fill();
-      }
-      if (i === 4) { // 풍차
-        const wx = hx + 100, wy = 290, rot = t / 1700;
-        c.fillStyle = '#e2d2b2'; c.fillRect(wx - 8, wy - 34, 16, 34); c.fillStyle = '#c07a4c'; c.fillRect(wx - 11, wy - 40, 22, 8);
-        for (let k = 0; k < 4; k++) { c.save(); c.translate(wx, wy - 34); c.rotate(rot + k * Math.PI / 2); c.fillStyle = '#f6ecd4'; c.fillRect(0, -3, 24, 6); c.restore(); }
-      }
-    }
-    // 땅 + 잔디
+    // 땅 + 잔디 (깔끔한 3색 면)
     c.fillStyle = '#7c5a38'; c.fillRect(0, 318, W, 42);
-    for (let i = 0; i < 26; i++) { const gx = (i * 53) % W, gy = 324 + (i * 17) % 30; c.fillStyle = i % 3 ? '#8c6a46' : '#6c4c2e'; c.fillRect(gx, gy, 5 + (i % 3) * 2, 2); }
-    c.fillStyle = '#6cba52'; c.fillRect(0, 306, W, 14);
-    c.fillStyle = '#8fd668'; c.fillRect(0, 306, W, 4);
-    c.fillStyle = '#4f9a40'; c.fillRect(0, 319, W, 2);
-    for (let i = 0; i < 32; i++) { const fx = (i * 23 + 7) % W; c.fillStyle = i % 3 === 0 ? '#8fd668' : '#5aa648'; c.fillRect(fx, 309, 2, 3); }
-    for (let i = 0; i < 6; i++) { const fx = 30 + i * 111; c.fillStyle = '#ffe27a'; c.fillRect(fx, 304, 2, 2); c.fillStyle = '#ff9cbc'; c.fillRect(fx + 66, 303, 2, 2); }
+    c.fillStyle = '#6fbd55'; c.fillRect(0, 304, W, 16);
+    c.fillStyle = '#8ed86a'; c.fillRect(0, 304, W, 4);
+    c.fillStyle = '#4f9a40'; c.fillRect(0, 318, W, 2);
     const bg = c.createLinearGradient(0, 320, 0, 360);
-    bg.addColorStop(0, 'rgba(30,18,8,0)'); bg.addColorStop(1, 'rgba(30,18,8,0.34)');
+    bg.addColorStop(0, 'rgba(30,18,8,0)'); bg.addColorStop(1, 'rgba(30,18,8,.22)');
     c.fillStyle = bg; c.fillRect(0, 320, W, 40);
-    // 캐릭터들: 영웅 + 소피 + 토토 + 슬라임 + 달팽이
-    const shadow = (x, w) => { c.fillStyle = 'rgba(28,18,8,0.22)'; c.beginPath(); c.ellipse(x, 329, w, w * 0.28, 0, 0, Math.PI * 2); c.fill(); };
-    c.save();
-    shadow(122, 17);
+    // 오른쪽 나무 + 덤불
+    c.fillStyle = '#7a5230'; c.fillRect(556, 292, 9, 38); c.fillStyle = '#96693e'; c.fillRect(556, 292, 3, 38);
+    c.fillStyle = '#438843'; c.beginPath(); c.arc(560, 268, 30, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#57a253'; c.beginPath(); c.arc(552, 258, 21, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#78c268'; c.beginPath(); c.arc(548, 250, 12, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4f9c4c'; c.beginPath(); c.ellipse(500, 322, 18, 11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#6ab860'; c.beginPath(); c.ellipse(496, 318, 11, 7, 0, 0, Math.PI * 2); c.fill();
+    // 캐릭터들: 영웅 + 슬라임 + 달팽이
+    const shadow = (x, w) => { c.fillStyle = 'rgba(28,18,8,.18)'; c.beginPath(); c.ellipse(x, 330, w, w * 0.26, 0, 0, Math.PI * 2); c.fill(); };
+    shadow(150, 17);
     const hero = A.heroFrame('idle', Math.floor(t / 420) % 4, A.defaultGear(AK.DEFAULT_LOOK), AK.DEFAULT_LOOK);
-    c.drawImage(hero, 0, 0, 48, 64, 98, 265, 48, 64);
-    shadow(178, 15);
-    c.save(); c.translate(178, 328); A.drawMonster(c, 'slime', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
-    shadow(58, 17);
-    c.save(); c.translate(58, 329); c.scale(-1, 1); A.drawMonster(c, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
-    // 소피와 토토가 마을을 지켜보는 중
-    if (t > 600) {
-      shadow(246, 14);
-      c.drawImage(A.npcFrame('sophie', Math.floor(t / 420) % 4), 246 - 24, 329 - 62);
-      shadow(300, 12);
-      c.drawImage(A.npcFrame('toto', Math.floor(t / 420) % 4), 300 - 24, 329 - 60);
-    }
-    c.restore();
-    // 나무 + 덤불
-    c.fillStyle = '#7a5230'; c.fillRect(566, 292, 8, 38); c.fillStyle = '#9a6c40'; c.fillRect(566, 292, 3, 38);
-    c.fillStyle = '#3a7f3f'; c.beginPath(); c.ellipse(572, 272, 32, 24, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#4a9548'; c.beginPath(); c.ellipse(566, 264, 25, 19, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#5fae54'; c.beginPath(); c.ellipse(562, 256, 17, 12, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#73c162'; c.beginPath(); c.ellipse(566, 250, 11, 7, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#3a7f3f'; c.beginPath(); c.ellipse(536, 318, 16, 10, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#5fae54'; c.beginPath(); c.ellipse(532, 314, 10, 6, 0, 0, Math.PI * 2); c.fill();
-    // 날리는 꽃잎
-    for (let i = 0; i < 6; i++) {
-      const px = (i * 137 + t * 0.012 * (1 + i % 2)) % 660 - 10, py = 150 + (i * 47) % 120 + Math.sin(t / 900 + i) * 8;
-      c.fillStyle = i % 2 ? 'rgba(255,214,226,0.75)' : 'rgba(255,244,248,0.75)'; c.fillRect(Math.round(px), Math.round(py), 2, 2);
-    }
-    const vg = c.createRadialGradient(320, 170, 240, 320, 170, 440);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,24,10,0.14)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    c.drawImage(hero, 0, 0, 48, 64, 126, 266, 48, 64);
+    shadow(226, 15); c.save(); c.translate(226, 330); A.drawMonster(c, 'slime', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
+    shadow(80, 17); c.save(); c.translate(80, 330); c.scale(-1, 1); A.drawMonster(c, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
   }
 
   // ---------------- 입력: PC ----------------

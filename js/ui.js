@@ -138,9 +138,9 @@
     } else { btn.disabled = true; btn.textContent = '이어하기 (저장 없음)'; }
     const note = $('title-note');
     if (note) {
-      if (UI.authInfo.signedIn) note.textContent = `${UI.authInfo.name} 계정의 세이브를 불러옵니다 · 계정별로 분리 저장돼요`;
+      if (UI.authInfo.signedIn) note.textContent = `${UI.authInfo.name} 계정의 세이브를 불러옵니다`;
       else if (UI.authInfo.status === 'offline') note.textContent = '로그인 서버에 연결할 수 없어요 — 게스트로 바로 플레이할 수 있어요';
-      else note.textContent = 'Google 계정별로 세이브가 분리돼요 · 게스트도 바로 플레이 가능';
+      else note.textContent = '';
     }
   };
   UI.continueGame = function () {
@@ -176,7 +176,7 @@
     $('create-name').value = (UI.authInfo.signedIn && UI.authInfo.name) ? UI.authInfo.name.slice(0, 10) : '하율';
     $('btn-create-go').textContent = '모험 시작';
     $('btn-create-back').classList.remove('hidden');
-    $('create-note').innerHTML = '헤어·머리색·피부·눈·의상을 자유롭게 골라 보세요. 언제든 게임 안에서 <b>V</b>로 다시 바꿀 수 있어요.';
+    $('create-note').innerHTML = '언제든 게임 안에서 <b>V</b>로 다시 바꿀 수 있어요.';
     UI.renderLookOptions($('look-options'), UI.lookDraft);
     UI.renderPoseButtons();
     UI.drawCreatePreview(0);
@@ -305,10 +305,12 @@
     }
     // 보스 바
     const bb = $('boss-bar');
-    if (G.boss && !G.boss.dead) {
+    const bossOn = !!(G.boss && !G.boss.dead);
+    $('hud').classList.toggle('boss-active', bossOn);
+    if (bossOn) {
       bb.classList.remove('hidden');
       $('boss-name').textContent = G.boss.def.name;
-      $('boss-phase').textContent = G.boss.phase >= 2 ? '◆ 2페이즈 — 폭주' : '◆ 1페이즈';
+      $('boss-phase').textContent = G.boss.phase >= 2 ? '2페이즈' : '1페이즈';
       const w = Math.max(0, G.boss.hp / G.boss.maxHp * 100) + '%';
       $('boss-fill').style.width = w; $('boss-ghost').style.width = w;
     } else bb.classList.add('hidden');
@@ -317,10 +319,10 @@
     const box = $('quest-tracker'); if (!G.S) return; const S = G.S;
     const tid = G.trackedQuestId();
     const actCount = G.activeQuests().length;
-    let h = `<div class="qt-head"><span class="qt-label">퀘스트 트래커</span><span class="qt-toggle" data-qt-toggle="1">${UI.trackerCollapsed ? '펼치기 ▸' : '접기 ▾'}</span></div>`;
+    let h = `<div class="qt-head"><span class="qt-label">퀘스트</span><span class="qt-toggle" data-qt-toggle="1">${UI.trackerCollapsed ? '펼치기 ▸' : '접기 ▾'}</span></div>`;
     h += `<div class="qt-body">`;
     if (!tid) {
-      h += `<div class="qt-empty">NPC 머리 위 <b style="color:#ffd66b">!</b> 표시를 찾아가 퀘스트를 받아 보세요.<br>저널: <b>J</b> · 미니맵에 목표가 표시돼요.</div>`;
+      h += `<div class="qt-empty">NPC 머리 위 <b style="color:#ffd66b">!</b> 표시를 찾아가 퀘스트를 받아 보세요.<br>저널: <b>J</b></div>`;
     } else {
       const q = AK.QUESTS[tid], prog = G.questProgress(tid), done = prog >= q.count;
       const giver = AK.NPCS[q.giver];
@@ -329,9 +331,9 @@
       h += `<div class="qt-title">${esc(q.title)}<span class="tag">${q.chapter}장</span></div>`;
       h += `<div class="qt-obj">${esc(objTxt)} <b>${prog} / ${q.count}</b></div>`;
       h += `<div class="qt-bar ${done ? 'ready' : ''}"><i style="width:${Math.min(100, prog / q.count * 100)}%"></i></div>`;
-      h += `<div class="qt-meta">📍 ${esc(q.region || '')}${done ? '' : ` · ${esc(q.type === 'collect' || q.type === 'kill' ? '미니맵 목표 표시' : '')}`}</div>`;
+      if (q.region) h += `<div class="qt-meta">${esc(q.region)}</div>`;
       if (done && q.type !== 'talk') h += `<div class="qt-report">→ ${esc(reportNpc.name)}에게 ${q.type === 'deliver' ? '전달' : '보고'} (${esc(AK.MAPS[reportNpc.map].name)})</div>`;
-      if (actCount > 1) h += `<div class="qt-more">진행 중 ${actCount}개 · J로 전환</div>`;
+      if (actCount > 1) h += `<div class="qt-more">진행 중 ${actCount}개 · J</div>`;
     }
     h += `</div>`;
     box.innerHTML = h;
@@ -344,7 +346,7 @@
     const all = (G.S.chatLog || []).slice(-8);
     box.innerHTML = all.map((l) => `<div class="${l.type || 'sys'}">${esc(l.text)}</div>`).join('');
     const tk = $('chat-ticker');
-    if (tk) tk.textContent = all.length ? all[all.length - 1].text : '로그가 여기에 표시돼요 — Enter로 입력';
+    if (tk) tk.textContent = all.length ? all[all.length - 1].text : 'Enter — 메모 입력';
   };
   UI.toast = function (msg) {
     const el = $('toast'); if (!el) return; el.textContent = msg; el.classList.add('show');
@@ -567,10 +569,10 @@
         <div class="create-preview" style="width:150px;height:200px"><canvas id="customize-preview" width="150" height="200"></canvas></div>
         <div class="create-pose" id="customize-pose" style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:5px"></div>
         <input id="customize-name" maxlength="10" value="${esc(G.S.name)}" placeholder="모험가 이름" style="margin-top:6px;width:100%;font-size:12px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--line-d);background:#fffdf6;text-align:center">
-        <div class="m-note" style="margin-top:5px;font-size:9.5px">장착 장비가 있으면 장비 외형이 함께 미리 보여요.</div>
+        <div class="m-note" style="margin-top:5px;font-size:9.5px">장착 장비가 있으면 장비 외형이 함께 보여요.</div>
       </div><div>
         <div id="customize-look"></div>
-        <div class="m-note" style="margin-top:7px">바꾸는 즉시 게임 화면·초상화에 반영돼요. 「완료」를 누르면 저장됩니다.</div>
+        <div class="m-note" style="margin-top:7px">바뀌는 즉시 반영되고, 「완료」를 누르면 저장돼요.</div>
       </div></div>`;
   };
   UI.renderPoseButtonsInto = function (el) {

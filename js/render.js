@@ -11,7 +11,7 @@
   const ell = (x, cx, cy, rx, ry, c) => { x.fillStyle = c; for (let yy = Math.floor(cy - ry); yy <= Math.ceil(cy + ry); yy++) for (let xx = Math.floor(cx - rx); xx <= Math.ceil(cx + rx); xx++) if (((xx + 0.5 - cx) / rx) ** 2 + ((yy + 0.5 - cy) / ry) ** 2 <= 1) x.fillRect(xx, yy, 1, 1); };
   const Ep = (x, cx, cy, rx, ry, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); x.fill(); };
   function hash(x, y) { return (((x * 73856093) ^ (y * 19349663)) >>> 0); }
-  function shadow(x, cx, cy, w) { x.fillStyle = 'rgba(28,18,8,0.24)'; x.beginPath(); x.ellipse(cx, cy, w, Math.max(3, w * 0.3), 0, 0, Math.PI * 2); x.fill(); }
+  function shadow(x, cx, cy, w) { x.fillStyle = 'rgba(28,18,8,0.18)'; x.beginPath(); x.ellipse(cx, cy, w, Math.max(3, w * 0.3), 0, 0, Math.PI * 2); x.fill(); }
   function outlineText(x, text, px, py, color, size, align) {
     const s = size || 9;
     x.font = `bold ${s}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`;
@@ -20,7 +20,7 @@
     x.textAlign = 'left';
   }
 
-  // ---------------- props ----------------
+  // ---------------- props (깔끔한 플랫 shapes) ----------------
   function drawProp(x, pr, t) {
     const bx = pr.x * T, by = pr.y * T;
     switch (pr.type) {
@@ -28,167 +28,152 @@
         const W = pr.w * T, Hh = (pr.h - 1) * T + 16;
         const x0 = bx, y0 = by - Hh;
         const roofH = Math.round(Hh * 0.42), wallY = y0 + roofH, wallH = Hh - roofH;
-        const roofL = A.shade(pr.roof, 0.16), roofD = A.shade(pr.roof, -0.22);
-        // contact shadow
-        ell(x, bx + W / 2, by - 1, W * 0.52, 5, 'rgba(28,18,8,0.20)');
-        // wall
+        ell(x, bx + W / 2, by - 1, W * 0.5, 4, 'rgba(28,18,8,0.16)');
+        // wall (3 flat tones)
         P(x, x0 + 4, wallY, W - 8, wallH, pr.wall);
-        P(x, x0 + 4, wallY, 4, wallH, A.shade(pr.wall, -0.14));
-        P(x, x0 + W - 8, wallY, 4, wallH, A.shade(pr.wall, -0.10));
-        P(x, x0 + 4, wallY, W - 8, 3, A.shade(pr.wall, 0.22));
-        P(x, x0 + 4, wallY + Math.round(wallH * 0.56), W - 8, 2, A.shade(pr.wall, -0.12));
-        P(x, x0 + 4, by - 5, W - 8, 5, A.shade(pr.wall, -0.20));
-        // corner posts
-        P(x, x0 + 4, wallY, 3, wallH, A.shade(pr.wall, -0.24)); P(x, x0 + W - 7, wallY, 3, wallH, A.shade(pr.wall, -0.24));
-        // roof
-        P(x, x0 + 14, y0, W - 28, Math.round(roofH * 0.30), roofL);
-        P(x, x0 + 7, y0 + Math.round(roofH * 0.28), W - 14, Math.round(roofH * 0.30), pr.roof);
-        P(x, x0, y0 + Math.round(roofH * 0.56), W, Math.round(roofH * 0.42), A.shade(pr.roof, -0.08));
-        P(x, x0 + 14, y0, W - 28, 3, A.shade(pr.roof, 0.36));
-        // shingle rows
-        for (let r = 0; r < 3; r++) {
-          const ry = y0 + Math.round(roofH * (0.34 + r * 0.19)), inset = 6 - r * 2;
-          for (let i = inset + 6; i < W - inset - 8; i += 12) P(x, x0 + i, ry, 5, 2, roofD);
-        }
-        // eave
-        P(x, x0 - 2, wallY + 1, W + 4, 4, A.shade(pr.roof, -0.34));
-        P(x, x0 - 2, wallY - 1, W + 4, 2, A.shade(pr.roof, 0.26));
+        P(x, x0 + 4, wallY, 3, wallH, A.shade(pr.wall, -0.12));
+        P(x, x0 + W - 7, wallY, 3, wallH, A.shade(pr.wall, -0.10));
+        P(x, x0 + 4, wallY, W - 8, 2, A.shade(pr.wall, 0.2));
+        P(x, x0 + 4, by - 4, W - 8, 4, A.shade(pr.wall, -0.16));
+        // roof (clean 3 bands, no shingle dots)
+        P(x, x0 + 14, y0, W - 28, Math.round(roofH * 0.30), A.shade(pr.roof, 0.16));
+        P(x, x0 + 7, y0 + Math.round(roofH * 0.28), W - 14, Math.round(roofH * 0.32), pr.roof);
+        P(x, x0, y0 + Math.round(roofH * 0.56), W, Math.round(roofH * 0.40), A.shade(pr.roof, -0.08));
+        P(x, x0 - 2, wallY + 1, W + 4, 4, A.shade(pr.roof, -0.26));
+        P(x, x0 + 14, y0, W - 28, 2, A.shade(pr.roof, 0.3));
         // door
-        const dx = Math.round(x0 + W / 2 - 12), dy = by - 36;
-        P(x, dx - 2, dy - 2, 28, 38, A.shade('#8a5a34', -0.28));
-        P(x, dx, dy, 24, 36, '#a8703c'); P(x, dx, dy, 24, 3, '#c08a4c');
-        P(x, dx + 11, dy + 3, 2, 33, '#8a5a34');
-        P(x, dx + 3, dy + 5, 7, 12, '#96633a'); P(x, dx + 14, dy + 5, 7, 12, '#96633a');
-        P(x, dx + 17, dy + 19, 3, 3, '#ffd76a');
-        P(x, dx - 4, by - 3, 32, 3, '#c9b48c');
-        // windows + shutters
+        const dx = Math.round(x0 + W / 2 - 12), dy = by - 34;
+        P(x, dx - 2, dy - 2, 28, 36, A.shade('#8a5a34', -0.24));
+        P(x, dx, dy, 24, 34, '#a8703c');
+        P(x, dx, dy, 24, 2, '#c08a4c');
+        P(x, dx + 17, dy + 17, 3, 3, '#ffd76a');
+        P(x, dx - 4, by - 3, 32, 2, '#c9b48c');
+        // windows (plain 2-pane)
         [-1, 1].forEach((sgn) => {
-          const wx = Math.round(x0 + W / 2 + sgn * (W * 0.31) - 11), wy = wallY + 11;
-          P(x, wx - 2, wy - 2, 26, 24, A.shade('#7a5a3a', -0.2));
-          P(x, wx, wy, 22, 20, '#7a5a3a');
-          P(x, wx + 2, wy + 2, 18, 16, '#bfe4f8');
-          P(x, wx + 2, wy + 2, 18, 5, '#e2f4ff');
-          P(x, wx + 2, wy + 14, 18, 4, '#9cc8e4');
-          P(x, wx + 10, wy + 2, 2, 16, '#7a5a3a'); P(x, wx + 2, wy + 9, 18, 2, '#7a5a3a');
-          P(x, wx - 2, wy + 20, 26, 4, '#8a5a34'); P(x, wx - 2, wy + 20, 26, 1, '#b88650');
-          P(x, wx - 6, wy, 4, 20, A.shade(pr.roof, -0.16)); P(x, wx + 22, wy, 4, 20, A.shade(pr.roof, -0.16));
+          const wx = Math.round(x0 + W / 2 + sgn * (W * 0.31) - 11), wy = wallY + 12;
+          P(x, wx - 2, wy - 2, 26, 24, '#8a6238');
+          P(x, wx, wy, 22, 20, '#bfe4f8');
+          P(x, wx, wy, 22, 5, '#e2f4ff');
+          P(x, wx + 10, wy, 2, 20, '#8a6238'); P(x, wx, wy + 9, 22, 2, '#8a6238');
+          P(x, wx - 3, wy + 20, 28, 3, '#b08a56');
         });
-        // kind signboard
+        // kind signboard (simple flat icon)
         if (pr.kind === 'shop_weapon' || pr.kind === 'shop_armor' || pr.kind === 'smith' || pr.kind === 'guild' || pr.kind === 'apothecary') {
-          const sx = Math.round(x0 + W / 2), sy = wallY + 3;
-          P(x, sx - 17, sy - 2, 34, 24, '#5a3c20');
-          P(x, sx - 15, sy, 30, 20, '#f6e7c1'); P(x, sx - 15, sy, 30, 2, '#fff8e0'); P(x, sx - 15, sy + 18, 30, 2, '#d8bc86');
-          if (pr.kind === 'shop_weapon') { for (let i = 0; i < 9; i++) P(x, sx - 8 + i, sy + 12 - i, 4, 4, i % 3 === 2 ? '#ffffff' : '#c8d4e4'); P(x, sx - 10, sy + 13, 4, 4, '#c8a04a'); }
-          else if (pr.kind === 'shop_armor') { P(x, sx - 7, sy + 3, 14, 13, '#6a94c8'); P(x, sx - 5, sy + 5, 10, 9, '#d8ecff'); P(x, sx - 2, sy + 6, 4, 7, '#e0b84a'); }
-          else if (pr.kind === 'smith') { P(x, sx - 9, sy + 9, 18, 5, '#8a9098'); P(x, sx - 4, sy + 4, 8, 6, '#6a7078'); P(x, sx - 2, sy + 14, 4, 4, '#5a6068'); P(x, sx + 8, sy + 6, 4, 4, '#ffb04a'); }
-          else if (pr.kind === 'apothecary') { P(x, sx - 3, sy + 3, 6, 3, '#8a5a34'); P(x, sx - 7, sy + 6, 14, 11, '#6a4a9a'); P(x, sx - 5, sy + 8, 10, 7, '#7fd07a'); P(x, sx - 2, sy + 9, 4, 2, '#d8ffd0'); P(x, sx + 6, sy + 2, 3, 3, '#c8a0ff'); }
-          else { P(x, sx - 2, sy + 3, 4, 14, '#e8c04a'); P(x, sx - 8, sy + 6, 16, 4, '#e8c04a'); P(x, sx - 5, sy + 11, 10, 6, '#d85a4a'); }
+          const sx = Math.round(x0 + W / 2), sy = wallY + 4;
+          P(x, sx - 16, sy - 2, 32, 22, '#6e4a28');
+          P(x, sx - 14, sy, 28, 18, '#f6e7c1');
+          P(x, sx - 14, sy, 28, 2, '#fff8e0');
+          if (pr.kind === 'shop_weapon') { for (let i = 0; i < 8; i++) P(x, sx - 8 + i, sy + 12 - i, 3, 3, '#c8d4e4'); P(x, sx - 10, sy + 11, 4, 4, '#c8a04a'); }
+          else if (pr.kind === 'shop_armor') { P(x, sx - 5, sy + 4, 10, 10, '#6a94c8'); P(x, sx - 3, sy + 6, 6, 6, '#d8ecff'); }
+          else if (pr.kind === 'smith') { P(x, sx - 8, sy + 8, 16, 4, '#8a9098'); P(x, sx - 3, sy + 4, 6, 5, '#a8b0ba'); }
+          else if (pr.kind === 'apothecary') { P(x, sx - 2, sy + 3, 4, 3, '#8a5a34'); P(x, sx - 5, sy + 6, 10, 9, '#7fd07a'); }
+          else { P(x, sx - 1, sy + 4, 3, 11, '#e8c04a'); P(x, sx - 6, sy + 7, 13, 3, '#e8c04a'); }
         }
-        // chimney (smith / apothecary)
+        // chimney + 2 soft smoke puffs
         if (pr.kind === 'smith' || pr.kind === 'apothecary') {
-          P(x, x0 + W - 30, y0 - 16, 16, 30, '#7a7a86'); P(x, x0 + W - 30, y0 - 16, 4, 30, '#9a9aa6'); P(x, x0 + W - 34, y0 - 20, 24, 6, '#8e8e9c');
-          for (let i = 0; i < 4; i++) { const sy = y0 - 28 - i * 9 - ((t / 26 + i * 7) % 9); const al = Math.max(0, 0.42 - i * 0.09); ctx_rgba(x, x0 + W - 22 + Math.sin(t / 340 + i * 1.4) * 4, sy, 8 - i, 8 - i, `rgba(238,236,244,${al})`); }
+          P(x, x0 + W - 28, y0 - 14, 14, 26, '#85858f'); P(x, x0 + W - 28, y0 - 14, 4, 26, '#a0a0aa'); P(x, x0 + W - 31, y0 - 18, 20, 5, '#9696a2');
+          for (let i = 0; i < 2; i++) { const sy = y0 - 26 - i * 10 - ((t / 30 + i * 7) % 9); Ep(x, x0 + W - 21 + Math.sin(t / 340 + i * 1.4) * 3, sy, 7 - i, 7 - i, `rgba(238,236,244,${Math.max(0, 0.28 - i * 0.1)})`); }
         }
         break;
       }
       case 'tree': {
-        const s = pr.s || 1, cx = bx + 16, sw = Math.sin(t / 1100 + pr.x) * 1.6 * s;
-        ell(x, cx, by - 1, 22 * s, 5 * s, 'rgba(28,18,8,0.20)');
-        P(x, cx - 4 * s, by - 42 * s, 8 * s, 42 * s, '#7a5230');
-        P(x, cx - 4 * s, by - 42 * s, 3 * s, 42 * s, '#9a6c40');
-        P(x, cx + 1.5 * s, by - 42 * s, 2.5 * s, 42 * s, '#5c3d20');
-        P(x, cx - 7 * s, by - 5 * s, 5 * s, 5 * s, '#6a4628'); P(x, cx + 2 * s, by - 5 * s, 5 * s, 5 * s, '#5c3d20');
-        ell(x, cx + 2 + sw, by - 58 * s, 27 * s, 21 * s, '#3a7f3f');
-        ell(x, cx - 4 + sw, by - 66 * s, 22 * s, 17 * s, '#4a9548');
-        ell(x, cx + 10 + sw, by - 62 * s, 17 * s, 14 * s, '#3d823d');
-        ell(x, cx - 8 + sw, by - 74 * s, 15 * s, 12 * s, '#5fae54');
-        ell(x, cx + 4 + sw, by - 80 * s, 16 * s, 11 * s, '#73c162');
-        ell(x, cx - 2 + sw, by - 85 * s, 10 * s, 6 * s, '#96d87c');
-        if (s > 0.8) { P(x, cx - 14 + sw, by - 70 * s, 4, 3, '#8ccd70'); P(x, cx + 8 + sw, by - 80 * s, 4, 3, '#8ccd70'); P(x, cx + 16 + sw, by - 64 * s, 3, 3, '#2f6c38'); }
+        const s = pr.s || 1, cx = bx + 16, sw = Math.sin(t / 1200 + pr.x) * 1.2 * s;
+        ell(x, cx, by - 1, 20 * s, 4 * s, 'rgba(28,18,8,0.16)');
+        P(x, cx - 4 * s, by - 38 * s, 8 * s, 38 * s, '#7a5230');
+        P(x, cx - 4 * s, by - 38 * s, 3 * s, 38 * s, '#96693e');
+        P(x, cx + 1.5 * s, by - 38 * s, 2.5 * s, 38 * s, '#5e3f22');
+        // canopy: 3 clean flat circles
+        ell(x, cx + 2 + sw, by - 54 * s, 26 * s, 21 * s, '#3f8642');
+        ell(x, cx - 3 + sw, by - 63 * s, 20 * s, 16 * s, '#4f9f4b');
+        ell(x, cx + 5 + sw, by - 73 * s, 15 * s, 11 * s, '#6cbb5e');
         break;
       }
       case 'bigmushroom': {
         const s = pr.s || 1, c = pr.c || '#e85a4a';
-        ell(x, bx + 16, by - 1, 22 * s, 5, 'rgba(28,18,8,0.18)');
-        P(x, bx + 11, by - 34 * s, 10 * s, 34 * s, '#e8d4ac'); P(x, bx + 11, by - 34 * s, 3 * s, 34 * s, '#fff0d2'); P(x, bx + 18, by - 34 * s, 3 * s, 34 * s, '#c8b088');
-        ell(x, bx + 16, by - 40 * s, 28 * s, 16 * s, A.shade(c, -0.24));
-        ell(x, bx + 16, by - 41 * s, 26 * s, 14.5 * s, c);
-        ell(x, bx + 14, by - 45 * s, 20 * s, 10 * s, A.shade(c, 0.2));
-        ell(x, bx + 6, by - 50 * s, 10 * s, 5 * s, A.shade(c, 0.42));
-        P(x, bx - 10 * s, by - 36 * s, 52 * s, 3, A.shade(c, -0.36));
-        P(x, bx + 2, by - 46 * s, 7, 5, '#fff0d8'); P(x, bx + 20, by - 52 * s, 9, 6, '#fff0d8'); P(x, bx + 27, by - 40 * s, 6, 4, '#fff0d8'); P(x, bx + 8, by - 38 * s, 5, 4, '#fff0d8');
+        ell(x, bx + 16, by - 1, 20 * s, 4.5, 'rgba(28,18,8,0.14)');
+        P(x, bx + 11, by - 34 * s, 10 * s, 34 * s, '#ead6b0');
+        P(x, bx + 11, by - 34 * s, 3 * s, 34 * s, '#fff0d2');
+        P(x, bx + 18, by - 34 * s, 3 * s, 34 * s, '#cdb790');
+        ell(x, bx + 16, by - 40 * s, 28 * s, 16 * s, A.shade(c, -0.16));
+        ell(x, bx + 16, by - 42 * s, 26 * s, 14 * s, c);
+        ell(x, bx + 11, by - 48 * s, 15 * s, 7 * s, A.shade(c, 0.24));
+        P(x, bx + 2, by - 46 * s, 7, 5, '#fff0d8'); P(x, bx + 22, by - 50 * s, 8, 5, '#fff0d8'); P(x, bx + 26, by - 40 * s, 5, 4, '#fff0d8');
         break;
       }
       case 'bigtree': {
-        // giant ancient tree for boss nest backdrop
-        ell(x, bx + 16, by - 4, 120, 16, 'rgba(28,16,8,0.22)');
-        P(x, bx - 36, by - 330, 104, 330, '#5a3a22'); P(x, bx - 36, by - 330, 30, 330, '#77502f'); P(x, bx + 42, by - 330, 26, 330, '#42291a');
-        for (let i = 0; i < 8; i++) P(x, bx - 24 + (i % 3) * 30, by - 300 + i * 34, 26, 5, '#3c2414');
-        for (let i = 0; i < 5; i++) P(x, bx - 30 + (i % 2) * 46, by - 280 + i * 52, 4, 30, '#8a5e38');
-        ell(x, bx + 16, by - 8, 92, 22, '#5a3a22'); ell(x, bx - 52, by - 4, 40, 14, '#6a4428'); ell(x, bx + 78, by - 4, 44, 14, '#6a4428');
-        ell(x, bx + 16, by - 330, 130, 80, '#b95f26'); ell(x, bx - 60, by - 350, 70, 50, '#c96c2c'); ell(x, bx + 96, by - 348, 74, 52, '#d9772f'); ell(x, bx + 16, by - 372, 80, 44, '#e8923c');
-        ell(x, bx - 40, by - 386, 44, 24, '#f2aa50'); ell(x, bx + 68, by - 380, 40, 22, '#f2aa50');
-        for (let i = 0; i < 14; i++) P(x, bx - 100 + (i * 37) % 220, by - 400 + (i * 23) % 60, 8, 6, i % 3 ? '#f8c06a' : '#c9682c');
+        ell(x, bx + 16, by - 4, 112, 14, 'rgba(28,16,8,0.18)');
+        P(x, bx - 34, by - 326, 100, 326, '#6a462a');
+        P(x, bx - 34, by - 326, 28, 326, '#805634');
+        P(x, bx + 40, by - 326, 26, 326, '#56371f');
+        for (let i = 0; i < 3; i++) P(x, bx - 12 + i * 24, by - 260 + i * 78, 3, 62, '#4c301b');
+        ell(x, bx + 16, by - 8, 88, 20, '#6a462a'); ell(x, bx - 46, by - 4, 42, 14, '#7a5230'); ell(x, bx + 76, by - 4, 44, 14, '#7a5230');
+        // canopy: 3 big clean lobes
+        ell(x, bx + 16, by - 332, 128, 76, '#c2682c');
+        ell(x, bx - 52, by - 356, 66, 46, '#d67834');
+        ell(x, bx + 86, by - 354, 68, 46, '#d67834');
+        ell(x, bx + 16, by - 382, 72, 38, '#ea9646');
+        ell(x, bx - 18, by - 396, 34, 16, '#f6b45e');
         break;
       }
       case 'well': {
-        ell(x, bx, by - 1, 24, 6, 'rgba(28,18,8,0.20)');
-        P(x, bx - 18, by - 20, 36, 20, '#a8a090'); P(x, bx - 18, by - 20, 36, 4, '#c8c0b0'); P(x, bx - 18, by - 5, 36, 5, '#8a8272');
-        for (let i = 0; i < 4; i++) P(x, bx - 14 + i * 9, by - 16, 1, 10, '#8a8272');
-        P(x, bx - 15, by - 15, 30, 9, '#3f79c0'); P(x, bx - 12, by - 13, 10, 2, '#8fcfff');
+        ell(x, bx, by - 1, 22, 5, 'rgba(28,18,8,0.16)');
+        P(x, bx - 18, by - 20, 36, 20, '#a8a090');
+        P(x, bx - 18, by - 20, 36, 4, '#c4bcac');
+        P(x, bx - 15, by - 15, 30, 9, '#3f79c0');
+        P(x, bx - 12, by - 13, 10, 2, '#8fcfff');
         P(x, bx - 22, by - 52, 4, 34, '#8a5a34'); P(x, bx + 18, by - 52, 4, 34, '#6e4628');
-        P(x, bx - 28, by - 62, 56, 8, '#d86a4a'); P(x, bx - 26, by - 68, 52, 8, '#b84a3a'); P(x, bx - 20, by - 70, 18, 4, '#f08a6a'); P(x, bx - 28, by - 56, 56, 2, '#9a3a2e');
-        P(x, bx - 2, by - 48, 2, 20, '#6a4424'); P(x, bx - 7, by - 32, 12, 10, '#8a5a34'); P(x, bx - 5, by - 30, 8, 6, '#b07a48');
+        P(x, bx - 28, by - 64, 56, 10, '#c85f42'); P(x, bx - 26, by - 70, 52, 7, '#b24e38');
+        P(x, bx - 2, by - 48, 2, 18, '#6a4424'); P(x, bx - 7, by - 32, 12, 10, '#a07044');
         break;
       }
       case 'sign': {
-        ell(x, bx + 14, by - 1, 18, 4, 'rgba(28,18,8,0.18)');
-        P(x, bx + 12, by - 26, 4, 26, '#8a5a34'); P(x, bx + 12, by - 26, 1, 26, '#b07a48');
-        P(x, bx - 13, by - 45, 54, 22, '#6e4628'); P(x, bx - 11, by - 43, 50, 18, '#f0d8a8'); P(x, bx - 11, by - 43, 50, 2, '#fff0cc');
-        P(x, bx - 13, by - 45, 54, 3, '#a0703c');
+        ell(x, bx + 14, by - 1, 16, 3.5, 'rgba(28,18,8,0.14)');
+        P(x, bx + 12, by - 26, 4, 26, '#8a5a34');
+        P(x, bx - 13, by - 45, 54, 22, '#7a5230'); P(x, bx - 11, by - 43, 50, 18, '#f0d8a8');
         outlineText(x, pr.text || '', bx + 14, by - 31, '#5a3a1c', 8);
         break;
       }
       case 'bench': {
-        ell(x, bx + 14, by - 1, 22, 4, 'rgba(28,18,8,0.18)');
-        P(x, bx - 8, by - 14, 44, 6, '#a8743c'); P(x, bx - 8, by - 14, 44, 2, '#c8944c'); P(x, bx - 8, by - 9, 44, 1, '#7a4e28');
+        ell(x, bx + 14, by - 1, 20, 3.5, 'rgba(28,18,8,0.14)');
+        P(x, bx - 8, by - 14, 44, 6, '#a8743c'); P(x, bx - 8, by - 14, 44, 2, '#c8944c');
         P(x, bx - 8, by - 24, 44, 5, '#b98246'); P(x, bx - 8, by - 24, 44, 2, '#d8a25a');
-        P(x, bx - 4, by - 8, 5, 8, '#5e3f22'); P(x, bx + 28, by - 8, 5, 8, '#5e3f22');
+        P(x, bx - 4, by - 8, 5, 8, '#6b4a2a'); P(x, bx + 28, by - 8, 5, 8, '#6b4a2a');
         break;
       }
       case 'bush': {
-        ell(x, bx + 10, by - 11, 18, 11, '#3a7f3f'); ell(x, bx + 6, by - 14, 12, 8, '#4f9c4c'); ell(x, bx + 18, by - 12, 10, 7, '#67b45c'); ell(x, bx + 8, by - 17, 7, 4, '#86cc70');
-        P(x, bx + 2, by - 15, 3, 3, '#ffe07a'); P(x, bx + 14, by - 13, 3, 3, '#ff9ab0');
+        ell(x, bx + 10, by - 10, 17, 10, '#3f8642');
+        ell(x, bx + 7, by - 14, 12, 8, '#5aa852');
+        ell(x, bx + 15, by - 13, 8, 5, '#77c468');
+        P(x, bx + 12, by - 14, 3, 3, '#ffe07a');
         break;
       }
       case 'flowers': {
-        const cols = ['#ff9cbc', '#ffe27a', '#ffffff', '#ffb07a'];
-        for (let i = 0; i < 4; i++) {
-          const fx = bx + 5 + i * 7, sway = Math.sin(t / 700 + i + pr.x) * 1.2, fh = 7 + (i % 3) * 2;
-          P(x, fx + sway * 0.4, by - fh, 1, fh, '#3f8236'); P(x, fx - 1 + sway, by - fh - 3, 4, 3, cols[i % 4]); P(x, fx + 0.5 + sway, by - fh - 2, 1, 1, '#fff0a0');
+        const cols = ['#ff9cbc', '#ffe27a', '#ffffff'];
+        for (let i = 0; i < 3; i++) {
+          const fx = bx + 6 + i * 9, sway = Math.sin(t / 700 + i + pr.x) * 1.1, fh = 7 + (i % 2) * 2;
+          P(x, fx + sway * 0.4, by - fh, 1, fh, '#3f8236');
+          P(x, fx - 1 + sway, by - fh - 3, 4, 3, cols[i % 3]);
+          P(x, fx + 0.5 + sway, by - fh - 2, 1, 1, '#fff0a0');
         }
         break;
       }
       case 'lamp': {
-        ell(x, bx + 8, by - 1, 10, 3, 'rgba(28,18,8,0.18)');
-        P(x, bx + 7, by - 46, 3, 46, '#5a4a3a'); P(x, bx + 7, by - 46, 1, 46, '#7c6a54');
-        P(x, bx + 3, by - 50, 11, 5, '#44382c'); P(x, bx + 5, by - 45, 7, 2, '#6a5a44');
-        const glow = 0.2 + 0.06 * Math.sin(t / 500 + pr.x);
-        ell(x, bx + 8, by - 55, 15, 14, `rgba(255,226,130,${glow})`);
-        P(x, bx + 3, by - 56, 10, 10, '#ffe07a'); P(x, bx + 5, by - 54, 6, 6, '#fff6c8');
-        P(x, bx + 2, by - 58, 12, 3, '#6a5a44');
+        ell(x, bx + 8, by - 1, 9, 3, 'rgba(28,18,8,0.14)');
+        P(x, bx + 7, by - 46, 3, 46, '#5a4a3a');
+        P(x, bx + 3, by - 56, 10, 11, '#ffe07a'); P(x, bx + 5, by - 54, 6, 6, '#fff6c8');
+        P(x, bx + 1, by - 60, 14, 4, '#6a5a44');
         break;
       }
       case 'windmill': {
         const s = pr.s || 1;
-        ell(x, bx + 8 * s, by - 1, 30 * s, 6 * s, 'rgba(28,18,8,0.20)');
-        P(x, bx - 10 * s, by - 70 * s, 36 * s, 70 * s, '#e8d8b8'); P(x, bx - 10 * s, by - 70 * s, 10 * s, 70 * s, '#f6ecd0'); P(x, bx + 16 * s, by - 70 * s, 10 * s, 70 * s, '#c8b490');
-        ell(x, bx + 8 * s, by - 74 * s, 22 * s, 12 * s, '#a85e34'); ell(x, bx + 4 * s, by - 78 * s, 14 * s, 7 * s, '#c8764a');
-        P(x, bx + 2 * s, by - 36 * s, 12 * s, 20 * s, '#8a5a34'); P(x, bx + 6 * s, by - 50 * s, 8 * s, 8 * s, '#bfe8ff'); P(x, bx + 6 * s, by - 50 * s, 8 * s, 2, '#e8f8ff');
+        ell(x, bx + 8 * s, by - 1, 28 * s, 5 * s, 'rgba(28,18,8,0.16)');
+        P(x, bx - 10 * s, by - 70 * s, 36 * s, 70 * s, '#e8d8b8'); P(x, bx - 10 * s, by - 70 * s, 10 * s, 70 * s, '#f6ecd0'); P(x, bx + 16 * s, by - 70 * s, 10 * s, 70 * s, '#c9b592');
+        ell(x, bx + 8 * s, by - 74 * s, 22 * s, 12 * s, '#b0653a'); ell(x, bx + 3 * s, by - 78 * s, 13 * s, 6 * s, '#cf7f4c');
+        P(x, bx + 2 * s, by - 36 * s, 12 * s, 20 * s, '#8a5a34'); P(x, bx + 6 * s, by - 50 * s, 8 * s, 8 * s, '#bfe8ff');
         for (let k = 0; k < 4; k++) {
           const a = t / 1600 + k * Math.PI / 2, cx = bx + 8 * s, cy = by - 78 * s;
           x.save(); x.translate(cx, cy); x.rotate(a);
-          P(x, 0, -4, 42 * s, 8, '#f0e0c0'); P(x, 4, -3, 34 * s, 2, '#c8b490'); P(x, 30 * s, -4, 8 * s, 8, '#a85e34'); P(x, 0, 2, 42 * s, 2, '#a8906a');
+          P(x, 0, -4, 40 * s, 8, '#f0e0c0'); P(x, 32 * s, -4, 8 * s, 8, '#a85e34');
           x.restore();
         }
         P(x, bx + 8 * s - 3, by - 78 * s - 3, 6, 6, '#6a4424');
@@ -238,24 +223,18 @@
   function drawPortal(ctx, pt, t) {
     const px = pt.x * T + 16, py = pt.y * T + 32;
     const col = pt.color || '#7fd0ff';
-    ell(ctx, px, py - 2, 22, 6, 'rgba(20,12,6,0.22)');
-    // stone arch pillars
-    P(ctx, px - 23, py - 58, 9, 58, '#b8ad98'); P(ctx, px - 23, py - 58, 3, 58, '#d6ccb8'); P(ctx, px - 17, py - 58, 3, 58, '#94896f');
-    P(ctx, px + 14, py - 58, 9, 58, '#a89d88'); P(ctx, px + 14, py - 58, 3, 58, '#c6bca8'); P(ctx, px + 20, py - 58, 3, 58, '#857b64');
-    // arch cap
-    P(ctx, px - 25, py - 66, 50, 10, '#c9bfa9'); P(ctx, px - 25, py - 66, 50, 3, '#e4dcc8'); P(ctx, px - 25, py - 58, 50, 2, '#958b73');
-    P(ctx, px - 9, py - 71, 18, 5, '#d6ccb8'); P(ctx, px - 9, py - 71, 18, 2, '#efe7d2');
-    // moss
-    P(ctx, px - 22, py - 67, 8, 3, '#7fae5a'); P(ctx, px + 13, py - 68, 7, 3, '#6c9c44');
+    ell(ctx, px, py - 2, 20, 5, 'rgba(20,12,6,0.18)');
+    // stone arch pillars (flat 2 tones)
+    P(ctx, px - 22, py - 56, 8, 56, '#bfb5a0'); P(ctx, px - 22, py - 56, 2, 56, '#d8cfba');
+    P(ctx, px + 14, py - 56, 8, 56, '#b0a691'); P(ctx, px + 20, py - 56, 2, 56, '#9a907b');
+    P(ctx, px - 24, py - 63, 48, 9, '#c9bfa9'); P(ctx, px - 24, py - 63, 48, 2, '#e4dcc8');
     // swirl
-    const pulse = 0.78 + 0.18 * Math.sin(t / 320);
-    ctx.save();
-    ctx.globalAlpha = 0.9; ell(ctx, px, py - 30, 14.5, 25, col);
-    ctx.globalAlpha = 0.9; ell(ctx, px, py - 30, 10 * pulse, 18 * pulse, A.shade(col, 0.5));
-    ell(ctx, px, py - 31, 5, 10, '#ffffff');
-    for (let i = 0; i < 4; i++) { const a = t / 480 + i * 1.57; P(ctx, px + Math.cos(a) * 8, py - 30 + Math.sin(a) * 14, 2, 2, '#ffffff'); }
-    ctx.restore();
-    outlineText(ctx, pt.label || '이동', px, py - 79, '#fff6dc', 8);
+    const pulse = 0.86 + 0.1 * Math.sin(t / 320);
+    ell(ctx, px, py - 29, 14, 25, col);
+    ell(ctx, px, py - 29, 9.5 * pulse, 18 * pulse, A.shade(col, 0.5));
+    ell(ctx, px, py - 30, 4, 9, '#ffffff');
+    for (let i = 0; i < 3; i++) { const a = t / 520 + i * 2.1; P(ctx, px + Math.cos(a) * 7, py - 29 + Math.sin(a) * 13, 2, 2, '#ffffff'); }
+    outlineText(ctx, pt.label || '이동', px, py - 77, '#fff8e8', 8);
     // 추적 퀘스트 목표가 다른 맵이면 이 포탈로 가라는 안내 화살표
     if (G.S) {
       const tid = G.trackedQuestId();
@@ -265,10 +244,8 @@
           const route = G.portalTowards(gd.map);
           if (route === pt) {
             const bounce = Math.sin(t / 260) * 2.5;
-            const ay = py - 92 + bounce;
-            ell(ctx, px, ay, 9, 9, 'rgba(30, 20, 8, .82)');
-            ell(ctx, px, ay, 7.5, 7.5, '#ffd85a');
-            ell(ctx, px - 1.5, ay - 1.5, 4, 4, '#fff3b0');
+            const ay = py - 90 + bounce;
+            ell(ctx, px, ay, 9, 9, '#ffd85a');
             outlineText(ctx, '!', px, ay + 3.5, '#6a3a08', 10);
             poly3(ctx, px, ay + 12, 5, '#ffd85a');
           }
@@ -279,18 +256,16 @@
   function poly3(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x, y + s * 0.8); ctx.closePath(); ctx.fill(); }
   function drawChest(ctx, c, t) {
     const cx = c.x * T + 16, cy = c.y * T + 32;
-    ell(ctx, cx, cy - 1, 16, 4, 'rgba(28,18,8,0.22)');
+    ell(ctx, cx, cy - 1, 15, 4, 'rgba(28,18,8,0.18)');
     if (c.opened) {
-      P(ctx, cx - 14, cy - 15, 28, 13, '#6e4624'); P(ctx, cx - 12, cy - 13, 24, 9, '#4a2f18'); P(ctx, cx - 14, cy - 24, 28, 8, '#86562e'); P(ctx, cx - 14, cy - 24, 28, 2, '#a8703c');
-      P(ctx, cx - 14, cy - 9, 28, 2, '#c89a4a');
+      P(ctx, cx - 14, cy - 15, 28, 13, '#6e4624'); P(ctx, cx - 12, cy - 13, 24, 9, '#4a2f18'); P(ctx, cx - 14, cy - 23, 28, 8, '#86562e');
     } else {
-      P(ctx, cx - 14, cy - 17, 28, 15, '#9e6230'); P(ctx, cx - 14, cy - 26, 28, 10, '#bd7e3e');
-      P(ctx, cx - 14, cy - 26, 28, 3, '#dc9e58'); P(ctx, cx - 14, cy - 17, 28, 2, '#6e4624');
-      P(ctx, cx - 14, cy - 13, 28, 2, '#6e4624'); P(ctx, cx - 14, cy - 23, 28, 2, '#6e4624');
+      P(ctx, cx - 14, cy - 17, 28, 15, '#9e6230'); P(ctx, cx - 14, cy - 26, 28, 9, '#bd7e3e');
+      P(ctx, cx - 14, cy - 26, 28, 2, '#dc9e58'); P(ctx, cx - 14, cy - 18, 28, 2, '#6e4624');
       P(ctx, cx - 11, cy - 26, 2, 24, '#dc9e58'); P(ctx, cx + 9, cy - 26, 2, 24, '#8a5a2c');
       P(ctx, cx - 3, cy - 16, 6, 7, '#ffd76a'); P(ctx, cx - 1, cy - 14, 2, 3, '#8a6a10');
       const sp = (t / 500) % 1.8;
-      if (sp < 0.4) { P(ctx, cx + 8, cy - 31, 3, 3, '#fff6c8'); P(ctx, cx + 9, cy - 34, 1, 9, '#fff6c8'); P(ctx, cx + 5, cy - 30, 9, 1, '#fff6c8'); }
+      if (sp < 0.4) { P(ctx, cx + 9, cy - 32, 2, 8, '#fff6c8'); P(ctx, cx + 6, cy - 29, 8, 2, '#fff6c8'); }
     }
   }
   function drawDrop(ctx, d, t) {
@@ -497,11 +472,11 @@
         const fr = Math.floor(t / 420) % 4;
         shadow(ctx, nx, ny, 14);
         ctx.drawImage(A.npcFrame(n.look, fr), Math.round(nx - 24), Math.round(ny - 64));
-        // 이름표 (얇은 어두운 칩 위에)
+        // 이름표 (얇은 반투명 칩 위에)
         ctx.font = 'bold 8px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
         const tw = ctx.measureText(n.name).width;
-        ctx.fillStyle = 'rgba(24, 18, 12, .62)'; ctx.beginPath(); ctx.roundRect(nx - tw / 2 - 5, ny - 79, tw + 10, 12, 6); ctx.fill();
-        ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e2'; ctx.fillText(n.name, nx, ny - 70); ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(24, 18, 12, .46)'; ctx.beginPath(); ctx.roundRect(nx - tw / 2 - 5, ny - 79, tw + 10, 12, 6); ctx.fill();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fff8ea'; ctx.fillText(n.name, nx, ny - 70); ctx.textAlign = 'left';
         // 퀘스트 상태 마커: 수락 가능 ! / 완료 ? / 진행 ...
         let mark = null;
         for (const qid in AK.QUESTS) { const q = AK.QUESTS[qid]; if (q.type === 'deliver' && q.target === n.id && G.questComplete(qid)) { mark = '?'; break; } }
@@ -511,18 +486,13 @@
           if (st === 'available') mark = mark || '!';
         }
         if (mark === '!') {
-          const by = ny - 97 + Math.abs(Math.sin(t / 280)) * 4;
-          ell(ctx, nx, by + 1.5, 10.5, 10.5, 'rgba(30, 18, 6, .55)');
-          ell(ctx, nx, by, 10, 10, '#c9861a'); ell(ctx, nx, by, 8.6, 8.6, '#ffd84a'); ell(ctx, nx - 2.5, by - 2.5, 4.5, 4.5, '#fff2ae');
+          const by = ny - 97 + Math.abs(Math.sin(t / 280)) * 3;
+          ell(ctx, nx, by, 9.5, 9.5, '#ffd84a'); ell(ctx, nx - 2.5, by - 2.5, 4, 4, '#fff2ae');
           outlineText(ctx, '!', nx, by + 4.5, '#5c3408', 13);
         } else if (mark === '?') {
           const by = ny - 97 + Math.sin(t / 360) * 1.5;
-          const sp = 0.5 + 0.5 * Math.sin(t / 180);
-          ell(ctx, nx, by + 1.5, 11, 11, 'rgba(40, 22, 4, .55)');
-          ell(ctx, nx, by, 10.5, 10.5, '#b8781a'); ell(ctx, nx, by, 9, 9, '#ffe07a'); ell(ctx, nx - 2.5, by - 2.5, 4.5, 4.5, '#fff6c8');
+          ell(ctx, nx, by, 10, 10, '#ffe07a'); ell(ctx, nx - 2.5, by - 2.5, 4.5, 4.5, '#fff6c8');
           outlineText(ctx, '?', nx, by + 4.5, '#5c3408', 13);
-          // 반짝임
-          for (let k = 0; k < 2; k++) { const a = t / 500 + k * 2.4, r = 12 + sp * 2; P(ctx, nx + Math.cos(a) * r, by + Math.sin(a) * r, 2, 2, '#fff8d0'); }
         } else if (mark === '...') {
           const by = ny - 95;
           ell(ctx, nx, by, 9.5, 6.5, 'rgba(30, 24, 18, .62)'); ell(ctx, nx, by, 8.5, 5.6, 'rgba(120, 190, 240, .85)');
@@ -586,10 +556,9 @@
             const hx2 = pl.x + pl.facing * 24, hy = pl.y - 16 + Math.sin(t / 320) * 1.2;
             ctx.font = 'bold 8px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
             const tw = ctx.measureText(hint).width;
-            const bx = pl.facing > 0 ? hx2 : hx2 - tw - 12;
-            ctx.fillStyle = 'rgba(38, 22, 10, .82)'; ctx.beginPath(); ctx.roundRect(bx, hy - 11, tw + 12, 14, 7); ctx.fill();
-            ctx.fillStyle = '#fbf1d8'; ctx.beginPath(); ctx.roundRect(bx + 1.5, hy - 9.5, tw + 9, 11, 6); ctx.fill();
-            outlineText(ctx, hint, bx + tw / 2 + 6, hy + 0.5, '#5c3612', 8);
+            const bx = pl.facing > 0 ? hx2 : hx2 - tw - 14;
+            ctx.fillStyle = '#fbf1d8'; ctx.beginPath(); ctx.roundRect(bx, hy - 10, tw + 14, 14, 7); ctx.fill();
+            ctx.fillStyle = '#5c3612'; ctx.font = 'bold 8px "Malgun Gothic","Apple SD Gothic Neo",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(hint, bx + (tw + 14) / 2, hy + 0.5); ctx.textAlign = 'left';
           }
           if (!hint && G.drops.length) {
             for (const d of G.drops) { if (Math.abs(d.x - pl.x) + Math.abs(d.y - (pl.y - 10)) * 0.5 < 58) { ell(ctx, d.x, d.y - 36, 7, 7, '#3a2310'); ell(ctx, d.x, d.y - 36, 5.5, 5.5, '#fbf0d6'); outlineText(ctx, 'Z', d.x, d.y - 33.5, '#5c3612', 8); break; } }

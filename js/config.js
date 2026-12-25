@@ -1,12 +1,12 @@
 // ============================================================
-//  모험왕국 (ADVENTURE KINGDOM) v2.0 — 게임 데이터
+//  모험왕국 (ADVENTURE KINGDOM) v2.1 — 게임 데이터
 //  스토리 4장+에필로그 · NPC 8명 · 퀘스트 16종 · 커스터마이징 · 밸런스
 // ============================================================
 window.AK = window.AK || {};
 
 AK.TITLE = '모험왕국';
 AK.TITLE_EN = 'ADVENTURE KINGDOM';
-AK.VER = 'v2.0.0 (스토리·커스터마이징·Google 로그인)';
+AK.VER = 'v2.1.0 (깔끔한 디자인)';
 AK.SAVE_PREFIX = 'ak_save_v2_';
 AK.LEGACY_SAVE_KEY = 'adventure_kingdom_save_v1';
 AK.CUTSCENE_FLAGS_KEY = 'ak_flags_v2_';
