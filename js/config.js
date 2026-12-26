@@ -6,7 +6,7 @@ window.AK = window.AK || {};
 
 AK.TITLE = '모험왕국';
 AK.TITLE_EN = 'ADVENTURE KINGDOM';
-AK.VER = 'v2.2.0 (클린 도트)';
+AK.VER = 'v2.3.0 (아기자기 2등신 도트)';
 AK.SAVE_PREFIX = 'ak_save_v2_';
 AK.LEGACY_SAVE_KEY = 'adventure_kingdom_save_v1';
 AK.CUTSCENE_FLAGS_KEY = 'ak_flags_v2_';
@@ -87,6 +87,10 @@ AK.LOOK = {
 AK.DEFAULT_LOOK = { hair: 1, hairColor: 2, skin: 1, eyes: 2, eyeColor: 0, outfit: 0, outfitColor: 0 };
 
 // ---------- 스킬 (검사) ----------
+// v2.3 왼손 밀집형 키 배치 — WASD 한 손 블록 안에 전투·물약·상호작용이 모두 모인다.
+//   Q 연속  W ↑  E 회전  R 돌진
+//   A ←    S ↓  D →    F 방어
+//   Z 줍기  X 평타 C …
 AK.SKILLS = {
   basic: { id: 'basic', key: '좌클릭', badge: '클릭', altKey: 'X', name: '기본 검격', mp: 0, cd: 0, power: 1.0, hits: 1, desc: '빠른 기본 베기. 캔버스를 좌클릭(꾹 누르면 연속 공격)하거나 X로 발동한다. 연달아 쓰면 3타째에 조금 더 세게 벤다.' },
   q:     { id: 'q', key: 'Q', name: '연속 베기', mp: 8, cd: 3500, power: 0.82, hits: 3, desc: '전방을 3번 연속으로 베어낸다. (각 82%)' },
@@ -95,6 +99,24 @@ AK.SKILLS = {
   f:     { id: 'f', key: 'F', name: '방어 자세', mp: 6, cd: 10000, power: 0, hits: 0, guard: true, desc: '3.5초간 방어 자세. 받는 피해 70% 감소, 막을 때마다 MP 소량 회복.' },
 };
 AK.QUICK_KEYS = ['basic', 'q', 'e', 'r', 'f'];
+
+// ---------- v2.3 밀집 키 배치표 (기본 키 + 보조 호환 키) ----------
+// 전투·물약·상호작용 키를 모두 WASD 왼손 블록으로 모았다.
+//   G = 회복 물약(HP)   T = 마나 물약(MP)   (기존 1/2 키는 보조로 계속 동작)
+AK.KEYS = {
+  potion_hp: { key: 'G', altKey: '1', label: '회복 물약' },
+  potion_mp: { key: 'T', altKey: '2', label: '마나 물약' },
+  pickup:    { key: 'Z', altKey: null, label: '줍기' },
+  basicAlt:  { key: 'X', altKey: null, label: '보조 평타' },
+  menu:      { key: 'Tab', altKey: null, label: '메뉴' },
+  inventory: { key: 'I', altKey: null, label: '인벤토리' },
+  skills:    { key: 'K', altKey: null, label: '스킬' },
+  character: { key: 'C', altKey: null, label: '캐릭터' },
+  quests:    { key: 'J', altKey: null, label: '퀘스트' },
+  world:     { key: 'M', altKey: null, label: '월드맵' },
+  customize: { key: 'V', altKey: null, label: '꾸미기' },
+  settings:  { key: 'Esc', altKey: null, label: '설정' },
+};
 
 // ---------- 아이템 ----------
 AK.ITEMS = {

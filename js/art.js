@@ -149,16 +149,21 @@
     P(c, 0, 0, W, H, T.sky[1]);
     P(c, 0, 0, W, 96, T.sky[0]);
     P(c, 0, 186, W, H - 186, T.sky[2]);
-    // 해 (픽셀 원 + 얇은 바깥 링)
+    // 해 (픽셀 원 + 2겹 바깥 링 + 은은한 광선)
     const sx = 404, sy = Math.round(44 - cby * 0.06);
-    PE(c, sx, sy, 17, 17, shade(T.sun, 0.45));
-    PE(c, sx, sy, 13, 13, T.sun);
-    // 구름 (뭉실 픽셀: 아래 그림자 → 위 흰색)
+    ring(c, sx, sy, 23, 23, shade(T.sky[0], 0.35), 1);
+    PE(c, sx, sy, 19.5, 19.5, shade(T.sun, 0.55));
+    PE(c, sx, sy, 15, 15, shade(T.sun, 0.25));
+    PE(c, sx, sy, 12.5, 12.5, T.sun);
+    P(c, sx - 4, sy - 5, 3, 2, shade(T.sun, 0.7));
+    // 구름 (뭉실 픽셀: 아래 그림자 → 흰색 → 윗 하이라이트)
     const cloud = (cx, cy, sc) => {
       const w1 = Math.round(14 * sc), h1 = Math.round(7 * sc);
-      const sh = shade(T.sky[1], 0.55);
+      const sh = shade(T.sky[1], 0.55), sh2 = shade(T.sky[1], 0.32);
+      PE(c, cx, cy + 3, w1, h1 - 1, sh2); PE(c, cx - Math.round(w1 * 0.7), cy + 3, Math.round(w1 * 0.62), Math.round(h1 * 0.68), sh2); PE(c, cx + Math.round(w1 * 0.72), cy + 4, Math.round(w1 * 0.5), Math.round(h1 * 0.5), sh2);
       PE(c, cx, cy + 2, w1, h1, sh); PE(c, cx - Math.round(w1 * 0.7), cy + 2, Math.round(w1 * 0.62), Math.round(h1 * 0.75), sh); PE(c, cx + Math.round(w1 * 0.72), cy + 3, Math.round(w1 * 0.5), Math.round(h1 * 0.6), sh);
       PE(c, cx, cy, w1, h1, '#ffffff'); PE(c, cx - Math.round(w1 * 0.7), cy, Math.round(w1 * 0.62), Math.round(h1 * 0.75), '#ffffff'); PE(c, cx + Math.round(w1 * 0.72), cy + 1, Math.round(w1 * 0.5), Math.round(h1 * 0.6), '#ffffff');
+      P(c, Math.round(cx - w1 * 0.35), cy - Math.round(h1 * 0.55), Math.max(2, Math.round(w1 * 0.3)), Math.max(1, Math.round(h1 * 0.28)), '#ffffff');
     };
     for (let i = 0; i < 4; i++) {
       const span = W + 130;
@@ -166,18 +171,30 @@
       const cy = 26 + (i * 29) % 52 - cby * 0.08;
       cloud(cx, Math.round(cy), 0.72 + (i % 3) * 0.22);
     }
-    // 먼 능선 2겹 (스텝 실루엣)
-    const ridge = (baseY, amp, wave, phase, col, par) => {
+    // 멀리 날아가는 작은 새 (픽셀 v자)
+    if (theme === 'village' || theme === 'hill') {
+      for (let i = 0; i < 3; i++) {
+        const bx = ((i * 97 + t * 0.006 - cbx * 0.06) % (W + 60) + (W + 60)) % (W + 60) - 20;
+        const by = 44 + i * 11 + Math.round(Math.sin(t / 700 + i * 2) * 2);
+        P(c, Math.round(bx), by, 1, 1, '#5a7a86'); P(c, Math.round(bx) + 1, by - 1, 1, 1, '#5a7a86'); P(c, Math.round(bx) + 2, by, 1, 1, '#5a7a86');
+      }
+    }
+    // 먼 능선 3겹 (스텝 실루엣 + 윗면 1px 림)
+    const ridge = (baseY, amp, wave, phase, col, par, rim) => {
       const ox = cbx * par;
+      let prev = null;
       for (let x = 0; x < W; x++) {
         const u = (x + ox) * wave + phase;
         let y = baseY - (Math.sin(u) * amp + Math.sin(u * 2.1 + 1.3) * amp * 0.3);
         y = Math.round(y / 2) * 2;
         P(c, x, y, 1, H - y, col);
+        if (rim && (prev === null || y !== prev)) P(c, x, y, 1, 1, rim);
+        prev = y;
       }
     };
-    ridge(176, 30, 0.021, 0.4, T.far, 0.05);
-    ridge(196, 22, 0.028, 2.3, T.farL, 0.10);
+    ridge(158, 22, 0.017, 1.2, shade(T.far, 0.22), 0.03, shade(T.far, 0.4));
+    ridge(176, 30, 0.021, 0.4, T.far, 0.05, shade(T.far, 0.28));
+    ridge(196, 22, 0.028, 2.3, T.farL, 0.10, null);
     // 중경 언덕 (픽셀 타원 + 윗면 림 하이라이트)
     const hill = (cx, w, h, baseY, col, colL) => {
       PE(c, cx, baseY + Math.round(h * 0.35), w, h, col);
@@ -221,130 +238,193 @@
     }
   };
 
-  // 전경 파티클 (작은 픽셀 점)
+  // 전경 파티클 (작은 픽셀 점 · 꽃잎/포자/바람/낙엽)
   A.drawForeground = function (c, theme, cbx, cby, t, kind) {
-    const cols = kind === 'petals' ? ['#ffd6e6', '#fff2f6'] : kind === 'spores' ? ['#fff0a0', '#d8f4b0'] : kind === 'wind' ? ['#fff2c0', '#e4f2d2'] : ['#f0a850', '#d87a40'];
-    for (let i = 0; i < 8; i++) {
+    const cols = kind === 'petals' ? ['#ffd6e6', '#fff2f6', '#ffb8d4'] : kind === 'spores' ? ['#fff0a0', '#d8f4b0', '#fffbe0'] : kind === 'wind' ? ['#fff2c0', '#e4f2d2', '#ffffff'] : ['#f0a850', '#d87a40', '#ffc878'];
+    for (let i = 0; i < 12; i++) {
       const seed = i * 137.3 + 11;
       let px, py;
       if (kind === 'petals') { px = ((seed + t * 0.010 - cbx * 0.9) % (BUF_W + 20) + (BUF_W + 20)) % (BUF_W + 20) - 10; py = ((seed * 1.7 + t * 0.012) % 200) - 6 + Math.round(Math.sin(t / 900 + i) * 4); }
       else if (kind === 'spores') { px = ((seed + Math.round(Math.sin(t / 1100 + i) * 8) - cbx * 0.9) % (BUF_W + 20) + (BUF_W + 20)) % (BUF_W + 20) - 10; py = 14 + ((seed * 1.3 - t * 0.005) % 170 + 170) % 170; }
       else if (kind === 'wind') { px = ((seed * 2 + t * 0.09 - cbx * 0.9) % (BUF_W + 24) + (BUF_W + 24)) % (BUF_W + 24) - 12; py = 20 + (seed * 1.1) % 130 + Math.round(Math.sin(t / 800 + i) * 4); }
       else { px = ((seed + Math.round(Math.sin(t / 1000 + i) * 10) - cbx * 0.9) % (BUF_W + 20) + (BUF_W + 20)) % (BUF_W + 20) - 10; py = ((seed * 1.5 + t * 0.016) % 190) - 6; }
-      const col = cols[i % 2];
-      if (kind === 'wind') P(c, Math.round(px), Math.round(py), 4, 1, col); else P(c, Math.round(px), Math.round(py), 2, 2, col);
+      const col = cols[i % 3];
+      const rp = Math.round(px), rq = Math.round(py);
+      if (kind === 'wind') { P(c, rp, rq, 5, 1, col); if (i % 3 === 0) P(c, rp + 2, rq - 1, 3, 1, cols[(i + 1) % 3]); }
+      else if (kind === 'spores' && i % 3 === 0) { P(c, rp, rq, 1, 1, col); P(c, rp - 1, rq, 1, 1, cols[0]); P(c, rp, rq - 1, 1, 1, cols[0]); }
+      else if (kind === 'petals' && i % 3 === 1) { P(c, rp, rq, 2, 1, col); P(c, rp + 2, rq + 1, 2, 1, cols[2]); }
+      else P(c, rp, rq, 2, 2, col);
     }
   };
 
   // ============================================================
-  //  영웅 · NPC 공용 스프라이트 규격 (40×40, 발 앵커 18,38)
+  //  v2.3 영웅 · NPC 공용 스프라이트 규격 (40×40, 발 앵커 18,38)
+  //  아기자기 2등신(chibi): 전체 34px 중 머리 18px(≈53%) · 큰 반짝이 눈 · 볼터치 · 아담한 몸
   // ============================================================
   const SP_W = 40, SP_H = 40, AX = 18, AY = 38;
   A.SP_W = SP_W; A.SP_H = SP_H; A.AX = AX; A.AY = AY;
 
-  const SKINS = {
-    base: null,
-  };
-
-  // 얼굴 (피부 타원 + 귀)
+  // 얼굴 (2등신 큰 동그란 얼굴: rx 8.6 · ry 6.8, cy가 얼굴 한가운데 = row 14)
   function drawFaceBase(c, cx, cy, sk) {
-    P(c, cx - 8, cy + 1, 2, 2, sk.shade);          // 왼쪽 귀(뒤)
-    P(c, cx + 7, cy + 1, 2, 2, sk.base);            // 오른쪽 귀(앞)
-    PE(c, cx, cy, 6.7, 6.0, sk.base);
-    // 아래쪽 그늘 2줄
-    for (let x = cx - 4; x <= cx + 4; x++) {
-      const u = (x - cx) / 6.7; const yy = cy + Math.round(6.0 * Math.sqrt(Math.max(0, 1 - u * u)));
-      P(c, x, yy - 1, 1, 1, sk.shade);
-    }
-    // 이마 하이라이트
-    P(c, cx - 4, cy - 4, 2, 1, sk.light); P(c, cx - 3, cy - 5, 2, 1, sk.light);
+    // 귀 (왼쪽은 그늘, 오른쪽은 밝게)
+    P(c, cx - 10, cy - 1, 2, 3, sk.shade); P(c, cx - 10, cy - 1, 1, 1, sk.base);
+    P(c, cx + 9, cy - 1, 2, 3, sk.base); P(c, cx + 10, cy, 1, 2, sk.shade);
+    // 얼굴 아래 그늘 먼저 → 얼굴 본색
+    PE(c, cx, cy + 1, 8.0, 6.4, sk.shade);
+    PE(c, cx, cy, 8.6, 6.8, sk.base);
+    // 이마·뺨 하이라이트
+    P(c, cx - 4, cy - 5, 4, 1, sk.light); P(c, cx - 5, cy - 4, 2, 1, sk.light);
+    P(c, cx - 7, cy + 1, 1, 2, sk.light);
   }
 
-  // 눈 (스타일 0 동그란 / 1 날카로운 / 2 반짝이는 / 3 졸린)
+  // 큰 반짝이 눈 (4×4, 두 눈 사이 4칸) — 스타일 0 동그란 / 1 날카로운 / 2 반짝이는 / 3 졸린
   function drawEyes(c, cx, ey, ec, style, blink) {
-    const lx = cx - 5, rx = cx + 2; // 2×3 눈, 좌우 대칭(중심 cx-0.5≈17.5 → cx=18 기준 lx 13, rx 20)
-    if (blink) { P(c, lx, ey + 2, 3, 1, '#3a2a20'); P(c, rx, ey + 2, 3, 1, '#3a2a20'); return; }
-    const c1 = ec.c1, c2 = ec.c2, cd = shade(ec.c1, -0.35);
-    for (const x of [lx, rx]) {
-      if (style === 3) { // 졸린 눈: 윗눈꺼풀 내려옴
-        P(c, x, ey + 1, 3, 1, '#3a2a20');
-        P(c, x, ey + 2, 3, 2, c1); P(c, x + 1, ey + 2, 1, 1, c2);
-      } else if (style === 1) { // 날카로운 눈: 눈매가 비스듬
-        const outer = x === lx ? x : x + 2;
-        P(c, x, ey, 3, 3, c1);
-        P(c, x, ey + 1, 3, 1, c2);
-        P(c, outer, ey, 1, 1, '#3a2a20'); P(c, x + 1, ey + 2, 1, 1, cd);
-        P(c, x + (x === lx ? 1 : 0), ey, 1, 1, '#ffffff');
-      } else {
-        P(c, x, ey, 3, 3, c1);
-        P(c, x, ey, 3, 1, c2);
-        P(c, x + (x === lx ? 0 : 1), ey, 1, 1, '#ffffff');   // 반짝임
-        P(c, x + 1, ey + 2, 1, 1, cd);
-        if (style === 2) P(c, x + (x === lx ? 2 : 0), ey + 2, 1, 1, '#ffffff');
+    const lx = cx - 6, rx = cx + 2;
+    const dk = '#33221a';
+    const c1 = ec.c1, c2 = ec.c2, cd = shade(ec.c1, -0.3);
+    if (blink) {                            // 웃는 감은 눈 (∩ ∩)
+      for (const x0 of [lx, rx]) {
+        P(c, x0, ey + 1, 1, 1, dk); P(c, x0 + 1, ey, 2, 1, dk); P(c, x0 + 3, ey + 1, 1, 1, dk); P(c, x0 + 1, ey + 1, 2, 1, dk);
       }
+      return;
     }
+    const one = (x0, side) => {
+      if (style === 3) {                    // 졸린 눈 — 윗눈꺼풀이 반쯤 내려옴
+        P(c, x0, ey, 4, 1, dk);
+        P(c, x0, ey + 1, 4, 2, c1); P(c, x0, ey + 1, 4, 1, c2);
+        P(c, x0 + 1, ey + 2, 1, 1, '#ffffff');
+        P(c, x0, ey + 3, 4, 1, dk);
+        return;
+      }
+      if (style === 1) {                    // 날카로운 눈 — 바깥쪽이 올라간 눈매 (좌우 대칭)
+        if (side < 0) {
+          P(c, x0, ey, 3, 1, dk);
+          P(c, x0, ey + 1, 4, 1, c1); P(c, x0 + 1, ey + 1, 2, 1, c2); P(c, x0 + 1, ey + 1, 1, 1, '#ffffff');
+          P(c, x0, ey + 2, 3, 1, c1); P(c, x0 + 2, ey + 2, 1, 1, dk);
+          P(c, x0 + 1, ey + 3, 2, 1, dk);
+        } else {
+          P(c, x0 + 1, ey, 3, 1, dk);
+          P(c, x0, ey + 1, 4, 1, c1); P(c, x0 + 1, ey + 1, 2, 1, c2); P(c, x0 + 1, ey + 1, 1, 1, '#ffffff');
+          P(c, x0 + 1, ey + 2, 3, 1, c1); P(c, x0, ey + 2, 1, 1, dk);
+          P(c, x0 + 1, ey + 3, 2, 1, dk);
+        }
+        return;
+      }
+      if (style === 2) {                    // 반짝이는 눈 — 5행 큰 눈 + 스파클
+        P(c, x0 + 1, ey, 2, 1, dk);
+        P(c, x0, ey + 1, 1, 3, dk); P(c, x0 + 3, ey + 1, 1, 3, dk);
+        P(c, x0 + 1, ey + 1, 2, 3, c1);
+        P(c, x0 + 1, ey + 1, 2, 2, c2);
+        P(c, x0 + 1, ey + 1, 1, 1, '#ffffff');
+        P(c, x0 + 2, ey + 2, 1, 1, '#ffffff');
+        P(c, x0 + 1, ey + 3, 1, 1, c2);
+        P(c, x0 + 1, ey + 4, 2, 1, dk);
+        // 바깥 위쪽 반짝이 별 (＋)
+        const spx = side < 0 ? x0 - 2 : x0 + 4, spy = ey - 1;
+        P(c, spx + 1, spy, 1, 3, '#fff7cc'); P(c, spx, spy + 1, 3, 1, '#fff7cc');
+        return;
+      }
+      // style 0 동그란 눈 — 4×4 촉촉한 큰 눈
+      P(c, x0 + 1, ey, 2, 1, dk);
+      P(c, x0, ey + 1, 1, 2, dk); P(c, x0 + 3, ey + 1, 1, 2, dk);
+      P(c, x0 + 1, ey + 1, 2, 3, c1);
+      P(c, x0 + 1, ey + 1, 2, 1, c2);
+      P(c, x0 + 1, ey + 1, 1, 1, '#ffffff');
+      P(c, x0 + 2, ey + 2, 1, 1, c2);
+      P(c, x0 + 1, ey + 3, 2, 1, dk);
+    };
+    one(lx, -1); one(rx, 1);
   }
 
   function drawBrows(c, cx, ey, col, style) {
-    if (style === 1) { P(c, cx - 6, ey - 1, 3, 1, col); P(c, cx + 3, ey - 1, 3, 1, col); P(c, cx - 6, ey - 1, 1, 1, col); }
-    else { P(c, cx - 6, ey - 1, 3, 1, col); P(c, cx + 3, ey - 1, 3, 1, col); }
-  }
-
-  // 머리카락: 공통 캡 + 스타일별 앞머리/뒷머리
-  function drawHairBack(c, cx, top, style, hc) { // 머리/몸 뒤에 그리는 부분
-    if (style === 2) { // 사이드 포니 (왼쪽 뒤로)
-      PE(c, cx - 10, top + 8, 3.4, 5.4, hc.dark); PE(c, cx - 10, top + 7, 2.6, 4.6, hc.main); P(c, cx - 11, top + 4, 2, 1, hc.light);
-      P(c, cx - 9, top + 3, 2, 2, '#f0c24a');
-    } else if (style === 3) { // 트윈테일
-      for (const s of [-1, 1]) {
-        PE(c, cx + s * 10, top + 9, 3.0, 5.6, hc.dark); PE(c, cx + s * 10, top + 8, 2.2, 4.8, hc.main);
-        P(c, cx + s * 10 - 1, top + 5, 2, 1, hc.light);
-        P(c, cx + s * 8 - 1, top + 3, 2, 2, '#f0c24a');
-      }
-    } else if (style === 5) { // 롱헤어 (뒷머리 길게)
-      P(c, cx - 8, top + 2, 16, 16, hc.main); P(c, cx - 8, top + 2, 3, 18, hc.light); P(c, cx + 5, top + 4, 3, 18, hc.dark);
-      PE(c, cx, top + 18, 8, 5, hc.main); P(c, cx + 4, top + 16, 4, 6, hc.dark);
-    } else if (style === 0) { // 단발: 뒤통수 살짝
-      PE(c, cx, top + 5, 8.2, 5.6, hc.dark);
+    if (style === 1) {
+      P(c, cx - 7, ey - 2, 2, 1, col); P(c, cx - 5, ey - 1, 3, 1, col);
+      P(c, cx + 5, ey - 2, 2, 1, col); P(c, cx + 2, ey - 1, 3, 1, col);
+    } else {
+      P(c, cx - 6, ey - 1, 3, 1, col); P(c, cx + 3, ey - 1, 3, 1, col);
     }
   }
 
-  function drawHairFront(c, cx, top, style, hc) { // top = 머리 맨 윗줄(y). 캡은 top..top+5
-    const t = top;
-    // 공통 캡 (둥근 사각형 계단)
-    P(c, cx - 4, t, 9, 1, hc.main);
-    P(c, cx - 6, t + 1, 13, 1, hc.main);
-    P(c, cx - 8, t + 2, 17, 4, hc.main);
-    // 하이라이트 (왼쪽 위) & 그늘 (오른쪽)
-    P(c, cx - 5, t + 1, 4, 1, hc.light); P(c, cx - 7, t + 2, 3, 1, hc.light); P(c, cx - 2, t + 2, 2, 1, hc.light);
-    P(c, cx + 5, t + 2, 4, 5, hc.dark); P(c, cx + 4, t + 5, 4, 1, hc.dark);
-    // 옆머리 (관자놀이)
-    const sideEnd = (style === 1 || style === 4) ? 3 : style === 2 ? 4 : 5;
-    P(c, cx - 8, t + 6, 2, sideEnd, hc.main); P(c, cx - 8, t + 5 + sideEnd, 2, 1, hc.dark);
-    P(c, cx + 6, t + 6, 2, sideEnd, hc.main); P(c, cx + 7, t + 6, 1, sideEnd, hc.dark);
+  // 머리카락: 공통 캡 + 스타일별 앞머리/뒷머리 (2등신 큰 머리 = 폭 21px)
+  function drawHairBack(c, cx, top, style, hc) {
+    if (style === 2) { // 사이드 포니 (왼쪽 뒤로)
+      PE(c, cx - 12.5, top + 10, 3.6, 6.4, hc.dark);
+      PE(c, cx - 12.5, top + 9, 2.8, 5.4, hc.main);
+      P(c, cx - 14, top + 7, 2, 2, hc.light);
+      P(c, cx - 11, top + 5, 3, 2, '#f5c84a'); P(c, cx - 11, top + 5, 3, 1, '#ffe890');
+    } else if (style === 3) { // 트윈테일
+      for (const s of [-1, 1]) {
+        const px = cx + s * 12.5;
+        PE(c, px, top + 11, 3.6, 6.4, hc.dark);
+        PE(c, px, top + 10, 2.8, 5.4, hc.main);
+        P(c, px + (s < 0 ? -1 : 0), top + 7, 2, 2, hc.light);
+        P(c, cx + s * 10 - 1, top + 5, 3, 2, '#f5c84a'); P(c, cx + s * 10 - 1, top + 5, 3, 1, '#ffe890');
+      }
+    } else if (style === 5) { // 롱헤어: 어깨까지 흘러내리는 뒷머리
+      P(c, cx - 10, top + 2, 21, 17, hc.main);
+      P(c, cx - 10, top + 3, 3, 16, hc.light);
+      P(c, cx + 7, top + 4, 4, 16, hc.dark);
+      PE(c, cx, top + 19, 10.5, 5.0, hc.main);
+      P(c, cx - 9, top + 19, 3, 4, hc.light);
+      PE(c, cx + 3, top + 21, 7, 4.2, hc.dark);
+    } else if (style === 0) { // 단발: 뒤통수 살짝
+      PE(c, cx, top + 6, 10.4, 7.4, hc.dark);
+    } else { // 뱅헤어 · 스파이크: 뒤통수
+      PE(c, cx, top + 6, 10.0, 7.2, hc.dark);
+    }
+  }
 
-    const fy = t + 5; // 7 — 앞머리 2줄 (7·8행), 눈썹은 9행
-    if (style === 0) {        // 단발: 눈썹 위로 가볍게 내려오는 앞머리
-      P(c, cx - 7, fy, 15, 2, hc.main);
-      P(c, cx - 6, fy + 2, 2, 1, hc.main); P(c, cx - 1, fy + 2, 2, 1, hc.main); P(c, cx + 4, fy + 2, 2, 1, hc.main);
-      P(c, cx + 4, fy + 1, 4, 1, hc.dark);
-    } else if (style === 1) { // 뱅헤어: 일자 앞머리
-      P(c, cx - 7, fy, 15, 2, hc.main); P(c, cx + 4, fy, 4, 2, hc.dark);
-    } else if (style === 2) { // 사이드 포니: 한쪽으로 쓸어 넘김
-      P(c, cx - 7, fy, 15, 1, hc.main); P(c, cx - 6, fy + 1, 12, 1, hc.main); P(c, cx + 4, fy + 2, 3, 1, hc.main);
+  function drawHairFront(c, cx, top, style, hc) {
+    const t = top;
+    // 공통 캡 (둥근 계단 사각형, 폭 21)
+    P(c, cx - 4, t, 9, 1, hc.main);
+    P(c, cx - 7, t + 1, 15, 1, hc.main);
+    P(c, cx - 9, t + 2, 19, 1, hc.main);
+    P(c, cx - 10, t + 3, 21, 2, hc.main);
+    // 3단 셰이딩: 왼쪽 위 하이라이트 · 오른쪽 그늘
+    P(c, cx - 6, t + 1, 4, 1, hc.light); P(c, cx - 2, t + 1, 2, 1, hc.light);
+    P(c, cx - 8, t + 2, 3, 1, hc.light);
+    P(c, cx - 7, t + 3, 2, 1, hc.light);
+    P(c, cx + 6, t + 2, 4, 3, hc.dark);
+    P(c, cx + 8, t + 4, 2, 5, hc.dark);
+    const fy = t + 4; // 앞머리 시작 행 (rows t+4..t+6)
+
+    if (style === 0) {        // 단발: 눈썹 위 가볍게 내려오는 둥근 앞머리 + 갈라진 끝
+      P(c, cx - 9, fy, 19, 2, hc.main);
+      P(c, cx + 5, fy, 4, 2, hc.dark);
+      P(c, cx - 9, fy + 2, 3, 1, hc.main); P(c, cx - 4, fy + 2, 3, 1, hc.main);
+      P(c, cx + 1, fy + 2, 3, 1, hc.main); P(c, cx + 6, fy + 2, 3, 1, hc.dark);
+    } else if (style === 1) { // 뱅헤어: 일자 앞머리 (눈 바로 위까지)
+      P(c, cx - 9, fy, 19, 3, hc.main);
+      P(c, cx + 5, fy, 4, 3, hc.dark);
+      P(c, cx - 5, fy + 2, 1, 1, hc.dark); P(c, cx + 1, fy + 2, 1, 1, hc.dark);
+      P(c, cx - 7, fy + 1, 3, 1, hc.light);
+    } else if (style === 2) { // 사이드 포니: 한쪽으로 쓸어 넘긴 앞머리
+      P(c, cx - 8, fy, 17, 1, hc.main);
+      P(c, cx - 6, fy + 1, 15, 1, hc.main);
+      P(c, cx - 2, fy + 2, 11, 1, hc.main);
+      P(c, cx + 5, fy, 4, 2, hc.dark); P(c, cx + 5, fy + 2, 4, 1, hc.dark);
+      P(c, cx - 6, fy, 3, 1, hc.light);
     } else if (style === 3) { // 트윈테일: 가운데 가르마
-      P(c, cx - 7, fy, 6, 1, hc.main); P(c, cx + 2, fy, 6, 1, hc.main);
-      P(c, cx - 6, fy + 1, 3, 2, hc.main); P(c, cx + 4, fy + 1, 3, 2, hc.dark);
-    } else if (style === 4) { // 스파이크
-      P(c, cx - 2, t - 2, 2, 3, hc.main); P(c, cx - 6, t - 1, 2, 3, hc.main); P(c, cx + 3, t - 2, 2, 3, hc.light);
-      P(c, cx + 6, t, 2, 3, hc.dark); P(c, cx - 8, t + 1, 2, 3, hc.main);
-      P(c, cx - 2, t - 2, 1, 1, hc.light);
-      P(c, cx - 7, fy, 15, 1, hc.main);
-      P(c, cx - 6, fy + 1, 2, 2, hc.main); P(c, cx - 1, fy + 1, 2, 1, hc.main); P(c, cx + 3, fy + 1, 3, 2, hc.main);
-    } else if (style === 5) { // 롱헤어: 가르마 앞머리
-      P(c, cx - 7, fy, 5, 1, hc.main); P(c, cx + 1, fy, 7, 1, hc.main);
-      P(c, cx - 6, fy + 1, 3, 2, hc.main); P(c, cx + 3, fy + 1, 3, 2, hc.dark);
-      P(c, cx - 8, t + 6, 2, 8, hc.main); P(c, cx + 6, t + 6, 2, 8, hc.dark);
+      P(c, cx - 9, fy, 7, 1, hc.main); P(c, cx + 2, fy, 8, 1, hc.main);
+      P(c, cx - 9, fy + 1, 6, 2, hc.main); P(c, cx + 3, fy + 1, 7, 2, hc.main);
+      P(c, cx + 6, fy + 1, 4, 2, hc.dark);
+    } else if (style === 4) { // 스파이크: 위로 뻗친 가시 + 톱니 앞머리
+      P(c, cx - 3, t - 2, 2, 3, hc.main); P(c, cx - 7, t - 1, 2, 3, hc.main); P(c, cx + 2, t - 2, 2, 3, hc.main); P(c, cx + 6, t, 2, 3, hc.dark); P(c, cx - 10, t + 1, 2, 3, hc.main);
+      P(c, cx - 3, t - 2, 1, 1, hc.light); P(c, cx + 2, t - 2, 1, 1, hc.light);
+      P(c, cx - 9, fy, 19, 2, hc.main); P(c, cx + 5, fy, 4, 2, hc.dark);
+      P(c, cx - 8, fy + 2, 3, 1, hc.main); P(c, cx - 3, fy + 2, 3, 1, hc.main); P(c, cx + 2, fy + 2, 3, 1, hc.main); P(c, cx + 6, fy + 2, 3, 1, hc.dark);
+    } else if (style === 5) { // 롱헤어: 가르마 + 길게 흘러내리는 옆머리
+      P(c, cx - 9, fy, 7, 1, hc.main); P(c, cx + 2, fy, 8, 1, hc.main);
+      P(c, cx - 9, fy + 1, 5, 2, hc.main); P(c, cx + 4, fy + 1, 5, 2, hc.dark);
+      P(c, cx - 10, fy, 2, 12, hc.main); P(c, cx - 10, fy, 1, 12, hc.light); P(c, cx - 10, fy + 11, 2, 1, hc.dark);
+      P(c, cx + 9, fy, 2, 12, hc.dark);
+    }
+    // 옆머리 기둥 (스타일별 길이)
+    if (style !== 5) {
+      const sideEnd = style === 1 || style === 4 ? 3 : style === 2 ? 5 : 6;
+      P(c, cx - 10, fy, 2, sideEnd, hc.main); P(c, cx - 10, fy + sideEnd - 1, 2, 1, hc.dark);
+      P(c, cx + 9, fy, 2, sideEnd, hc.main); P(c, cx + 10, fy, 1, sideEnd, hc.dark);
     }
   }
 
@@ -352,32 +432,34 @@
   function drawHelmet(c, cx, top, helm) {
     const t = top;
     if (helm === 'cap_cloth') {
-      P(c, cx - 4, t - 1, 9, 1, '#5fae52'); P(c, cx - 6, t, 13, 1, '#5fae52'); P(c, cx - 7, t + 1, 15, 1, '#79c866');
-      P(c, cx - 8, t + 2, 17, 4, '#4f9a4a'); P(c, cx - 7, t + 1, 5, 1, '#8fd87a');
-      P(c, cx - 9, t + 6, 18, 2, '#3d7e3c'); P(c, cx - 9, t + 6, 18, 1, '#5fae52');
-      P(c, cx + 5, t - 4, 2, 3, '#fff2cc'); P(c, cx + 7, t - 6, 2, 3, '#ffe6a8'); P(c, cx + 4, t - 1, 3, 1, '#fff2cc');
-      P(c, cx - 1, t + 3, 2, 2, '#ffd75a');
+      P(c, cx - 4, t - 1, 9, 1, '#5fae52'); P(c, cx - 7, t, 15, 1, '#79c866'); P(c, cx - 9, t + 1, 19, 1, '#5fae52');
+      P(c, cx - 10, t + 2, 21, 4, '#4f9a4a'); P(c, cx - 8, t + 1, 4, 1, '#8fd87a');
+      P(c, cx - 10, t + 6, 21, 2, '#3d7e3c'); P(c, cx - 10, t + 6, 21, 1, '#5fae52');
+      P(c, cx + 5, t - 5, 2, 4, '#fff2cc'); P(c, cx + 7, t - 7, 2, 3, '#ffe6a8'); P(c, cx + 4, t - 1, 3, 1, '#fff2cc');
+      P(c, cx - 2, t + 2, 4, 3, '#ffd75a'); P(c, cx - 1, t + 3, 2, 1, '#fff2b0');
+      P(c, cx - 9, t + 7, 2, 3, '#4f9a4a'); P(c, cx + 8, t + 7, 2, 3, '#3d7e3c');
     } else if (helm === 'cap_leather') {
-      P(c, cx - 4, t, 9, 1, '#a8743f'); P(c, cx - 6, t + 1, 13, 1, '#a8743f'); P(c, cx - 8, t + 2, 17, 4, '#96683c');
-      P(c, cx - 7, t + 1, 5, 1, '#c89660'); P(c, cx - 9, t + 6, 18, 2, '#6c4a28'); P(c, cx - 9, t + 6, 18, 1, '#8a5a34');
-      P(c, cx - 8, t + 8, 2, 4, '#6c4a28'); P(c, cx + 6, t + 8, 2, 4, '#6c4a28');
-      P(c, cx + 3, t + 3, 2, 2, '#ffd75a');
+      P(c, cx - 4, t - 1, 9, 1, '#b07c48'); P(c, cx - 7, t, 15, 1, '#b07c48'); P(c, cx - 10, t + 1, 21, 5, '#96683c');
+      P(c, cx - 8, t + 1, 4, 1, '#d4a26c'); P(c, cx + 5, t + 1, 4, 2, '#7a5230');
+      P(c, cx - 10, t + 5, 21, 2, '#6c4a28'); P(c, cx - 10, t + 5, 21, 1, '#8a5a34');
+      P(c, cx - 10, t + 6, 2, 4, '#6c4a28'); P(c, cx + 9, t + 6, 2, 4, '#5c3e22');
+      P(c, cx + 2, t + 3, 3, 2, '#ffd75a');
     } else if (helm === 'helm_iron') {
-      PE(c, cx, t + 4, 8.6, 5.2, '#8e9bb0'); PE(c, cx, t + 3, 8.4, 4.8, '#c4d0e2');
-      P(c, cx - 5, t + 1, 4, 1, '#eef4ff'); P(c, cx - 2, t, 3, 1, '#eef4ff');
-      P(c, cx - 9, t + 5, 18, 3, '#9ca9bc'); P(c, cx - 9, t + 5, 18, 1, '#e0e8f4');
-      P(c, cx - 1, t - 2, 2, 8, '#f0c24a'); P(c, cx - 2, t - 1, 4, 1, '#ffe28a'); P(c, cx - 1, t - 2, 1, 1, '#fff2b4');
-      P(c, cx - 1, t + 6, 2, 2, '#5aa0ff');
-      P(c, cx - 9, t + 7, 2, 4, '#8e9bb0'); P(c, cx + 7, t + 7, 2, 4, '#7e8ba0');
+      PE(c, cx, t + 4.5, 9.4, 5.6, '#8e9bb0'); PE(c, cx, t + 3.6, 9.2, 5.2, '#c4d0e2');
+      P(c, cx - 5, t + 1, 4, 1, '#eef4ff'); P(c, cx - 2, t, 4, 1, '#eef4ff');
+      P(c, cx - 10, t + 6, 21, 3, '#9ca9bc'); P(c, cx - 10, t + 6, 21, 1, '#e0e8f4');
+      P(c, cx - 1, t - 2, 2, 9, '#f0c24a'); P(c, cx - 2, t - 1, 4, 1, '#ffe28a'); P(c, cx - 1, t - 2, 1, 1, '#fff2b4');
+      P(c, cx - 1, t + 7, 2, 2, '#5aa0ff');
+      P(c, cx - 10, t + 7, 2, 5, '#8e9bb0'); P(c, cx + 9, t + 7, 2, 5, '#7e8ba0');
     } else if (helm === 'helm_guardian') {
-      PE(c, cx, t + 4, 8.8, 5.2, '#3f7a3e'); PE(c, cx, t + 3, 8.6, 4.8, '#5aa852');
+      PE(c, cx, t + 4.5, 9.6, 5.6, '#3f7a3e'); PE(c, cx, t + 3.6, 9.4, 5.2, '#5aa852');
       P(c, cx - 5, t + 1, 4, 1, '#9de08a');
-      P(c, cx - 9, t + 5, 18, 3, '#e0a832'); P(c, cx - 9, t + 5, 18, 1, '#ffe28a');
+      P(c, cx - 10, t + 6, 21, 3, '#e0a832'); P(c, cx - 10, t + 6, 21, 1, '#ffe28a');
       // 뿔 2개
       P(c, cx - 13, t - 2, 3, 3, '#ffe08a'); P(c, cx - 12, t + 1, 3, 2, '#e0b850'); P(c, cx - 14, t - 4, 2, 2, '#fff0b4');
-      P(c, cx + 10, t - 2, 3, 3, '#ffe08a'); P(c, cx + 9, t + 1, 3, 2, '#e0b850'); P(c, cx + 12, t - 4, 2, 2, '#fff0b4');
-      P(c, cx - 1, t + 2, 2, 2, '#fff2b0');
-      P(c, cx - 9, t + 7, 2, 4, '#3f7a3e'); P(c, cx + 7, t + 7, 2, 4, '#356b38');
+      P(c, cx + 11, t - 2, 3, 3, '#ffe08a'); P(c, cx + 10, t + 1, 3, 2, '#e0b850'); P(c, cx + 13, t - 4, 2, 2, '#fff0b4');
+      P(c, cx - 2, t + 2, 4, 3, '#fff2b0'); P(c, cx - 1, t + 3, 2, 1, '#ffe07a');
+      P(c, cx - 10, t + 7, 2, 5, '#3f7a3e'); P(c, cx + 9, t + 7, 2, 5, '#356b38');
     }
   }
 
@@ -388,7 +470,7 @@
     const a = angleDeg * Math.PI / 180;
     const dx = Math.cos(a), dy = Math.sin(a);
     const px = -dy, py = dx;
-    const L = 14;
+    const L = 13;
     // 손잡이(뒤) + 폼멜
     for (let i = 2; i <= 4; i++) P(c, hx - dx * i - 1, hy - dy * i - 1, 2, 2, w.grip);
     P(c, hx - dx * 5 - 1, hy - dy * 5 - 1, 2, 2, w.guard);
@@ -499,141 +581,145 @@
     const capeC = gear.cape ? GEAR_COL[gear.cape] : null;
 
     const cx = AX + p.lean, up = p.bob;
-    const headTop = 2 + up;           // 머리카락 맨 윗줄
-    const headCy = 11 + up;
-    const torY = 19 + up;             // 몸통 첫 줄 (rows 19..27)
-    const legY = 28 + up;
-    const bootY = 33;
+    const headTop = 4 + up;           // 머리카락 맨 윗줄 (rows 4..)
+    const headCy = 14 + up;           // 얼굴 한가운데
+    const torY = 22 + up;             // 몸통 첫 줄 (rows 22..30)
+    const legY = 31 + up;             // 바지 첫 줄 (31..33)
+    const bootY = 34;                 // 부츠 첫 줄 (34..37, 바닥 38)
     const climb = anim === 'climb';
 
     // ---------- 망토 (뒤) ----------
     if (capeC && !climb) {
       const sw = p.capeSway;
-      P(x, cx - 7, torY, 14, 4, capeC);
-      poly(x, [[cx - 8, torY + 3], [cx + 6, torY + 3], [cx + 4 + sw, 33 + up], [cx - 10 + sw, 33 + up]], shade(capeC, -0.18));
-      P(x, cx - 7, torY + 2, 13, 3, capeC);
-      P(x, cx - 7, torY, 4, 2, shade(capeC, 0.28));
-      P(x, cx - 8 + sw, 31 + up, 12, 2, shade(capeC, -0.32));
+      P(x, cx - 7, torY - 1, 14, 4, capeC);
+      poly(x, [[cx - 8, torY + 2], [cx + 6, torY + 2], [cx + 5 + sw, 35 + up], [cx - 9 + sw, 35 + up]], shade(capeC, -0.18));
+      P(x, cx - 7, torY, 13, 3, capeC);
+      P(x, cx - 7, torY - 1, 4, 2, shade(capeC, 0.28));
+      P(x, cx - 8 + sw, 33 + up, 12, 2, shade(capeC, -0.32));
     }
 
-    // ---------- 다리 ----------
-    const laX = 15 + Math.round(p.legA * 0.7), lbX = 19 + Math.round(p.legB * 0.7);
-    const laTop = legY - p.liftA, lbTop = legY - p.liftB;
+    // ---------- 다리 (아담한 3px) + 통통 부츠 4px ----------
+    const laX = 14 + Math.round(p.legA * 0.6), lbX = 19 + Math.round(p.legB * 0.6);
+    const laTop = Math.min(34, legY - p.liftA), lbTop = Math.min(34, legY - p.liftB);
     if (pantsC) {
-      P(x, laX, laTop, 3, 32 - laTop + 1, pantsC); P(x, laX, laTop, 1, 32 - laTop + 1, shade(pantsC, 0.2));
-      P(x, lbX, lbTop, 3, 32 - lbTop + 1, shade(pantsC, -0.12));
+      P(x, laX, laTop, 3, Math.max(1, 34 - laTop), pantsC); P(x, laX, laTop, 1, Math.max(1, 34 - laTop), shade(pantsC, 0.2));
+      P(x, lbX, lbTop, 3, Math.max(1, 34 - lbTop), shade(pantsC, -0.12));
     }
-    if (gear.pants === 'pants_iron') { P(x, laX, laTop + 2, 3, 1, '#dbe4f0'); P(x, lbX, lbTop + 2, 3, 1, '#c2ccda'); }
-    // 부츠 (4칸 폭 2개, 발끝 1칸 앞으로)
-    const baX = 14 + Math.round(p.legA * 0.8), bbX = 19 + Math.round(p.legB * 0.8);
-    const baY = bootY - p.liftA, bbY = bootY - p.liftB;
-    P(x, bbX, bbY, 4, 5, shade(bootsC, -0.16)); P(x, bbX, bbY, 4, 1, shade(bootsC, 0.1)); P(x, bbX, bbY + 4, 4, 1, shade(bootsC, -0.4));
-    P(x, baX, baY, 4, 5, bootsC); P(x, baX, baY, 4, 1, shade(bootsC, 0.3)); P(x, baX, baY + 4, 4, 1, shade(bootsC, -0.36)); P(x, baX + 4, baY + 3, 1, 2, shade(bootsC, 0.1));
-    if (gear.shoes === 'shoes_wind') { P(x, baX + 1, baY + 2, 2, 1, '#d8fff4'); P(x, bbX + 1, bbY + 2, 2, 1, '#c0ece0'); }
+    if (gear.pants === 'pants_iron') { P(x, laX, laTop + 1, 3, 1, '#dbe4f0'); P(x, lbX, lbTop + 1, 3, 1, '#c2ccda'); }
+    const baX = 13 + Math.round(p.legA * 0.6), bbX = 19 + Math.round(p.legB * 0.6);
+    const baY = Math.min(34, bootY - p.liftA), bbY = Math.min(34, bootY - p.liftB);
+    P(x, bbX, bbY, 4, 4, shade(bootsC, -0.16)); P(x, bbX, bbY, 4, 1, shade(bootsC, 0.12)); P(x, bbX, bbY + 3, 4, 1, shade(bootsC, -0.4));
+    P(x, baX, baY, 4, 4, bootsC); P(x, baX, baY, 4, 1, shade(bootsC, 0.3)); P(x, baX, baY + 3, 4, 1, shade(bootsC, -0.36)); P(x, baX + 4, baY + 2, 1, 2, shade(bootsC, 0.06));
+    if (gear.shoes === 'shoes_wind') { P(x, baX + 1, baY + 1, 2, 1, '#d8fff4'); P(x, bbX + 1, bbY + 1, 2, 1, '#c0ece0'); }
     if (gear.shoes === 'shoes_leather') { P(x, baX, baY + 1, 4, 1, shade(bootsC, 0.22)); P(x, bbX, bbY + 1, 4, 1, shade(bootsC, 0.1)); }
 
     // ---------- 뒤팔 ----------
     const armY = torY + 1;
     if (!climb) {
-      const bax = cx - 7, bay = armY + Math.round(p.armSwing * 0.5) - (p.armUp ? 2 : 0);
-      P(x, bax, bay, 2, 6, shade(topC.sleeve, -0.16)); P(x, bax, bay + 6, 2, 2, shade(gloveC, -0.12));
+      const bax = cx - 8, bay = armY + Math.round(p.armSwing * 0.5) - (p.armUp ? 2 : 0);
+      P(x, bax, bay, 2, 4, shade(topC.sleeve, -0.16)); P(x, bax, bay + 4, 2, 2, shade(gloveC, -0.12));
     }
 
-    // ---------- 몸통 ----------
-    const tX = cx - 5;                // 10 wide: cx-5..cx+4
-    const tw = 10 * (0.8 + 0.2 * Math.max(0.5, Math.min(1, p.spin || 1)));
+    // ---------- 몸통 (9행: torY..torY+8) ----------
+    const tw = Math.max(6, Math.round(10 * (0.8 + 0.2 * Math.max(0.5, Math.min(1, p.spin || 1)))));
     const ttX = cx - Math.round(tw / 2);
-    P(x, ttX, torY, Math.round(tw), 9, topC.main);
-    P(x, ttX, torY, Math.round(tw), 1, topC.light);
-    P(x, ttX, torY, 1, 9, topC.light);
-    P(x, ttX + Math.round(tw) - 1, torY, 1, 9, topC.dark);
-    P(x, ttX, torY + 8, Math.round(tw), 1, topC.dark);
+    P(x, ttX + 1, torY, tw - 2, 1, topC.light);              // 둥근 어깨 + 윗면 하이라이트
+    P(x, ttX, torY + 1, tw, 7, topC.main);
+    P(x, ttX, torY + 1, 1, 7, topC.light);
+    P(x, ttX + tw - 1, torY + 1, 1, 7, topC.dark);
+    P(x, ttX + 1, torY + 8, tw - 2, 1, topC.dark);
+
     if (isOutfit) {
-      if (outfit === 0) { // 여행자 튜닉: 사선 띠 + 주머니
-        for (let i = 0; i < 8; i++) P(x, ttX + 1 + Math.floor(i * 0.9), torY + 1 + i, 2, 1, topC.trim);
-        P(x, cx + 1, torY + 5, 3, 3, shade(topC.main, -0.3)); P(x, cx + 2, torY + 6, 1, 1, '#ffd75a');
-      } else if (outfit === 1) { // 모험가 조끼
-        P(x, cx - 1, torY, 2, 8, topC.trim); P(x, ttX, torY, 2, 9, shade(topC.main, -0.2)); P(x, ttX + 8, torY, 2, 9, shade(topC.main, -0.16));
+      if (outfit === 0) { // 여행자 튜닉: 사선 띠 + 주머니 + 벨트
+        for (let i = 0; i < 7; i++) P(x, ttX + 1 + Math.min(tw - 3, Math.floor(i * (tw - 2) / 6)), torY + 1 + i, 2, 1, topC.trim);
+        P(x, cx + 1, torY + 4, 3, 3, shade(topC.main, -0.3)); P(x, cx + 2, torY + 5, 1, 1, '#ffd75a');
+        P(x, ttX, torY + 5, tw, 2, '#5c3a20'); P(x, cx - 1, torY + 5, 2, 2, '#f0c24a'); P(x, cx - 1, torY + 5, 1, 1, '#fff0b0');
+      } else if (outfit === 1) { // 모험가 조끼: 트임 단추 + 양옆 패널
+        P(x, cx - 1, torY + 1, 2, 7, topC.trim); P(x, ttX, torY + 1, 2, 7, shade(topC.main, -0.2)); P(x, ttX + tw - 2, torY + 1, 2, 7, shade(topC.main, -0.16));
         P(x, cx - 1, torY + 3, 2, 1, '#ffd75a'); P(x, cx - 1, torY + 6, 2, 1, '#ffd75a');
-        P(x, cx - 3, torY, 1, 3, topC.trim); P(x, cx + 2, torY, 1, 3, topC.trim);
-      } else if (outfit === 2) { // 마을 로브: 아래 자락까지
-        P(x, ttX - 2, torY + 6, Math.round(tw) + 4, 6, topC.main); P(x, ttX - 2, torY + 6, 1, 6, topC.light); P(x, ttX + Math.round(tw) + 1, torY + 6, 1, 6, topC.dark);
-        P(x, ttX - 2, torY + 11, Math.round(tw) + 4, 1, topC.trim); P(x, cx - 1, torY, 2, 6, topC.trim);
-        P(x, ttX - 2, torY + 9, Math.round(tw) + 4, 1, topC.trim);
-      } else if (outfit === 3) { // 레인저 재킷
-        P(x, ttX - 1, torY, Math.round(tw) + 2, 3, shade(topC.main, -0.22)); P(x, ttX - 1, torY + 3, Math.round(tw) + 2, 1, topC.trim);
+        P(x, cx - 3, torY + 1, 1, 2, topC.trim); P(x, cx + 2, torY + 1, 1, 2, topC.trim);
+        P(x, ttX, torY + 7, tw, 1, '#5c3a20'); P(x, cx - 1, torY + 7, 2, 1, '#f0c24a');
+      } else if (outfit === 2) { // 마을 로브: 아래 자락까지 (rows 30..35)
+        P(x, ttX - 2, 29, tw + 4, 6, topC.main); P(x, ttX - 2, 29, 1, 6, topC.light); P(x, ttX + tw + 1, 29, 1, 6, topC.dark);
+        P(x, ttX - 2, 34, tw + 4, 1, topC.trim); P(x, ttX - 2, 31, tw + 4, 1, topC.trim);
+        P(x, cx - 1, torY + 1, 2, 5, topC.trim); P(x, cx - 1, torY, 2, 1, topC.light);
+      } else if (outfit === 3) { // 레인저 재킷: 어깨 망토깃 + 스트랩
+        P(x, ttX - 1, torY, tw + 2, 3, shade(topC.main, -0.22)); P(x, ttX - 1, torY + 2, tw + 2, 1, topC.trim);
         P(x, cx - 2, torY, 2, 2, topC.trim); P(x, cx + 1, torY, 2, 2, topC.trim);
-        P(x, cx + 2, torY + 5, 2, 2, topC.trim); P(x, cx - 1, torY + 5, 1, 4, topC.trim);
-      } else if (outfit === 4) { // 전사 휘갑
-        for (let i = 0; i < 8; i++) { P(x, ttX + 1 + i, torY + 1 + i, 1, 1, '#6e4a28'); P(x, ttX + Math.round(tw) - 2 - i, torY + 1 + i, 1, 1, '#6e4a28'); }
-        P(x, cx - 1, torY + 3, 3, 3, '#ffd75a'); P(x, cx, torY + 4, 1, 1, '#fff2b0');
-      } else if (outfit === 5) { // 학자 코트
-        P(x, ttX, torY, Math.round(tw), 1, topC.trim); P(x, cx - 1, torY + 1, 2, 8, topC.trim);
-        P(x, cx - 2, torY, 2, 2, shade(topC.main, -0.36)); P(x, cx + 2, torY + 3, 1, 1, topC.trim); P(x, cx + 2, torY + 6, 1, 1, topC.trim);
-        P(x, ttX - 2, torY + 7, 2, 5, topC.main); P(x, ttX + Math.round(tw), torY + 7, 2, 5, shade(topC.main, -0.2));
+        P(x, cx + 2, torY + 4, 2, 2, topC.trim); P(x, cx - 1, torY + 4, 1, 4, topC.trim);
+        P(x, ttX, torY + 7, tw, 1, '#5c3a20'); P(x, cx - 1, torY + 7, 2, 1, '#f0c24a');
+      } else if (outfit === 4) { // 전사 휘갑: 사선 교차 끈 + 금 휘장
+        for (let i = 0; i < 6; i++) { P(x, ttX + 1 + i, torY + 2 + i, 1, 1, '#6e4a28'); P(x, ttX + tw - 2 - i, torY + 2 + i, 1, 1, '#6e4a28'); }
+        P(x, cx - 1, torY + 4, 3, 3, '#ffd75a'); P(x, cx, torY + 5, 1, 1, '#fff2b0');
+      } else if (outfit === 5) { // 학자 코트: 옷깃 + 단추 + 자락
+        P(x, ttX, torY + 1, tw, 1, topC.trim); P(x, cx - 1, torY + 1, 2, 7, topC.trim);
+        P(x, cx - 2, torY + 1, 2, 2, shade(topC.main, -0.36)); P(x, cx + 2, torY + 4, 1, 1, topC.trim); P(x, cx + 2, torY + 6, 1, 1, topC.trim);
+        P(x, ttX - 2, 30, 2, 4, topC.main); P(x, ttX + tw, 30, 2, 4, shade(topC.main, -0.2));
       }
     } else if (gear.top === 'top_iron' || gear.top === 'top_guardian') {
-      P(x, cx - 1, torY + 1, 2, 7, topC.trim); P(x, ttX, torY + 5, Math.round(tw), 1, topC.trim);
-      P(x, ttX, torY, 4, 3, topC.light); P(x, ttX + Math.round(tw) - 4, torY, 4, 3, topC.main);
+      P(x, cx - 1, torY + 1, 2, 7, topC.trim); P(x, ttX, torY + 4, tw, 1, topC.trim);
+      P(x, ttX, torY + 1, 4, 3, topC.light); P(x, ttX + tw - 4, torY + 1, 4, 3, topC.main);
       P(x, ttX + 1, torY + 2, 6, 1, 'rgba(255,255,255,.4)');
-      if (gear.top === 'top_guardian') { P(x, cx - 3, torY + 3, 2, 2, '#ffe07a'); P(x, cx + 2, torY + 3, 2, 2, '#ffe07a'); }
+      if (gear.top === 'top_guardian') { P(x, cx - 3, torY + 4, 2, 2, '#ffe07a'); P(x, cx + 2, torY + 4, 2, 2, '#ffe07a'); }
+      P(x, ttX, torY + 7, tw, 1, '#5c3a20'); P(x, cx - 1, torY + 7, 2, 1, '#f0c24a');
     } else if (gear.top === 'top_leather') {
       P(x, cx - 3, torY + 1, 1, 7, topC.trim); P(x, cx + 3, torY + 1, 1, 7, topC.trim); P(x, cx - 3, torY + 3, 7, 1, topC.trim);
       P(x, cx - 1, torY + 4, 3, 2, shade(topC.main, -0.2));
+      P(x, ttX, torY + 7, tw, 1, '#5c3a20'); P(x, cx - 1, torY + 7, 2, 1, '#f0c24a');
     } else {
-      P(x, cx - 3, torY, 7, 1, topC.trim); P(x, cx - 1, torY + 4, 2, 1, topC.trim);
+      P(x, cx - 3, torY + 1, 7, 1, topC.trim); P(x, cx - 1, torY + 4, 2, 1, topC.trim);
+      P(x, ttX, torY + 5, tw, 2, '#5c3a20'); P(x, cx - 1, torY + 5, 2, 2, '#f0c24a'); P(x, cx - 1, torY + 5, 1, 1, '#fff0b0');
     }
-    // 벨트
-    if (!(isOutfit && outfit === 2)) {
-      P(x, ttX, torY + 5, Math.round(tw), 2, '#5c3a20'); P(x, cx - 1, torY + 5, 2, 2, '#f0c24a'); P(x, cx - 1, torY + 5, 1, 1, '#fff0b0');
-    }
-    // 목걸이
+    // 목걸이 (턱 밑)
     if (gear.necklace) { P(x, cx - 2, torY, 4, 1, gear.necklace === 'neck_silver' ? '#dfe7f4' : '#b07a3c'); P(x, cx - 1, torY + 1, 2, 1, gear.necklace === 'neck_silver' ? '#ffffff' : '#e0b060'); }
 
     // ---------- 머리 ----------
     if (climb) {
       // 뒤통수 (오르기)
-      PE(x, cx, headCy, 6.7, 6.2, hc.main);
-      P(x, cx - 5, headCy - 5, 4, 1, hc.light); P(x, cx + 3, headCy - 3, 3, 4, hc.dark);
-      PE(x, cx, headTop + 5, 8.2, 5.6, hc.main); P(x, cx - 6, headTop + 2, 4, 1, hc.light);
+      PE(x, cx, headCy, 8.4, 6.8, hc.main);
+      P(x, cx - 5, headCy - 5, 4, 1, hc.light); P(x, cx + 3, headCy - 3, 4, 4, hc.dark);
+      PE(x, cx, headTop + 5, 10.2, 6.4, hc.main); P(x, cx - 6, headTop + 2, 4, 1, hc.light);
       drawHairBack(x, cx, headTop, hs, hc);
     } else {
       drawHairBack(x, cx, headTop, hs, hc);
       drawFaceBase(x, cx, headCy, sk);
-      const ey = headCy - 1; // rows 11..13
+      const ey = headCy - 2; // rows 12..15
       drawEyes(x, cx, ey, ec, es, p.blink || anim === 'hurt');
       drawBrows(x, cx, ey, hc.dark, es);
-      // 볼터치
-      P(x, cx - 6, ey + 3, 1, 1, '#ffb0a4'); P(x, cx + 5, ey + 3, 1, 1, '#ffb0a4');
+      // 볼터치 (발그레)
+      P(x, cx - 8, ey + 4, 2, 2, '#ffa39c'); P(x, cx - 8, ey + 4, 1, 1, '#ffc6bc');
+      P(x, cx + 6, ey + 4, 2, 2, '#ffa39c'); P(x, cx + 7, ey + 4, 1, 1, '#ffc6bc');
       // 입
-      if (anim === 'attack' || anim === 'q' || anim === 'e' || anim === 'r') { P(x, cx - 1, ey + 4, 2, 2, '#8a3a2e'); P(x, cx - 1, ey + 5, 1, 1, '#ff9a90'); }
-      else if (p.blink) P(x, cx - 1, ey + 5, 2, 1, '#8a3a2e');
-      else P(x, cx - 1, ey + 5, 2, 1, '#a05a44');
+      if (anim === 'attack' || anim === 'q' || anim === 'e' || anim === 'r') { P(x, cx - 1, ey + 5, 2, 2, '#8a3a2e'); P(x, cx - 1, ey + 6, 1, 1, '#ff9a90'); }
+      else if (p.blink) P(x, cx - 1, ey + 6, 2, 1, '#8a3a2e');
+      else P(x, cx - 1, ey + 6, 2, 1, '#a05a44');
       // 앞머리 / 투구
       if (gear.helmet) drawHelmet(x, cx, headTop, gear.helmet); else drawHairFront(x, cx, headTop, hs, hc);
+      // 헬멧 아래 작은 앞머리 (머리색 보이게)
+      if (gear.helmet) { P(x, cx - 7, headTop + 8, 2, 1, hc.main); P(x, cx + 5, headTop + 8, 2, 1, hc.dark); }
     }
 
     // ---------- 방패 (방어 자세) ----------
     if (p.shield) {
-      const sx = cx + 5, sy = torY - 1;
-      P(x, sx, sy, 9, 13, '#e0b84a'); P(x, sx + 1, sy + 1, 7, 11, '#f4e0a0'); P(x, sx + 2, sy + 2, 5, 9, '#5f9ad8');
-      P(x, sx + 3, sy + 3, 3, 3, '#9fd0f8'); P(x, sx + 4, sy + 2, 1, 9, '#f4e0a0'); P(x, sx + 2, sy + 5, 5, 1, '#f4e0a0');
-      P(x, sx, sy, 9, 1, '#fff0c0'); P(x, sx, sy + 12, 9, 1, '#a8802c');
+      const sx = cx + 4, sy = torY - 2;
+      P(x, sx + 1, sy, 8, 1, '#fff0c0'); P(x, sx, sy + 1, 10, 10, '#e0b84a'); P(x, sx + 1, sy + 11, 8, 1, '#a8802c');
+      P(x, sx + 1, sy + 1, 8, 9, '#f4e0a0'); P(x, sx + 2, sy + 2, 6, 7, '#5f9ad8');
+      P(x, sx + 3, sy + 3, 3, 2, '#9fd0f8'); P(x, sx + 4, sy + 2, 2, 7, '#f4e0a0'); P(x, sx + 2, sy + 4, 6, 1, '#f4e0a0');
+      P(x, sx, sy + 1, 1, 10, shade('#e0b84a', 0.2));
     }
 
     // ---------- 검 + 앞팔 ----------
     if (!climb) {
-      const hx = cx + 7 + p.wOffX, hy = torY + 8 + p.wOffY;
-      // 손 (앞팔 + 장갑)
+      const hx = cx + 7 + p.wOffX, hy = torY + 6 + p.wOffY;
       const shx = cx + 5, shy = armY + (p.armUp ? -2 : 0);
-      P(x, cx + 5, shy, 2, 5, topC.sleeve); P(x, cx + 5, shy, 1, 5, shade(topC.sleeve, 0.2));
-      P(x, cx + 4, shy + 4, 4, 3, gloveC);
-      if (gear.gloves === 'gloves_iron') P(x, cx + 4, shy + 4, 4, 1, '#e8f0fa');
+      P(x, shx, shy, 2, 4, topC.sleeve); P(x, shx, shy, 1, 4, shade(topC.sleeve, 0.2));
+      P(x, shx - 1, shy + 3, 4, 3, gloveC);
+      if (gear.gloves === 'gloves_iron') P(x, shx - 1, shy + 3, 4, 1, '#e8f0fa');
       drawSword(x, gear.weapon, hx, hy, p.wAngle);
       // 손이 검 위에 오도록 한 번 더
-      P(x, cx + 4, shy + 4, 4, 3, gloveC);
-      if (gear.gloves === 'gloves_iron') P(x, cx + 4, shy + 4, 4, 1, '#e8f0fa');
-      if (gear.ring) P(x, cx + 6, shy + 5, 1, 1, gear.ring === 'ring_ruby' ? '#e84a5a' : (gear.ring === 'ring_guard' ? '#5aa0e0' : '#e8a04a'));
+      P(x, shx - 1, shy + 3, 4, 3, gloveC);
+      if (gear.gloves === 'gloves_iron') P(x, shx - 1, shy + 3, 4, 1, '#e8f0fa');
+      if (gear.ring) P(x, shx + 1, shy + 4, 1, 1, gear.ring === 'ring_ruby' ? '#e84a5a' : (gear.ring === 'ring_guard' ? '#5aa0e0' : '#e8a04a'));
     }
 
     return addOutline(c, OUT);
@@ -654,52 +740,55 @@
   };
 
   // ============================================================
-  //  NPC 8명 — 저마다 다른 실루엣·복장·소품·색
+  //  NPC 8명 — 아기자기 2등신 · 저마다 다른 실루엣·복장·소품·색
   // ============================================================
   function npcBase(c, o) {
     // o: { bob, sk, hair, hs, top, pants, boots, glove, beard, short }
     const cx = AX + 0, up = o.bob || 0;
-    const headTop = 2 + up + (o.short ? 1 : 0), headCy = 11 + up + (o.short ? 1 : 0);
-    const torY = 19 + up + (o.short ? 1 : 0);
-    const legY = 28 + up + (o.short ? 1 : 0);
-    const bootY = 33;
+    const headTop = 4 + up, headCy = 14 + up;
+    const torY = 22 + up, legY = 31 + up, bootY = 34;
     if (o.behind) o.behind(c, cx, up);
     // 다리 · 부츠
     const pc = o.pants, bc = o.boots;
-    P(c, 15, legY, 3, 33 - legY, pc); P(c, 15, legY, 1, 33 - legY, shade(pc, 0.2));
-    P(c, 19, legY, 3, 33 - legY, shade(pc, -0.14));
-    P(c, 19, bootY, 4, 5, shade(bc, -0.16)); P(c, 19, bootY, 4, 1, shade(bc, 0.1)); P(c, 19, bootY + 4, 4, 1, shade(bc, -0.4));
-    P(c, 14, bootY, 4, 5, bc); P(c, 14, bootY, 4, 1, shade(bc, 0.3)); P(c, 14, bootY + 4, 4, 1, shade(bc, -0.36)); P(c, 18, bootY + 3, 1, 2, shade(bc, 0.1));
-    // 몸통
+    P(c, 14, legY, 3, 3, pc); P(c, 14, legY, 1, 3, shade(pc, 0.2));
+    P(c, 19, legY, 3, 3, shade(pc, -0.14));
+    P(c, 19, bootY, 4, 4, shade(bc, -0.16)); P(c, 19, bootY, 4, 1, shade(bc, 0.1)); P(c, 19, bootY + 3, 4, 1, shade(bc, -0.4));
+    P(c, 13, bootY, 4, 4, bc); P(c, 13, bootY, 4, 1, shade(bc, 0.3)); P(c, 13, bootY + 3, 4, 1, shade(bc, -0.36)); P(c, 17, bootY + 2, 1, 2, shade(bc, 0.1));
+    // 몸통 (9행)
     const tc = o.top;
     const tw = o.wide ? 12 : 10, tx = cx - Math.round(tw / 2);
-    P(c, tx, torY, tw, 9, tc.main); P(c, tx, torY, tw, 1, tc.light); P(c, tx, torY, 1, 9, tc.light);
-    P(c, tx + tw - 1, torY, 1, 9, tc.dark); P(c, tx, torY + 8, tw, 1, tc.dark);
+    P(c, tx + 1, torY, tw - 2, 1, tc.light || shade(tc.main, 0.2));
+    P(c, tx, torY + 1, tw, 7, tc.main);
+    P(c, tx, torY + 1, 1, 7, tc.light || tc.main);
+    P(c, tx + tw - 1, torY + 1, 1, 7, tc.dark);
+    P(c, tx + 1, torY + 8, tw - 2, 1, tc.dark);
     if (o.torso) o.torso(c, cx, torY, tw, tx);
     // 뒤팔
-    if (!o.noArmL) { P(c, tx - 3, torY + 1, 3, 6, shade(tc.sleeve || tc.main, -0.15)); P(c, tx - 3, torY + 7, 3, 2, shade(o.sk.shade, 0)); }
+    if (!o.noArmL) { P(c, tx - 2, torY + 1, 2, 4, shade(tc.sleeve || tc.main, -0.15)); P(c, tx - 2, torY + 5, 2, 2, o.sk.shade); }
     // 머리
     if (o.behindHead) o.behindHead(c, cx, headTop);
     drawHairBack(c, cx, headTop, o.hs, o.hair);
     drawFaceBase(c, cx, headCy, o.sk);
-    const ey = headCy - 1;
+    const ey = headCy - 2;
     drawEyes(c, cx, ey, o.eyeC || { c1: '#4a3e3a', c2: '#7c6c64' }, o.es || 0, o.blink);
     if (o.brows !== false) drawBrows(c, cx, ey, o.hair.dark, o.es || 0);
-    P(c, cx - 6, ey + 3, 1, 1, '#ffb0a4'); P(c, cx + 5, ey + 3, 1, 1, '#ffb0a4');
+    P(c, cx - 8, ey + 4, 2, 2, '#ffa39c'); P(c, cx - 8, ey + 4, 1, 1, '#ffc6bc');
+    P(c, cx + 6, ey + 4, 2, 2, '#ffa39c'); P(c, cx + 7, ey + 4, 1, 1, '#ffc6bc');
     if (o.beard) {
-      // 수염: 입 주변 ~ 턱 아래
-      P(c, cx - 4, ey + 3, 8, 1, o.beard); P(c, cx - 3, ey + 4, 7, 1, o.beard); P(c, cx - 2, ey + 5, 5, 2, o.beard);
-      P(c, cx - 4, ey + 3, 8, 1, o.beardL || o.beard);
-      P(c, cx - 1, ey + 3, 2, 1, '#8a3a2e');
+      // 수염: 입 주변 ~ 턱 아래 (2등신 큰 턱에 맞춰 넉넉히)
+      P(c, cx - 5, ey + 4, 10, 2, o.beard); P(c, cx - 4, ey + 6, 8, 2, o.beard); P(c, cx - 2, ey + 8, 4, 2, o.beard);
+      P(c, cx - 5, ey + 4, 10, 1, o.beardL || o.beard);
+      P(c, cx - 4, ey + 7, 3, 1, shade(o.beard, -0.14));
+      P(c, cx - 1, ey + 6, 2, 1, '#8a3a2e');
     } else {
-      P(c, cx - 1, ey + 5, 2, 1, o.mouth || '#a05a44');
+      P(c, cx - 1, ey + 6, 2, 1, o.mouth || '#a05a44');
     }
     if (o.face) o.face(c, cx, ey);
     if (o.helmet) o.helmet(c, cx, headTop); else drawHairFront(c, cx, headTop, o.hs, o.hair);
     if (o.head) o.head(c, cx, headTop);
     // 앞팔 + 소품
     if (o.front) o.front(c, cx, torY, tc);
-    else { P(c, cx + 5, torY + 1, 2, 5, tc.sleeve || tc.main); P(c, cx + 4, torY + 5, 4, 3, o.glove || o.sk.base); }
+    else { P(c, cx + 5, torY + 1, 2, 4, tc.sleeve || tc.main); P(c, cx + 4, torY + 5, 4, 3, o.glove || o.sk.base); }
     return addOutline(c, OUT);
   }
 
@@ -711,18 +800,15 @@
       const sk = { base: '#ffe0c4', shade: '#ecb894', light: '#fff2e2' };
       const top = { main: '#3f5c9a', light: '#5f80c2', dark: '#2c4376', trim: '#f0c24a', sleeve: '#e8e4d8' };
       return npcBase(c, {
-        bob, sk, hair, hs: 2, top, pants: '#3a4870', boots: '#4a3a2a', glove: '#e8e4d8', beard: null,
+        bob, sk, hair, hs: 2, top, pants: '#3a4870', boots: '#4a3a2a', glove: '#e8e4d8',
         torso(c2, cx, ty) {
-          P(c2, cx - 5, ty, 3, 2, '#f0c24a'); P(c2, cx + 3, ty, 3, 2, '#d8a832'); // 금 견장
-          P(c2, cx - 1, ty, 2, 8, '#f0c24a'); P(c2, cx - 1, ty + 3, 2, 1, '#fff2b0');
-          P(c2, cx, ty + 6, 2, 2, '#f0c24a'); // 단추
-          P(c2, cx - 5, ty + 5, 10, 2, '#5c3a20'); P(c2, cx - 1, ty + 5, 2, 2, '#f0c24a');
+          P(c2, cx - 5, ty + 1, 3, 2, '#f0c24a'); P(c2, cx + 2, ty + 1, 3, 2, '#d8a832');   // 금 견장
+          P(c2, cx - 5, ty + 1, 3, 1, '#fff0a8'); P(c2, cx + 2, ty + 1, 3, 1, '#f0c24a');
+          P(c2, cx - 1, ty + 2, 2, 4, '#f0c24a'); P(c2, cx - 1, ty + 3, 2, 1, '#fff2b0');   // 앞단추 줄
+          P(c2, cx - 5, ty + 6, 10, 2, '#5c3a20'); P(c2, cx - 1, ty + 6, 2, 2, '#f0c24a');   // 벨트
         },
         behind(c2, cx, up) { // 허리 검집
-          P(c2, cx - 7, 29 + up, 2, 6, '#c8a04a'); P(c2, cx - 7, 30 + up, 1, 5, '#e8d8a8');
-        },
-        front(c2, cx, ty, tc2) {
-          P(c2, cx + 5, ty + 1, 2, 5, tc2.sleeve); P(c2, cx + 4, ty + 5, 4, 3, '#e8e4d8');
+          P(c2, cx - 9, 27 + up, 2, 8, '#c8a04a'); P(c2, cx - 9, 28 + up, 1, 6, '#e8d8a8'); P(c2, cx - 10, 26 + up, 4, 2, '#f0c24a');
         },
       });
     },
@@ -736,36 +822,38 @@
         bob, sk, hair, hs: 2, top, pants: '#f4e8cc', boots: '#7a5232', glove: '#f4e8cc', es: 2,
         eyeC: { c1: '#3a8a4c', c2: '#78cc84' },
         torso(c2, cx, ty) {
-          P(c2, cx - 2, ty + 1, 4, 7, '#fff4dc'); P(c2, cx - 2, ty + 5, 4, 3, '#f2e4c0'); // 앞치마
-          P(c2, cx - 5, ty, 10, 1, '#fff4dc'); P(c2, cx - 1, ty, 2, 1, '#7fc874');
+          P(c2, cx - 2, ty + 2, 4, 6, '#fff4dc'); P(c2, cx - 2, ty + 5, 4, 3, '#f2e4c0'); // 앞치마
+          P(c2, cx - 5, ty + 1, 10, 1, '#fff4dc'); P(c2, cx - 1, ty + 1, 2, 1, '#7fc874');
           P(c2, cx - 5, ty + 5, 10, 1, '#3c7c40');
         },
         behind(c2, cx, up) { // 드레스 자락
-          P(c2, cx - 7, 27 + up, 14, 6, '#5aa85a'); P(c2, cx - 7, 27 + up, 1, 6, '#7fc874'); P(c2, cx + 6, 27 + up, 1, 6, '#3c7c40'); P(c2, cx - 7, 32 + up, 14, 1, '#fff2d6');
+          P(c2, cx - 7, 29, 14, 7, '#5aa85a'); P(c2, cx - 7, 29, 1, 7, '#7fc874'); P(c2, cx + 6, 29, 1, 7, '#3c7c40'); P(c2, cx - 7, 35, 14, 1, '#fff2d6');
+          P(c2, cx - 6, 30, 4, 2, '#7fc874'); P(c2, cx + 2, 31, 3, 2, '#4a9450');
         },
-        head(c2, cx, top) { // 깃 모자
-          P(c2, cx - 6, top - 1, 12, 2, '#4f9a4a'); P(c2, cx - 7, top + 1, 15, 2, '#6cb860'); P(c2, cx - 6, top - 1, 5, 1, '#8fd87a');
-          P(c2, cx + 6, top - 5, 2, 4, '#fff2cc'); P(c2, cx + 8, top - 7, 2, 3, '#ffe6a8');
-          P(c2, cx - 1, top, 2, 2, '#ffd75a');
+        head(c2, cx, top2) { // 깃 모자
+          P(c2, cx - 4, top2 - 2, 9, 1, '#5fae52'); P(c2, cx - 6, top2 - 1, 13, 1, '#6cb860'); P(c2, cx - 8, top2, 17, 1, '#4f9a4a');
+          P(c2, cx - 9, top2 + 1, 19, 2, '#4f9a4a'); P(c2, cx - 7, top2 - 1, 4, 1, '#8fd87a');
+          P(c2, cx + 5, top2 - 6, 2, 4, '#fff2cc'); P(c2, cx + 7, top2 - 8, 2, 3, '#ffe6a8');
+          P(c2, cx - 1, top2 + 1, 3, 2, '#ffd75a');
         },
       });
     },
     // 대장장이 벤 — 넓은 어깨 · 갈색 수염 · 붉은 앞치마 · 망치
     ben(c, f) {
       const bob = [0, 0, -1, 0][f % 4];
-      const hair = { main: '#5a3a22', light: '#8a5c38', dark: '#3a2212' };
+      const hair = { main: '#6a4628', light: '#94683e', dark: '#442a16' };
       const sk = { base: '#f2c092', shade: '#d09668', light: '#fcdeb8' };
       const top = { main: '#8a5c3a', light: '#b07c52', dark: '#5e3a22', trim: '#c8a06a', sleeve: '#e8d8c0' };
       return npcBase(c, {
         bob, sk, hair, hs: 4, top, pants: '#5a4636', boots: '#3e2c1e', glove: '#8a5a32', wide: true, beard: '#7a5230', beardL: '#9c7046', es: 1,
         eyeC: { c1: '#4a3418', c2: '#8a6438' },
         torso(c2, cx, ty) {
-          P(c2, cx - 4, ty + 2, 8, 7, '#b0553c'); P(c2, cx - 4, ty + 2, 8, 1, '#c86a4c'); P(c2, cx - 4, ty + 6, 8, 2, '#8a3e2c'); // 앞치마
+          P(c2, cx - 4, ty + 2, 8, 6, '#b0553c'); P(c2, cx - 4, ty + 2, 8, 1, '#c86a4c'); P(c2, cx - 4, ty + 6, 8, 2, '#8a3e2c'); // 앞치마
           P(c2, cx - 4, ty + 1, 1, 2, '#b0553c'); P(c2, cx + 3, ty + 1, 1, 2, '#b0553c');
           P(c2, cx - 5, ty + 1, 2, 2, '#e8d8c0'); P(c2, cx + 4, ty + 1, 2, 2, '#d8c8b0');
         },
         front(c2, cx, ty) { // 망치
-          P(c2, cx + 4, ty + 5, 4, 3, '#e8d8c0'); P(c2, cx + 6, ty - 2, 2, 8, '#8a5c34'); P(c2, cx + 4, ty - 5, 7, 4, '#9aa4b2'); P(c2, cx + 4, ty - 5, 7, 1, '#d0d8e2'); P(c2, cx + 4, ty - 2, 7, 1, '#6e7884');
+          P(c2, cx + 4, ty + 5, 4, 3, '#e8d8c0'); P(c2, cx + 7, ty - 2, 2, 8, '#8a5c34'); P(c2, cx + 5, ty - 5, 8, 4, '#9aa4b2'); P(c2, cx + 5, ty - 5, 8, 1, '#d0d8e2'); P(c2, cx + 5, ty - 2, 8, 1, '#6e7884');
         },
       });
     },
@@ -779,22 +867,25 @@
         bob, sk, hair, hs: 5, top, pants: '#4a3470', boots: '#3a2a44', glove: '#e8dcc0', es: 2,
         eyeC: { c1: '#7a4ac4', c2: '#b48cf2' }, blink: f === 3,
         torso(c2, cx, ty) {
-          P(c2, cx - 5, ty, 10, 1, '#e0c25a'); P(c2, cx - 1, ty + 1, 2, 7, '#e0c25a'); P(c2, cx - 5, ty + 8, 10, 1, '#e0c25a');
+          P(c2, cx - 5, ty + 1, 10, 1, '#e0c25a'); P(c2, cx - 1, ty + 1, 2, 7, '#e0c25a'); P(c2, cx - 5, ty + 7, 10, 1, '#e0c25a');
           P(c2, cx - 4, ty + 2, 2, 2, '#8e72c0'); P(c2, cx + 2, ty + 2, 2, 2, '#5a3e8a');
         },
         behind(c2, cx, up) { // 로브 자락
-          P(c2, cx - 7, 26 + up, 14, 7, '#6a4f9a'); P(c2, cx - 7, 26 + up, 1, 7, '#8e72c0'); P(c2, cx + 6, 26 + up, 1, 7, '#4a3470'); P(c2, cx - 7, 32 + up, 14, 1, '#e0c25a');
+          P(c2, cx - 7, 29, 14, 7, '#6a4f9a'); P(c2, cx - 7, 29, 1, 7, '#8e72c0'); P(c2, cx + 6, 29, 1, 7, '#4a3470'); P(c2, cx - 7, 35, 14, 1, '#e0c25a');
         },
-        face(c2, cx, ey) { // 둥근 안경
-          P(c2, cx - 7, ey, 7, 1, '#f0c24a'); P(c2, cx - 7, ey + 3, 6, 1, '#f0c24a'); P(c2, cx - 7, ey, 1, 4, '#f0c24a'); P(c2, cx - 1, ey, 1, 4, '#f0c24a');
-          P(c2, cx + 1, ey, 7, 1, '#f0c24a'); P(c2, cx + 2, ey + 3, 5, 1, '#f0c24a'); P(c2, cx + 1, ey, 1, 4, '#f0c24a'); P(c2, cx + 7, ey, 1, 4, '#f0c24a');
+        face(c2, cx, ey) { // 둥근 안경 (큰 눈 둘레에 금테)
+          P(c2, cx - 7, ey - 1, 5, 1, '#f0c24a'); P(c2, cx - 7, ey + 4, 5, 1, '#f0c24a'); P(c2, cx - 7, ey, 1, 4, '#f0c24a'); P(c2, cx - 3, ey, 1, 4, '#f0c24a');
+          P(c2, cx + 2, ey - 1, 5, 1, '#f0c24a'); P(c2, cx + 2, ey + 4, 5, 1, '#f0c24a'); P(c2, cx + 2, ey, 1, 4, '#f0c24a'); P(c2, cx + 6, ey, 1, 4, '#f0c24a');
+          P(c2, cx - 2, ey + 1, 4, 1, '#f0c24a');
+          P(c2, cx - 7, ey - 1, 2, 1, '#fff2b0');
         },
         head(c2, cx, top2) { // 학자 모자
-          P(c2, cx - 8, top2 - 1, 17, 2, '#4a3470'); P(c2, cx - 5, top2 - 4, 11, 3, '#6a4f9a'); P(c2, cx - 3, top2 - 6, 7, 2, '#7e62b0');
-          P(c2, cx - 5, top2 - 3, 4, 1, '#b88ce8'); P(c2, cx - 1, top2 - 1, 2, 1, '#e0c25a');
+          P(c2, cx - 9, top2 + 1, 19, 2, '#4a3470'); P(c2, cx - 9, top2 + 1, 19, 1, '#7e62b0');
+          P(c2, cx - 5, top2 - 3, 11, 4, '#6a4f9a'); P(c2, cx - 3, top2 - 5, 7, 2, '#7e62b0'); P(c2, cx - 5, top2 - 3, 4, 1, '#b88ce8');
+          P(c2, cx - 1, top2 + 1, 2, 1, '#e0c25a'); P(c2, cx + 8, top2 + 2, 2, 4, '#e0c25a');
         },
         front(c2, cx, ty) { // 초록 물약 플라스크
-          P(c2, cx + 4, ty + 5, 4, 3, '#e8dcc0'); P(c2, cx + 5, ty + 2, 3, 4, '#8a5a34'); P(c2, cx + 4, ty + 3, 5, 4, '#5ac07a'); P(c2, cx + 5, ty + 4, 1, 2, '#c8f8d8');
+          P(c2, cx + 4, ty + 5, 3, 3, '#e8dcc0'); P(c2, cx + 6, ty + 2, 3, 4, '#8a5a34'); P(c2, cx + 5, ty + 3, 5, 5, '#5ac07a'); P(c2, cx + 6, ty + 4, 1, 2, '#c8f8d8'); P(c2, cx + 5, ty + 3, 5, 1, '#a8e8b8');
         },
       });
     },
@@ -808,15 +899,15 @@
         bob, sk, hair, hs: 1, top, pants: '#d4c6a4', boots: '#7a5a3a', glove: sk.base, beard: '#f4f0e6', beardL: '#ffffff', es: 3,
         eyeC: { c1: '#5a4a3a', c2: '#9a8064' },
         torso(c2, cx, ty) {
-          P(c2, cx - 1, ty + 1, 2, 7, '#e0b850'); P(c2, cx - 5, ty + 5, 10, 1, '#e0b850'); P(c2, cx - 5, ty, 10, 1, '#e0b850');
-          P(c2, cx - 4, ty + 2, 2, 2, '#fffaf0'); P(c2, cx - 2, ty + 5, 1, 1, '#c89a3a');
+          P(c2, cx - 1, ty + 1, 2, 7, '#e0b850'); P(c2, cx - 5, ty + 6, 10, 1, '#e0b850'); P(c2, cx - 5, ty + 1, 10, 1, '#e0b850');
+          P(c2, cx - 4, ty + 2, 2, 2, '#fffaf0'); P(c2, cx - 2, ty + 4, 1, 1, '#c89a3a');
         },
         behind(c2, cx, up) { // 긴 로브 자락
-          P(c2, cx - 7, 26 + up, 14, 7, '#f4ecd8'); P(c2, cx - 7, 26 + up, 1, 7, '#d4c6a4'); P(c2, cx + 6, 26 + up, 1, 7, '#c2b28e'); P(c2, cx - 7, 32 + up, 14, 1, '#e0b850');
+          P(c2, cx - 7, 29, 14, 7, '#f4ecd8'); P(c2, cx - 7, 29, 1, 7, '#d4c6a4'); P(c2, cx + 6, 29, 1, 7, '#c2b28e'); P(c2, cx - 7, 35, 14, 1, '#e0b850');
         },
         front(c2, cx, ty) { // 지팡이 + 금 장식
-          P(c2, cx + 5, ty + 4, 3, 3, '#ffe0c4'); P(c2, cx + 8, 16 + bob, 2, 21, '#96683c'); P(c2, cx + 8, 16 + bob, 1, 21, '#b98a58');
-          P(c2, cx + 7, 13 + bob, 4, 4, '#ffd45a'); P(c2, cx + 8, 14 + bob, 2, 2, '#fff6c8'); P(c2, cx + 7, 13 + bob, 4, 1, '#fff0a0');
+          P(c2, cx + 5, ty + 4, 3, 3, '#ffe0c4'); P(c2, cx + 8, 15 + bob, 2, 22, '#96683c'); P(c2, cx + 8, 15 + bob, 1, 22, '#b98a58');
+          P(c2, cx + 7, 11 + bob, 4, 4, '#ffd45a'); P(c2, cx + 8, 12 + bob, 2, 2, '#fff6c8'); P(c2, cx + 7, 11 + bob, 4, 1, '#fff0a0'); P(c2, cx + 6, 12 + bob, 1, 2, '#ffd45a');
         },
       });
     },
@@ -830,16 +921,18 @@
         bob, sk, hair, hs: 3, top, pants: '#8a5a34', boots: '#573a26', glove: sk.base, es: 2,
         eyeC: { c1: '#a85a20', c2: '#f0a850' },
         torso(c2, cx, ty) {
-          P(c2, cx - 4, ty + 2, 8, 7, '#a8703c'); P(c2, cx - 4, ty + 2, 8, 1, '#c48a52'); P(c2, cx - 4, ty + 5, 8, 1, '#7e5230'); // 가죽 앞치마
+          P(c2, cx - 4, ty + 2, 8, 6, '#a8703c'); P(c2, cx - 4, ty + 2, 8, 1, '#c48a52'); P(c2, cx - 4, ty + 6, 8, 2, '#7e5230'); // 가죽 앞치마
           P(c2, cx - 1, ty + 5, 3, 2, '#6e4628'); P(c2, cx, ty + 5, 1, 1, '#f0c24a');
-          P(c2, cx - 4, ty, 1, 2, '#c8483a'); P(c2, cx + 3, ty, 1, 2, '#c8483a');
+          P(c2, cx - 4, ty + 1, 1, 2, '#c8483a'); P(c2, cx + 3, ty + 1, 1, 2, '#c8483a');
         },
         head(c2, cx, top2) { // 빨간 두건
-          P(c2, cx - 7, top2 + 3, 15, 2, '#d0503c'); P(c2, cx - 7, top2 + 3, 15, 1, '#f07a62'); P(c2, cx + 6, top2 + 4, 4, 3, '#b8382a'); P(c2, cx + 8, top2 + 3, 2, 2, '#d0503c');
+          P(c2, cx - 9, top2 + 1, 19, 2, '#d0503c'); P(c2, cx - 9, top2 + 1, 19, 1, '#f07a62');
+          P(c2, cx + 7, top2 + 2, 4, 3, '#b8382a'); P(c2, cx + 10, top2 + 1, 2, 2, '#d0503c');
+          P(c2, cx - 2, top2 + 1, 4, 2, '#ffe0a0');
         },
         front(c2, cx, ty) { // 원형 방패
-          PE(c2, cx + 8, ty + 5, 6.5, 6.5, '#8e9cb0'); PE(c2, cx + 8, ty + 5, 5.2, 5.2, '#c4cedc'); PE(c2, cx + 8, ty + 5, 2.4, 2.4, '#f0c24a');
-          P(c2, cx + 6, ty + 2, 2, 1, '#eef4fc'); P(c2, cx + 4, ty + 1, 2, 2, '#fff2dc');
+          PE(c2, cx + 8, ty + 5, 6.2, 6.2, '#8e9cb0'); PE(c2, cx + 8, ty + 5, 4.8, 4.8, '#c4cedc'); PE(c2, cx + 8, ty + 5, 2.2, 2.2, '#f0c24a');
+          P(c2, cx + 6, ty + 2, 2, 1, '#eef4fc'); P(c2, cx + 4, ty + 4, 2, 2, '#eef4fc'); P(c2, cx + 5, ty + 1, 2, 2, '#fff2dc');
         },
       });
     },
@@ -850,24 +943,25 @@
       const sk = { base: '#ffe6d0', shade: '#efb998', light: '#fff5ea' };
       const top = { main: '#5c9e54', light: '#84c478', dark: '#3f7a44', trim: '#f0d090', sleeve: '#84c478' };
       return npcBase(c, {
-        bob, sk, hair, hs: 1, top, pants: '#4c7a48', boots: '#5e3c22', glove: sk.base, short: true, es: 2,
+        bob, sk, hair, hs: 1, top, pants: '#4c7a48', boots: '#5e3c22', glove: sk.base, es: 2,
         eyeC: { c1: '#5a3a20', c2: '#a87840' },
         behind(c2, cx, up) { // 배낭
-          P(c2, cx - 9, 21 + up, 6, 9, '#8a6238'); P(c2, cx - 9, 21 + up, 6, 1, '#b08a58'); P(c2, cx - 9, 26 + up, 6, 1, '#644424');
-          P(c2, cx - 9, 26 + up, 5, 1, '#84b074');
+          P(c2, cx - 11, 23 + up, 6, 9, '#8a6238'); P(c2, cx - 11, 23 + up, 6, 1, '#b08a58'); P(c2, cx - 11, 28 + up, 6, 1, '#644424');
+          P(c2, cx - 10, 24 + up, 4, 4, '#a67c4a'); P(c2, cx - 11, 30 + up, 5, 1, '#84b074');
         },
         torso(c2, cx, ty) {
-          P(c2, cx - 4, ty + 1, 1, 7, '#8a6238'); P(c2, cx + 3, ty + 1, 1, 7, '#8a6238'); P(c2, cx - 5, ty + 4, 10, 1, '#6a4424'); P(c2, cx - 1, ty + 4, 2, 1, '#ffd75a');
+          P(c2, cx - 4, ty + 1, 1, 7, '#8a6238'); P(c2, cx + 3, ty + 1, 1, 7, '#8a6238'); P(c2, cx - 5, ty + 5, 10, 2, '#6a4424'); P(c2, cx - 1, ty + 5, 2, 2, '#ffd75a');
         },
         head(c2, cx, top2) { // 버섯 갓
-          PE(c2, cx, top2 + 2, 10.5, 6.2, '#bf4e26'); PE(c2, cx, top2 + 1, 10.2, 5.6, '#e8703c');
+          PE(c2, cx, top2 + 2.5, 11.5, 6.2, '#bf4e26'); PE(c2, cx, top2 + 1.5, 11.2, 5.6, '#e8703c');
           P(c2, cx - 7, top2 - 2, 4, 1, '#ff9a62'); P(c2, cx - 2, top2 - 4, 5, 1, '#ff9a62');
           P(c2, cx - 6, top2 + 2, 3, 2, '#fff4e0'); P(c2, cx + 3, top2 - 1, 3, 2, '#fff4e0'); P(c2, cx, top2 + 3, 2, 2, '#fff4e0');
-          P(c2, cx - 10, top2 + 5, 21, 1, '#f8e8c8');
+          P(c2, cx - 6, top2 + 2, 1, 1, '#ffe0c0'); P(c2, cx + 3, top2 - 1, 1, 1, '#ffe0c0');
+          P(c2, cx - 11, top2 + 6, 23, 1, '#f8e8c8'); P(c2, cx - 11, top2 + 7, 23, 1, '#c89a6a');
         },
         front(c2, cx, ty) { // 나무 지팡이 + 잎
-          P(c2, cx + 5, ty + 4, 3, 3, '#ffe6d0'); P(c2, cx + 8, 15 + bob, 2, 22, '#96683c'); P(c2, cx + 8, 15 + bob, 1, 22, '#c89a66');
-          P(c2, cx + 8, 12 + bob, 4, 3, '#7cc46e'); P(c2, cx + 10, 11 + bob, 2, 1, '#a8e08a');
+          P(c2, cx + 5, ty + 4, 3, 3, '#ffe6d0'); P(c2, cx + 8, 14 + bob, 2, 23, '#96683c'); P(c2, cx + 8, 14 + bob, 1, 23, '#c89a66');
+          P(c2, cx + 8, 11 + bob, 4, 3, '#7cc46e'); P(c2, cx + 10, 10 + bob, 2, 1, '#a8e08a'); P(c2, cx + 9, 12 + bob, 1, 1, '#c8f0a8');
         },
       });
     },
@@ -881,17 +975,18 @@
         bob, sk, hair, hs: 0, top, pants: '#3d3e4a', boots: '#48301e', glove: sk.base, es: 1,
         eyeC: { c1: '#3f6a4a', c2: '#86c07c' },
         behind(c2, cx, up) { // 망토 + 등에 창
-          poly(c2, [[cx - 7, 20 + up], [cx + 6, 20 + up], [cx + 8 + sw, 33], [cx - 6 + sw, 33]], '#425c40');
-          P(c2, cx - 7, 20 + up, 13, 3, '#5c8058'); P(c2, cx - 6 + sw, 31, 14, 2, '#2c4230');
-          line(c2, cx - 5, 31 + up, cx + 8, 2 + up, '#8a6238', 2); line(c2, cx + 6, 4 + up, cx + 9, 2 + up, '#c8d4e4', 2); P(c2, cx + 5, 5 + up, 3, 2, '#eef4ff');
+          poly(c2, [[cx - 7, 22 + up], [cx + 6, 22 + up], [cx + 8 + sw, 35], [cx - 6 + sw, 35]], '#425c40');
+          P(c2, cx - 7, 22 + up, 13, 3, '#5c8058'); P(c2, cx - 6 + sw, 33, 14, 2, '#2c4230');
+          line(c2, cx - 5, 33 + up, cx + 8, 3 + up, '#8a6238', 2); line(c2, cx + 6, 5 + up, cx + 9, 3 + up, '#c8d4e4', 2); P(c2, cx + 5, 4 + up, 3, 2, '#eef4ff');
         },
         torso(c2, cx, ty) {
-          P(c2, cx - 5, ty, 10, 2, '#f09a62'); P(c2, cx - 5, ty, 10, 1, '#f8b47c'); P(c2, cx + 4, ty + 1, 3, 2, '#d4783e'); // 스카프
-          P(c2, cx - 1, ty + 2, 2, 1, '#d4783e'); P(c2, cx - 5, ty + 2, 10, 1, '#5c8058');
+          P(c2, cx - 5, ty + 1, 10, 2, '#f09a62'); P(c2, cx - 5, ty + 1, 10, 1, '#f8b47c'); P(c2, cx + 3, ty + 2, 3, 2, '#d4783e'); // 스카프
+          P(c2, cx - 1, ty + 3, 2, 1, '#d4783e'); P(c2, cx - 5, ty + 3, 10, 1, '#5c8058');
         },
-        face(c2, cx, ey) { // 고글 (이마 위, 머리카락에 얹음)
-          P(c2, cx - 6, 5 + bob, 5, 3, '#8a6238'); P(c2, cx + 2, 5 + bob, 5, 3, '#7a5630');
-          P(c2, cx - 5, 6 + bob, 3, 2, '#bfe6fa'); P(c2, cx + 3, 6 + bob, 3, 2, '#bfe6fa'); P(c2, cx - 5, 6 + bob, 1, 1, '#ffffff');
+        head(c2, cx, top2) { // 고글 (이마 위, 머리카락에 얹음)
+          P(c2, cx - 6, top2 + 1, 5, 3, '#8a6238'); P(c2, cx + 2, top2 + 1, 5, 3, '#7a5630');
+          P(c2, cx - 5, top2 + 2, 3, 2, '#bfe6fa'); P(c2, cx + 3, top2 + 2, 3, 2, '#bfe6fa');
+          P(c2, cx - 5, top2 + 2, 1, 1, '#ffffff'); P(c2, cx + 3, top2 + 2, 1, 1, '#ffffff'); P(c2, cx - 1, top2 + 2, 3, 1, '#6a4a2a');
         },
         front(c2, cx, ty) { // 랜턴
           P(c2, cx + 4, ty + 4, 3, 3, '#f4caa4'); P(c2, cx + 5, ty + 6, 1, 3, '#6e6252');
@@ -922,189 +1017,272 @@
   };
 
   // ------------------------------------------------------------
-  //  초상화 — 머리 부분을 정수 배율로 확대 (16×16 → zoom 배)
+  //  초상화 — 2등신 큰 머리 부분을 정수 배율로 확대 (20×20 → zoom 배)
   // ------------------------------------------------------------
   A.portrait = function (lookId, zoom) {
-    zoom = zoom || 4;
+    zoom = zoom || 3;
     const gbk = lookId === 'hero' ? [AK.ART_GEAR ? Object.values(AK.ART_GEAR).join(',') : '', JSON.stringify(AK.ART_LOOK || {})].join('|') : '';
     const key = 'pt|' + lookId + '|' + zoom + '|' + gbk;
     if (heroCache.has(key)) return heroCache.get(key);
-    const Z = zoom * 16;
+    const SRC = 20;                    // 20×20 버퍼px 크롭 (머리 + 턱 밑 한 줄)
+    const Z = zoom * SRC;
     const [c, x] = mk(Z, Z);
     x.imageSmoothingEnabled = false;
-    // 배경 판 (파스텔 + 테두리)
-    P(x, 0, 0, Z, Z, '#f6e6c4'); P(x, 0, 0, Z, Math.max(1, zoom), '#fbf2dc'); P(x, 0, Z - Math.max(1, zoom), Z, Math.max(1, zoom), '#e2cfa4');
-    P(x, 0, 0, Math.max(1, zoom), Z, '#fbf2dc'); P(x, Z - Math.max(1, zoom), 0, Math.max(1, zoom), Z, '#dcc79a');
+    // 배경 판 (파스텔 + 픽셀 테두리 + 아래 셰이드)
+    P(x, 0, 0, Z, Z, '#f6e6c4'); P(x, 0, 0, Z, zoom, '#fbf2dc'); P(x, 0, Z - zoom, Z, zoom, '#e2cfa4');
+    P(x, 0, 0, zoom, Z, '#fbf2dc'); P(x, Z - zoom, 0, zoom, Z, '#dcc79a');
+    P(x, zoom, Z - zoom * 3, Z - zoom * 2, zoom, '#efdcb4');
     let fr;
     if (lookId === 'hero') fr = A.heroFrame('idle', 0, AK.ART_GEAR || A.defaultGear(AK.ART_LOOK), AK.ART_LOOK);
     else if (lookId === 'morgan') fr = null;
     else fr = A.npcFrame(lookId, 0);
-    if (fr) x.drawImage(fr, AX - 8, 2, 16, 16, 0, 0, Z, Z);
+    if (fr) x.drawImage(fr, AX - 10, 4, SRC, SRC, 0, 0, Z, Z);
     heroCache.set(key, c);
     return c;
   };
 
   // ============================================================
-  //  몬스터 7종 — 발 중심 원점, 버퍼 픽셀
+  //  v2.3 몬스터 7종 — 발 중심 원점, 버퍼 픽셀 · 아기자기 3단 셰이딩 · 반짝이 눈 · 볼터치
   // ============================================================
   function monSlime(c, t, o) {
     const hop = o.state === 'move' ? Math.max(0, Math.sin(o.animT * 7)) : Math.max(0, Math.sin(t / 500)) * 0.4;
     const lift = Math.round(hop * 4);
     const sq = hop > 0.55 ? 1 : 0;
-    const w = 8 + sq, h = 8 - sq;
+    const w = 10.5 + sq, h = 8.2 - sq * 0.6;
     // 그림자
-    P(c, -8 + sq, -1, 16 - sq * 2, 2, 'rgba(30,20,10,.25)');
-    // 몸통 (돔)
-    PE(c, 0, -2 - lift - h + 2, w, h, '#4f9e4a');
-    PE(c, 0, -3 - lift - h + 2, w - 1, h - 1, '#74d15c');
-    P(c, -w + 2, -lift - h * 2 + 1, 4, 3, '#a6ef86'); P(c, -w + 2, -lift - h * 2 + 1, 2, 1, '#d0ffb8');
-    // 풀잎 새싹
-    P(c, -1, -lift - h * 2 - 1, 2, 4, '#3f8a3e');
-    P(c, 1, -lift - h * 2 - 4, 4, 3, '#7fd86a'); P(c, 1, -lift - h * 2 - 4, 2, 1, '#b4f49a');
-    // 얼굴
-    const ey = -lift - h * 2 + 6;
-    P(c, -5, ey, 2, 3, '#1f3a1c'); P(c, 3, ey, 2, 3, '#1f3a1c');
-    P(c, -5, ey, 1, 1, '#a8f08a'); P(c, 3, ey, 1, 1, '#a8f08a');
-    P(c, -7, ey + 3, 2, 1, '#ffb0a4'); P(c, 5, ey + 3, 2, 1, '#ffb0a4');
-    P(c, -2, ey + 4, 4, 1, '#245a22'); P(c, -1, ey + 5, 2, 1, '#245a22');
+    P(c, -10 + sq, -1, 20 - sq * 2, 2, 'rgba(30,20,10,.25)'); P(c, -7 + sq, 0, 14 - sq * 2, 1, 'rgba(30,20,10,.16)');
+    const by = -2 - lift;                       // 몸 바닥
+    // 3단 셰이딩 돔: 아래 그늘 → 본색 → 윗면 밝음 → 하이라이트
+    PE(c, 0, by - h + 2, w, h + 0.8, '#3a8a42');
+    PE(c, 0, by - h + 1.2, w, h, '#58c050');
+    PE(c, -0.8, by - h + 0.4, w - 1.6, h - 1.4, '#86e070');
+    PE(c, -2.6, by - h - 0.6, w - 4.6, h - 3.6, '#b6f496');
+    P(c, -6, by - h * 2 + 1, 4, 2, '#e4ffcc'); P(c, -5, by - h * 2, 3, 1, '#ffffff');
+    P(c, 5, by - h - 1, 2, 1, '#c8f8b0');
+    // 풀잎 새싹 (줄기 + 잎 2장)
+    P(c, -1, by - h * 2 - 2, 2, 4, '#3f8a3e');
+    P(c, -6, by - h * 2 - 5, 5, 3, '#6fcc5e'); P(c, -6, by - h * 2 - 5, 3, 1, '#a8f08a'); P(c, -6, by - h * 2 - 3, 5, 1, '#4ea84c');
+    P(c, 1, by - h * 2 - 6, 5, 3, '#7fd86a'); P(c, 1, by - h * 2 - 6, 3, 1, '#c0f8a4'); P(c, 1, by - h * 2 - 4, 5, 1, '#58b24a');
+    P(c, 5, by - h * 2 - 4, 2, 2, '#3f8a3e');
+    // 얼굴 — 큰 반짝이 눈 3×4 두 개 (동그란 검은 눈 + 흰 광택)
+    const ey = by - Math.round(h * 1.5) - 1;
+    for (const ex of [-6, 2]) {
+      P(c, ex + 1, ey, 2, 1, '#173417');
+      P(c, ex, ey + 1, 3, 2, '#173417');
+      P(c, ex + 1, ey + 3, 2, 1, '#173417');
+      P(c, ex, ey + 1, 1, 1, '#ffffff');
+      P(c, ex + 2, ey + 2, 1, 1, '#3f8a42');
+    }
+    // 볼터치 · 웃는 입(ω)
+    P(c, -9, ey + 3, 2, 1, '#ffb0a4'); P(c, 7, ey + 3, 2, 1, '#ffb0a4');
+    P(c, -1, ey + 4, 3, 1, '#245a22'); P(c, -2, ey + 3, 1, 1, '#245a22'); P(c, 2, ey + 3, 1, 1, '#245a22');
+    P(c, 0, ey + 5, 1, 1, '#7fd07a');
   }
   function monSnail(c, t, o) {
     const st = o.state === 'attack' ? 2 : Math.round(Math.sin(t / 700)) > 0 ? 1 : 0;
-    P(c, -10, -1, 22, 2, 'rgba(30,20,10,.25)');
-    // 몸통 (기어가는 발)
-    PE(c, -4 + st, -4, 10, 4, '#d8b87c'); PE(c, -4 + st, -5, 9.5, 3.4, '#f2dba6'); P(c, -12 + st, -6, 5, 2, '#fff0cc');
-    // 더듬이
-    P(c, -13 + st, -14, 2, 9, '#e0c088'); P(c, -6 + st, -16, 2, 10, '#e0c088');
-    P(c, -14 + st, -16, 4, 4, '#3a2a1e'); P(c, -13 + st, -15, 2, 2, '#ffffff'); P(c, -13 + st, -14, 1, 1, '#3a2a1e');
-    P(c, -7 + st, -18, 4, 4, '#3a2a1e'); P(c, -6 + st, -17, 2, 2, '#ffffff'); P(c, -6 + st, -16, 1, 1, '#3a2a1e');
-    // 껍질 (나선)
-    PE(c, 4, -10, 9, 9, '#b85524'); PE(c, 4, -11, 8, 8, '#f2964c'); PE(c, 3, -13, 5, 4, '#ffd28c');
-    P(c, 1, -9, 3, 2, '#b85524'); P(c, 4, -12, 4, 1, '#b85524'); P(c, 5, -8, 4, 2, '#b85524'); P(c, 8, -11, 2, 3, '#b85524'); P(c, 4, -6, 3, 2, '#c2602a');
-    P(c, 0, -14, 3, 2, '#ffe4b8');
+    P(c, -12, -1, 25, 2, 'rgba(30,20,10,.25)'); P(c, -10, 0, 20, 1, 'rgba(30,20,10,.16)');
+    // 몸통 (기어가는 발) — 3단
+    PE(c, -5 + st, -4.5, 10.5, 4.2, '#c8a066');
+    PE(c, -5 + st, -5.4, 10, 3.6, '#f0d8a2');
+    PE(c, -8 + st, -6.6, 5, 1.6, '#fff0cc');
+    P(c, -14 + st, -5, 4, 2, '#fff0cc'); P(c, -14 + st, -3, 4, 1, '#d8b87c');
+    // 더듬이 (2개) + 큰 눈
+    P(c, -13 + st, -14, 2, 9, '#e0c088'); P(c, -13 + st, -14, 1, 9, '#f6e2b0');
+    P(c, -6 + st, -16, 2, 11, '#e0c088'); P(c, -6 + st, -16, 1, 11, '#f6e2b0');
+    for (const [ex, eyy] of [[-15 + st, -19], [-8 + st, -21]]) {
+      // 동그란 반짝이 눈 4×4
+      P(c, ex + 1, eyy, 2, 1, '#3a2a1e'); P(c, ex, eyy + 1, 4, 2, '#3a2a1e'); P(c, ex + 1, eyy + 3, 2, 1, '#3a2a1e');
+      P(c, ex + 1, eyy + 1, 1, 1, '#ffffff'); P(c, ex + 2, eyy + 2, 1, 1, '#a86a3a');
+    }
+    // 볼터치 · 입
+    P(c, -11 + st, -8, 2, 1, '#ffb0a4'); P(c, -3 + st, -8, 2, 1, '#ffb0a4');
+    P(c, -8 + st, -7, 3, 1, '#a05a44'); P(c, -9 + st, -8, 1, 1, '#a05a44'); P(c, -5 + st, -8, 1, 1, '#a05a44');
+    // 껍질 (나선 3단 + 광택)
+    PE(c, 4, -11, 9.8, 9.8, '#a8481e');
+    PE(c, 4, -11.6, 9.2, 9.2, '#f08a3e');
+    PE(c, 2.6, -12.8, 6.2, 5.4, '#ffc070');
+    P(c, -1, -16, 3, 2, '#ffe4b0'); P(c, 0, -17, 2, 1, '#fff6d8');
+    // 나선 줄 (짙은 주황 2px)
+    P(c, 0, -10, 4, 2, '#b0501e'); P(c, 4, -13, 4, 2, '#b0501e'); P(c, 7, -10, 3, 3, '#b0501e');
+    P(c, 5, -8, 4, 2, '#c2602a'); P(c, 4, -5, 3, 2, '#8e3a16');
+    P(c, 1, -8, 2, 2, '#ffd28c'); P(c, 8, -14, 2, 2, '#ffe0a8');
   }
   function monMushroom(c, t, o) {
     const bob = Math.round(Math.sin(t / 480));
     const shoot = o.state === 'attack' ? 1 : 0;
-    P(c, -9, -1, 18, 2, 'rgba(30,20,10,.25)');
-    // 줄기
-    P(c, -5, -15 + bob, 10, 15, '#e0cba4'); P(c, -5, -15 + bob, 10, 1, '#fff2d8'); P(c, -5, -15 + bob, 2, 15, '#f4e4c4'); P(c, 3, -15 + bob, 2, 15, '#c8b08a');
-    // 얼굴
-    P(c, -4, -8 + bob, 2, 3, '#3a2418'); P(c, 2, -8 + bob, 2, 3, '#3a2418'); P(c, -4, -8 + bob, 1, 1, '#c89a6a'); P(c, 2, -8 + bob, 1, 1, '#c89a6a');
-    P(c, -6, -5 + bob, 2, 1, '#ffb0a4'); P(c, 4, -5 + bob, 2, 1, '#ffb0a4');
-    P(c, -1, -5 + bob, 2, 2, '#8a3a2a');
-    // 갓
+    P(c, -11, -1, 22, 2, 'rgba(30,20,10,.25)'); P(c, -8, 0, 16, 1, 'rgba(30,20,10,.16)');
+    // 줄기 (3단)
+    P(c, -5, -15 + bob, 10, 14, '#d8c096'); P(c, -5, -15 + bob, 3, 14, '#f6e6c4'); P(c, -5, -15 + bob, 10, 1, '#fff4dc'); P(c, 3, -15 + bob, 2, 14, '#c0a67c');
+    // 발밑 잔디 한 줌
+    P(c, -8, -2, 3, 2, '#5fae52'); P(c, 6, -2, 3, 2, '#4f9e48'); P(c, -10, -3, 1, 2, '#6fc060');
+    // 얼굴 — 큰 반짝이 눈 + 볼터치 + 입
+    const ey = -10 + bob;
+    for (const ex of [-5, 2]) {
+      P(c, ex + 1, ey, 1, 1, '#2a1a12'); P(c, ex, ey + 1, 3, 3, '#2a1a12');
+      P(c, ex + (ex < 0 ? 0 : 2), ey + 1, 1, 1, '#ffffff');
+      P(c, ex + 1, ey + 2, 1, 1, '#8a5a3a');
+      P(c, ex, ey + 4, 3, 1, '#2a1a12');
+    }
+    P(c, -8, ey + 3, 2, 1, '#ffb0a4'); P(c, 6, ey + 3, 2, 1, '#ffb0a4');
+    P(c, -1, ey + 4, 2, 1, '#7a3226');
+    // 갓 (3단 + 점박이 + 밑단)
     const cy = -15 + bob - (shoot ? 1 : 0);
-    PE(c, 0, cy - 3, 12, 8, '#a83a2c');
-    PE(c, 0, cy - 4, 11, 7.4, '#e8563e');
-    P(c, -7, cy - 9, 5, 2, '#ff8a6c'); P(c, -4, cy - 10, 4, 1, '#ff9a7c');
+    PE(c, 0, cy - 3, 12.5, 8.2, '#9c3428');
+    PE(c, 0, cy - 4, 12, 7.8, '#e8563e');
+    PE(c, -1, cy - 4.6, 9, 5, '#ff7a5c');
+    P(c, -8, cy - 9, 5, 2, '#ffa888'); P(c, -5, cy - 10, 3, 1, '#ffc0a0');
     // 갓 밑단
-    P(c, -9, cy + 2, 18, 2, '#c23a2c'); P(c, -8, cy + 2, 16, 1, '#f4e2c0');
-    // 점박이
-    P(c, -7, cy - 4, 3, 2, '#fff3df'); P(c, 1, cy - 7, 4, 3, '#fff3df'); P(c, 6, cy - 3, 3, 2, '#fff3df'); P(c, -1, cy, 2, 2, '#fff3df');
-    P(c, 1, cy - 7, 2, 1, '#ffe0c0');
+    P(c, -10, cy + 3, 20, 2, '#c23a2c'); P(c, -9, cy + 3, 18, 1, '#f8e6c4'); P(c, -10, cy + 5, 20, 1, '#8e3024');
+    // 점박이 (하이라이트 포함)
+    P(c, -8, cy - 4, 4, 3, '#fff6e6'); P(c, -7, cy - 4, 2, 1, '#ffffff');
+    P(c, 1, cy - 8, 5, 3, '#fff6e6'); P(c, 2, cy - 8, 2, 1, '#ffffff');
+    P(c, 7, cy - 2, 3, 3, '#fff6e6'); P(c, -2, cy, 3, 2, '#fff6e6'); P(c, 5, cy - 5, 2, 2, '#fff6e6');
   }
   function monWolf(c, t, o) {
     const run = o.state === 'move' || o.state === 'charge';
     const ph = run ? o.animT * 16 : t / 300;
     const bob = run ? Math.round(Math.sin(ph) * 1.2) : 0;
     const lunge = o.state === 'attack' ? 3 : 0;
-    P(c, -12, -1, 26, 2, 'rgba(30,20,10,.25)');
-    // 꼬리
-    poly(c, [[-11, -12 + bob], [-18, -19 + bob], [-17, -22 + bob], [-13, -19 + bob], [-9, -14 + bob]], '#6b7e9c');
-    P(c, -18, -22 + bob, 3, 2, '#d0dcf0');
+    P(c, -13, -1, 28, 2, 'rgba(30,20,10,.25)'); P(c, -10, 0, 22, 1, 'rgba(30,20,10,.16)');
+    // 꼬리 (3단 + 흰 끝)
+    poly(c, [[-11, -12 + bob], [-19, -19 + bob], [-18, -24 + bob], [-13, -20 + bob], [-9, -14 + bob]], '#5c7190');
+    poly(c, [[-11, -12 + bob], [-17, -18 + bob], [-16, -22 + bob], [-12, -19 + bob], [-9, -14 + bob]], '#7d92b2');
+    P(c, -18, -24 + bob, 3, 2, '#f0f4fc'); P(c, -17, -25 + bob, 2, 1, '#ffffff');
     // 다리 4개
     const lo = run ? [Math.round(Math.sin(ph) * 2), Math.round(Math.sin(ph + 3.14) * 2), Math.round(Math.sin(ph + 3.14) * 2), Math.round(Math.sin(ph) * 2)] : [0, 0, 0, 0];
-    P(c, -9 + lo[0], -7 + bob, 3, 7, '#6b7e9c'); P(c, -9 + lo[0], -1, 5, 2, '#4a566c');
-    P(c, 6 + lo[3], -7 + bob, 3, 7, '#8297b6'); P(c, 6 + lo[3], -1, 5, 2, '#4a566c');
-    P(c, -3 + lo[1], -7 + bob, 3, 7, '#8297b6');
-    // 몸통
-    PE(c, 0, -12 + bob, 12, 7, '#5f7492'); PE(c, 0, -13 + bob, 11.4, 6.4, '#7d92b2');
-    P(c, -8, -15 + bob, 8, 2, '#a4b4d0');
-    P(c, -5, -9 + bob, 10, 3, '#e8f0fc'); P(c, -4, -9 + bob, 8, 2, '#f4f8ff');
+    P(c, -10 + lo[0], -7 + bob, 3, 7, '#5c7190'); P(c, -10 + lo[0], -2, 5, 2, '#3f4b60');
+    P(c, 6 + lo[3], -7 + bob, 3, 7, '#7d92b2'); P(c, 6 + lo[3], -2, 5, 2, '#3f4b60');
+    P(c, -3 + lo[1], -7 + bob, 3, 7, '#7d92b2'); P(c, -3 + lo[1], -2, 3, 2, '#4a566c');
+    // 몸통 (3단)
+    PE(c, 0, -12 + bob, 12.5, 7.4, '#52678a');
+    PE(c, 0, -13 + bob, 11.8, 6.8, '#7d92b2');
+    P(c, -8, -16 + bob, 8, 2, '#a4b8d8');
+    P(c, -5, -9.5 + bob, 11, 3.4, '#e8f0fc'); P(c, -4, -9.5 + bob, 6, 1, '#ffffff');
+    P(c, 2, -9 + bob, 4, 1, '#c8d6ec');
     // 머리
     const hx = 10 + lunge, hy = -16 + bob;
-    // 귀
-    poly(c, [[hx - 5, hy - 5], [hx - 5, hy - 12], [hx, hy - 5]], '#6f84a4');
-    poly(c, [[hx + 2, hy - 5], [hx + 5, hy - 12], [hx + 7, hy - 4]], '#8196b6');
-    P(c, hx - 4, hy - 9, 2, 3, '#f4a8b4'); P(c, hx + 4, hy - 10, 2, 3, '#f4a8b4');
-    // 얼굴
-    PE(c, hx + 1, hy, 7, 6.5, '#647a98'); PE(c, hx + 1, hy - 0.5, 6.4, 6, '#8196b6');
-    P(c, hx + 1, hy - 5, 4, 2, '#acbcd8');
-    // 주둥이
-    P(c, hx + 4, hy + 1, 6, 4, '#dbe6f6'); P(c, hx + 4, hy + 1, 6, 1, '#f4f8ff');
-    P(c, hx + 9, hy + 2, 2, 2, '#2f3440');
+    // 귀 2개 (분홍 속)
+    poly(c, [[hx - 5, hy - 5], [hx - 6, hy - 13], [hx, hy - 6]], '#6f84a4');
+    poly(c, [[hx - 4, hy - 6], [hx - 4.5, hy - 11], [hx - 1, hy - 7]], '#f4a8b4');
+    poly(c, [[hx + 2, hy - 5], [hx + 5, hy - 13], [hx + 8, hy - 4]], '#8196b6');
+    poly(c, [[hx + 3, hy - 6], [hx + 5, hy - 11], [hx + 6, hy - 6]], '#f4a8b4');
+    // 얼굴 (둥근 2등신 머리)
+    PE(c, hx + 1, hy, 7.6, 7.0, '#5c7190');
+    PE(c, hx + 1, hy - 0.6, 7.0, 6.4, '#8196b6');
+    P(c, hx - 1, hy - 5, 5, 2, '#a4b8d8');
+    P(c, hx - 4, hy - 3, 3, 1, '#c8d6ec');
+    // 주둥이 (흰 털) + 코 + 입
+    P(c, hx + 4, hy + 1, 6, 4, '#dbe6f6'); P(c, hx + 4, hy + 1, 6, 1, '#ffffff'); P(c, hx + 4, hy + 4, 6, 1, '#b4c2da');
+    P(c, hx + 9, hy + 2, 2, 2, '#2f3440'); P(c, hx + 10, hy + 2, 1, 1, '#8a94a8');
     P(c, hx + 4, hy + 5, 4, 1, '#3a3340');
     P(c, hx + 5, hy + 5, 1, 2, '#ffffff'); P(c, hx + 7, hy + 5, 1, 2, '#ffffff');
-    // 눈
+    // 눈 (평소 파랑 반짝 / 공격·예고 붉게)
     const angry = o.state === 'attack' || o.state === 'windup';
-    P(c, hx - 1, hy - 2, 2, 2, angry ? '#ff6a4a' : '#243040'); P(c, hx - 1, hy - 2, 1, 1, angry ? '#ffd0a0' : '#9fd0ff');
-    P(c, hx - 3, hy - 4, 4, 1, '#3a4a66');
-    P(c, hx - 5, hy + 1, 2, 1, '#ffb0c0');
+    const ec1 = angry ? '#d84a32' : '#2f4a9a', ec2 = angry ? '#ff9a6a' : '#7fb0ff';
+    P(c, hx - 2, hy - 3, 4, 1, '#3a4a66');
+    P(c, hx - 2, hy - 2, 4, 3, ec1); P(c, hx - 1, hy - 2, 2, 1, ec2);
+    P(c, hx - 2, hy - 2, 1, 1, '#ffffff'); P(c, hx - 1, hy, 1, 1, '#1a2438');
+    P(c, hx - 3, hy - 4, 5, 1, '#3a4a66');
+    P(c, hx - 6, hy + 1, 2, 1, '#ffb0c0');
   }
   function monHedgehog(c, t, o) {
     const rolling = o.state === 'move' || o.state === 'attack';
-    P(c, -9, -1, 18, 2, 'rgba(30,20,10,.25)');
+    P(c, -11, -1, 22, 2, 'rgba(30,20,10,.25)');
     if (rolling) {
       const ang = (o.animT || t / 1000) * 14;
-      PE(c, 0, -7, 7.4, 7.4, '#8e5a2c'); PE(c, 0, -7.4, 6.6, 6.6, '#b67c44');
+      PE(c, 0, -8, 8.2, 8.2, '#7a4a26');
+      PE(c, 0, -8.4, 7.4, 7.4, '#b67c44');
+      PE(c, -1.4, -9.6, 4.4, 4, '#dcaa70');
       for (let i = 0; i < 8; i++) {
         const a = ang + i * Math.PI / 4;
-        poly(c, [[Math.cos(a) * 5 + Math.cos(a + 1.57) * 2, -7 + Math.sin(a) * 5 + Math.sin(a + 1.57) * 2], [Math.cos(a) * 9.6, -7 + Math.sin(a) * 9.6], [Math.cos(a) * 5 - Math.cos(a + 1.57) * 2, -7 + Math.sin(a) * 5 - Math.sin(a + 1.57) * 2]], i % 2 ? '#8e5a2c' : '#a86e3a');
+        const tipL = i % 2 === 0;
+        poly(c, [[Math.cos(a) * 5.5 + Math.cos(a + 1.57) * 2, -8 + Math.sin(a) * 5.5 + Math.sin(a + 1.57) * 2], [Math.cos(a) * 10.8, -8 + Math.sin(a) * 10.8], [Math.cos(a) * 5.5 - Math.cos(a + 1.57) * 2, -8 + Math.sin(a) * 5.5 - Math.sin(a + 1.57) * 2]], i % 2 ? '#8e5a2c' : '#c88e52');
+        if (tipL) P(c, Math.cos(a) * 10.6 - 1, -8 + Math.sin(a) * 10.6 - 1, 2, 2, '#ffe0b0');
       }
-      PE(c, 0, -8, 3, 2.4, '#d8a468');
+      P(c, -3, -12, 3, 2, '#ffe4b8');
+      // 구르는 속도선
+      P(c, -13, -9, 3, 1, 'rgba(255,240,200,.7)'); P(c, 10, -6, 3, 1, 'rgba(255,240,200,.7)');
     } else {
-      // 등가시
-      for (let i = 0; i < 5; i++) { const sx = -8 + i * 3; poly(c, [[sx, -12], [sx + 1.5, -19], [sx + 3, -12]], i % 2 ? '#8a5a2c' : '#a86e3a'); }
-      PE(c, -2, -9, 9, 6.4, '#7a4a26'); PE(c, -2, -9.4, 8.4, 5.8, '#b67c44'); P(c, -7, -13, 5, 2, '#d8a468');
-      // 얼굴
-      PE(c, 6, -8, 5.2, 5.2, '#f2d4a6'); PE(c, 6, -8.4, 4.6, 4.6, '#fff0d4');
-      P(c, 4, -10, 2, 2, '#33241a'); P(c, 4, -10, 1, 1, '#c89a6a');
-      P(c, 10, -8, 2, 2, '#3a2a1e'); P(c, 10, -8, 1, 1, '#fff');
-      P(c, 2, -6, 2, 1, '#ffb0a4');
-      P(c, 6, -4, 3, 1, '#8a4a36');
-      P(c, 1, -1, 4, 2, '#f2d4a6'); P(c, 6, -1, 4, 2, '#e8c494');
+      // 등가시 3겹 (밝은 끝)
+      for (let i = 0; i < 6; i++) { const sx = -10 + i * 3.2; const hh = 7 + (i % 2) * 2; poly(c, [[sx, -12], [sx + 1.6, -12 - hh], [sx + 3.2, -12]], i % 2 ? '#8a5a2c' : '#b67c44'); P(c, sx + 1, -12 - hh, 2, 2, '#ffe2b4'); }
+      PE(c, -3, -9, 9.6, 7.0, '#6e4222'); PE(c, -3, -9.6, 9.0, 6.4, '#b67c44'); PE(c, -5, -11.4, 5, 3, '#dcaa70');
+      P(c, -8, -13, 4, 2, '#ffd8a8');
+      // 얼굴 (크림)
+      PE(c, 6, -8.6, 5.8, 5.8, '#e8c898'); PE(c, 6, -9.2, 5.2, 5.2, '#fff0d4');
+      P(c, 3, -12, 5, 2, '#fff8e8');
+      // 큰 눈 + 반짝 + 코 + 미소 + 볼터치
+      P(c, 4, -10, 3, 1, '#33241a'); P(c, 4, -9, 3, 3, '#33241a'); P(c, 4, -9, 1, 1, '#ffffff'); P(c, 5, -8, 1, 1, '#c89a6a');
+      P(c, 9, -8, 2, 2, '#3a2a1e'); P(c, 9, -8, 1, 1, '#ff9a9a');
+      P(c, 1, -7, 2, 1, '#ffb0a4');
+      P(c, 6, -5, 3, 1, '#8a4a36');
+      // 발
+      P(c, 0, -2, 4, 2, '#f2d4a6'); P(c, 5, -2, 5, 2, '#e8c494'); P(c, 5, -2, 5, 1, '#f8e2bc');
     }
   }
   function monGolem(c, t, o) {
     const armUp = o.state === 'windup' ? 6 : 0;
     const bob = o.state === 'move' ? (Math.round(Math.sin((o.animT || 0) * 6)) + 1) / 2 : 0;
-    P(c, -12, -1, 24, 2, 'rgba(30,20,10,.25)');
+    P(c, -13, -1, 26, 2, 'rgba(30,20,10,.25)'); P(c, -10, 0, 20, 1, 'rgba(30,20,10,.16)');
     const by = -bob;
-    // 다리
-    P(c, -9, -7 + by, 7, 7, '#646d79'); P(c, -9, -7 + by, 7, 1, '#8f99a6'); P(c, 2, -7 + by, 7, 7, '#5a636f'); P(c, 2, -7 + by, 7, 1, '#7e8894');
-    // 몸통
-    P(c, -11, -22 + by, 22, 16, '#646d79'); P(c, -11, -22 + by, 20, 14, '#8f99a6'); P(c, -11, -22 + by, 20, 2, '#bcc6d2'); P(c, -11, -22 + by, 2, 14, '#a8b2c0');
-    P(c, -8, -20 + by, 4, 3, '#6c9a52'); P(c, -7, -21 + by, 3, 2, '#8fd070'); // 이끼
-    // 핵 (발광)
-    P(c, -3, -15 + by, 6, 6, '#c87a20'); P(c, -2, -14 + by, 4, 4, '#ffc45a'); P(c, -2, -14 + by, 2, 2, '#fff4b0');
-    // 머리
-    P(c, -7, -31 + by, 14, 10, '#646d79'); P(c, -7, -31 + by, 12, 8, '#9aa4b0'); P(c, -7, -31 + by, 12, 2, '#c4ceda');
-    P(c, -4, -27 + by, 2, 2, '#ffe07a'); P(c, 2, -27 + by, 2, 2, '#ffe07a'); P(c, -4, -27 + by, 1, 1, '#fff6c8'); P(c, 2, -27 + by, 1, 1, '#fff6c8');
-    // 팔
+    // 다리 (3단 블록)
+    P(c, -9, -7 + by, 7, 7, '#5c6572'); P(c, -9, -7 + by, 7, 1, '#9aa4b2'); P(c, -9, -5 + by, 1, 5, '#78828f');
+    P(c, 2, -7 + by, 7, 7, '#525b68'); P(c, 2, -7 + by, 7, 1, '#8f99a6'); P(c, -3, -1, 3, 1, '#3a424c');
+    // 몸통 (3단 + 이끼 + 발광 핵)
+    P(c, -11, -22 + by, 22, 16, '#5c6572');
+    P(c, -11, -22 + by, 20, 14, '#8f99a6');
+    P(c, -11, -22 + by, 20, 2, '#c0cad6'); P(c, -11, -22 + by, 2, 14, '#aeb8c6');
+    P(c, -6, -24 + by, 12, 3, '#a8b2c0'); P(c, -4, -25 + by, 8, 1, '#d0dae6');
+    // 균열
+    P(c, -8, -13 + by, 1, 4, '#4a525e'); P(c, -7, -10 + by, 2, 1, '#4a525e'); P(c, 6, -19 + by, 1, 3, '#4a525e');
+    // 이끼 (밝은 끝 + 꽃 한 송이)
+    P(c, -10, -22 + by, 6, 3, '#5f9a4a'); P(c, -9, -23 + by, 4, 1, '#8fd470'); P(c, -8, -21 + by, 2, 1, '#b4f094');
+    P(c, -7, -24 + by, 2, 1, '#ffd0e0'); P(c, -8, -25 + by, 1, 1, '#fff0f8');
+    // 핵 (발광 3단 + 광선)
+    P(c, -4, -17 + by, 8, 8, '#8a5210'); P(c, -3, -16 + by, 6, 6, '#f0a030'); P(c, -2, -15 + by, 4, 4, '#ffd870'); P(c, -1, -14 + by, 2, 2, '#fff8d0');
+    P(c, -6, -14 + by, 1, 2, '#ffc860'); P(c, 5, -14 + by, 1, 2, '#ffc860');
+    // 머리 (3단 + 발광 눈 + 이끼)
+    P(c, -7, -32 + by, 14, 10, '#5c6572'); P(c, -7, -32 + by, 12, 8, '#9aa4b0');
+    P(c, -7, -32 + by, 12, 2, '#ccd6e2'); P(c, -7, -32 + by, 2, 8, '#b4beca');
+    P(c, 4, -31 + by, 3, 2, '#6f9a52');
+    P(c, -5, -28 + by, 3, 3, '#3a2a18'); P(c, 2, -28 + by, 3, 3, '#3a2a18');
+    P(c, -4, -27 + by, 2, 2, '#ffe07a'); P(c, 2, -27 + by, 2, 2, '#ffe07a');
+    P(c, -4, -27 + by, 1, 1, '#fff8d8'); P(c, 2, -27 + by, 1, 1, '#fff8d8');
+    P(c, -1, -25 + by, 2, 1, '#525b68'); P(c, -2, -24 + by, 4, 1, '#7a8490');
+    // 팔 (3단 블록 + 손가락)
     const ay = by;
-    P(c, -17, -20 + ay - armUp, 6, 12, '#7e8894'); P(c, -17, -20 + ay - armUp, 6, 2, '#a8b2c0');
-    P(c, -18, -9 + ay - armUp, 8, 7, '#8f99a6'); P(c, -18, -9 + ay - armUp, 8, 2, '#bcc6d2'); P(c, -18, -3 + ay - armUp, 8, 1, '#646d79');
-    P(c, 11, -20 + ay - armUp, 6, 12, '#6e7884'); P(c, 11, -20 + ay - armUp, 6, 2, '#98a2ae');
-    P(c, 10, -9 + ay - armUp, 8, 7, '#7e8894'); P(c, 10, -9 + ay - armUp, 8, 2, '#aab4c0'); P(c, 10, -3 + ay - armUp, 8, 1, '#5a636f');
-    if (o.state === 'windup') { P(c, 10, -30 + ay, 8, 8, '#8f99a6'); P(c, 10, -30 + ay, 8, 2, '#bcc6d2'); }
+    P(c, -18, -20 + ay - armUp, 6, 12, '#737d8a'); P(c, -18, -20 + ay - armUp, 6, 2, '#b0bac6'); P(c, -18, -19 + ay - armUp, 1, 10, '#9aa4b2');
+    P(c, -19, -9 + ay - armUp, 8, 7, '#8f99a6'); P(c, -19, -9 + ay - armUp, 8, 2, '#c4ceda'); P(c, -19, -3 + ay - armUp, 8, 1, '#5c6572');
+    P(c, -20, -6 + ay - armUp, 2, 2, '#aab4c0'); P(c, -19, -8 + ay - armUp, 1, 3, '#6f7884');
+    P(c, 12, -20 + ay - armUp, 6, 12, '#667080'); P(c, 12, -20 + ay - armUp, 6, 2, '#98a2ae'); P(c, 12, -19 + ay - armUp, 1, 10, '#8a94a2');
+    P(c, 11, -9 + ay - armUp, 8, 7, '#7e8894'); P(c, 11, -9 + ay - armUp, 8, 2, '#b0bac6'); P(c, 11, -3 + ay - armUp, 8, 1, '#525b68');
+    P(c, 18, -6 + ay - armUp, 2, 2, '#96a0ac'); P(c, 18, -8 + ay - armUp, 1, 3, '#5c6572');
+    if (o.state === 'windup') { P(c, 11, -31 + ay, 8, 8, '#8f99a6'); P(c, 11, -31 + ay, 8, 2, '#ccd6e2'); P(c, 10, -27 + ay, 1, 3, '#c4ceda'); P(c, 12, -23 + ay, 2, 2, '#ccd6e2'); P(c, 16, -23 + ay, 2, 2, '#ccd6e2'); }
   }
   function monBat(c, t, o) {
     const flap = Math.round(Math.sin(t / 110));
     const wy = flap * 3;
-    const cx = 0, cy = -9;
-    // 날개
-    poly(c, [[cx - 3, cy - 2], [cx - 9, cy - 6 - wy], [cx - 14, cy - 4 - wy], [cx - 11, cy - 1 - wy * 0.5], [cx - 12, cy + 2], [cx - 6, cy + 1], [cx - 3, cy + 3]], '#543a86');
-    poly(c, [[cx - 3, cy - 2], [cx - 8, cy - 5 - wy], [cx - 12, cy - 4 - wy], [cx - 8, cy], [cx - 4, cy + 1]], '#7a58b0');
-    poly(c, [[cx + 2, cy - 2], [cx + 8, cy - 6 - wy], [cx + 13, cy - 4 - wy], [cx + 10, cy - 1 - wy * 0.5], [cx + 11, cy + 2], [cx + 5, cy + 1], [cx + 2, cy + 3]], '#543a86');
-    poly(c, [[cx + 2, cy - 2], [cx + 7, cy - 5 - wy], [cx + 11, cy - 4 - wy], [cx + 7, cy], [cx + 3, cy + 1]], '#7a58b0');
-    // 몸통
-    PE(c, cx, cy, 4.6, 5, '#553c88'); PE(c, cx, cy - 0.4, 4, 4.4, '#7c5cb4');
-    // 귀
-    P(c, cx - 4, cy - 8, 2, 3, '#6c4aa4'); P(c, cx + 2, cy - 8, 2, 3, '#6c4aa4'); P(c, cx - 4, cy - 7, 1, 1, '#f6a8c8'); P(c, cx + 2, cy - 7, 1, 1, '#f6a8c8');
-    // 눈 · 송곳니
-    P(c, cx - 3, cy - 1, 2, 2, '#ffd84a'); P(c, cx + 1, cy - 1, 2, 2, '#ffd84a'); P(c, cx - 3, cy - 1, 1, 1, '#fff6c8'); P(c, cx + 1, cy - 1, 1, 1, '#fff6c8');
+    const cx = 0, cy = -10;
+    // 날개 (2장 · 골격 줄 + 하이라이트)
+    poly(c, [[cx - 3, cy - 2], [cx - 9, cy - 7 - wy], [cx - 15, cy - 5 - wy], [cx - 12, cy - 1 - wy * 0.5], [cx - 13, cy + 3], [cx - 6, cy + 2], [cx - 3, cy + 4]], '#4c3478');
+    poly(c, [[cx - 3, cy - 2], [cx - 8, cy - 6 - wy], [cx - 13, cy - 5 - wy], [cx - 9, cy - 1], [cx - 4, cy + 1]], '#7a58b0');
+    poly(c, [[cx + 2, cy - 2], [cx + 8, cy - 7 - wy], [cx + 14, cy - 5 - wy], [cx + 11, cy - 1 - wy * 0.5], [cx + 12, cy + 3], [cx + 5, cy + 2], [cx + 2, cy + 4]], '#4c3478');
+    poly(c, [[cx + 2, cy - 2], [cx + 7, cy - 6 - wy], [cx + 12, cy - 5 - wy], [cx + 8, cy - 1], [cx + 3, cy + 1]], '#7a58b0');
+    P(c, cx - 12, cy - 6 - wy, 2, 2, '#b090e0'); P(c, cx + 11, cy - 6 - wy, 2, 2, '#b090e0');
+    // 몸통 (3단 통통)
+    PE(c, cx, cy, 5.0, 5.4, '#4c3478'); PE(c, cx, cy - 0.5, 4.4, 4.8, '#7c5cb4');
+    P(c, cx - 3, cy - 4, 3, 2, '#a884d8');
+    // 귀 2개 (분홍 속)
+    P(c, cx - 5, cy - 9, 2, 4, '#6c4aa4'); P(c, cx + 3, cy - 9, 2, 4, '#6c4aa4');
+    P(c, cx - 5, cy - 8, 1, 2, '#f6a8c8'); P(c, cx + 4, cy - 8, 1, 2, '#f6a8c8');
+    // 큰 노란 눈 + 반짝
+    P(c, cx - 4, cy - 2, 3, 3, '#3a2a10'); P(c, cx + 1, cy - 2, 3, 3, '#3a2a10');
+    P(c, cx - 4, cy - 2, 3, 2, '#ffd84a'); P(c, cx + 1, cy - 2, 3, 2, '#ffd84a');
+    P(c, cx - 4, cy - 2, 1, 1, '#fff8d0'); P(c, cx + 1, cy - 2, 1, 1, '#fff8d0');
+    // 송곳니 + 볼터치
     P(c, cx - 2, cy + 2, 1, 2, '#ffffff'); P(c, cx + 1, cy + 2, 1, 2, '#ffffff');
-    P(c, cx - 5, cy + 1, 2, 1, '#ffb0c0'); P(c, cx + 3, cy + 1, 2, 1, '#ffb0c0');
+    P(c, cx - 6, cy + 1, 2, 1, '#ffb0c0'); P(c, cx + 4, cy + 1, 2, 1, '#ffb0c0');
+    // 작은 발
+    P(c, cx - 3, cy + 5, 2, 2, '#f0a060'); P(c, cx + 1, cy + 5, 2, 2, '#f0a060');
   }
 
   A.drawMonster = function (ctx, type, t, opt) {
@@ -1122,7 +1300,8 @@
   };
 
   // ============================================================
-  //  보스 — 고목의 수호자 모르가 (픽셀, 발 중심 원점, ~96×130 버퍼px)
+  //  보스 — 고목의 수호자 모르가 (픽셀, 발 중심 원점, ~99×134 버퍼px)
+  //  v2.3: 수관 잎 덩어리 3단 셰이딩·작은 꽃/버섯·손가락·이끼 수염·균열 광택 강화
   // ============================================================
   function bossSprite(c, t, opt) {
     const phase = opt.phase || 1, state = opt.state || 'idle', animT = opt.animT || 0;
@@ -1136,24 +1315,28 @@
     // ---- 발광 오라 (2페이즈) ----
     if (phase >= 2 && alive) { c.globalAlpha = 0.14 + 0.04 * Math.sin(t / 300); PE(c, 0, -62, 46, 58, '#ff7a4a'); c.globalAlpha = 1; }
 
-    // ---- 뿌리 ----
-    PE(c, -28, -4, 20, 7, '#4f331d'); PE(c, 28, -4, 20, 7, '#4a301c'); PE(c, 0, -6, 26, 8, '#5b3b21');
+    // ---- 뿌리 (3단) ----
+    PE(c, -28, -4, 20, 7, '#3f2816'); PE(c, 28, -4, 20, 7, '#3a2414'); PE(c, 0, -6, 26, 8, '#4c301b');
     PE(c, -28, -5, 18, 5, '#5c3b26'); PE(c, 28, -5, 18, 5, '#573720'); PE(c, 0, -7, 24, 6, '#6b4728');
+    P(c, -34, -7, 8, 2, '#8a5d38'); P(c, 24, -7, 8, 2, '#8a5d38'); P(c, -12, -9, 10, 2, '#8a5d38');
 
-    // ---- 몸통 ----
-    P(c, -24, -96, 48, 94, '#6b4528');
-    P(c, -24, -96, 10, 94, '#8f623c'); P(c, -22, -96, 4, 92, '#a97a50');
-    P(c, 14, -96, 10, 94, '#573620');
-    P(c, -26, -22, 52, 10, '#7d5230'); P(c, -26, -22, 52, 2, '#966640');
-    // 껍질 결 (성기게)
+    // ---- 몸통 (3단 나무결) ----
+    P(c, -24, -96, 48, 94, '#573620');
+    P(c, -24, -96, 44, 92, '#6b4528');
+    P(c, -24, -96, 10, 92, '#8f623c'); P(c, -22, -96, 4, 90, '#a97a50');
+    P(c, 14, -96, 10, 92, '#573620');
+    P(c, -26, -22, 52, 10, '#7d5230'); P(c, -26, -22, 52, 2, '#966640'); P(c, -26, -14, 52, 2, '#4c301b');
+    // 껍질 결
     P(c, -10 + sway, -84, 14, 2, '#5c3a20'); P(c, 2 + sway, -70, 16, 2, '#5c3a20'); P(c, -14, -58, 12, 2, '#5c3a20');
-    P(c, 6, -94, 2, 14, '#5c3a20');
+    P(c, 6, -94, 2, 14, '#5c3a20'); P(c, -19, -46, 3, 10, '#5c3a20'); P(c, 12, -74, 2, 8, '#5c3a20');
     // 옹이
-    PE(c, 15, -34, 5, 6, '#3f2815'); PE(c, 15, -34, 2.6, 3.4, '#5c3b26');
-    // 이끼 패치
-    P(c, -20, -74, 9, 4, '#6c9c44'); P(c, -19, -75, 6, 2, '#8cc66a');
-    P(c, 8, -52, 8, 3, '#6c9c44'); P(c, 9, -53, 5, 1, '#8cc66a');
-    // 2페이즈 균열
+    PE(c, 15, -34, 5, 6, '#3a2413'); PE(c, 15, -34, 2.6, 3.4, '#6b4528'); P(c, 14, -36, 2, 1, '#966640');
+    // 이끼 패치 (밝은 끝 + 버섯 포인트)
+    P(c, -20, -74, 9, 4, '#5f9240'); P(c, -19, -75, 6, 2, '#8cc66a'); P(c, -18, -74, 3, 1, '#b4e88c');
+    P(c, 8, -52, 8, 3, '#5f9240'); P(c, 9, -53, 5, 1, '#8cc66a');
+    P(c, -22, -26, 6, 3, '#5f9240'); P(c, -21, -27, 4, 1, '#8cc66a');
+    P(c, -18, -77, 3, 2, '#e85a4a'); P(c, -17, -77, 1, 1, '#fff2dc');   // 작은 빨간 버섯
+    // 2페이즈 균열 (발광)
     if (phase >= 2 && alive) {
       const g = 0.75 + 0.25 * Math.sin(t / 240);
       c.globalAlpha = g;
@@ -1161,66 +1344,79 @@
       P(c, 8, -48, 2, 8, '#ff8a4a'); P(c, 6, -42, 6, 2, '#ff8a4a');
       P(c, -6, -30, 2, 6, '#ff8a4a'); P(c, -4, -26, 4, 2, '#ff8a4a');
       c.globalAlpha = 1;
+      P(c, -15, -65, 1, 4, '#ffd27a'); P(c, 9, -47, 1, 3, '#ffd27a');
     }
 
-    // ---- 얼굴 ----
-    // 눈두덩
-    P(c, -21, -82, 16, 12, '#24160c'); P(c, 5, -82, 16, 12, '#24160c');
+    // ---- 얼굴 (눈두덩 + 발광 눈 + 눈썹 능선) ----
+    P(c, -21, -82, 16, 12, '#1e1209'); P(c, 5, -82, 16, 12, '#1e1209');
     P(c, -20, -81, 14, 10, '#3a2a1a'); P(c, 6, -81, 14, 10, '#3a2a1a');
-    // 눈
     P(c, -17, -79, 9, 6, eyeC); P(c, 8, -79, 9, 6, eyeC);
     P(c, -17, -79, 9, 2, eyeHi); P(c, 8, -79, 9, 2, eyeHi);
-    P(c, -13, -77, 3, 3, '#24160c'); P(c, 11, -77, 3, 3, '#24160c');
+    P(c, -13, -77, 3, 3, '#1e1209'); P(c, 11, -77, 3, 3, '#1e1209');
+    P(c, -16, -78, 2, 1, '#ffffff'); P(c, 9, -78, 2, 1, '#ffffff');   // 반짝
     if (phase >= 2 && alive) { P(c, -16, -74, 3, 2, '#ff8a4a'); P(c, 10, -74, 3, 2, '#ff8a4a'); }
     // 눈썹 능선
     poly(c, [[-23, -85], [-5, -88], [-5, -84], [-22, -81]], '#3f2815');
     poly(c, [[23, -85], [5, -88], [5, -84], [22, -81]], '#3f2815');
-    // 입
-    P(c, -13, -60, 26, 9, '#24160c'); P(c, -11, -59, 22, 3, '#3a2a1a');
+    P(c, -22, -86, 10, 1, '#5c3b26'); P(c, 12, -86, 10, 1, '#5c3b26');
+    // 입 (이빨 + 2페이즈 송곳니)
+    P(c, -13, -60, 26, 9, '#1e1209'); P(c, -11, -59, 22, 3, '#3a2a1a');
     if (alive) {
       P(c, -10, -60, 4, 4, '#f0e0b0'); P(c, 6, -60, 4, 4, '#f0e0b0'); P(c, -2, -60, 4, 3, '#f0e0b0');
-      if (phase >= 2) { P(c, -8, -55, 3, 4, '#fff4c8'); P(c, 5, -55, 3, 4, '#fff4c8'); }
+      P(c, -10, -60, 4, 1, '#fff6d8'); P(c, 6, -60, 4, 1, '#fff6d8'); P(c, -2, -60, 4, 1, '#fff6d8');
+      if (phase >= 2) { P(c, -8, -55, 3, 4, '#fff4c8'); P(c, 5, -55, 3, 4, '#fff4c8'); P(c, -1, -55, 2, 3, '#fff4c8'); }
     }
-    // 이끼 수염
-    PE(c, -15, -48, 9, 6, '#5f8a3c'); PE(c, 15, -48, 9, 6, '#5f8a3c'); PE(c, 0, -45, 12, 6, '#6c9c44');
-    PE(c, -17, -50, 6, 4, '#8cbd58'); PE(c, 8, -42, 6, 4, '#54803a');
+    // 이끼 수염 (3단 덩어리)
+    PE(c, -15, -48, 9, 6, '#4f7a34'); PE(c, 15, -48, 9, 6, '#4f7a34'); PE(c, 0, -45, 12, 6, '#5f9240');
+    PE(c, -17, -50, 6, 4, '#8cbd58'); PE(c, 8, -42, 6, 4, '#6fa64c');
+    PE(c, 2, -51, 5, 3, '#a4d474'); P(c, -4, -44, 8, 2, '#4f7a34');
 
-    // ---- 팔 ----
+    // ---- 팔 (3단 + 손가락 3개 + 이끼 어깨) ----
     const drawArm = (sgn, dy) => {
       const sx = sgn * 24, sy = -68;
       const ex = sgn * 40, ey = -44 + dy;
-      line(c, sx, sy, ex, ey, '#3a2614', 13);
+      line(c, sx, sy, ex, ey, '#2e1d10', 13);
       line(c, sx, sy, ex, ey, sgn < 0 ? '#8a5d38' : '#7c5332', 11);
       line(c, sx, sy - 3, ex, ey - 3, sgn < 0 ? '#a97a50' : '#96683f', 3);
-      // 손
+      line(c, sx, sy + 3, ex, ey + 3, sgn < 0 ? '#6b4528' : '#5c3b24', 2);
+      // 손 + 손가락
       PE(c, ex + sgn * 2, ey + 3, 8, 8, sgn < 0 ? '#8a5d38' : '#7c5332');
       PE(c, ex + sgn * 1, ey + 1, 5, 4, sgn < 0 ? '#a97a50' : '#96683f');
-      P(c, ex - 1, ey + 8, 2, 3, '#5c3b26'); P(c, ex + sgn * 5, ey + 7, 2, 3, '#5c3b26');
-      // 이끼 어깨
-      PE(c, sx + sgn * 2, sy - 6, 6, 4, '#6c9c44'); PE(c, sx + sgn * 2, sy - 7, 4, 2, '#8cc66a');
+      P(c, ex - 1, ey + 8, 2, 4, '#6b4528'); P(c, ex + sgn * 5, ey + 7, 2, 4, '#6b4528'); P(c, ex + sgn * 2, ey + 9, 2, 3, '#5c3b24');
+      // 이끼 어깨 + 잎
+      PE(c, sx + sgn * 2, sy - 6, 6, 4, '#5f9240'); PE(c, sx + sgn * 2, sy - 7, 4, 2, '#8cc66a');
+      P(c, sx + sgn * 4, sy - 9, 2, 2, '#b4e88c');
     };
     drawArm(-1, armL);
     drawArm(1, armR);
 
-    // ---- 가지뿔 (수관 뒤) ----
-    line(c, -22, -108, -34, -130, '#3a2614', 5); line(c, -22, -108, -34, -130, '#8a5d38', 3);
-    line(c, -29, -121, -42, -124, '#3a2614', 4); line(c, -29, -121, -42, -124, '#8a5d38', 2);
-    line(c, 22, -108, 34, -130, '#3a2614', 5); line(c, 22, -108, 34, -130, '#8a5d38', 3);
-    line(c, 29, -121, 42, -124, '#3a2614', 4); line(c, 29, -121, 42, -124, '#8a5d38', 2);
-    PE(c, -43, -124, 3, 2, '#f2a84c'); PE(c, 43, -124, 3, 2, '#f2a84c');
-    PE(c, -35, -131, 3, 2, '#f2a84c'); PE(c, 35, -131, 3, 2, '#f2a84c');
+    // ---- 가지뿔 (수관 뒤) + 끝에 금빛 꽃/열매 ----
+    line(c, -22, -108, -34, -130, '#2e1d10', 5); line(c, -22, -108, -34, -130, '#8a5d38', 3);
+    line(c, -29, -121, -43, -124, '#2e1d10', 4); line(c, -29, -121, -43, -124, '#8a5d38', 2);
+    line(c, 22, -108, 34, -130, '#2e1d10', 5); line(c, 22, -108, 34, -130, '#8a5d38', 3);
+    line(c, 29, -121, 43, -124, '#2e1d10', 4); line(c, 29, -121, 43, -124, '#8a5d38', 2);
+    PE(c, -43, -124, 3, 2, '#ffd66a'); PE(c, 43, -124, 3, 2, '#ffd66a');
+    PE(c, -35, -131, 3, 2, '#ffd66a'); PE(c, 35, -131, 3, 2, '#ffd66a');
+    P(c, -44, -125, 1, 1, '#fff2c0'); P(c, 42, -125, 1, 1, '#fff2c0');
 
-    // ---- 가을빛 수관 ----
-    PE(c, -30, -100, 22, 14, '#b45626'); PE(c, 30, -100, 22, 14, '#b45626');
-    PE(c, -16, -108, 20, 13, '#c9682e'); PE(c, 16, -108, 20, 13, '#c9682e');
-    PE(c, 0, -114, 24, 14, '#d9772f');
+    // ---- 가을빛 수관 (3단 잎 덩어리 + 잎사귀 포인트) ----
+    PE(c, -30, -100, 22, 14, '#9c4520'); PE(c, 30, -100, 22, 14, '#9c4520');
+    PE(c, -30, -101, 21, 12.4, '#b45626'); PE(c, 30, -101, 21, 12.4, '#b45626');
+    PE(c, -16, -108, 20, 13, '#b85e2a'); PE(c, 16, -108, 20, 13, '#b85e2a');
+    PE(c, 0, -114, 24, 14, '#c9682e');
     PE(c, -10, -118, 14, 9, '#e8923c'); PE(c, 12, -117, 13, 8, '#e8923c');
-    PE(c, 0, -122, 10, 6, '#f2aa50');
+    PE(c, 0, -122, 11, 6.6, '#f2aa50');
+    PE(c, -2, -124, 7, 3.4, '#f8bd6a');
     P(c, -22, -112, 8, 3, '#f2aa50'); P(c, 16, -106, 6, 2, '#e8923c');
-    P(c, -6, -126, 6, 2, '#f8bd6a'); P(c, 8, -123, 4, 2, '#f8bd6a');
-    // 늘어진 덩굴
-    P(c, -26 + sway, -90, 3, 8, '#6c9c44'); P(c, -27 + sway, -83, 5, 3, '#8cc66a');
-    P(c, 24 + sway, -90, 3, 8, '#d0742e'); P(c, 23 + sway, -83, 5, 3, '#f0a04a');
+    P(c, -6, -126, 6, 2, '#ffd484'); P(c, 8, -123, 4, 2, '#ffd484');
+    // 잎사귀 한 장씩 (짙은 주황 외곽 잔잎)
+    P(c, -36, -106, 4, 2, '#c9682e'); P(c, 34, -112, 4, 2, '#d9772f'); P(c, -26, -120, 4, 2, '#c9682e'); P(c, 24, -124, 3, 2, '#d9772f');
+    P(c, 14, -128, 3, 2, '#ffd484'); P(c, -16, -126, 3, 2, '#ffd484');
+    // 늘어진 덩굴 (잎 + 열매)
+    P(c, -26 + sway, -90, 3, 8, '#6c9c44'); P(c, -27 + sway, -83, 5, 3, '#8cc66a'); P(c, -28 + sway, -84, 2, 1, '#b4e88c');
+    P(c, 24 + sway, -90, 3, 8, '#d0742e'); P(c, 23 + sway, -83, 5, 3, '#f0a04a'); P(c, 22 + sway, -84, 2, 1, '#ffc27a');
+    P(c, -18 - sway, -26, 3, 6, '#6c9c44'); P(c, -19 - sway, -21, 5, 3, '#8cc66a');
+    P(c, 18 + sway, -24, 3, 6, '#6c9c44'); P(c, 19 + sway, -19, 5, 3, '#8cc66a');
   }
   A.drawBoss = function (ctx, t, opt) {
     opt = opt || {};
@@ -1244,15 +1440,11 @@
     I(1, 1, 30, 30, '#f8ecd0'); I(1, 1, 30, 2, '#fff6e0'); I(1, 29, 30, 2, '#e0cca4'); I(1, 3, 2, 26, '#fff6e0'); I(29, 3, 2, 26, '#d8c090');
     I(0, 0, 32, 1, '#6b4a2a'); I(0, 31, 32, 1, '#6b4a2a'); I(0, 0, 1, 32, '#6b4a2a'); I(31, 0, 1, 32, '#6b4a2a');
     const k = iconKey;
-    const potion = (body, hi, cork) => {
-      I(11, 7, 10, 4, cork); I(12, 4, 8, 3, '#c8a070');
-      PE(x, 16, 19, 9, 9, body); PE(x, 14, 16, 4, 4, hi); I(10, 15, 12, 3, 'rgba(255,255,255,.4)');
-      I(13, 12, 6, 3, '#fff6d8'); I(11, 10, 10, 2, '#ffe8b0');
-    };
-    if (k === 'potion_red') potion('#e2564e', '#ff9a8a', '#8a5a34');
-    else if (k === 'potion_red_big') { potion('#d83a5a', '#ff9ab0', '#f0c84a'); I(19, 8, 5, 5, '#ffd76a'); }
-    else if (k === 'potion_blue') potion('#3f8fe0', '#9fd4ff', '#8a5a34');
-    else if (k === 'potion_blue_big') { potion('#3a5ae0', '#a0b8ff', '#f0c84a'); I(19, 8, 5, 5, '#ffd76a'); }
+    // 물약류는 v2.3 반짝이는 유리병 픽셀 아트 공용 드로어 사용
+    if (k === 'potion_red') drawPotionArt(x, '#e85058', '#ffb0b0', '#a82430', '#a8743f', false);
+    else if (k === 'potion_red_big') drawPotionArt(x, '#e85058', '#ffb0b0', '#a82430', '#e8b23a', true);
+    else if (k === 'potion_blue') drawPotionArt(x, '#3f8fe8', '#b0dcff', '#2444a8', '#a8743f', false);
+    else if (k === 'potion_blue_big') drawPotionArt(x, '#3f8fe8', '#b0dcff', '#2444a8', '#e8b23a', true);
     else if (k === 'apple') { PE(x, 16, 18, 9, 9, '#e2564e'); PE(x, 13, 15, 4, 4, '#ff9a8a'); I(14, 6, 3, 5, '#7a5232'); I(17, 7, 6, 4, '#5fbf4a'); I(19, 6, 4, 2, '#9fe07a'); }
     else if (k === 'mat_jelly') { PE(x, 16, 18, 9, 7, '#6fcf5a'); PE(x, 13, 15, 4, 3, '#c8faa0'); I(14, 10, 4, 4, '#3f8a34'); I(10, 18, 4, 2, '#3f9a34'); }
     else if (k === 'mat_shell') { PE(x, 16, 17, 10, 10, '#e0763a'); PE(x, 16, 17, 7, 7, '#ffb86a'); PE(x, 16, 17, 4, 4, '#e0763a'); PE(x, 16, 17, 2, 2, '#ffd89a'); I(7, 22, 18, 4, '#f0d8a0'); }
@@ -1309,6 +1501,124 @@
     else { I(10, 10, 12, 12, '#c8a070'); }
     iconCache.set(iconKey, c);
     return c;
+  };
+
+
+  // ============================================================
+  //  v2.3 스킬 · 물약 아이콘 (32×32 픽셀 아트) — 퀵슬롯 · 스킬 창 · 포션 독
+  //  짙은 갈색 외곽선 #241812 · 고대비 3단 셰이딩 · 꽉 찬 구도
+  // ============================================================
+  const SKILL_OUT = '#241812';
+  const skillIconCache = new Map();
+  function arcPixels(x, cx, cy, r, a0, a1, col, w) {
+    for (let a = a0; a <= a1; a += 0.035) {
+      for (let k = 0; k < (w || 1); k++) { const rr = r - k; P(x, Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1, col); }
+    }
+  }
+  function drawPotionArt(x, liquid, light, deep, cork, big) {
+    // 유리 몸통 (동그란 플라스크)
+    PE(x, 16, 20.5, 9.4, 8.8, '#8fbcd4');
+    PE(x, 16, 20.5, 8.4, 7.8, '#e4f6ff');
+    // 액체 (아래 2/3 · 3단)
+    PE(x, 16, 22.4, 7.6, 6.2, deep);
+    PE(x, 16, 21.6, 7.2, 5.4, liquid);
+    P(x, 10, 19, 12, 2, liquid); P(x, 10, 19, 12, 1, light);
+    // 액체 반짝 · 기포
+    P(x, 12, 23, 2, 1, '#ffffff'); P(x, 18, 20, 2, 2, light); P(x, 20, 24, 1, 1, light);
+    P(x, 17, 25, 1, 1, light); P(x, 14, 26, 2, 1, deep);
+    // 유리 하이라이트
+    P(x, 8, 17, 2, 5, '#ffffff'); P(x, 9, 15, 1, 3, '#ffffff'); P(x, 11, 14, 2, 1, '#e8f8ff');
+    P(x, 21, 15, 1, 2, '#c8ecf8');
+    // 목 + 마개
+    P(x, 12, 10, 8, 5, '#8fbcd4'); P(x, 13, 11, 6, 4, '#e4f6ff'); P(x, 13, 11, 1, 4, '#ffffff');
+    P(x, 11, 9, 10, 2, '#6fa8c4'); P(x, 11, 9, 10, 1, '#c8ecf8');
+    P(x, 12, 5, 8, 4, cork); P(x, 12, 5, 8, 1, shade(cork, 0.3)); P(x, 15, 6, 2, 2, shade(cork, -0.28));
+    // 반짝이 별 (오른쪽 위 + 왼쪽)
+    P(x, 25, 5, 1, 5, '#fff6c0'); P(x, 23, 7, 5, 1, '#fff6c0'); P(x, 24, 6, 3, 3, '#ffffff');
+    P(x, 4, 12, 1, 3, '#fff6c0'); P(x, 3, 13, 3, 1, '#fff6c0');
+    if (big) { P(x, 26, 11, 1, 3, '#ffd65a'); P(x, 25, 12, 3, 1, '#ffd65a'); P(x, 5, 22, 1, 3, '#ffd65a'); P(x, 4, 23, 3, 1, '#ffd65a'); }
+  }
+  A.skillIcon = function (key) {
+    if (skillIconCache.has(key)) return skillIconCache.get(key);
+    const [c, x] = mk(32, 32);
+    if (key === 'basic') {
+      // 금빛 초승달 베기 궤적 (뒤)
+      arcPixels(x, 15, 19, 15.4, -2.62, -0.5, '#c85a16', 5);
+      arcPixels(x, 15, 19, 14.6, -2.55, -0.58, '#ff9a2e', 4);
+      arcPixels(x, 15, 19, 13.8, -2.45, -0.72, '#ffd65a', 2);
+      arcPixels(x, 15, 19, 13.2, -2.2, -0.95, '#fff6cc', 1);
+      // 검 (왼손 아래 → 오른쪽 위 대각선)
+      line(x, 6, 26, 25, 7, '#7e90ac', 4);
+      line(x, 6, 26, 24, 8, '#d8e4f4', 3);
+      line(x, 8, 23, 23, 8, '#ffffff', 1);
+      P(x, 25, 5, 2, 2, '#ffffff'); P(x, 26, 6, 2, 2, '#d8e4f4'); P(x, 27, 7, 2, 2, '#c8d4e8');
+      // 가드 (금) + 손잡이 + 폼멜
+      line(x, 12, 15, 19, 22, '#b07614', 4);
+      line(x, 12, 15, 18, 21, '#ffd65a', 2);
+      line(x, 7, 25, 3, 29, '#6a3c1a', 4); line(x, 7, 25, 4, 28, '#b07a44', 1);
+      P(x, 2, 27, 4, 4, '#f0b63a'); P(x, 2, 27, 2, 1, '#fff0a8'); P(x, 4, 29, 2, 1, '#c8881e');
+    } else if (key === 'q') {
+      // 3연속 대각선 참격 (외곽 짙은 주황 → 주황 → 노랑 → 흰 심)
+      const slashes = [[1, 29, 5, 22, 10, 13, 15, 4], [9, 30, 13, 22, 19, 12, 25, 3], [17, 29, 21, 23, 26, 14, 30, 6]];
+      for (const [x0, y0, x1, y1, x2, y2, x3, y3] of slashes) {
+        line(x, x0, y0, x1, y1, '#a83a14', 4); line(x, x1, y1, x2, y2, '#a83a14', 4); line(x, x2, y2, x3, y3, '#a83a14', 4);
+        line(x, x0, y0, x1, y1, '#ff8f2a', 2); line(x, x1, y1, x2, y2, '#ff8f2a', 2); line(x, x2, y2, x3, y3, '#ffb23c', 2);
+        line(x, x0 + 1, y0 - 1, x1 + 1, y1 - 1, '#ffe37a', 1); line(x, x1 + 1, y1 - 1, x2 + 1, y2 - 1, '#ffe37a', 1); line(x, x2 + 1, y2 - 1, x3, y3, '#fff6cc', 1);
+      }
+      P(x, 27, 1, 2, 2, '#fff8d0'); P(x, 2, 2, 2, 2, '#ffd65a'); P(x, 29, 26, 2, 2, '#ffe37a');
+    } else if (key === 'e') {
+      // 회전 베기 — 큰 원형 궤적 + 반대 방향 안쪽 소용돌이 + 중앙 검
+      arcPixels(x, 16, 17, 13.2, 0.35, 5.15, '#a83a14', 5);
+      arcPixels(x, 16, 17, 12.4, 0.45, 5.05, '#ff8f2a', 4);
+      arcPixels(x, 16, 17, 11.6, 0.62, 4.85, '#ffd65a', 2);
+      arcPixels(x, 16, 17, 11.0, 0.9, 4.6, '#fff6cc', 1);
+      // 화살촉 (시계 방향)
+      poly(x, [[19, 1], [26, 6], [18, 8]], '#a83a14'); poly(x, [[20, 3], [24, 6], [19, 7]], '#ffd65a');
+      // 안쪽 반대 소용돌이 (하늘색)
+      arcPixels(x, 16, 17, 8.2, 3.7, 6.1, '#2f6ab8', 4);
+      arcPixels(x, 16, 17, 7.4, 3.85, 5.9, '#6fc4ff', 2);
+      arcPixels(x, 16, 17, 6.8, 4.1, 5.6, '#e0f6ff', 1);
+      // 중앙 검 (작게 대각선)
+      line(x, 12, 21, 21, 12, '#7e90ac', 3); line(x, 12, 21, 20, 13, '#ffffff', 1);
+      line(x, 12, 17, 16, 21, '#b07614', 3); line(x, 12, 17, 15, 20, '#ffd65a', 1);
+      P(x, 21, 10, 2, 2, '#ffffff'); P(x, 3, 5, 2, 2, '#c8ecff'); P(x, 27, 27, 2, 2, '#c8ecff');
+    } else if (key === 'r') {
+      // 돌진 베기 — 왼쪽 속도선 + 오른쪽 돌진 화살참격
+      P(x, 1, 8, 8, 2, '#3f86cc'); P(x, 4, 8, 5, 1, '#9fd8ff');
+      P(x, 1, 14, 11, 2, '#3f86cc'); P(x, 4, 14, 8, 1, '#d8f4ff');
+      P(x, 1, 21, 9, 2, '#3f86cc'); P(x, 4, 21, 6, 1, '#9fd8ff');
+      P(x, 3, 26, 6, 2, '#c85a16'); P(x, 4, 26, 4, 1, '#ffd65a');
+      // 돌진 참격 (큰 화살촉 모양)
+      poly(x, [[10, 16], [20, 4], [27, 4], [23, 13], [31, 16], [23, 19], [27, 28], [20, 28]], '#a83a14');
+      poly(x, [[12, 16], [20, 6], [25, 6], [21, 13], [28, 16], [21, 19], [25, 26], [20, 26]], '#ff9a2e');
+      poly(x, [[14, 16], [20, 9], [22, 9], [19, 14], [24, 16], [19, 18], [22, 23], [20, 23]], '#ffd65a');
+      line(x, 13, 16, 26, 16, '#ffffff', 2); P(x, 27, 15, 2, 2, '#fff8d0');
+      P(x, 29, 3, 2, 2, '#fff8d0'); P(x, 8, 3, 2, 2, '#9fd8ff');
+    } else if (key === 'f') {
+      // 방어 자세 — 금테 푸른 방패 + 십자 휘장 + 반짝
+      poly(x, [[5, 3], [26, 3], [26, 17], [15, 29], [5, 17]], '#8c5a12');
+      poly(x, [[6, 4], [25, 4], [25, 16], [15, 28], [6, 16]], '#e8b23a');
+      poly(x, [[6, 4], [25, 4], [25, 7], [6, 7]], '#ffe68a');
+      poly(x, [[8, 7], [23, 7], [23, 15], [15, 25], [8, 15]], '#274e96');
+      P(x, 8, 7, 15, 5, '#3366b8');
+      P(x, 9, 8, 5, 3, '#5a96e0'); P(x, 10, 8, 3, 1, '#a8d8ff');
+      P(x, 8, 12, 7, 3, '#2c5aa6');
+      // 십자 휘장
+      P(x, 14, 7, 4, 15, '#f0c24a'); P(x, 9, 12, 14, 4, '#f0c24a');
+      P(x, 14, 7, 1, 14, '#fff2b0'); P(x, 9, 12, 13, 1, '#fff2b0');
+      P(x, 15, 13, 2, 2, '#fff8e0'); P(x, 14, 21, 4, 1, '#c88a1e');
+      // 반짝이
+      P(x, 24, 0, 1, 5, '#ffffff'); P(x, 22, 2, 5, 1, '#ffffff'); P(x, 3, 19, 1, 3, '#c8ecff'); P(x, 2, 20, 3, 1, '#c8ecff');
+    } else if (key === 'potion_hp') {
+      drawPotionArt(x, '#e85058', '#ffb0b0', '#a82430', '#a8743f', false);
+    } else if (key === 'potion_mp') {
+      drawPotionArt(x, '#3f8fe8', '#b0dcff', '#2444a8', '#a8743f', false);
+    } else {
+      P(x, 10, 10, 12, 12, '#c8a070');
+    }
+    const out = addOutline(c, SKILL_OUT);
+    skillIconCache.set(key, out);
+    return out;
   };
 
   A.buildTiles = function () { A.tiles = {}; };

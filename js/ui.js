@@ -313,7 +313,7 @@
     if (key !== UI.lastPortraitKey) {
       UI.lastPortraitKey = key;
       const cvs = $('hud-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
-      x.clearRect(0, 0, 48, 48); x.drawImage(A.portrait('hero', 3), 0, 0);
+      x.clearRect(0, 0, 40, 40); x.drawImage(A.portrait('hero', 2), 0, 0);
     }
     // 보스 바
     const bb = $('boss-bar');
@@ -400,7 +400,7 @@
       const el = document.createElement('div'); el.className = 'qslot'; el.dataset.skill = id;
       const keyTxt = `${def.key}${def.altKey ? ' / ' + def.altKey : ''}`;
       el.title = `${def.name} (${keyTxt}) — MP ${def.mp}${def.cd ? ' · 쿨타임 ' + (def.cd / 1000) + '초' : ''}${id === 'basic' ? ' · 길게 누르면 연속 공격' : ''}`;
-      el.innerHTML = `<span class="k">${def.badge || def.key}</span><canvas width="40" height="40"></canvas><span class="cd"></span>`;
+      el.innerHTML = `<span class="k">${def.badge || def.key}</span><canvas width="32" height="32"></canvas><span class="cd"></span>`;
       drawSkillIcon(el.querySelector('canvas'), id);
       el.addEventListener('click', () => { if (G.scene === 'play' && !G.paused) G.trySkill(id); });
       bar.appendChild(el);
@@ -409,7 +409,9 @@
   UI.renderQuickBar = function () { if (!G.p) return; UI.tickAcc = 1; UI.tickHud(0); };
   UI.buildPotionBar = function () {
     const bar = $('potion-bar'); if (!bar) return;
-    bar.innerHTML = `<div class="qslot potion" data-potion="hp" title="빠른 회복 물약 (1)"><span class="k">1</span><span class="pi">🧪</span><span class="cnt" id="pot-hp-cnt">0</span></div><div class="qslot potion" data-potion="mp" title="빠른 마나 물약 (2)"><span class="k">2</span><span class="pi">💧</span><span class="cnt" id="pot-mp-cnt">0</span></div>`;
+    const KH = AK.KEYS.potion_hp, KM = AK.KEYS.potion_mp;
+    bar.innerHTML = `<div class="qslot potion" data-potion="hp" title="회복 물약 (${KH.key} · 보조 ${KH.altKey}) — HP를 회복해요"><span class="k">${KH.key}</span><canvas width="32" height="32" data-skillicon="potion_hp"></canvas><span class="cnt" id="pot-hp-cnt">0</span></div><div class="qslot potion" data-potion="mp" title="마나 물약 (${KM.key} · 보조 ${KM.altKey}) — MP를 회복해요"><span class="k">${KM.key}</span><canvas width="32" height="32" data-skillicon="potion_mp"></canvas><span class="cnt" id="pot-mp-cnt">0</span></div>`;
+    bar.querySelectorAll('canvas[data-skillicon]').forEach((cv) => drawSkillIcon(cv, cv.dataset.skillicon));
     bar.querySelectorAll('[data-potion]').forEach((el) => {
       el.addEventListener('click', () => { if (G.scene === 'play' && !G.paused) G.usePotion(el.dataset.potion); });
     });
@@ -423,28 +425,10 @@
     if (b) { b.textContent = mp; b.parentElement.classList.toggle('empty', mp <= 0); }
   };
   function drawSkillIcon(cvs, id) {
-    const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false; const S = 40;
-    x.clearRect(0, 0, S, S);
-    const P = (px, py, w, h, c) => { x.fillStyle = c; x.fillRect(px, py, w, h); };
-    if (id === 'basic') {
-      for (let i = 0; i < 16; i++) P(9 + i, 30 - i, 5, 5, i % 3 === 2 ? '#ffffff' : '#a8bcd8');
-      P(6, 28, 6, 6, '#e8a63a'); P(4, 32, 6, 6, '#7a5230'); P(24, 6, 5, 5, '#e8a63a');
-      x.strokeStyle = '#ff9a3a'; x.lineWidth = 3; x.beginPath(); x.arc(20, 20, 13, -1.2, 0.5); x.stroke();
-    } else if (id === 'q') {
-      x.strokeStyle = '#f08028'; x.lineWidth = 4; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.4, 0.9); x.stroke(); }
-      x.strokeStyle = '#fff0b8'; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(6, 8 + i * 9, 22, -0.3, 0.8); x.stroke(); }
-    } else if (id === 'e') {
-      x.strokeStyle = '#f08028'; x.lineWidth = 5; x.beginPath(); x.ellipse(20, 22, 15, 7, 0, 0, Math.PI * 2); x.stroke();
-      x.strokeStyle = '#ffecac'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(20, 16, 7, 12, 0, 0, Math.PI * 2); x.stroke();
-      P(18, 4, 4, 8, '#e86a3c'); P(20, 2, 3, 3, '#e86a3c');
-    } else if (id === 'r') {
-      for (let i = 0; i < 12; i++) P(4, 12 + i, 14 + i, 2, i % 2 ? '#f6c93c' : '#f08a30');
-      for (let i = 0; i < 14; i++) P(20 + i, 26 - i, 4, 4, i === 13 ? '#ffffff' : '#a8bcd8');
-      P(31, 7, 5, 5, '#ffffff');
-    } else if (id === 'f') {
-      P(10, 8, 20, 22, '#2f6fc4'); P(12, 10, 16, 18, '#7fbcf4'); P(16, 12, 8, 14, '#e8f4ff'); P(12, 10, 16, 4, '#c8e4ff'); P(18, 4, 4, 5, '#2f6fc4');
-      P(18, 16, 4, 8, '#2f6fc4'); P(15, 19, 10, 4, '#2f6fc4');
-    }
+    const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, cvs.width, cvs.height);
+    const src = A.skillIcon(id);
+    x.drawImage(src, 0, 0, 32, 32, 0, 0, cvs.width, cvs.height);
   }
 
   // ---------------- 미니맵 ----------------
@@ -757,10 +741,10 @@
 
   // ---------------- skills ----------------
   UI.htmlSkills = function () {
-    let h = `<div class="m-note" style="margin-bottom:6px">검사 스킬 5종 — <b>좌클릭</b> 기본 검격(캔버스 꾹 누르면 연속 · 3타 콤보, <b>X</b> 키도 가능) / <b>Q</b> 연속 베기 / <b>E</b> 회전 베기 / <b>R</b> 돌진 베기(무적 대시) / <b>F</b> 방어 자세. 빠른 물약은 <b>1</b>(HP)·<b>2</b>(MP).</div>`;
+    let h = `<div class="m-note" style="margin-bottom:6px">검사 스킬 5종 — <b>좌클릭</b> 기본 검격(캔버스 꾹 누르면 연속 · 3타 콤보, <b>X</b> 키도 가능) / <b>Q</b> 연속 베기 / <b>E</b> 회전 베기 / <b>R</b> 돌진 베기(무적 대시) / <b>F</b> 방어 자세. 왼손 밀집 물약은 <b>G</b>(HP)·<b>T</b>(MP) — 기존 <b>1</b>·<b>2</b>도 동작해요.</div>`;
     AK.QUICK_KEYS.forEach((id) => {
       const d = AK.SKILLS[id];
-      h += `<div class="skill-row"><canvas width="34" height="34" data-skillicon="${id}"></canvas><span class="keycap">${d.key}</span><div style="flex:1"><span class="sn">${d.name}</span> <span class="sm">· MP ${d.mp}${d.cd ? ' · 쿨타임 ' + (d.cd / 1000) + '초' : ''}${d.power ? ' · 위력 ' + Math.round(d.power * 100) + '%' + (d.hits > 1 ? ' ×' + d.hits : '') : ''}</span><div class="sd">${d.desc}</div></div></div>`;
+      h += `<div class="skill-row"><canvas width="32" height="32" data-skillicon="${id}"></canvas><span class="keycap">${d.key}</span><div style="flex:1"><span class="sn">${d.name}</span> <span class="sm">· MP ${d.mp}${d.cd ? ' · 쿨타임 ' + (d.cd / 1000) + '초' : ''}${d.power ? ' · 위력 ' + Math.round(d.power * 100) + '%' + (d.hits > 1 ? ' ×' + d.hits : '') : ''}</span><div class="sd">${d.desc}</div></div></div>`;
     });
     h += `<div class="m-title">직업 정보</div><div class="m-note">현재 직업: <b>검사</b> · 최대 Lv.20.<br>로드맵: Lv.10 1차 전직(<b>검무사·수호기사</b> 등 5직업 × 2계열 = 10전직), Lv.30/60/100 차수별 전직, 최종 Lv.120. 정적 배포판에서는 검사 기본 스킬을 완성해 구현했어요.</div>`;
     return h;
@@ -928,7 +912,7 @@
       <div class="set-card"><h4>🔊 소리</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="toggle ${Snd.bgmOn ? 'on' : 'off'}" data-act="set-bgm">BGM ${Snd.bgmOn ? 'ON' : 'OFF'}</button><button class="toggle ${Snd.sfxOn ? 'on' : 'off'}" data-act="set-sfx">효과음 ${Snd.sfxOn ? 'ON' : 'OFF'}</button></div><div class="m-note" style="margin-top:5px">Web Audio 칩튠 BGM 6트랙 + 효과음 29종.</div></div>
       <div class="set-card"><h4>🖥 화면</h4><button class="toggle ${S.settings.shake ? 'on' : 'off'}" data-act="set-shake">화면 흔들림 ${S.settings.shake ? 'ON' : 'OFF'}</button><div class="m-note" style="margin-top:5px">기준 해상도 1280×720 · 모바일 390×844 터치 조작 지원.</div></div>
       <div class="set-card"><h4>💾 저장</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="m-btn green" data-act="set-save">지금 저장하기</button><button class="m-btn ${UI.modal.titleArm ? 'red' : ''}" data-act="set-title">${UI.modal.titleArm ? '한 번 더 누르면 타이틀로!' : '타이틀로 돌아가기'}</button></div><div class="m-note" style="margin-top:5px">자동 저장: 8초마다 · 지역 이동 · 아이템/퀘스트/레벨업 시. 저장 위치: 브라우저 localStorage(계정별).</div></div>
-      <div class="set-card"><h4>⌨ 조작법</h4><div class="m-note">이동 <b>A/D</b>·<b>←/→</b> · 달리기 <b>Shift</b> · 점프 <b>Space</b>(코요테 타임·버퍼 지원, ↓+Space로 발판 내려가기)<br>사다리·밧줄 <b>W/S</b> · 대화·포탈·상자 <b>W/↑</b><br>기본 공격 <b>좌클릭</b>(캔버스를 꾹 누르면 연속 · 클릭한 쪽을 바라보고 3타 콤보, <b>X</b> 키도 가능) · 스킬 <b>Q/E/R/F</b> · 줍기 <b>Z</b> · 빠른 물약 <b>1/2</b><br>인벤 <b>I</b> · 스킬 <b>K</b> · 캐릭터 <b>C</b> · 퀘스트 <b>J</b> · 월드맵 <b>M</b> · 꾸미기 <b>V</b> · 설정 <b>Esc</b></div></div>
+      <div class="set-card"><h4>⌨ 조작법 — 왼손 밀집 배치</h4><div class="m-note">이동 <b>A/D</b>·<b>←/→</b> · 달리기 <b>Shift</b> · 점프 <b>Space</b>(코요테 타임·버퍼 지원, ↓+Space로 발판 내려가기)<br>사다리·밧줄 <b>W/S</b> · 대화·포탈·상자 <b>W/↑</b><br>기본 공격 <b>좌클릭</b>(캔버스를 꾹 누르면 연속 · 클릭한 쪽을 바라보고 3타 콤보, <b>X</b> 키도 가능) · 스킬 <b>Q/E/R/F</b> · 물약 <b>G</b>(HP)·<b>T</b>(MP) · 줍기 <b>Z</b><br>메뉴 <b>Tab</b> · 인벤 <b>I</b> · 스킬 <b>K</b> · 캐릭터 <b>C</b> · 퀘스트 <b>J</b> · 월드맵 <b>M</b> · 꾸미기 <b>V</b> · 설정 <b>Esc</b> (기존 물약 <b>1</b>·<b>2</b>도 동작)</div></div>
       <div class="set-card" style="grid-column:1/-1"><h4>🌐 현재 버전 안내 — ${esc(AK.VER)}</h4><div class="m-note">이 페이지는 <b>GitHub Pages 정적 호스팅</b>에서 동작하는 <b>싱글플레이(계정별 로컬 저장) 클라이언트</b>예요. 실시간 멀티플레이(Colyseus + PostgreSQL) 서버는 Node.js 서버 환경이 필요해 여기서는 구동되지 않아요. 로그는 이 화면에만 표시되며, 다른 접속자·파티·길드·친구 기능은 로드맵입니다. (설계: docs/TECHNICAL_ARCHITECTURE.md)</div></div>
     </div>`;
   };
@@ -1006,7 +990,7 @@
     $('npc-chapter-tag').textContent = ch >= 5 ? '에필로그' : `제${ch}장`;
     $('npc-text').textContent = UI.npc.text;
     const cvs = $('npc-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.clearRect(0, 0, 64, 64); x.drawImage(A.portrait(npc.look, 4), 0, 0);
+    x.clearRect(0, 0, 60, 60); x.drawImage(A.portrait(npc.look, 3), 0, 0);
     const box = $('npc-options'); box.innerHTML = '';
     const opts = UI.npcOptions(npc);
     opts.forEach((o, i) => {
@@ -1035,19 +1019,21 @@
     $('cs-text').textContent = line.text || '';
     $('cs-step').textContent = `${cs.idx + 1} / ${cs.lines.length}`;
     const cvs = $('cs-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.clearRect(0, 0, 72, 72);
+    x.clearRect(0, 0, 64, 64);
     if (look === 'morgan') {
-      // 모르가 픽셀 아이콘 (4× 확대)
-      x.fillStyle = '#2a1c12'; x.fillRect(0, 0, 72, 72);
-      x.fillStyle = '#3d2416'; x.fillRect(4, 4, 64, 64);
-      x.fillStyle = '#ff8a4a'; x.fillRect(22, 14, 28, 12); x.fillRect(12, 22, 48, 14); x.fillRect(26, 8, 20, 8);
-      x.fillStyle = '#d9772f'; x.fillRect(16, 26, 40, 10); x.fillStyle = '#f2aa50'; x.fillRect(26, 12, 12, 6);
-      x.fillStyle = '#6b4528'; x.fillRect(16, 36, 40, 30); x.fillStyle = '#8f623c'; x.fillRect(20, 36, 8, 30);
-      x.fillStyle = '#24160c'; x.fillRect(20, 42, 12, 8); x.fillRect(40, 42, 12, 8);
-      x.fillStyle = '#ffd24a'; x.fillRect(24, 44, 6, 5); x.fillRect(44, 44, 6, 5);
-      x.fillStyle = '#6c9c44'; x.fillRect(24, 56, 24, 8); x.fillRect(30, 52, 12, 6);
+      // 모르가 2등신 미니 초상화 (64×64 픽셀)
+      x.fillStyle = '#2a1c12'; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = '#3d2416'; x.fillRect(3, 3, 58, 58);
+      x.fillStyle = '#ff8a4a'; x.fillRect(19, 8, 27, 10); x.fillRect(10, 16, 44, 9);
+      x.fillStyle = '#d9772f'; x.fillRect(14, 22, 36, 5); x.fillStyle = '#f2aa50'; x.fillRect(22, 10, 14, 5); x.fillRect(30, 7, 8, 3);
+      x.fillStyle = '#6b4528'; x.fillRect(14, 27, 36, 28); x.fillStyle = '#8f623c'; x.fillRect(18, 27, 8, 28); x.fillStyle = '#573620'; x.fillRect(42, 27, 8, 28);
+      x.fillStyle = '#24160c'; x.fillRect(18, 32, 12, 9); x.fillRect(35, 32, 12, 9);
+      x.fillStyle = '#ffd24a'; x.fillRect(21, 34, 6, 5); x.fillRect(38, 34, 6, 5);
+      x.fillStyle = '#fff6c8'; x.fillRect(21, 34, 2, 2); x.fillRect(38, 34, 2, 2);
+      x.fillStyle = '#24160c'; x.fillRect(20, 45, 24, 6); x.fillStyle = '#f0e0b0'; x.fillRect(22, 45, 4, 3); x.fillRect(38, 45, 4, 3); x.fillRect(30, 45, 4, 2);
+      x.fillStyle = '#5f9240'; x.fillRect(20, 51, 24, 7); x.fillStyle = '#8cc66a'; x.fillRect(22, 51, 8, 3); x.fillRect(34, 53, 8, 3);
     } else if (look) {
-      x.drawImage(A.portrait(look, 4), 4, 4);
+      x.drawImage(A.portrait(look, 3), 2, 2);
     } else {
       x.fillStyle = '#2c2116'; x.fillRect(0, 0, 72, 72);
       x.fillStyle = '#ffd66b'; x.fillRect(34, 20, 4, 28); x.fillRect(28, 26, 16, 4); x.fillRect(30, 38, 12, 4);

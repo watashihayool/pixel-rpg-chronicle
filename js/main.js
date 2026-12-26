@@ -81,9 +81,36 @@
     titleHouse(B, 112, 246, 34, 28, '#b9644a', '#f6e7c1');
     titleHouse(B, 296, 246, 40, 30, '#4a86d8', '#f6e7c1');
     titleHouse(B, 344, 246, 30, 26, '#c9724e', '#f6e7c1');
-    // 꽃
-    const fl = [[30, 228, '#ff9cbc'], [92, 234, '#fff6d8'], [150, 230, '#ffd66a'], [200, 236, '#fff6d8'], [300, 232, '#ff9cbc'], [360, 234, '#ffd66a'], [408, 238, '#fff6d8'], [462, 230, '#ff9cbc']];
-    for (const [fx, fy, col] of fl) { P(B, fx, fy, 1, 3, '#3f8a3e'); P(B, fx - 1, fy - 2, 3, 2, col); P(B, fx, fy - 1, 1, 1, '#ffcf4a'); }
+    // 꽃 (앞줄 + 길가 송이)
+    const fl = [[30, 228, '#ff9cbc'], [92, 234, '#fff6d8'], [150, 230, '#ffd66a'], [200, 236, '#fff6d8'], [300, 232, '#ff9cbc'], [360, 234, '#ffd66a'], [408, 238, '#fff6d8'], [462, 230, '#ff9cbc'],
+      [46, 252, '#ffd66a'], [128, 254, '#ff9cbc'], [206, 250, '#fff6d8'], [278, 254, '#ffd66a'], [338, 252, '#ff9cbc'], [396, 256, '#fff6d8'], [452, 254, '#ffd66a']];
+    for (const [fx, fy, col] of fl) { P(B, fx, fy, 1, 3, '#3f8a3e'); P(B, fx - 1, fy - 2, 3, 2, col); P(B, fx, fy - 1, 1, 1, '#ffcf4a'); P(B, fx + 1, fy + 1, 1, 1, '#5fae52'); }
+    // 잔디 삐죽잎 + 덤불
+    for (const bx of [16, 104, 186, 270, 380, 430]) { P(B, bx, 183, 1, 3, '#4b9646'); P(B, bx + 2, 182, 1, 4, '#6fc257'); P(B, bx + 4, 184, 1, 2, '#4b9646'); }
+    for (const [bx, by] of [[106, 250], [284, 252], [412, 254]]) { PE(B, bx, by - 5, 9, 5, '#3f8a4c'); PE(B, bx, by - 6, 8, 4, '#5aa85c'); PE(B, bx - 3, by - 8, 4, 2, '#7fc86a'); P(B, bx + 2, by - 7, 2, 2, '#ffe07a'); P(B, bx - 5, by - 6, 2, 2, '#ff9cbc'); }
+    // 가로등 2개 (따뜻한 빛)
+    for (const lx of [132, 418]) {
+      P(B, lx, 222, 2, 30, '#6a5a48'); P(B, lx, 222, 1, 30, '#8a7864'); P(B, lx - 3, 250, 8, 2, '#5a4a3c');
+      P(B, lx - 3, 214, 8, 3, '#6a5a48'); P(B, lx - 2, 217, 6, 5, '#ffe38a'); P(B, lx - 1, 218, 2, 3, '#fffbe0');
+      P(B, lx - 5, 218, 2, 2, 'rgba(255,226,138,.35)'); P(B, lx + 5, 218, 2, 2, 'rgba(255,226,138,.35)'); P(B, lx - 4, 222, 2, 1, 'rgba(255,226,138,.25)');
+    }
+    // 굴뚝 연기 (오른쪽 집)
+    for (let i = 0; i < 4; i++) {
+      const k = ((t / 2400) + i * 0.25) % 1;
+      const yy = Math.round(214 - k * 22), xx = Math.round(365 + Math.sin(k * 6 + i) * 3);
+      B.globalAlpha = Math.max(0, 0.75 - k * 0.75);
+      P(B, xx, yy, 3 + (i % 2), 3, '#f6f2ea');
+      B.globalAlpha = 1;
+    }
+    // 나비 2마리 (팔랑팔랑)
+    const bf = (bx, by, ph, c1, c2) => {
+      const f = Math.sin(t / 140 + ph) > 0 ? 1 : 0;
+      P(B, bx, by, 1, 2, '#3a2a1e');
+      P(B, bx - 2 - f, by - f, 2, 2, c1); P(B, bx + 1, by - f, 2, 2, c1);
+      P(B, bx - 2, by + 1, 1, 1, c2); P(B, bx + 2, by + 1, 1, 1, c2);
+    };
+    bf(152 + Math.round(Math.sin(t / 900) * 10), 206 + Math.round(Math.sin(t / 520) * 5), 0, '#ffe27a', '#ff9cbc');
+    bf(330 + Math.round(Math.cos(t / 1100) * 12), 196 + Math.round(Math.sin(t / 610) * 5), 2, '#ffb4d0', '#fff6d8');
     // 캐릭터들
     const fr = Math.floor(t / 480) % 4;
     const sh = (x, y, w) => P(B, x - w, y - 1, w * 2, 2, 'rgba(20,14,8,.28)');
@@ -98,10 +125,15 @@
     c.restore();
   }
 
-  // ---------------- 입력: PC ----------------
+  // ------------- 입력: PC (v2.3 왼손 밀집 키 배치) -------------
+  //   Q 연속  W ↑  E 회전  R 돌진  T 마나물약
+  //   A ←    S ↓  D →    F 방어  G 회복물약
+  //   Z 줍기  X 평타 C …
+  // 보조 호환: ←→↑↓ 이동, 1/2 물약, Tab 메뉴
   const KEYS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], run: ['ShiftLeft', 'ShiftRight'] };
   function modalOpen() { return !$('modal').classList.contains('hidden') || !$('npc-dialog').classList.contains('hidden'); }
   function flashSlot(id) { const el = document.querySelector(`#quick-bar .qslot[data-skill="${id}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+  function flashPotion(kind) { const el = document.querySelector(`#potion-bar .qslot[data-potion="${kind}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
 
   window.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) || '';
@@ -126,8 +158,10 @@
       if (UI.modal.kind === 'character' && e.code === 'KeyC') UI.closeModal();
       if (UI.modal.kind === 'world' && e.code === 'KeyM') UI.closeModal();
       if (UI.modal.kind === 'customize' && e.code === 'KeyV') UI.closeModal();
+      if (UI.modal.kind === 'menu' && e.code === 'Tab') { e.preventDefault(); UI.closeModal(); }
       return;
     }
+    if (e.code === 'Tab') e.preventDefault();
     for (const k in KEYS) if (KEYS[k].includes(e.code)) { G.keys[k] = true; }
     if (KEYS.up.includes(e.code)) G.pressUp();
     switch (e.code) {
@@ -138,8 +172,10 @@
       case 'KeyR': G.trySkill('r'); flashSlot('r'); break;
       case 'KeyF': G.trySkill('f'); flashSlot('f'); break;
       case 'KeyZ': G.pickup(); break;
-      case 'Digit1': G.usePotion('hp'); break;
-      case 'Digit2': G.usePotion('mp'); break;
+      // 왼손 밀집 물약: G(회복)·T(마나). 기존 1/2는 보조 호환.
+      case 'KeyG': case 'Digit1': G.usePotion('hp'); flashPotion('hp'); break;
+      case 'KeyT': case 'Digit2': G.usePotion('mp'); flashPotion('mp'); break;
+      case 'Tab': UI.openModal('menu'); break;
       case 'KeyI': UI.openModal('inventory'); break;
       case 'KeyK': UI.openModal('skills'); break;
       case 'KeyC': UI.openModal('character'); break;

@@ -360,7 +360,7 @@
     if (type === 'q') p.cd.q = AK.SKILLS.q.cd / 1000;
     if (type === 'e') p.cd.e = AK.SKILLS.e.cd / 1000;
     if (type === 'r') { p.cd.r = AK.SKILLS.r.cd / 1000; p.invuln = Math.max(p.invuln, 0.42); }
-    if (type === 'f') { p.cd.f = AK.SKILLS.f.cd / 1000; p.guardT = 3.5; p.action = null; Snd.sfx('guard'); G.effects.push({ type: 'guardRing', x: p.x, y: p.y - 28, t: 0, life: 420 }); }
+    if (type === 'f') { p.cd.f = AK.SKILLS.f.cd / 1000; p.guardT = 3.5; p.action = null; Snd.sfx('guard'); G.effects.push({ type: 'guardRing', x: p.x, y: p.y - 20, t: 0, life: 400 }); }
   }
   G.trySkill = function (id) {
     const p = G.p, S = G.S; if (!p || p.dead) return;
@@ -371,8 +371,8 @@
     if (S.mp < def.mp) { G.toast('MP가 부족해요!'); Snd.sfx('error'); return; }
     S.mp -= def.mp;
     if (id === 'basic') { Snd.sfx('slash'); startAction('attack', def); }
-    else if (id === 'q') { Snd.sfx('skill_q'); startAction('q', def); G.effects.push({ type: 'qrush', x: p.x, y: p.y - 28, t: 0, life: 620, dir: p.facing }); }
-    else if (id === 'e') { Snd.sfx('skill_e'); startAction('e', def); G.effects.push({ type: 'spinRing', x: p.x, y: p.y - 28, t: 0, life: 580, follow: true }); }
+    else if (id === 'q') { Snd.sfx('skill_q'); startAction('q', def); G.effects.push({ type: 'qrush', x: p.x, y: p.y - 22, t: 0, life: 460, dir: p.facing }); }
+    else if (id === 'e') { Snd.sfx('skill_e'); startAction('e', def); G.effects.push({ type: 'spinRing', x: p.x, y: p.y - 20, t: 0, life: 460, follow: true }); }
     else if (id === 'r') { Snd.sfx('skill_r'); startAction('r', def); }
     else if (id === 'f') { startAction('f', def); }
     if (AK.UI) AK.UI.refreshAll();
@@ -699,7 +699,7 @@
       S.mp = Math.min(st.maxMp, S.mp + 3);
       Snd.sfx('block');
       G.popup(p.x, p.y - 62, `가드! ${dmg}`, '#9fd4ff');
-      G.effects.push({ type: 'guardSpark', x: p.x + p.facing * 16, y: p.y - 30, t: 0, life: 240 });
+      G.effects.push({ type: 'guardSpark', x: p.x + p.facing * 16, y: p.y - 20, t: 0, life: 220 });
     } else {
       Snd.sfx('hurt');
       G.popup(p.x, p.y - 62, dmg, '#ff6a5a');
@@ -841,10 +841,11 @@
       if (a.type === 'attack') {
         // active 0.06~0.20
         if (a.t >= 0.06 && a.t <= 0.2) doHit('a', 1.0 + (a.combo === 2 ? 0.3 : 0), { rect: [6, 56, -58, -6], kb: 130 });
+        if (!a.fxDone && a.t >= 0.05) { a.fxDone = true; G.effects.push({ type: 'slashArc', x: p.x + p.facing * 30, y: p.y - 22, t: 0, life: 130, dir: p.facing, i: a.combo === 2 ? 1 : 0 }); }
         p.vx = p.vx * 0.8;
       } else if (a.type === 'q') {
         const wins = [[0.08, 0.16], [0.24, 0.32], [0.40, 0.48]];
-        wins.forEach((w, i) => { if (a.t >= w[0] && a.t <= w[1]) { p.vx = p.facing * 60; doHit('q' + i, 0.82, { rect: [4, 62, -60, -6], kb: 100, crit: 0 }); G.effects.push({ type: 'slashArc', x: p.x + p.facing * 34, y: p.y - 32, t: 0, life: 150, dir: p.facing, i }); } });
+        wins.forEach((w, i) => { if (a.t >= w[0] && a.t <= w[1]) { p.vx = p.facing * 60; doHit('q' + i, 0.82, { rect: [4, 62, -60, -6], kb: 100, crit: 0 }); G.effects.push({ type: 'slashArc', x: p.x + p.facing * 34, y: p.y - 24, t: 0, life: 150, dir: p.facing, i }); } });
         if (a.t > 0.5) p.vx *= 0.7;
       } else if (a.type === 'e') {
         if (a.t >= 0.14 && a.t <= 0.30) {
@@ -855,7 +856,7 @@
               G.damageMonster(m, 1.5, { kbx: (Math.sign(m.x - p.x) || 1) * 300, kby: -220 });
             }
             if (bossInRect(-84, 84, -80, 6) && !a.hits.has('eboss')) { a.hits.add('eboss'); const bst = G.calcStats(); let raw = Math.max(1, bst.atk * 1.5 * rand(0.9, 1.1) - G.boss.def.def * 0.55); const crit = Math.random() * 100 < bst.crit; damageBoss(Math.round(raw * (crit ? 1.75 : 1)), crit); }
-            G.effects.push({ type: 'spinBurst', x: p.x, y: p.y - 28, t: 0, life: 340 });
+            G.effects.push({ type: 'spinBurst', x: p.x, y: p.y - 20, t: 0, life: 300 });
             G.shake = Math.max(G.shake, 6);
           }
         }
@@ -864,6 +865,7 @@
         if (a.t <= 0.30) {
           p.vx = p.facing * 540; p.vy = 0; p.invuln = Math.max(p.invuln, 0.05);
           G.effects.push({ type: 'dashGhost', x: p.x, y: p.y, t: 0, life: 220, facing: p.facing });
+          if (!a.fxDone) { a.fxDone = true; G.effects.push({ type: 'slashArc', x: p.x + p.facing * 26, y: p.y - 22, t: 0, life: 140, dir: p.facing, i: 1 }); }
           doHit('r', 1.8, { rect: [-12, 50, -58, -4], kb: 260, kby: -160 });
         } else { p.vx *= 0.72; }
       }
@@ -889,7 +891,7 @@
         if (G.jumpQueued) { G.jumpQueued = false; p.jumpBuf = 0.13; }
         if (p.jumpBuf > 0 && (p.onGround || p.coyote > 0)) {
           if (G.keys.down && p.onPlat && p.onGround) { p.dropTimer = 0.22; p.vy = 40; p.onGround = false; p.y += 2; }
-          else { p.vy = -JUMP_V; p.onGround = false; p.onPlat = false; p.coyote = 0; p.jumpBuf = 0; Snd.sfx('jump'); G.effects.push({ type: 'jumpDust', x: p.x, y: p.y, t: 0, life: 260 }); }
+          else { p.vy = -JUMP_V; p.onGround = false; p.onPlat = false; p.coyote = 0; p.jumpBuf = 0; Snd.sfx('jump'); G.effects.push({ type: 'jumpDust', x: p.x, y: p.y, t: 0, life: 240 }); }
         }
         // gravity
         p.vy = Math.min(MAX_FALL, p.vy + GRAV * dt);
@@ -1407,7 +1409,7 @@
     G.cam.x = clamp(G.p.x - VIEW_W / 2, 0, Math.max(0, G.mw * T - VIEW_W));
     G.cam.y = clamp(G.p.y - VIEW_H * 0.64, 0, Math.max(0, G.mh * T - VIEW_H));
     Snd.bgm(AK.MAPS[G.mapId].bgm);
-    G.log(`모험왕국에 오신 것을 환영합니다, ${G.S.name}님! (A/D 이동 · Space 점프 · X 공격 · Q/E/R/F 스킬 · 1/2 물약 · Z 줍기 · V 커마)`, 'sys');
+    G.log(`모험왕국에 오신 것을 환영합니다, ${G.S.name}님! (A/D 이동 · Space 점프 · 좌클릭/X 공격 · Q/E/R/F 스킬 · G/T 물약 · Z 줍기 · V 커마)`, 'sys');
     G.refreshChapter(true);
   };
 })();

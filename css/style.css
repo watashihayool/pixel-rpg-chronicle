@@ -49,7 +49,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   position: absolute; left: 18px; top: 18px; display: flex; gap: 10px; align-items: center;
   padding: 7px 15px 8px 7px; border-radius: 4px; min-width: 208px;
 }
-.pc-avatar { width: 42px; height: 42px; border-radius: 2px; overflow: hidden; flex: none; background: #f6e6c4; border: 2px solid #120c08; }
+.pc-avatar { width: 44px; height: 44px; border-radius: 2px; overflow: hidden; flex: none; background: #f6e6c4; border: 2px solid #120c08; }
 .pc-avatar canvas { width: 100%; height: 100%; display: block; }
 .pc-main { flex: 1; min-width: 0; }
 .pc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 1px; }
@@ -104,44 +104,45 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .boss-track b { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 236, 200, .35); transition: width .5s ease; }
 .boss-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #ff8a5c; box-shadow: inset 0 2px 0 #ffd27a, inset 0 -2px 0 #c0442e; transition: width .12s ease; }
 
-/* --- 하단 중앙 액션 독 --- */
-#action-dock {
-  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px;
+/* --- 하단 중앙 밀집 독: 스킬(Q/E/R/F) + 물약(G/T) + 메뉴 --- */
+#bottom-dock {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; align-items: stretch; gap: 5px; pointer-events: auto;
 }
-.dock-sep { width: 2px; height: 26px; background: #120c08; box-shadow: 1px 0 0 var(--wood-hi); }
-#quick-bar { display: flex; gap: 5px; }
-#potion-bar { display: flex; gap: 5px; }
+#action-dock {
+  display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 4px;
+}
+.dock-sep { width: 2px; height: 32px; background: #120c08; box-shadow: 1px 0 0 var(--wood-hi); }
+#quick-bar { display: flex; gap: 3px; }
+#potion-bar { display: flex; gap: 3px; }
 .qslot {
-  position: relative; width: 40px; height: 40px; overflow: hidden; cursor: pointer;
+  position: relative; width: 44px; height: 44px; overflow: hidden; cursor: pointer;
   background: #3c2c1e; border: 2px solid #120c08; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .08), inset 0 -2px 0 rgba(0, 0, 0, .3);
   display: flex; align-items: center; justify-content: center; transition: background .1s;
 }
 .qslot:hover { background: #523a26; }
-.qslot canvas { width: 28px; height: 28px; image-rendering: pixelated; }
-.qslot .k { position: absolute; left: 3px; top: 2px; font-size: 8px; font-weight: 800; color: #ffe8b8; line-height: 1; text-shadow: 1px 1px 0 #120c08; }
-.qslot .cd { position: absolute; inset: 0; background: rgba(14, 9, 6, .72); color: #fff; display: none; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.qslot canvas { width: 32px; height: 32px; image-rendering: pixelated; display: block; margin-top: 2px; }
+.qslot .k { position: absolute; left: 2px; top: 1px; z-index: 2; font-size: 8.5px; font-weight: 800; color: #ffe8b8; line-height: 1; text-shadow: 1px 1px 0 #120c08, 0 0 2px #120c08; }
+.qslot .cd { position: absolute; inset: 0; z-index: 3; background: rgba(14, 9, 6, .72); color: #fff; display: none; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
 .qslot.on-cd .cd { display: flex; }
 .qslot.no-mp canvas { filter: grayscale(.9) brightness(.7); }
 .qslot.flash { outline: 2px solid #ffe06a; outline-offset: -2px; }
-.qslot.potion { width: 38px; height: 40px; flex-direction: column; gap: 0; }
-.qslot.potion .pi { font-size: 14px; line-height: 1; }
-.qslot.potion .cnt { font-size: 9px; font-weight: 800; color: #ffe8b8; line-height: 1.1; }
-.qslot.potion .k { left: 3px; top: 2px; font-size: 7px; }
+.qslot.potion { width: 44px; height: 44px; }
+.qslot.potion .cnt { position: absolute; right: 2px; bottom: 1px; z-index: 2; min-width: 12px; padding: 0 2px; text-align: center; font-size: 9px; font-weight: 800; color: #fff8e0; background: #1c130c; border: 1px solid #120c08; line-height: 1.15; }
 .qslot.potion.empty { opacity: .45; }
 
-/* --- 하단 우측 미니 메뉴 --- */
-#menu-bar { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 8px; align-items: flex-end; }
+/* --- 하단 미니 메뉴 (독 바로 오른쪽에 밀집) --- */
+#menu-bar { display: flex; gap: 3px; align-items: stretch; }
 #menu-bar button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  width: 40px; height: 40px; border-radius: 4px; font-size: 8px; color: var(--ui-text);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 42px; height: 44px; border-radius: 4px; font-size: 8px; color: var(--ui-text);
   transition: background .1s;
 }
 #menu-bar button:hover { background: #4a3626; }
 #menu-bar button .mi { font-size: 16px; line-height: 1; }
-#menu-bar button b { display: none; }
+#menu-bar button b { position: absolute; right: 2px; bottom: 1px; display: block; font-size: 7.5px; font-weight: 800; color: #ffe8b8; line-height: 1; text-shadow: 1px 1px 0 #120c08; }
 #btn-mobile-menu { display: none !important; }
-#btn-mobile-menu b { display: block !important; font-size: 8px; font-weight: 700; color: var(--ui-sub); line-height: 1; }
+#btn-mobile-menu b { position: static; display: block !important; font-size: 8px; font-weight: 700; color: var(--ui-sub); line-height: 1; }
 
 /* --- 좌하단 채팅/로그 티커 --- */
 #chat-box {
@@ -177,7 +178,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .npc-box { padding: 14px 16px; border-radius: 6px; background: var(--paper); border: 3px solid #33241a; box-shadow: 0 0 0 2px #a8865a, 0 6px 0 rgba(20, 12, 6, .35); color: var(--ink); }
 .npc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
 .portrait-frame { overflow: hidden; background: #f6e6c4; border: 2px solid #33241a; border-radius: 2px; flex: none; }
-.portrait-frame.big { width: 56px; height: 56px; }
+.portrait-frame.big { width: 64px; height: 64px; }
 .portrait-frame canvas { width: 100%; height: 100%; display: block; }
 .npc-id { flex: 1; min-width: 0; }
 #npc-name { font-size: 14.5px; font-weight: 800; color: var(--ink); letter-spacing: .01em; }
@@ -429,7 +430,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   #quest-tracker { width: 176px; font-size: 9.5px; }
   #chat-box { width: 190px; }
   #chat-box.open { width: 270px; }
-  #menu-bar button { width: 38px; height: 38px; }
+  #menu-bar button { width: 38px; height: 44px; }
 }
 @media (max-width: 760px) {
   #frame { width: 100vw; border-radius: 0; box-shadow: none; height: 100dvh; justify-content: flex-start; background: #1a130d; }
@@ -453,10 +454,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   #minimap-wrap { width: 132px; }
   #minimap { width: 114px; height: 66px; }
   #quest-tracker { width: 184px; }
-  #action-dock { transform: translateX(-50%) scale(.66); transform-origin: bottom center; bottom: -4px; }
-  #menu-bar { right: 4px; bottom: 4px; }
+  #action-dock { padding: 3px 5px; }
+  #bottom-dock { bottom: -2px; transform: translateX(-50%) scale(.64); transform-origin: bottom center; gap: 4px; }
   #menu-bar button:not(#btn-mobile-menu) { display: none; }
-  #btn-mobile-menu { display: flex !important; width: 44px !important; height: 40px !important; }
+  #btn-mobile-menu { display: flex !important; width: 44px !important; height: 44px !important; }
   #chat-box { display: none; }
   #boss-bar { top: 42px; width: 84%; padding: 5px 10px 7px; }
   .boss-head { margin-bottom: 2px; }
