@@ -35,7 +35,7 @@
 - 아트 시트 `art_sheet_v23.py`: `sheet_npcs.png` · `sheet_looks.png` · `sheet_hero_parts.png`(헤어6·눈4·투구4·상의3·풀장비) · `sheet_hero_anims.png`(14종) · `sheet_monsters.png` · `sheet_boss.png` · `sheet_skills.png`(스킬 아이콘 7종 확대)
 - 스킬 이펙트 캡처 `fx_capture_v23.py`: `fx_v23_basic/q/q2/e/e2/r/r2/f.png`
 - 스크린샷: `work/ak-v23-shots/v23_*.png` · `v23_m_*.png`, 라이브 `live_v23_*.png`
-- 라이브 검증: `live_check_v23.py` (커밋 푸시·Pages 빌드 후 결과를 아래에 기재)
+- 라이브 검증 `live_check_v23.py`: **22 / 22 통과** — GitHub Pages HTTP 200 · `AK.VER` = `v2.3.0 (아기자기 2등신 도트)` · 캐시 쿼리 `?v=20261227v230` · 독 배지 `클릭/Q/E/R/F` · 물약 `G/T` · 메뉴 `Tab/I/K/C/J/M/V/Esc` · `Tab` 통합 메뉴 · 좌클릭 평타(방향 전환·꾹 누르기·UI 가드) · 보스 등장 · PC/모바일 콘솔 에러 0 · 실패 요청 0
 
 ## v2.2.0 — 2026-12-26 (클린 도트 전면 리뉴얼)
 
