@@ -1,5 +1,5 @@
 // ============================================================
-//  모험왕국 v2.1 — 진입점 · 입력(PC/모바일) · 루프 · 타이틀 배경
+//  모험왕국 v2.2 — 진입점 · 입력(PC/모바일) · 루프 · 타이틀 배경
 // ============================================================
 (function () {
   const AK = window.AK;
@@ -7,155 +7,94 @@
   const canvas = document.getElementById('game');
   canvas.width = 1280; canvas.height = 720;
   const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.setTransform(2, 0, 0, 2, 0, 0); // 640×360 논리 좌표 → 1280×720 고해상도 렌더
+  ctx.imageSmoothingEnabled = false; // v2.2 클린 도트: 니어리스트 확대, 안티에일리어싱 없음
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   const $ = (id) => document.getElementById(id);
 
-  // ---------------- 타이틀 배경 애니메이션 (시네마틱 파스텔 일러스트) ----------------
-  function renderTitleScene(c, t) {
-    const W = 640, H = 360, U = A.U;
-    c.save();
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    // ---- 하늘 (따뜻한 파스텔 그라데이션) ----
-    const g = c.createLinearGradient(0, 0, 0, 330);
-    g.addColorStop(0, '#7fc6ee'); g.addColorStop(0.52, '#c6eaf5'); g.addColorStop(1, '#fff2d6');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    // ---- 해 + 빛무리 ----
-    const sx = 520, sy = 88;
-    const sg = c.createRadialGradient(sx, sy, 10, sx, sy, 150);
-    sg.addColorStop(0, 'rgba(255,248,206,.9)'); sg.addColorStop(0.35, 'rgba(255,238,170,.35)'); sg.addColorStop(1, 'rgba(255,238,170,0)');
-    c.fillStyle = sg; c.fillRect(sx - 150, sy - 150, 300, 300);
-    U.ell(c, sx, sy, 28, 28); c.fillStyle = '#fff7d6'; c.fill();
-    // ---- 구름 ----
-    const cloud = (cx, cy, sc, a) => {
-      c.save(); c.globalAlpha = a;
-      U.blobPath(c, [[-40, 6], [-34, -7], [-17, -15], [-2, -13], [12, -21], [29, -14], [42, -1], [34, 10], [10, 14], [-17, 13]].map(([px, py]) => [cx + px * sc, cy + py * sc]));
-      c.fillStyle = '#ffffff'; c.fill();
-      c.save(); c.clip(); U.ell(c, cx + 2, cy + 20 * sc, 50 * sc, 15 * sc); c.fillStyle = '#e8f2f8'; c.globalAlpha = a * 0.6; c.fill(); c.restore();
-      U.ell(c, cx - 10 * sc, cy - 9 * sc, 14 * sc, 6 * sc); c.fillStyle = 'rgba(255,255,255,.95)'; c.fill();
-      c.restore();
-    };
-    for (const [bx, by, sc] of [[110, 52, 0.95], [320, 38, 0.72], [470, 112, 0.6], [610, 64, 0.5]]) {
-      const cx = ((bx + t * 0.005 * (1 + (bx % 3) * 0.15)) % 760 + 760) % 760 - 60;
-      cloud(cx, by, sc, 0.94);
+  // ---------------- 타이틀 배경 (클린 픽셀 아트 마을) ----------------
+  const tbuf = document.createElement('canvas'); tbuf.width = 480; tbuf.height = 270;
+  const tctx = tbuf.getContext('2d'); tctx.imageSmoothingEnabled = false;
+  function titleHouse(c, x, bottom, w, h, roof, wall) {
+    const P = A.P, poly = A.poly, line = A.line;
+    const roofH = Math.round(h * 0.42), wallTop = bottom - (h - roofH);
+    P(c, x + 1, wallTop, w - 2, bottom - wallTop, wall);
+    P(c, x + 1, wallTop, w - 2, 2, A.shade(wall, 0.3));
+    P(c, x + 1, bottom - 3, w - 2, 3, A.shade(wall, -0.16));
+    P(c, x + 1, bottom - 1, w - 2, 1, '#33241a');
+    P(c, x, wallTop, 1, bottom - wallTop, '#33241a'); P(c, x + w - 1, wallTop, 1, bottom - wallTop, '#33241a');
+    const dw = 9, dh = Math.min(16, h - roofH - 4), dx = Math.round(x + w / 2 - dw / 2), dy = bottom - dh;
+    P(c, dx, dy, dw, dh, '#33241a'); P(c, dx + 1, dy + 1, dw - 2, dh - 1, '#9a6a3c'); P(c, dx + 1, dy + 1, dw - 2, 2, '#b9844e'); P(c, dx + dw - 3, dy + Math.round(dh / 2), 1, 1, '#ffd75a');
+    for (const s of [-1, 1]) {
+      const wx = Math.round(x + w / 2 + s * w * 0.30 - 5), wy = wallTop + 6;
+      if (wx < x + 2 || wx + 10 > x + w - 2) continue;
+      P(c, wx, wy, 10, 9, '#fff4d8'); P(c, wx + 1, wy + 1, 8, 7, '#8fd0ec'); P(c, wx + 1, wy + 1, 3, 2, '#d8f4fc'); P(c, wx + 4, wy + 1, 2, 7, '#fff4d8'); P(c, wx + 1, wy + 4, 8, 1, '#fff4d8');
     }
-    // ---- 먼 능선 (3겹 대기 원근) ----
-    const ridge = (baseY, amp, wave, color, phase, par) => {
-      const ox = t * par;
-      c.beginPath(); c.moveTo(-10, H); c.lineTo(-10, baseY);
-      for (let x = -10; x <= 650; x += 14) {
-        const y = baseY - Math.sin((x + ox) * wave + phase) * amp - Math.sin((x + ox) * wave * 2.2 + phase * 1.4) * amp * 0.32;
-        c.lineTo(x, Math.round(y * 10) / 10);
-      }
-      c.lineTo(650, H); c.closePath(); c.fillStyle = color; c.fill();
-    };
-    ridge(238, 42, 0.0075, '#bfe0d4', 0.6, 0.002);
-    ridge(262, 34, 0.0095, '#a8d4bc', 2.2, 0.004);
-    // ---- 중경 언덕 + 작은 마을 ----
-    const hill = (cx, base, w, h, col, colL) => {
-      c.beginPath(); c.moveTo(cx - w, H); c.quadraticCurveTo(cx - w * 0.45, base - h, cx + 6, base - h * 0.96);
-      c.quadraticCurveTo(cx + w * 0.48, base - h * 0.9, cx + w, H); c.closePath(); c.fillStyle = col; c.fill();
-      c.beginPath(); c.moveTo(cx - w * 0.3, base - h * 0.62); c.quadraticCurveTo(cx - w * 0.1, base - h * 1.02, cx + 24, base - h * 0.92);
-      c.quadraticCurveTo(cx + 6, base - h * 0.8, cx - w * 0.3, base - h * 0.62); c.closePath(); c.fillStyle = colL; c.fill();
-    };
-    hill(120, 336, 240, 86, '#8ecb88', '#a6d99c');
-    hill(410, 344, 250, 96, '#86c584', '#9fd496');
-    hill(640, 338, 230, 90, '#93cf8e', '#aadd9f');
-    // 마을 집 (둥근 지붕)
-    const houseAt = (x, y, s, roof) => {
-      c.fillStyle = 'rgba(40,30,16,.12)'; U.ell(c, x + 16 * s, y + 26 * s, 20 * s, 4 * s); c.fill();
-      c.fillStyle = '#fbf1dc'; U.rr(c, x, y, 32 * s, 26 * s, 4 * s); c.fill();
-      c.fillStyle = '#e8d8b8'; U.rr(c, x + 25 * s, y, 7 * s, 26 * s, 3 * s); c.fill();
-      c.fillStyle = roof; c.beginPath(); c.moveTo(x - 5 * s, y + 1); c.quadraticCurveTo(x + 16 * s, y - 17 * s, x + 37 * s, y + 1); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14 * s, y - 13 * s, x + 28 * s, y - 1 * s); c.closePath(); c.fill();
-      c.fillStyle = '#9a6a42'; U.rr(c, x + 12 * s, y + 12 * s, 8 * s, 14 * s, 3 * s); c.fill();
-      c.fillStyle = '#bfe6fa'; U.rr(c, x + 4 * s, y + 7 * s, 6 * s, 6 * s, 1.5 * s); c.fill(); U.rr(c, x + 22 * s, y + 7 * s, 6 * s, 6 * s, 1.5 * s); c.fill();
-    };
-    const treeAt = (x, y, s, col, colL) => {
-      c.fillStyle = 'rgba(40,30,16,.14)'; U.ell(c, x, y + 1, 16 * s, 4 * s); c.fill();
-      c.fillStyle = '#8a5e3a'; U.rr(c, x - 2.5 * s, y - 18 * s, 5 * s, 19 * s, 2 * s); c.fill();
-      U.ell(c, x, y - 24 * s, 15 * s, 13 * s); c.fillStyle = col; c.fill();
-      U.ell(c, x - 4 * s, y - 29 * s, 10 * s, 8 * s); c.fillStyle = colL; c.fill();
-    };
-    houseAt(70, 270, 1.0, '#d07a54');
-    houseAt(118, 276, 0.86, '#b9644a');
-    houseAt(372, 276, 0.95, '#c9724e');
-    houseAt(418, 282, 0.8, '#a85a48');
-    treeAt(40, 306, 1.0, '#4f9c56', '#72bb6c');
-    treeAt(170, 310, 0.9, '#4a9552', '#6cb567');
-    treeAt(348, 312, 0.95, '#4f9c56', '#72bb6c');
-    treeAt(470, 314, 0.85, '#4a9552', '#6cb567');
-    // 풍차
-    const wx = 300, wy = 296;
-    c.fillStyle = 'rgba(40,30,16,.12)'; U.ell(c, wx, wy + 1, 16, 4); c.fill();
-    c.fillStyle = '#f2e8d2'; c.beginPath(); c.moveTo(wx - 9, wy); c.lineTo(wx - 6, wy - 34); c.lineTo(wx + 6, wy - 34); c.lineTo(wx + 9, wy); c.closePath(); c.fill();
-    c.fillStyle = '#d8c8a8'; c.beginPath(); c.moveTo(wx + 1, wy); c.lineTo(wx + 2, wy - 34); c.lineTo(wx + 6, wy - 34); c.lineTo(wx + 9, wy); c.closePath(); c.fill();
-    c.fillStyle = '#c07048'; c.beginPath(); c.moveTo(wx - 9, wy - 33); c.quadraticCurveTo(wx, wy - 46, wx + 9, wy - 33); c.closePath(); c.fill();
-    c.fillStyle = '#9a6a42'; U.rr(c, wx - 3, wy - 11, 6, 11, 2); c.fill();
+    const cx = x + w / 2, rh = Math.round(w * 0.27), rt = wallTop - roofH;
+    const pts = [[x - 2, wallTop + 2], [Math.round(cx - rh), rt], [Math.round(cx + rh), rt], [x + w + 1, wallTop + 2]];
+    poly(c, pts, roof);
+    P(c, Math.round(cx - rh), rt, rh * 2, 2, A.shade(roof, 0.3));
+    P(c, x - 1, wallTop, w + 2, 2, A.shade(roof, -0.24));
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b2 = pts[(i + 1) % pts.length]; line(c, a[0], a[1], b2[0], b2[1], '#33241a', 1); }
+  }
+  function titleTree(c, x, bottom, s) {
+    const P = A.P, PE = A.PE;
+    const trunkH = Math.round(16 * s);
+    P(c, x - 3, bottom - trunkH, 6, trunkH, '#8a5e3c'); P(c, x - 3, bottom - trunkH, 2, trunkH, '#a8784e'); P(c, x + 2, bottom - trunkH, 2, trunkH, '#6b462c');
+    PE(c, x, bottom - trunkH - Math.round(10 * s), Math.round(20 * s), Math.round(14 * s), '#3f8a4c');
+    PE(c, x, bottom - trunkH - Math.round(13 * s), Math.round(18 * s), Math.round(12 * s), '#4f9f58');
+    PE(c, x - Math.round(5 * s), bottom - trunkH - Math.round(17 * s), Math.round(10 * s), Math.round(6 * s), '#6cc06a');
+    P(c, x - Math.round(8 * s), bottom - trunkH - Math.round(22 * s), Math.max(2, Math.round(5 * s)), 2, '#92d886');
+  }
+  function renderTitleScene(c, t) {
+    const B = tctx, W = 480, H = 270, T = A.THEMES.village, P = A.P, PE = A.PE, poly = A.poly, line = A.line;
+    B.setTransform(1, 0, 0, 1, 0, 0); B.globalAlpha = 1; B.imageSmoothingEnabled = false;
+    A.drawBackground(B, 'village', Math.floor((t * 0.012) % 760), 0, t);
+    // 들판 (잔디 + 흙)
+    P(B, 0, 186, W, 12, T.grass); P(B, 0, 186, W, 2, T.grassL); P(B, 0, 188, W, 4, '#6fc257');
+    for (let x = 0; x < W; x += 4) P(B, x, 195, 4, 1 + ((A.hash(x, 3) >> 2) % 2), T.grassD);
+    P(B, 0, 197, W, H - 197, T.dirt); P(B, 0, 197, W, 3, T.dirtL); P(B, 0, 248, W, H - 248, T.dirtD);
+    // 흙길
+    P(B, 0, 252, W, 18, '#c9a072'); P(B, 0, 252, W, 2, '#e0bc8c'); P(B, 0, 268, W, 2, '#9a7650');
+    for (const sx of [40, 120, 210, 300, 400, 452]) { P(B, sx, 260, 8, 3, '#d8b88c'); P(B, sx, 262, 8, 1, '#a8845a'); }
+    // 풍차 (뒤쪽 작게)
+    const wmx = 252, wmy = 252;
+    poly(B, [[wmx - 8, wmy], [wmx - 5, wmy - 34], [wmx + 5, wmy - 34], [wmx + 8, wmy]], '#ecdcc0');
+    P(B, wmx - 6, wmy - 34, 3, 34, '#fbf2de'); P(B, wmx + 3, wmy - 34, 2, 34, '#c8b593');
+    P(B, wmx - 3, wmy - 8, 6, 8, '#8a5a34'); P(B, wmx - 1, wmy - 24, 3, 4, '#9ad4f0');
+    poly(B, [[wmx - 8, wmy - 34], [wmx, wmy - 44], [wmx + 8, wmy - 34]], '#c0693c');
     const rot = t / 2200;
     for (let k = 0; k < 4; k++) {
-      c.save(); c.translate(wx, wy - 36); c.rotate(rot + k * Math.PI / 2);
-      c.fillStyle = '#fff8e6'; U.rr(c, 2, -3, 25, 6, 3); c.fill();
-      c.fillStyle = '#e2b070'; U.rr(c, 2, -3, 7, 6, 3); c.fill();
-      c.restore();
+      const a = rot + k * Math.PI / 2, hx = wmx, hy = wmy - 38, R0 = 20;
+      const ex = hx + Math.cos(a) * R0, ey = hy + Math.sin(a) * R0;
+      line(B, hx, hy, ex, ey, '#33241a', 3); line(B, hx, hy, ex, ey, '#c89a66', 1);
+      const px2 = -Math.sin(a), py2 = Math.cos(a);
+      for (let j = 0; j < 3; j++) {
+        const t0 = 0.42 + j * 0.2, cxp = hx + Math.cos(a) * R0 * (t0 + 0.1), cyp = hy + Math.sin(a) * R0 * (t0 + 0.1);
+        poly(B, [[cxp + px2 * 1 + Math.cos(a) * 2, cyp + py2 * 1 + Math.sin(a) * 2], [cxp + px2 * 7, cyp + py2 * 7], [cxp + px2 * 7 - Math.cos(a) * 3, cyp + py2 * 7 - Math.sin(a) * 3], [cxp + px2 * 1 - Math.cos(a) * 3, cyp + py2 * 1 - Math.sin(a) * 3]], j % 2 ? '#fbf2de' : '#f4e8d0');
+      }
     }
-    U.ell(c, wx, wy - 36, 3, 3); c.fillStyle = '#c8964a'; c.fill();
-
-    // ---- 앞쪽 잔디 + 흙길 ----
-    const fg = c.createLinearGradient(0, 300, 0, 360);
-    fg.addColorStop(0, '#8ed672'); fg.addColorStop(0.18, '#6fc157'); fg.addColorStop(0.2, '#63b34f'); fg.addColorStop(1, '#3d8a42');
-    c.fillStyle = fg; c.beginPath(); c.moveTo(0, 306);
-    for (let x = 0; x <= 640; x += 20) c.lineTo(x, 305 + Math.sin(x * 0.02) * 2.5);
-    c.lineTo(640, 360); c.lineTo(0, 360); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(0, 306);
-    for (let x = 0; x <= 640; x += 20) c.lineTo(x, 305 + Math.sin(x * 0.02) * 2.5);
-    c.lineTo(640, 311); for (let x = 640; x >= 0; x -= 20) c.lineTo(x, 310 + Math.sin(x * 0.02) * 2.5);
-    c.closePath(); c.fill();
-    // 흙길
-    c.fillStyle = '#c69a6c'; c.beginPath(); c.moveTo(0, 344); c.quadraticCurveTo(320, 334, 640, 346); c.lineTo(640, 360); c.lineTo(0, 360); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.moveTo(0, 344); c.quadraticCurveTo(320, 334, 640, 346); c.lineTo(640, 349); c.quadraticCurveTo(320, 338, 0, 347); c.closePath(); c.fill();
-    // 꽃밭 (작은 꽃들)
-    const flower = (fx, fy, col) => {
-      c.strokeStyle = '#3f8a3f'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx, fy + 7); c.lineTo(fx, fy); c.stroke();
-      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; U.ell(c, fx + Math.cos(a) * 2.4, fy + Math.sin(a) * 2.4, 2, 2); c.fillStyle = col; c.fill(); }
-      U.ell(c, fx, fy, 1.6, 1.6); c.fillStyle = '#ffd04a'; c.fill();
-    };
-    const fls = [[26, 322, '#ff9cbc'], [58, 318, '#fff6d8'], [196, 322, '#ffd66a'], [286, 318, '#fff6d8'], [330, 324, '#ff9cbc'], [452, 322, '#ffd66a'], [502, 318, '#fff6d8'], [600, 324, '#ff9cbc'], [624, 318, '#ffd66a']];
-    for (const [fx, fy, col] of fls) flower(fx, fy, col);
-    // 디딤돌
-    for (const [stx, sty, rx] of [[206, 348, 12], [244, 350, 9], [276, 346, 10], [462, 349, 11], [496, 347, 8]]) { U.ell(c, stx, sty, rx, rx * 0.32); c.fillStyle = 'rgba(232,220,196,.85)'; c.fill(); U.ell(c, stx - 2, sty - rx * 0.1, rx * 0.6, rx * 0.16); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill(); }
-
-    // ---- 오른쪽 큰 나무 + 덤불 ----
-    const tx = 566;
-    c.fillStyle = 'rgba(30,24,12,.2)'; U.ell(c, tx, 338, 40, 7); c.fill();
-    c.fillStyle = '#8a5e3a'; U.rr(c, tx - 7, 292, 14, 48, 6); c.fill();
-    c.fillStyle = '#a8784e'; U.rr(c, tx - 7, 292, 5, 48, 3); c.fill();
-    const canopy = [[tx, 270, 34, 28, '#3f8a4a'], [tx - 18, 282, 20, 16, '#4a9a52'], [tx + 18, 282, 20, 16, '#3f8a4a'], [tx - 8, 258, 22, 18, '#57a85c'], [tx + 10, 262, 16, 13, '#66b868'], [tx - 12, 250, 10, 7, '#84cf7c']];
-    for (const [bx, by, rx, ry, col] of canopy) { U.ell(c, bx, by, rx, ry); c.fillStyle = col; c.fill(); }
-    for (const [bx, by, rx, ry] of [[510, 330, 20, 12]]) { U.ell(c, bx, by, rx, ry); c.fillStyle = '#4a9a52'; c.fill(); U.ell(c, bx - 6, by - 4, 11, 7); c.fillStyle = '#66b868'; c.fill(); }
-
-    // ---- 캐릭터들 (부드러운 바닥 그림자) ----
-    const floorShadow = (x, y, w) => {
-      const sh = c.createRadialGradient(x, y, 1, x, y, w);
-      sh.addColorStop(0, 'rgba(24,16,8,.32)'); sh.addColorStop(0.65, 'rgba(24,16,8,.16)'); sh.addColorStop(1, 'rgba(24,16,8,0)');
-      c.save(); c.translate(x, y); c.scale(1, 0.3); c.translate(-x, -y); c.fillStyle = sh; c.beginPath(); c.arc(x, y, w, 0, Math.PI * 2); c.fill(); c.restore();
-    };
+    PE(B, wmx, wmy - 38, 2.5, 2.5, '#c8a24a');
+    // 나무 · 집
+    titleTree(B, 22, 246, 0.8); titleTree(B, 172, 244, 0.62);
+    titleTree(B, 388, 248, 0.7); titleTree(B, 440, 260, 1.15);
+    titleHouse(B, 54, 246, 44, 34, '#d86a4a', '#f4e2bc');
+    titleHouse(B, 112, 246, 34, 28, '#b9644a', '#f6e7c1');
+    titleHouse(B, 296, 246, 40, 30, '#4a86d8', '#f6e7c1');
+    titleHouse(B, 344, 246, 30, 26, '#c9724e', '#f6e7c1');
+    // 꽃
+    const fl = [[30, 228, '#ff9cbc'], [92, 234, '#fff6d8'], [150, 230, '#ffd66a'], [200, 236, '#fff6d8'], [300, 232, '#ff9cbc'], [360, 234, '#ffd66a'], [408, 238, '#fff6d8'], [462, 230, '#ff9cbc']];
+    for (const [fx, fy, col] of fl) { P(B, fx, fy, 1, 3, '#3f8a3e'); P(B, fx - 1, fy - 2, 3, 2, col); P(B, fx, fy - 1, 1, 1, '#ffcf4a'); }
+    // 캐릭터들
     const fr = Math.floor(t / 480) % 4;
-    floorShadow(80, 336, 20);
-    c.save(); c.translate(80, 336); c.scale(-1, 1); A.drawMonster(c, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
-    floorShadow(168, 336, 22);
-    c.drawImage(A.heroFrame('idle', fr, A.defaultGear(AK.DEFAULT_LOOK), AK.DEFAULT_LOOK), 0, 0, 144, 192, 168 - 27, 336 - 72, 54, 72);
-    floorShadow(240, 336, 18);
-    c.save(); c.translate(240, 336); A.drawMonster(c, 'slime', t, { state: 'idle', animT: 0, hurt: 0 }); c.restore();
-    floorShadow(414, 336, 18);
-    c.drawImage(A.npcFrame('sophie', fr), 0, 0, 144, 192, 414 - 25, 336 - 66, 50, 66);
-    floorShadow(472, 336, 16);
-    c.drawImage(A.npcFrame('toto', (fr + 2) % 4), 0, 0, 144, 192, 472 - 23, 336 - 62, 46, 61);
-
-    // ---- 아주 옅은 하단 그라데이션 ----
-    const bg = c.createLinearGradient(0, 318, 0, 360);
-    bg.addColorStop(0, 'rgba(20,14,8,0)'); bg.addColorStop(1, 'rgba(20,14,8,.26)');
-    c.fillStyle = bg; c.fillRect(0, 318, W, 42);
+    const sh = (x, y, w) => P(B, x - w, y - 1, w * 2, 2, 'rgba(20,14,8,.28)');
+    sh(86, 258, 13); B.save(); B.translate(86, 258); B.scale(-1, 1); A.drawMonster(B, 'snail', t, { state: 'idle', animT: 0, hurt: 0 }); B.restore();
+    sh(158, 258, 10); B.drawImage(A.heroFrame('idle', fr, A.defaultGear(AK.DEFAULT_LOOK), AK.DEFAULT_LOOK), 158 - A.AX, 258 - A.AY);
+    sh(226, 258, 11); B.save(); B.translate(226, 258); A.drawMonster(B, 'slime', t, { state: 'idle', animT: 0, hurt: 0 }); B.restore();
+    sh(322, 256, 10); B.drawImage(A.npcFrame('sophie', fr), 322 - A.AX, 256 - A.AY);
+    sh(366, 256, 10); B.drawImage(A.npcFrame('toto', (fr + 2) % 4), 366 - A.AX, 256 - A.AY);
+    // 버퍼 → 캔버스 (니어리스트)
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+    c.drawImage(tbuf, 0, 0, 480, 270, 0, 0, 1280, 720);
     c.restore();
   }
 

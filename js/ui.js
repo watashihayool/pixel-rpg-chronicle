@@ -258,23 +258,32 @@
     const f = Math.floor(UI.previewT * fps) % nf;
     return A.heroFrame(anim, f, gear, look);
   };
+  // 픽셀 스프라이트를 정수 배율로 크게 보여 주는 미리보기 (안티에일리어싱 없음)
+  UI.pixelPreview = function (cv, fr) {
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    const W = cv.width, H = cv.height;
+    // 판 배경 (플랫 양피지 + 픽셀 테두리)
+    x.fillStyle = '#f6e8c6'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fff4d8'; x.fillRect(0, 0, W, 4); x.fillRect(0, 0, 4, H);
+    x.fillStyle = '#dcc79a'; x.fillRect(0, H - 4, W, 4); x.fillRect(W - 4, 0, 4, H);
+    x.fillStyle = '#efdcb2'; x.fillRect(0, H - 48, W, 44);
+    x.fillStyle = '#e2cb9c'; for (let i = 0; i < W; i += 12) x.fillRect(i + ((Math.floor((H - 48) / 6) % 2) ? 6 : 0), H - 48, 6, 4);
+    x.fillStyle = '#c9b288'; x.fillRect(0, H - 4, W, 4);
+    // 접지 그림자
+    const z = Math.max(1, Math.floor(Math.min((W - 8) / A.SP_W, (H - 8) / A.SP_H)));
+    const spW = A.SP_W * z, spH = A.SP_H * z;
+    const dx = Math.round((W - spW) / 2), feet = H - 16;
+    const dy = feet - A.AY * z;
+    x.fillStyle = 'rgba(70,48,24,.28)';
+    x.fillRect(Math.round(W / 2 - 9 * z / 2), feet - Math.max(1, z >> 1), 9 * z, Math.max(2, z >> 1));
+    x.drawImage(fr, 0, 0, A.SP_W, A.SP_H, dx, dy, spW, spH);
+  };
   UI.drawCreatePreview = function (dt) {
     const cv = $('create-preview'); if (!cv || $('create-screen').classList.contains('hidden')) return;
     UI.previewT += dt || 0;
-    const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    const W = cv.width, H = cv.height;
-    x.clearRect(0, 0, W, H);
-    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#eedfbe');
-    x.fillStyle = bg; x.fillRect(0, 0, W, H);
-    const fl = x.createRadialGradient(W / 2, H * 0.42, 8, W / 2, H * 0.5, H * 0.62); fl.addColorStop(0, 'rgba(255,255,255,.8)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = fl; x.fillRect(0, 0, W, H);
-    const shd = x.createRadialGradient(W / 2, H - 22, 2, W / 2, H - 22, 56); shd.addColorStop(0, 'rgba(90,60,30,.28)'); shd.addColorStop(1, 'rgba(90,60,30,0)');
-    x.save(); x.translate(W / 2, H - 22); x.scale(1, 0.24); x.translate(-W / 2, -(H - 22)); x.fillStyle = shd; x.beginPath(); x.arc(W / 2, H - 22, 56, 0, Math.PI * 2); x.fill(); x.restore();
-    // 계절 나뭇잎 포인트
-    x.fillStyle = 'rgba(120, 160, 90, .25)'; x.beginPath(); x.arc(W - 26, 30, 22, 0, Math.PI * 2); x.fill();
     const gear = A.defaultGear(UI.lookDraft);
     const fr = UI.previewFrame(UI.previewT, UI.lookDraft, gear);
-    x.drawImage(fr, 0, 0, 144, 192, (W - 48 * 2.6) / 2, (H - 64 * 2.6) / 2 + 4, 48 * 2.6, 64 * 2.6);
+    UI.pixelPreview(cv, fr);
   };
 
   // ---------------- HUD ----------------
@@ -303,8 +312,8 @@
     const key = JSON.stringify(AK.ART_GEAR || {}) + JSON.stringify(S.look || {});
     if (key !== UI.lastPortraitKey) {
       UI.lastPortraitKey = key;
-      const cvs = $('hud-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      x.clearRect(0, 0, 48, 48); x.drawImage(A.portrait('hero'), 0, 0, 128, 128, 0, 0, 48, 48);
+      const cvs = $('hud-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.clearRect(0, 0, 48, 48); x.drawImage(A.portrait('hero', 3), 0, 0);
     }
     // 보스 바
     const bb = $('boss-bar');
@@ -587,27 +596,15 @@
   UI.drawCustomizePreview = function (dt) {
     const cv = $('customize-preview'); if (!cv) return;
     UI.previewT += dt || 0;
-    const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; const W = cv.width, H = cv.height;
-    x.clearRect(0, 0, W, H);
-    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#eedfbe'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-    const shd = x.createRadialGradient(W / 2, H - 18, 2, W / 2, H - 18, 48); shd.addColorStop(0, 'rgba(90,60,30,.26)'); shd.addColorStop(1, 'rgba(90,60,30,0)');
-    x.save(); x.translate(W / 2, H - 18); x.scale(1, 0.24); x.translate(-W / 2, -(H - 18)); x.fillStyle = shd; x.beginPath(); x.arc(W / 2, H - 18, 48, 0, Math.PI * 2); x.fill(); x.restore();
     const gear = G.gear();
     const fr = UI.previewFrame(UI.previewT, UI.lookDraft, Object.assign({}, gear, { look: UI.lookDraft }));
-    x.drawImage(fr, 0, 0, 144, 192, (W - 48 * 2.3) / 2, (H - 64 * 2.3) / 2 + 4, 48 * 2.3, 64 * 2.3);
+    UI.pixelPreview(cv, fr);
   };
   UI.drawCharPreview = function (dt) {
-    const cv = $('char-preview'); if (!cv) return; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const cv = $('char-preview'); if (!cv) return;
     if (dt) UI.previewT += dt;
-    x.clearRect(0, 0, cv.width, cv.height);
-    const bg = x.createLinearGradient(0, 0, 0, cv.height); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#eedfbe');
-    x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height);
-    const fl = x.createRadialGradient(cv.width / 2, cv.height * 0.42, 6, cv.width / 2, cv.height * 0.5, cv.height * 0.62); fl.addColorStop(0, 'rgba(255,255,255,.8)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = fl; x.fillRect(0, 0, cv.width, cv.height);
-    const shd = x.createRadialGradient(cv.width / 2, cv.height - 12, 2, cv.width / 2, cv.height - 12, 44); shd.addColorStop(0, 'rgba(90,60,30,.26)'); shd.addColorStop(1, 'rgba(90,60,30,0)');
-    x.save(); x.translate(cv.width / 2, cv.height - 12); x.scale(1, 0.24); x.translate(-cv.width / 2, -(cv.height - 12)); x.fillStyle = shd; x.beginPath(); x.arc(cv.width / 2, cv.height - 12, 44, 0, Math.PI * 2); x.fill(); x.restore();
     const f = Math.floor(performance.now() / 380) % 4;
-    x.drawImage(A.heroFrame('idle', f, G.gear(), G.S.look), 0, 0, 144, 192, 8, 8, 112, 149);
+    UI.pixelPreview(cv, A.heroFrame('idle', f, G.gear(), G.S.look));
   };
 
   // ---------------- inventory ----------------
@@ -1008,8 +1005,8 @@
     const ch = G.currentChapter();
     $('npc-chapter-tag').textContent = ch >= 5 ? '에필로그' : `제${ch}장`;
     $('npc-text').textContent = UI.npc.text;
-    const cvs = $('npc-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.clearRect(0, 0, 64, 64); x.drawImage(A.portrait(npc.look), 0, 0, 128, 128, 0, 0, 64, 64);
+    const cvs = $('npc-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, 64, 64); x.drawImage(A.portrait(npc.look, 4), 0, 0);
     const box = $('npc-options'); box.innerHTML = '';
     const opts = UI.npcOptions(npc);
     opts.forEach((o, i) => {
@@ -1037,21 +1034,23 @@
     $('cs-name').textContent = name;
     $('cs-text').textContent = line.text || '';
     $('cs-step').textContent = `${cs.idx + 1} / ${cs.lines.length}`;
-    const cvs = $('cs-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const cvs = $('cs-portrait'); const x = cvs.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, 72, 72);
     if (look === 'morgan') {
-      // 모르가 실루엣 아이콘
+      // 모르가 픽셀 아이콘 (4× 확대)
       x.fillStyle = '#2a1c12'; x.fillRect(0, 0, 72, 72);
-      const g = x.createRadialGradient(36, 42, 4, 36, 42, 40); g.addColorStop(0, 'rgba(255,160,80,.55)'); g.addColorStop(1, 'rgba(255,160,80,0)');
-      x.fillStyle = g; x.fillRect(0, 0, 72, 72);
-      x.fillStyle = '#6e4728'; x.beginPath(); x.ellipse(36, 54, 22, 24, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#cf6c30'; x.beginPath(); x.ellipse(36, 18, 26, 14, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#ffe07a'; x.beginPath(); x.arc(28, 42, 4, 0, Math.PI * 2); x.arc(44, 42, 4, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#3d2416'; x.fillRect(4, 4, 64, 64);
+      x.fillStyle = '#ff8a4a'; x.fillRect(22, 14, 28, 12); x.fillRect(12, 22, 48, 14); x.fillRect(26, 8, 20, 8);
+      x.fillStyle = '#d9772f'; x.fillRect(16, 26, 40, 10); x.fillStyle = '#f2aa50'; x.fillRect(26, 12, 12, 6);
+      x.fillStyle = '#6b4528'; x.fillRect(16, 36, 40, 30); x.fillStyle = '#8f623c'; x.fillRect(20, 36, 8, 30);
+      x.fillStyle = '#24160c'; x.fillRect(20, 42, 12, 8); x.fillRect(40, 42, 12, 8);
+      x.fillStyle = '#ffd24a'; x.fillRect(24, 44, 6, 5); x.fillRect(44, 44, 6, 5);
+      x.fillStyle = '#6c9c44'; x.fillRect(24, 56, 24, 8); x.fillRect(30, 52, 12, 6);
     } else if (look) {
-      const p = A.portrait(look); x.drawImage(p, 0, 0, 128, 128, 4, 4, 64, 64);
+      x.drawImage(A.portrait(look, 4), 4, 4);
     } else {
       x.fillStyle = '#2c2116'; x.fillRect(0, 0, 72, 72);
-      x.fillStyle = '#ffd66b'; x.font = 'bold 30px serif'; x.textAlign = 'center'; x.fillText('✦', 36, 46);
+      x.fillStyle = '#ffd66b'; x.fillRect(34, 20, 4, 28); x.fillRect(28, 26, 16, 4); x.fillRect(30, 38, 12, 4);
     }
   };
   UI.hideCutscene = function () { $('cutscene').classList.add('hidden'); UI.cutscene = null; };
