@@ -44,6 +44,8 @@
       shiny_red: 'rare',
       shiny_black: 'epic',
     },
+    TOWN_HEAL_INTERVAL: 1.0,              // 마을 체력 회복 주기(초)
+    TOWN_HEAL_PCT: 0.05,                  // 마을 체력 회복 비율(최대 HP의 5%)
   };
 
   /* ---------- 화면 / 렌더 ---------- */
@@ -129,11 +131,11 @@
     LEGEND:   { key: 'LEGEND',   name: 'LEGEND',   stars: 5, stone: 'legend',   coeff: 8,    obtain: '추후 설계' },
   };
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석' },
-    uncommon: { key: 'uncommon', name: '정제 강화석' },
-    rare:     { key: 'rare',     name: '희귀 강화석' },
-    epic:     { key: 'epic',     name: '영웅 강화석' },
-    legend:   { key: 'legend',   name: '전설 강화석' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', desc: '막대기(기본 무기)를 강화할 때 쓰는 강화석. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 10개로 바꿔 줘요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', desc: '더 높은 등급 무기를 강화할 때 쓰는 정제된 강화석. 빛나는 황색빛 점액 1개로 10개를 받을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', desc: '희귀 등급 무기를 강화할 때 쓰는 강화석. 빛나는 적색빛 점액 1개로 10개를 받을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', desc: '영웅 등급 무기를 강화할 때 쓰는 강화석. 빛나는 칠흑빛 점액 1개로 10개를 받을 수 있어요.' },
+    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', desc: '전설 등급 무기를 강화할 때 쓰는 가장 귀한 강화석이에요.' },
   };
   const WEAPONS = {
     STICK: {
@@ -170,17 +172,25 @@
 
   /* ---------- 아이템 / 전리품 (기획서 8절) ---------- */
   const ITEMS = {
-    slime_green: { key: 'slime_green', name: '녹색빛 점액', price: 3,  shinyDrop: 'shiny_green',  color: '#6fd45a', dark: '#3fa23a' },
-    slime_yellow:{ key: 'slime_yellow', name: '황색빛 점액', price: 6,  shinyDrop: 'shiny_yellow', color: '#ffd94a', dark: '#c99a1e' },
-    slime_red:   { key: 'slime_red',   name: '적색빛 점액', price: 15, shinyDrop: 'shiny_red',    color: '#e2533f', dark: '#9c2e24' },
-    slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', protectedMin: PROVISIONAL.BLACK_SLIME_PROTECT_MIN },
-    shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_green,  color: '#9cff7a', dark: '#3fa23a', shiny: true },
-    shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 60,  shinyOf: 'slime_yellow', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_yellow, color: '#fff08a', dark: '#c99a1e', shiny: true },
-    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 150, shinyOf: 'slime_red',    stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_red,    color: '#ff8a70', dark: '#9c2e24', shiny: true },
-    shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_black, color: '#9a8cff', dark: '#5a4a8a', shiny: true },
+    slime_green: { key: 'slime_green', name: '녹색빛 점액', price: 3,  shinyDrop: 'shiny_green',  color: '#6fd45a', dark: '#3fa23a', kind: '전리품',
+      desc: '그린 슬라임을 쓰러뜨리면 얻는 싱그러운 점액. 전리품 상인에게 팔거나 마을 주민의 부탁에 쓸 수 있어요.' },
+    slime_yellow:{ key: 'slime_yellow', name: '황색빛 점액', price: 6,  shinyDrop: 'shiny_yellow', color: '#ffd94a', dark: '#c99a1e', kind: '전리품',
+      desc: '옐로우 슬라임에게서 얻는 노란 점액. 가시를 쏘는 슬라임이라 값이 조금 더 나가요.' },
+    slime_red:   { key: 'slime_red',   name: '적색빛 점액', price: 15, shinyDrop: 'shiny_red',    color: '#e2533f', dark: '#9c2e24', kind: '전리품',
+      desc: '레드 슬라임에게서 얻는 붉은 점액. 사나운 슬라임일수록 점액 값도 높아요.' },
+    slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', protectedMin: PROVISIONAL.BLACK_SLIME_PROTECT_MIN, kind: '전리품',
+      desc: '킹 슬라임을 쓰러뜨리면 얻는 칠흑빛 점액. 봉인된 길을 여는 데 꼭 필요해서 최소 1개는 판매할 수 없게 보호돼요.' },
+    shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_green,  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
+      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 60,  shinyOf: 'slime_yellow', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_yellow, color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
+      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 150, shinyOf: 'slime_red',    stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_red,    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
+      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_black, color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
+      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
-  const POTION = { key: 'potion', name: '체력 회복 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.30, max: 3 };
+  const POTION = { key: 'potion', name: '체력 회복 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.30, max: 3, kind: '소비 아이템', desc: '마시면 최대 체력의 30%를 회복해요. 최대 3개까지 가지고 다닐 수 있어요.' };
 
   /* ---------- 지역 (기획서 3절) ---------- */
   const MAPS = {
@@ -198,10 +208,14 @@
    * 앞선 퀘스트가 끝나는 순간 자동으로 이어서 진행된다.
    */
   const MAIN_QUESTS = [
-    { id: 'mq1', title: '초록샘 마을',     desc: '초록샘 마을에서 모험을 시작했다.', target: 1 },
-    { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 슬라임들이 평소와 다르게 행동하고 있어. 1-1 초원, 1-2 습지, 1-3 붉은 둥지를 탐사해 이상 행동을 조사하자.', target: 3, explore: ['meadow', 'swamp', 'nest'] },
-    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자.', target: 1 },
-    { id: 'mq4', title: '새로운 길',       desc: '칠흑빛 점액으로 왕의 영역 끝 봉인된 길을 열자.', target: 1 },
+    { id: 'mq1', title: '초록샘 마을',     desc: '초록샘 마을에서 모험을 시작했다.', target: 1,
+      reward: { stones: { common: 3 } } },
+    { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 슬라임들이 평소와 다르게 행동하고 있어. 1-1 초원, 1-2 습지, 1-3 붉은 둥지를 탐사해 이상 행동을 조사하자.', target: 3, explore: ['meadow', 'swamp', 'nest'],
+      reward: { gold: 80, stones: { common: 5, uncommon: 1 } } },
+    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자.', target: 1,
+      reward: { gold: 150, stones: { uncommon: 3, rare: 2 } } },
+    { id: 'mq4', title: '새로운 길',       desc: '칠흑빛 점액으로 왕의 영역 끝 봉인된 길을 열자.', target: 1,
+      reward: { gold: 300, stones: { epic: 2, legend: 1 } } },
   ];
 
   /* ---------- 서브 퀘스트 (NPC 직접 수령·보고) ---------- */
@@ -211,6 +225,17 @@
     { id: 'sq3', npc: 'traveler', title: '습지 탐험', desc: '1-2 습지에 가서 길이 이어지는지 확인해 주세요.', type: 'visit', map: 'swamp', count: 1, reward: 35, msgOk: '역시 습지로 이어지는 길이 있었군요. 이 정보값이에요!' },
     { id: 'sq4', npc: 'traveler', title: '붉은 둥지 조사', desc: '1-3 붉은 둥지의 레드 슬라임을 1마리 처치해 주세요.', type: 'kill', target: 'red', count: 1, reward: 60, msgOk: '레드 슬라임이 정말 강하더군요… 대단해요, 모험가님!' },
   ];
+
+  /* 메인 퀘스트 보상 표시 문구 */
+  function rewardText(rw) {
+    if (!rw) return '';
+    const parts = [];
+    if (rw.gold) parts.push(rw.gold + ' G');
+    if (rw.exp) parts.push(rw.exp + ' EXP');
+    if (rw.potions) parts.push('물약 ' + rw.potions + '개');
+    if (rw.stones) Object.keys(rw.stones).forEach(function (k) { if (rw.stones[k]) parts.push(STONES[k].name + ' ' + rw.stones[k] + '개'); });
+    return parts.join(' · ');
+  }
 
   /* ---------- 세이브 ---------- */
   const SAVE_KEY = 'slime_rpg_save_v1';
@@ -222,6 +247,6 @@
     expNeed, statsAt, LEVEL_TABLE,
     Enhance, GRADES, STONES, WEAPONS, SKILLS,
     MONSTERS, ITEMS, SHINY_CHANCE, POTION,
-    MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY,
+    MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText,
   };
 })(window);

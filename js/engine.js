@@ -10,6 +10,15 @@
   const GY = V.GROUND_Y;
 
   let state = null;
+  /* 플레이어 프로필(게스트 / Google 로그인 계정) — 계정별 세이브 분리 */
+  const profile = { uid: null, name: '게스트', saveKey: CFG.SAVE_KEY };
+  function setProfile(p) {
+    if (!p) return;
+    if ('uid' in p) profile.uid = p.uid || null;
+    if ('name' in p) profile.name = (p.name && String(p.name).trim()) || '게스트';
+    if ('saveKey' in p) profile.saveKey = p.saveKey || CFG.SAVE_KEY;
+  }
+  function playerName() { return profile.name || '게스트'; }
 
   /* 플레이어 런타임 (물리) */
   const P = {
@@ -34,6 +43,9 @@
     saveT: 0,
     gateMsgAt: 0,
     nearbyNpc: null,
+    hitstop: 0,
+    bubble: null,
+    townHealAcc: 0,
   };
 
   const SIZES = {
@@ -117,6 +129,7 @@
     P.attackAnim = 0; P.skillAnim = 0; P.hurtAnim = 0; P.knockT = 0; P.invulnUntil = 0;
     rt.projectiles.length = 0; rt.fx.length = 0; rt.floats.length = 0;
     rt.input.left = false; rt.input.right = false; rt.jumpReq = false;
+    rt.hitstop = 0; rt.bubble = null; rt.townHealAcc = 0;
   }
 
   /* ---------- 런타임 생성 ---------- */
@@ -135,14 +148,16 @@
           respawnAt: s.respawnAt || 0,
           vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
           state: 'idle', t: 0, cd: 0.4, hitDone: false, hitFlash: 0, burn: null,
-          shards: null, rewarded: true,
+          shards: null, rewarded: true, knockT: 0, knockVx: 0, hpGhost: null,
         };
+        r.hpGhost = r.hp;
         if (def.split) {
           const shDef = shardDefForType(sp.type);
           r.shards = [];
           for (let i = 0; i < def.split; i++) {
             const ss = (s.shards && s.shards[i]) || {};
-            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: sp.x + SHARD_OFFSETS[i], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null });
+            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: sp.x + SHARD_OFFSETS[i], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0 });
+            r.shards[i].hpGhost = r.shards[i].hp;
           }
           // 보상 지급 여부: 새 세이브는 rewarded, 예전 세이브는 "원본 사망 + 분열체 전멸"이면 이미 지급된 것으로 본다
           if (s.rewarded !== undefined) r.rewarded = !!s.rewarded;
@@ -161,13 +176,16 @@
         alive: !!s.alive, hp: s.hp != null ? s.hp : def.hp, maxHp: def.hp, respawnAt: 0,
         vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
         state: 'idle', t: 0, cd: DEFAULT_ASSIGN[i], hitDone: false, hitFlash: 0, burn: null, shards: null, rewarded: true,
+        knockT: 0, knockVx: 0, hpGhost: null,
       };
+      r.hpGhost = r.hp;
       if (def.split) {
         const shDef = shardDefForType(id);
         r.shards = [];
         for (let k = 0; k < def.split; k++) {
           const ss = (s.shards && s.shards[k]) || {};
-          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: r.homeX + SHARD_OFFSETS[k], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null });
+          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: r.homeX + SHARD_OFFSETS[k], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0 });
+          r.shards[k].hpGhost = r.shards[k].hp;
         }
         if (s.rewarded !== undefined) r.rewarded = !!s.rewarded;
         else r.rewarded = !s.alive && r.shards.every(function (x) { return !x.alive; });
@@ -181,8 +199,9 @@
       respawnAt: ks.respawnAt || 0,
       x: bossCenter(), y: GY, yOff: 0, vy: 0, facing: -1,
       mode: 'idle', t: 0, cd: 1.4, targetX: bossCenter(), hitDirect: false, hitShock: false, shockR: 0,
-      hitFlash: 0, burn: null,
+      hitFlash: 0, burn: null, hpGhost: null, knockT: 0, knockVx: 0,
     };
+    rt.king.hpGhost = rt.king.hp;
   }
   function bossCenter() { return CFG.MAPS.boss.w / 2; }
 
@@ -201,13 +220,13 @@
   function save() {
     if (!state) return;
     syncRuntimeToState();
-    try { localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(profile.saveKey || CFG.SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  function hasSave() { try { return !!localStorage.getItem(CFG.SAVE_KEY); } catch (e) { return false; } }
-  function resetSave() { try { localStorage.removeItem(CFG.SAVE_KEY); } catch (e) {} }
+  function hasSave() { try { return !!localStorage.getItem(profile.saveKey || CFG.SAVE_KEY); } catch (e) { return false; } }
+  function resetSave() { try { localStorage.removeItem(profile.saveKey || CFG.SAVE_KEY); } catch (e) {} }
 
   function loadGame() {
-    let raw; try { raw = localStorage.getItem(CFG.SAVE_KEY); } catch (e) { return false; }
+    let raw; try { raw = localStorage.getItem(profile.saveKey || CFG.SAVE_KEY); } catch (e) { return false; }
     if (!raw) return false;
     let s; try { s = JSON.parse(raw); } catch (e) { return false; }
     if (!s || !s.player) return false;
@@ -293,10 +312,11 @@
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map !== mapId) return;
       r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0; r.hitDone = false; r.hitFlash = 0;
+      r.knockT = 0; r.knockVx = 0; r.hpGhost = r.hp;
       r.cd = Math.max(r.cd, 0.4 + Math.random() * 0.6);
       if (r.shards) {
         r.shards.forEach(function (s, i) {
-          s.vx = 0; s.jy = 0; s.jvy = 0; s.state = 'idle'; s.t = 0; s.hitFlash = 0;
+          s.vx = 0; s.jy = 0; s.jvy = 0; s.state = 'idle'; s.t = 0; s.hitFlash = 0; s.knockT = 0; s.knockVx = 0; s.hpGhost = s.hp;
           if (s.alive) { s.x = clamp(r.homeX + SHARD_OFFSETS[i], 14, mapWidth(mapId) - 14); s.y = GY; }
         });
       }
@@ -317,6 +337,8 @@
     else if (!opts.keepFacing && x < 100) P.facing = 1;
     rt.projectiles.length = 0;
     rt.fx.length = 0;
+    rt.townHealAcc = 0;
+    rt.hitstop = 0;
     rt.portalLock = Date.now() + 700;
     resetMapMonsters(mapId);
     state.flags.visited[mapId] = true;
@@ -374,16 +396,26 @@
       if (state.quests.main >= CFG.MAIN_QUESTS.length) state.flags.mainCleared = true;
     } finally { mainAdvancing = false; }
   }
+  function grantMainReward(rw) {
+    if (!rw || !state) return;
+    if (rw.gold) state.player.gold += rw.gold;
+    if (rw.potions) state.player.potions = Math.min(CFG.PLAYER.potionMax, state.player.potions + rw.potions);
+    if (rw.stones) Object.keys(rw.stones).forEach(function (k) { state.stones[k] = (state.stones[k] || 0) + rw.stones[k]; });
+    if (rw.exp) gainExp(rw.exp);
+  }
   function completeMain(idx) {
     if (!state || state.quests.mainDone[idx]) return false;
     // 순서 엄격 유지: 현재 진행 중인 메인 퀘스트가 아니면 완료 처리하지 않는다
     if (idx !== state.quests.main || !isMainGoalMet(idx)) return false;
     state.quests.mainDone[idx] = true;
     state.quests.main = idx + 1;
+    const q = CFG.MAIN_QUESTS[idx];
+    grantMainReward(q.reward);
+    const rtxt = CFG.rewardText(q.reward);
     if (idx < CFG.MAIN_QUESTS.length - 1) {
-      toast('메인 퀘스트 완료: 「' + CFG.MAIN_QUESTS[idx].title + '」 → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」');
+      toast('메인 퀘스트 완료: 「' + q.title + '」 → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」' + (rtxt ? ' · 보상: ' + rtxt : ''));
     } else {
-      toast('지역 1 메인 퀘스트 완료! 「새로운 길」이 열렸어요. (다음 지역은 아직 준비 중)');
+      toast('지역 1 메인 퀘스트 완료! 「새로운 길」이 열렸어요. (다음 지역은 아직 준비 중)' + (rtxt ? ' · 보상: ' + rtxt : ''));
       state.flags.mainCleared = true;
     }
     sfx('quest');
@@ -465,7 +497,10 @@
   }
 
   /* ---------- 이펙트 ---------- */
-  function pushFloat(x, y, text, color) { rt.floats.push({ x: x, y: y, text: text, color: color || '#ffffff', t: 0, life: 1.0, vy: -26 }); }
+  function pushFloat(x, y, text, color, opt) {
+    opt = opt || {};
+    rt.floats.push({ x: x, y: y, text: text, color: color || '#ffffff', t: 0, life: opt.life || 1.0, vy: opt.vy || -26, size: opt.size || 7 });
+  }
   function addFx(o) { rt.fx.push(o); }
   function shake(v) { rt.cam.shake = Math.max(rt.cam.shake, v); }
 
@@ -498,21 +533,23 @@
     if (P.attackCd > 0) return false;
     const s = playerStats();
     P.attackCd = 1 / s.atkSpeed;
-    P.attackAnim = 0.18;
-    addFx({ type: 'slash', x: P.x, y: P.y, dir: P.facing, t: 0, life: 0.16 });
+    P.attackAnim = 0.22;
+    addFx({ type: 'slash', x: P.x, y: P.y, dir: P.facing, t: 0, life: 0.2 });
     sfx('swing');
     const range = 34;
     const hb = P.facing > 0
       ? { x: P.x + 2, y: P.y - 24, w: range, h: 28 }
       : { x: P.x - 2 - range, y: P.y - 24, w: range, h: 28 };
     const hit = new Set();
+    let anyHit = false;
     getTargets().forEach(function (t) {
       if (!overlap(hb, t.rect)) return;
       const key = t.kind + ':' + (t.rt ? t.rt.id : 'king') + ':' + (t.idx != null ? t.idx : '');
       if (hit.has(key)) return;
       hit.add(key);
-      dealDamage(t, s.finalAtk);
+      if (dealDamage(t, s.finalAtk)) anyHit = true;
     });
+    if (anyHit) { rt.hitstop = Math.max(rt.hitstop, 0.03); shake(0.3); }
     return true;
   }
 
@@ -523,21 +560,23 @@
     const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill];
     const s = playerStats();
     P.skillCd = sk.cooldown;
-    P.skillAnim = 0.3;
+    P.skillAnim = 0.42;
     const hb = P.facing > 0
       ? { x: P.x - 6, y: P.y - sk.height, w: sk.range + 6, h: sk.height + 4 }
       : { x: P.x - sk.range, y: P.y - sk.height, w: sk.range + 6, h: sk.height + 4 };
-    addFx({ type: 'skill', x: P.x, y: P.y, dir: P.facing, range: sk.range, t: 0, life: 0.32 });
-    sfx('skill'); shake(0.6);
+    addFx({ type: 'skill', x: P.x, y: P.y, dir: P.facing, range: sk.range, t: 0, life: 0.44 });
+    sfx('skill'); shake(0.7);
     const base = s.finalAtk * sk.mult;
     const hit = new Set();
+    let anyHit = false;
     getTargets().forEach(function (t) {
       if (!overlap(hb, t.rect)) return;
       const key = t.kind + ':' + (t.rt ? t.rt.id : 'king') + ':' + (t.idx != null ? t.idx : '');
       if (hit.has(key)) return;
       hit.add(key);
-      dealDamage(t, base);
+      if (dealDamage(t, base)) anyHit = true;
     });
+    if (anyHit) { rt.hitstop = Math.max(rt.hitstop, 0.065); shake(1.25); }
     return true;
   }
 
@@ -552,11 +591,23 @@
     if (t.kind === 'monster') { holder = t.rt; }
     else if (t.kind === 'shard') { holder = t.rt.shards[t.idx]; }
     else { holder = rt.king; }
-    holder.hp -= dmg; holder.hitFlash = 0.15;
+    if (holder.hpGhost == null) holder.hpGhost = holder.hp;
+    if (holder.hpGhost < holder.hp) holder.hpGhost = holder.hp;
+    holder.hp -= dmg; holder.hitFlash = 0.16;
     cxp = t.rect.x + t.rect.w / 2; cyp = t.rect.y - 2;
-    pushFloat(cxp, cyp, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff');
-    addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.2 });
+    pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: -32 });
+    addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.22, crit: !!crit });
     sfx(crit ? 'crit' : 'hit');
+    // 확실한 타격 피드백: 공격 방향으로 넉백 (보스는 약하게, 벽 경계는 updateMonsterAI 에서 clamp)
+    const kdir = P.facing >= 0 ? 1 : -1;
+    if (t.kind === 'monster') {
+      const isBoss = !!t.rt.def.black;
+      t.rt.knockVx = kdir * (isBoss ? 66 : (t.rt.type === 'red' ? 82 : 128));
+      t.rt.knockT = 0.16;
+    } else if (t.kind === 'shard') {
+      const sh = t.rt.shards[t.idx];
+      sh.knockVx = kdir * 150; sh.knockT = 0.15;
+    }
     // 화상 확률: 3초 지속, 초당 공격력의 5%
     if (s.burnRate > 0 && !holder.burn && Math.random() * 100 < s.burnRate) {
       holder.burn = { dps: s.finalAtk * 0.05, until: Date.now() + 3000, acc: 0 };
@@ -567,6 +618,7 @@
       else if (t.kind === 'shard') killShard(t.rt, t.idx);
       else startPhase2();
     }
+    return true;
   }
 
   function tickBurn(holder, dt, onZero) {
@@ -618,9 +670,9 @@
       r.rewarded = false;
       const shDef = shardDefForType(r.type);
       r.shards.forEach(function (sh, i) {
-        sh.alive = true; sh.hp = shDef.hp; sh.burn = null;
+        sh.alive = true; sh.hp = shDef.hp; sh.hpGhost = shDef.hp; sh.burn = null;
         sh.x = clamp(r.x + SHARD_OFFSETS[i], 14, mapWidth(r.map) - 14); sh.y = GY;
-        sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0;
+        sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0; sh.knockT = 0; sh.knockVx = 0;
         sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0;
       });
       pushFloat(r.x, GY - 30, def.name + ' 분열!', '#ffb3a0');
@@ -652,13 +704,13 @@
   }
 
   function reviveMonster(r, now) {
-    r.alive = true; r.hp = r.def.hp; r.x = r.homeX; r.y = GY;
-    r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0;
+    r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY;
+    r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0; r.knockT = 0; r.knockVx = 0;
     r.cd = 0.4 + Math.random() * 0.6; r.respawnAt = 0; r.hitFlash = 0; r.burn = null; r.hitDone = false;
     if (r.shards) {
       const shDef = shardDefForType(r.type);
       r.rewarded = false;
-      r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.burn = null; s.state = 'idle'; });
+      r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; s.state = 'idle'; s.knockT = 0; s.knockVx = 0; });
     }
     if (r.map === state.player.map) pushFloat(r.homeX, GY - 22, r.def.name + ' 등장!', '#ffb3a0');
   }
@@ -670,12 +722,12 @@
     k.phase = 2; k.alive = false; k.mode = 'idle'; k.yOff = 0; k.hp = 0; k.burn = null;
     ['b_green', 'b_yellow', 'b_red'].forEach(function (id, i) {
       const r = rt.monsters[id];
-      r.alive = true; r.hp = r.def.hp; r.x = r.homeX; r.y = GY; r.jy = 0; r.jvy = 0; r.vx = 0;
-      r.state = 'idle'; r.t = 0; r.cd = DEFAULT_ASSIGN[i]; r.hitFlash = 0; r.burn = null; r.hitDone = false;
+      r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY; r.jy = 0; r.jvy = 0; r.vx = 0;
+      r.state = 'idle'; r.t = 0; r.cd = DEFAULT_ASSIGN[i]; r.hitFlash = 0; r.burn = null; r.hitDone = false; r.knockT = 0; r.knockVx = 0;
       if (r.shards) {
         const shDef = shardDefForType(id);
         r.rewarded = false;
-        r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.burn = null; });
+        r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; s.knockT = 0; s.knockVx = 0; });
       }
     });
     toast('킹 슬라임이 검은 슬라임 3종으로 분열했다! (2페이즈)');
@@ -695,7 +747,7 @@
   }
   function kingDefeated() {
     const k = rt.king;
-    k.phase = 1; k.alive = false; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000; k.yOff = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null;
+    k.phase = 1; k.alive = false; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000; k.yOff = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null; k.hpGhost = 0;
     state.stats.killed.king = (state.stats.killed.king || 0) + 1;
     gainExp(CFG.MONSTERS.king.exp);
     addItem('slime_black', 1);
@@ -710,10 +762,12 @@
   function updateKing(dt, now) {
     const k = rt.king;
     k.hitFlash = Math.max(0, k.hitFlash - dt);
+    if (k.hpGhost == null) k.hpGhost = k.hp;
+    if (k.hpGhost > k.hp) k.hpGhost = Math.max(k.hp, k.hpGhost - dt * k.maxHp * 2.8); else k.hpGhost = k.hp;
     tickBurn(k, dt, function () { if (k.phase === 1 && k.alive) startPhase2(); });
     // 5분 리스폰
     if (k.phase === 1 && !k.alive && k.respawnAt > 0 && now >= k.respawnAt) {
-      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0;
+      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0;
       if (state.player.map === 'boss') { toast('킹 슬라임이 다시 나타났다!'); sfx('bossRoar'); }
       save();
     }
@@ -847,11 +901,25 @@
         if (r.t <= 0) { r.state = 'idle'; r.cd = def.interval; }
       }
     }
-    r.x = clamp(r.x + r.vx * dt, 12, mw - 12);
+    if (r.knockT > 0) { r.knockT = Math.max(0, r.knockT - dt); r.x += r.knockVx * dt; r.knockVx *= 0.82; }
+    r.x = clamp(r.x + r.vx * (r.knockT > 0 ? 0.2 : 1) * dt, 12, mw - 12);
   }
 
   function updateMonsters(dt, now) {
     const mapId = state.player.map;
+    // HP 잔상 바 감소 (모든 맵 · 화면 밖 포함)
+    Object.values(rt.monsters).forEach(function (r) {
+      const mx = r.maxHp || r.def.hp;
+      if (r.hpGhost == null) r.hpGhost = r.hp;
+      if (r.hpGhost > r.hp) r.hpGhost = Math.max(r.hp, r.hpGhost - dt * mx * 2.8); else r.hpGhost = r.hp;
+      if (r.shards) {
+        const sm = shardDefForType(r.type).hp;
+        r.shards.forEach(function (sh) {
+          if (sh.hpGhost == null) sh.hpGhost = sh.hp;
+          if (sh.hpGhost > sh.hp) sh.hpGhost = Math.max(sh.hp, sh.hpGhost - dt * sm * 2.8); else sh.hpGhost = sh.hp;
+        });
+      }
+    });
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map === mapId) {
         if (r.alive) {
@@ -905,7 +973,8 @@
       sh.t -= dt;
       if (sh.t <= 0) { sh.state = 'idle'; sh.cd = def.interval; }
     }
-    sh.x = clamp(sh.x + sh.vx * dt, 12, mw - 12);
+    if (sh.knockT > 0) { sh.knockT = Math.max(0, sh.knockT - dt); sh.x += sh.knockVx * dt; sh.knockVx *= 0.82; }
+    sh.x = clamp(sh.x + sh.vx * (sh.knockT > 0 ? 0.2 : 1) * dt, 12, mw - 12);
     sh.y = GY;
   }
 
@@ -1106,8 +1175,9 @@
     P.moving = Math.abs(P.vx) > 1;
     if (rt.jumpReq) {
       rt.jumpReq = false;
-      if (P.onGround) { P.vy = -CFG.PLAYER.jumpVel; P.onGround = false; sfx('jump'); }
+      if (P.onGround) { P.vy = -CFG.PLAYER.jumpVel; P.onGround = false; sfx('jump'); addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.22 }); }
     }
+    const wasAir = !P.onGround;
     const prevY = P.y;
     P.vy += CFG.PLAYER.gravity * dt;
     P.x += P.vx * dt;
@@ -1126,6 +1196,7 @@
         if (!P.onGround || pl.y < P.y) { P.y = pl.y; P.vy = 0; P.onGround = true; }
       }
     }
+    if (wasAir && P.onGround) addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.2 });
   }
 
   function updateProjectiles(dt) {
@@ -1161,6 +1232,8 @@
     if (!state) return;
     dt = Math.min(0.05, dt);
     if (paused) { updateCamera(dt); return; }
+    // 가벼운 히트스톱 (타격 순간 짧게 정지)
+    if (rt.hitstop > 0) { rt.hitstop = Math.max(0, rt.hitstop - dt); updateCamera(dt); return; }
     const now = Date.now();
     // 쿨다운/애니메이션
     P.attackCd = Math.max(0, P.attackCd - dt);
@@ -1178,6 +1251,21 @@
     updateProjectiles(dt);
     updateFx(dt);
     updateCamera(dt);
+    // 마을(초록샘 마을) 체력 자동 회복 — 1초마다 최대 HP의 5%
+    if (state.player.map === 'town') {
+      const ps = playerStats();
+      if (state.player.hp < ps.hpMax) {
+        rt.townHealAcc += dt;
+        while (rt.townHealAcc >= CFG.PROVISIONAL.TOWN_HEAL_INTERVAL) {
+          rt.townHealAcc -= CFG.PROVISIONAL.TOWN_HEAL_INTERVAL;
+          if (state.player.hp >= ps.hpMax) { rt.townHealAcc = 0; break; }
+          const heal = Math.max(1, Math.floor(ps.hpMax * CFG.PROVISIONAL.TOWN_HEAL_PCT));
+          state.player.hp = Math.min(ps.hpMax, state.player.hp + heal);
+          pushFloat(P.x, P.y - 34, '+' + heal, '#7ee36b', { size: 7.4, life: 0.9, vy: -24 });
+          addFx({ type: 'heal', x: P.x, y: P.y, t: 0, life: 0.5 });
+        }
+      } else rt.townHealAcc = 0;
+    } else rt.townHealAcc = 0;
     // 자동 저장 (4초)
     rt.saveT += dt;
     if (rt.saveT >= 4) { rt.saveT = 0; save(); }
@@ -1190,14 +1278,15 @@
       const s = playerStats();
       return {
         map: state.player.map, x: P.x, y: P.y, facing: P.facing, onGround: P.onGround,
+        name: playerName(), profileUid: profile.uid, saveKey: profile.saveKey, hitstop: rt.hitstop,
         lv: state.player.lv, exp: state.player.exp, hp: state.player.hp, gold: state.player.gold, potions: state.player.potions,
         equipped: state.player.equippedUid, weapons: JSON.parse(JSON.stringify(state.weapons)),
         items: Object.assign({}, state.items), stones: Object.assign({}, state.stones),
         stats: s, quests: JSON.parse(JSON.stringify(state.quests)), flags: JSON.parse(JSON.stringify(state.flags)),
-        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, mode: rt.king.mode, respawnAt: rt.king.respawnAt },
+        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt },
         monsters: Object.keys(rt.monsters).reduce(function (o, id) {
           const r = rt.monsters[id];
-          o[id] = { alive: r.alive, hp: r.hp, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp }; }) : undefined };
+          o[id] = { alive: r.alive, hp: r.hp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, knockT: r.knockT || 0, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x) }; }) : undefined };
           return o;
         }, {}),
         projectiles: rt.projectiles.length,
@@ -1244,6 +1333,7 @@
   global.SL.Engine = {
     P: P, rt: rt,
     getState: function () { return state; },
+    setProfile: setProfile, playerName: playerName, getProfile: function () { return Object.assign({}, profile); },
     newGame: newGame, loadGame: loadGame, save: save, hasSave: hasSave, resetSave: resetSave,
     enterMap: enterMap,
     update: update, updateCamera: updateCamera,

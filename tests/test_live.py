@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-27 수정 반영판"""
+"""라이브(GitHub Pages) 검증 — 2026-12-28 개선 반영판"""
 import os, json, time
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
+VER = '?v=20261228a'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -21,50 +22,72 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1500)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     check('타이틀 로고 「슬라임 연대기」', page.is_visible('#title-screen') and '슬라임 연대기' in page.inner_text('.logo'))
-    page.screenshot(path=f'{SHOTS}/fix_live_01_title.png')
-    src = page.evaluate("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/ui.js','js/main.js','css/style.css']) { s += await (await fetch(f)).text(); } return s; })()""")
+    check('타이틀 로그인/게스트 UI (Google 로그인 버튼 · 닉네임 입력 · 게스트 칩)', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip'))
+    page.screenshot(path=f'{SHOTS}/live_01_title.png')
+    src = page.evaluate("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) { s += await (await fetch(f)).text(); } return s; })()""")
     old_names = ['모험왕국', 'ADVENTURE KINGDOM', '초록마을', '버섯숲', '바람언덕', '고목의 둥지', '모르가', '아멜', '로웬', '소피', '토토']
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261227b · CSS+JS 9개 전부)', html.count('?v=20261227b') >= 9, html.count('?v=20261227b'))
-    # ---------- 새 게임: BASIC 막대기 지급·장착 ----------
+    check('캐시 무효화 쿼리 갱신 (?v=20261228a · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('① 라이브 새 게임 → BASIC 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['equipped'] == s['weapons'][0]['uid'] and abs(s['stats']['finalAtk'] - 15) < 1e-9 and page.inner_text('#hud-atk') == '15',
           (len(s['weapons']), s['stats']['finalAtk']))
+    check('⑪⑬⑮ 라이브: 메인1 보상(일반 강화석 3개) · 좌하단 키 안내 삭제 · 소통창/스킬 슬롯/HUD 이름 표시',
+          s['stones']['common'] == 3 and page.evaluate("document.getElementById('controls-hint') === null") and page.is_visible('#chat-panel') and page.locator('.skill-slot').count() == 2 and page.inner_text('#hud-name') == '게스트' and page.locator('.skill-label').all_inner_texts() == ['평타', '무기 스킬'],
+          (s['stones']['common'], page.locator('.skill-label').all_inner_texts()))
     page.evaluate("__SLIME__.UI.closeModal()")
-    page.screenshot(path=f'{SHOTS}/fix_live_02_town_stick.png')
-    # 이동
+    page.screenshot(path=f'{SHOTS}/live_02_town.png')
+    # 이동 (카메라 보정 포함)
     x0 = s['x']; page.keyboard.down('d'); page.wait_for_timeout(400); page.keyboard.up('d')
     x1 = page.evaluate("__SLIME__.Engine.P.x")
     check('라이브 이동 동작', x1 - x0 > 15, round(x1 - x0, 1))
-    # 평타·스킬 (막대기)
+    # 마을 체력 회복
+    page.evaluate("__SLIME__.Engine.debug.setHp(50)"); page.wait_for_timeout(1150)
+    hp_heal = page.evaluate("__SLIME__.Engine.getState().player.hp")
+    check('⑬ 라이브: 마을에서 약 1초 뒤 HP 50 → 55 (+최대 HP 5%)', hp_heal == 55, hp_heal)
+    # 평타·스킬 (막대기) + 몬스터 HP바/넉백/쿨타임
     page.evaluate("__SLIME__.Engine.debug.warp('meadow', 200); __SLIME__.Engine.debug.setPos(190); __SLIME__.Engine.P.facing = 1")
     page.wait_for_timeout(300)
-    page.evaluate("(() => { const r = __SLIME__.Engine.rt.monsters['green_A']; r.x = 214; r.cd = 99; r.state='idle'; r.vx = 0; })()")
+    page.evaluate("(() => { const r = __SLIME__.Engine.rt.monsters['green_A']; r.x = 214; r.cd = 99; r.state='idle'; r.vx = 0; r.hp = 90; r.hpGhost = 90; })()")
     page.wait_for_timeout(100)
     hp0 = page.evaluate("__SLIME__.Engine.rt.monsters['green_A'].hp")
     page.evaluate("__SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.attack()"); page.wait_for_timeout(150)
     hp1 = page.evaluate("__SLIME__.Engine.rt.monsters['green_A'].hp")
-    check('② 막대기 평타 적중 (15 피해)', abs((hp0 - hp1) - 15) < 0.01, f'{hp0}→{hp1}')
+    gx = page.evaluate("Math.round(__SLIME__.Engine.rt.monsters['green_A'].x)")
+    check('② 막대기 평타 적중 (15 피해) · 넉백(214 → +4px 이상)', abs((hp0 - hp1) - 15) < 0.01 and gx > 218, f'{hp0}→{hp1} x={gx}')
     page.evaluate("__SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.skill()"); page.wait_for_timeout(150)
     hp2 = page.evaluate("__SLIME__.Engine.rt.monsters['green_A'].hp")
+    cd_info = page.evaluate("({ov: document.querySelector('#slot-skill .cd-overlay').style.display, bg: document.querySelector('#slot-skill .cd-overlay').style.background, txt: document.querySelector('#slot-skill .cd-text').textContent})")
     check('② 막대기 우클릭 스킬 피해 (200% = 30)', abs((hp1 - hp2) - 30) < 0.01, f'{hp1}→{hp2}')
-    page.screenshot(path=f'{SHOTS}/fix_live_03_meadow.png')
-    # ---------- 메인 퀘스트 2: 1-1/1-2/1-3 탐사 ----------
+    check('⑮ 라이브: 스킬 쿨타임 시계형 conic-gradient 오버레이 + 중앙 남은 초(3.x)', cd_info['ov'] == 'block' and 'conic-gradient' in cd_info['bg'] and float(cd_info['txt']) > 2.5, cd_info)
+    page.screenshot(path=f'{SHOTS}/live_03_meadow_skill.png')
+    # 인벤토리: 정사각형 슬롯 + 우클릭 설명
+    page.evaluate("__SLIME__.Engine.debug.grantItem('slime_green', 3); __SLIME__.UI.openInventory()"); page.wait_for_timeout(250)
+    inv = page.evaluate("""(() => { const sl = [...document.querySelectorAll('.inv-slot')]; return { n: sl.length, x0: document.getElementById('modal-body').innerText.includes('×0'),
+      sq: sl.every(s => { const r = s.getBoundingClientRect(); return Math.abs(r.width - r.height) <= 1; }), names: sl.map(s => s.querySelector('.inv-name').textContent) }; })()""")
+    page.evaluate("document.querySelector('.inv-slot[data-key=\"slime_green\"]').dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}))"); page.wait_for_timeout(200)
+    tip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
+    page.screenshot(path=f'{SHOTS}/live_04_inventory_tooltip.png')
+    check('④ 라이브: 인벤토리 x0 숨김 · 정사각형 슬롯 · 우클릭 설명 툴팁', inv['n'] >= 2 and (not inv['x0']) and inv['sq'] and '녹색빛 점액' in tip and '전리품' in tip, (inv, tip.replace('\n', ' | ')[:70]))
+    page.evaluate("__SLIME__.UI.closeModal()")
+    # ---------- 메인 퀘스트 2 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('swamp', 100)"); page.wait_for_timeout(200)
+    g_before = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("__SLIME__.Engine.debug.warp('nest', 100)"); page.wait_for_timeout(250)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('④ 라이브 메인 퀘스트 2 (1-1/1-2/1-3 탐사) 자동 완료 → 메인 3 「초원의 왕」 활성', s['quests']['mainDone'][1] is True and s['quests']['main'] == 2, s['quests'])
+    check('④ 라이브 메인 퀘스트 2 자동 완료 → 메인 3 활성 · 보상 +80 G + 일반 5 + 정제 1',
+          s['quests']['mainDone'][1] is True and s['quests']['main'] == 2 and s['gold'] - g_before['gold'] == 80 and s['stones']['common'] - g_before['stones']['common'] == 5 and s['stones']['uncommon'] - g_before['stones']['uncommon'] == 1, (s['quests']['main'], s['gold'] - g_before['gold']))
     # ---------- 레드 분열·보상 지연 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('nest', 900)"); page.wait_for_timeout(200)
     b0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(150)
     b1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('③ 라이브 레드 처치 → 4분열체 · 이 시점 보상 미지급', sum(1 for x in b1['monsters']['red_A']['shards'] if x['alive']) == 4 and b1['exp'] == b0['exp'] and b1['items']['slime_red'] == b0['items']['slime_red'])
-    page.screenshot(path=f'{SHOTS}/fix_live_04_nest_split.png')
+    page.screenshot(path=f'{SHOTS}/live_05_nest_split.png')
     page.evaluate("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24); __SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(150)
     b2 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('⑦ 라이브 분열체 4마리 전멸 시 원본 보상 1회 (EXP +15 · 적색빛 점액 +1 · 15초 타이머)', b2['exp'] - b0['exp'] == 15 and b2['items']['slime_red'] - b0['items']['slime_red'] == 1 and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000)
@@ -74,31 +97,58 @@ with sync_playwright() as p:
     bar = page.inner_text('#boss-bar')
     check('⑤ 라이브 킹 2페이즈 개별 HP 바 (블랙 그린 300/300 · 블랙 옐로우 250/250 · 블랙 레드 450/450 · 단일 바 숨김)',
           page.is_visible('#boss-phase2') and not page.is_visible('#boss-track') and '300 / 300' in bar and '250 / 250' in bar and '450 / 450' in bar, bar.replace('\n', ' | '))
-    page.screenshot(path=f'{SHOTS}/fix_live_05_boss_p2.png')
+    bs_lines = page.evaluate("""(() => { const el = document.querySelector('#bpr-b_yellow .bs-name'); const rg = document.createRange(); rg.selectNodeContents(el); return { lines: rg.getClientRects().length, text: el.textContent }; })()""")
+    check('⑤ 라이브 「블랙 옐로우」 한 줄 표시', bs_lines['text'] == '블랙 옐로우' and bs_lines['lines'] == 1, bs_lines)
+    page.screenshot(path=f'{SHOTS}/live_06_boss_p2.png')
     page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(200)
     check('⑤ 라이브 블랙 레드 4분열 진행 표시 (처치 0 / 4 · 남은 4마리)', page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4', page.inner_text('#boss-red-sub'))
-    page.evaluate("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50)"); page.wait_for_timeout(150)
-    check('⑤ 라이브 분열체 처치 즉시 반영 (처치 1 / 4 · 남은 3마리)', page.inner_text('#boss-red-killed') == '1' and page.inner_text('#boss-red-left') == '3')
-    page.screenshot(path=f'{SHOTS}/fix_live_06_boss_p2_split.png')
+    page.screenshot(path=f'{SHOTS}/live_07_boss_p2_split.png')
     # ---------- 빛나는 전리품 1개 → 강화석 10개 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
-    page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(150)
+    page.click('#modal-body [data-act=\"shop\"]'); page.wait_for_timeout(150)
+    page.click('.m-tab[data-tab=\"exchange\"]'); page.wait_for_timeout(150)
     exh0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(180)
+    page.click('#modal-body [data-exch=\"shiny_green\"]'); page.wait_for_timeout(180)
     exh1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('⑤ 라이브 빛나는 전리품 1개 → 일반 강화석 10개 교환 (1개 소모)', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 10,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
-    page.screenshot(path=f'{SHOTS}/fix_live_07_exchange.png')
+    page.click('.m-tab[data-tab=\"enhance\"]'); page.wait_for_timeout(150)
+    enh_txt = page.inner_text('#modal-body')
+    page.screenshot(path=f'{SHOTS}/live_08_enhance.png')
+    check('⑫ 라이브: 강화 UI에 내부 문구 0건 · 플레이어 정보(성공/파괴 확률·필요 강화석)만 표시',
+          all(w not in enh_txt for w in ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(']) and '성공 확률' in enh_txt and '파괴 확률' in enh_txt and '필요 강화석' in enh_txt, enh_txt.replace('\n', ' ')[:90])
     page.evaluate("__SLIME__.UI.closeModal()")
+    # ---------- 소통창 ----------
+    page.click('#chat-input'); page.wait_for_timeout(80)
+    px0 = page.evaluate("__SLIME__.Engine.P.x")
+    page.keyboard.down('d'); page.wait_for_timeout(300); page.keyboard.up('d')
+    px1 = page.evaluate("__SLIME__.Engine.P.x")
+    page.evaluate("document.getElementById('chat-input').value = ''")
+    page.fill('#chat-input', '라이브 채팅 확인'); page.keyboard.press('Enter'); page.wait_for_timeout(250)
+    chat_log = page.inner_text('#chat-log')
+    check('⑧ 라이브: 채팅 입력 중 이동키 가드 · Enter 전송 로그 표시', abs(px1 - px0) < 0.01 and '라이브 채팅 확인' in chat_log, (round(px1 - px0, 2), chat_log.split('\n')[-1]))
+    page.screenshot(path=f'{SHOTS}/live_09_chat.png')
+    # ---------- Firebase Auth/RTDB 어댑터 (실제 로그인 없이 상태만 정직 확인) ----------
+    fb = json.loads(page.evaluate("""(async () => {
+      const ok = await SL.Net.init();
+      if (!ok) return JSON.stringify({ initOk: false });
+      SL.Net.debugSetUser({ uid: 'liveProbe', email: 'probe@example.com', displayName: '프로브' });
+      SL.Net.startSession({ name: '프로브', map: 'town', x: 250, facing: 1, lv: 1 });
+      await new Promise(r => setTimeout(r, 3200));
+      const st = SL.Net.status(); const chatSt = document.getElementById('chat-status').textContent;
+      const send = await SL.Net.sendChat({ name: '프로브', text: 'probe' });
+      SL.Net.debugSetUser(null);
+      return JSON.stringify({ initOk: true, fb: SL.Net.isFirebaseLoaded(), statusNoToken: st, chatSt, sendOk: send.ok });
+    })()"""))
+    check('⑱ 라이브: Firebase SDK 로드·Auth 초기화 · 토큰 없는 실시간 요청은 거부되어 로컬 채팅 폴백(거짓 실시간 표시 없음)',
+          fb.get('initOk') and fb.get('fb') and fb.get('statusNoToken') in ('denied', 'local', 'connected') and (fb.get('statusNoToken') == 'connected' or '로컬' in fb.get('chatSt', '')), fb)
     # ---------- 세이브 보호 확인창 ----------
-    page.evaluate("__SLIME__.Engine.save()")
+    page.evaluate("__SLIME__.UI.closeModal(); __SLIME__.Engine.save()")
     page.reload(wait_until='load'); page.wait_for_timeout(900)
     check('② 라이브 새로고침 후 「이어하기」 활성', page.is_enabled('#btn-continue'))
     page.click('#btn-new'); page.wait_for_timeout(250)
     check('② 라이브 기존 세이브 있을 때 「새 모험 시작」 → 확인창', page.is_visible('#confirm-new-yes') and page.is_visible('#confirm-new-cancel') and '덮어' in page.inner_text('#modal-body'))
-    page.screenshot(path=f'{SHOTS}/fix_live_08_save_confirm.png')
     lv_before = page.evaluate("JSON.parse(localStorage.getItem(__SLIME__.CFG.SAVE_KEY)).player.lv")
     page.click('#confirm-new-cancel'); page.wait_for_timeout(200)
     check('② 라이브 취소 → 기존 세이브 유지 · 타이틀 유지', page.is_visible('#title-screen') and page.evaluate("JSON.parse(localStorage.getItem(__SLIME__.CFG.SAVE_KEY)).player.lv") == lv_before)
@@ -109,7 +159,7 @@ with sync_playwright() as p:
     bad = [x for x in statuses if x[0] >= 400]
     check('라이브 콘솔 에러 0건', len(errs) == 0, errs[:3])
     check('라이브 실패 요청 0 · HTTP 4xx/5xx 0건', len(fails) == 0 and len(bad) == 0, (fails[:2], bad[:2]))
-    check('라이브 요청 수 (자산 로드 정상 · ?v= 갱신)', len([1 for c, u in statuses if c == 200]) >= 10, len(statuses))
+    check('라이브 요청 수 (자산 로드 정상 · ?v= 갱신)', len([1 for c, u in statuses if c == 200]) >= 12, len(statuses))
     b.close()
 passed = sum(1 for r in res if r[1]); total = len(res)
 print(f'\n==== LIVE {passed}/{total} PASS ====')

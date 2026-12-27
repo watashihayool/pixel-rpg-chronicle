@@ -78,8 +78,9 @@
    * 일반 슬라임(둥근 블롭)과 실루엣부터 구분된다. 공격 준비(windup)·돌진(attack)
    * 모션에서도 네모난 외형을 유지한다.
    */
-  function drawSquareSlime(ctx, x, footY, jy, w, h, c, facing, t, hitFlash, state, stateT, burn, hornColor) {
-    const cx = Math.round(x);
+  function drawSquareSlime(ctx, x, footY, jy, w0, h0, c, facing, t, hitFlash, state, stateT, burn, hornColor) {
+    const w = hitFlash > 0.07 ? w0 + 2 : w0, h = hitFlash > 0.07 ? h0 - 2 : h0;
+    const cx = Math.round(x) + (hitFlash > 0 ? (Math.floor(hitFlash * 90) % 2 ? 1 : -1) : 0);
     const fy = Math.round(footY + jy);
     const dir = facing >= 0 ? 1 : -1;
     const bob = Math.round(Math.sin(t * 4 + x * 0.05));
@@ -126,7 +127,7 @@
       if (Math.floor(t * 20) % 2 === 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,0.35)');
       R(ctx, cx - 2, y0 - 11, 4, 4, '#ffd94a'); R(ctx, cx - 1, y0 - 12, 2, 1, '#ffd94a');
     }
-    if (hitFlash > 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,0.55)');
+    if (hitFlash > 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,' + (hitFlash > 0.08 ? 0.78 : 0.5) + ')');
     if (burn) { R(ctx, x0 + 2, y0 - 4, 3, 2, '#ff9a3c'); R(ctx, x0 + w - 6, y0 - 6, 2, 2, '#ffd94a'); }
   }
 
@@ -144,12 +145,14 @@
     }
     let w = type === 'yellow' || type === 'b_yellow' ? 16 : type === 'b_green' ? 18 : 16;
     let h = type === 'b_green' || type === 'b_yellow' ? 14 : 12;
+    if (hitFlash > 0.07) { w += 2; h -= 2; }
     // 통통 튀는 연출
     const bob = Math.sin(t * 4 + x * 0.05) * 1;
     let sq = 0;
     if (jy < 0) { h += 2; w -= 2; }
     if (state === 'windup') { sq = Math.min(3, Math.floor((0.5 - stateT) * 8)); w += sq; h -= Math.min(2, sq); }
     if (state === 'compress') { w += 4; h -= 3; }
+    if (hitFlash > 0) x = x + (Math.floor(hitFlash * 90) % 2 ? 1 : -1);
     const fy = footY + jy + (jy >= 0 ? 0 : 0);
     // 그림자
     R(ctx, x - w / 2 - 1, GY - 1, w + 2, 2, 'rgba(0,0,0,0.25)');
@@ -173,16 +176,16 @@
       if (Math.floor(t * 20) % 2 === 0) R(ctx, x - w / 2, fy + bob - h, w, h, 'rgba(255,255,255,0.35)');
       R(ctx, x - 2, fy + bob - h - 6, 4, 2, '#ffd94a');
     }
-    if (hitFlash > 0) R(ctx, x - w / 2, fy + bob - h, w, h, 'rgba(255,255,255,0.55)');
+    if (hitFlash > 0) R(ctx, x - w / 2, fy + bob - h, w, h, 'rgba(255,255,255,' + (hitFlash > 0.08 ? 0.78 : 0.5) + ')');
     if (burn) { R(ctx, x - 4, fy + bob - h - 4, 3, 2, '#ff9a3c'); R(ctx, x + 2, fy + bob - h - 6, 2, 2, '#ffd94a'); }
   }
 
   function drawShard(ctx, x, jy, t, black, hitFlash) {
     // 레드 분열체 · 블랙 레드 분열체: 작은 정사각형 (원본과 같은 계열 색, 크기만 작아진 형태)
     const c = black ? SLIME_COLORS.blackR : SLIME_COLORS.red;
-    const cx = Math.round(x), fy = Math.round(GY + jy);
+    const cx = Math.round(x) + (hitFlash > 0 ? (Math.floor(hitFlash * 90) % 2 ? 1 : -1) : 0), fy = Math.round(GY + jy);
     const wob = Math.round(Math.sin(t * 12 + x) * 1);
-    const bx = cx - 5 + wob, by = fy - 10;
+    const bx = cx - 5 + wob, by = fy - 10 + (hitFlash > 0.07 ? 1 : 0);
     // 그림자
     R(ctx, cx - 5, GY - 1, 10, 2, 'rgba(0,0,0,0.22)');
     // 1px 외곽선 + 8x8 본체 (정사각형)
@@ -194,12 +197,13 @@
     // 눈 (2x2 흰자 + 1x1 눈동자)
     R(ctx, bx + 2, by + 4, 2, 2, '#ffffff'); R(ctx, bx + 5, by + 4, 2, 2, '#ffffff');
     R(ctx, bx + 2, by + 5, 1, 1, c.eye); R(ctx, bx + 5, by + 5, 1, 1, c.eye);
-    if (hitFlash > 0) R(ctx, bx + 1, by + 1, 8, 8, 'rgba(255,255,255,0.5)');
+    if (hitFlash > 0) R(ctx, bx + 1, by + 1, 8, 8, 'rgba(255,255,255,' + (hitFlash > 0.08 ? 0.78 : 0.5) + ')');
   }
 
   function drawKing(ctx, k, t) {
-    const x = Math.round(k.x), yOff = k.yOff || 0;
+    const x = Math.round(k.x) + (k.hitFlash > 0 ? (Math.floor(k.hitFlash * 90) % 2 ? 2 : -2) : 0), yOff = k.yOff || 0;
     let w = 56, h = 44;
+    if (k.hitFlash > 0.07) { w += 3; h -= 3; }
     if (k.mode === 'compress') { w = 62; h = 38; }
     else if (k.mode === 'leap' || k.mode === 'mark' || k.mode === 'fall') { w = 50; h = 48; }
     const fy = Math.round(GY + yOff);
@@ -230,7 +234,7 @@
     R(ctx, x + 8, cy + 1, 4, 6, '#ffd23f'); R(ctx, x + 9, cy, 2, 2, '#fff2a8');
     R(ctx, x - 2, cy + 4, 4, 3, '#e2503c'); // 보석
     R(ctx, x - 9, cy + 8, 2, 2, '#e2503c'); R(ctx, x + 7, cy + 8, 2, 2, '#e2503c');
-    if (k.hitFlash > 0) R(ctx, x - w / 2, fy - h, w, h, 'rgba(255,255,255,0.5)');
+    if (k.hitFlash > 0) R(ctx, x - w / 2, fy - h, w, h, 'rgba(255,255,255,' + (k.hitFlash > 0.08 ? 0.75 : 0.5) + ')');
     // 착지 예고 마커
     if (k.mode === 'mark') {
       const tx = Math.round(k.targetX);
@@ -261,185 +265,295 @@
   }
 
   /* ============================================================
-   * 플레이어 · NPC
+   * 플레이어 · NPC — 2~2.5등신 도트 모험가 (16×28 그리드)
+   * · 캐릭터 뒤 검은 배경 박스 없음: 몸 실루엣에만 1px 어두운 외곽선
+   * · 큰 머리(전체의 절반 가까이) · 눈 하이라이트 · 볼터치 · 머리칼
+   * · 빨간 스카프(이동 시 펄럭임) · 벨트 · 부츠 · 팔다리 흔들림
    * ============================================================ */
+  const OUT = '#2a2030';
+  const GW = 16, GH = 28;
+
   const HERO = {
-    skin: '#ffd9b0', skinShade: '#e8b48a', hair: '#6b4226', hairHi: '#8f5e3a',
-    shirt: '#4f8fd8', shirtShade: '#3567a8', pants: '#3d4a6b', boots: '#5c3b22',
-    eye: '#1c1a24', blush: '#ff9aa0', outline: '#1c1a24', belt: '#c9961a',
+    hair: '#7a4a2a', hairHi: '#b0703c', hairDk: '#5a3420',
+    skin: '#ffd9b0', skinDk: '#eab68e',
+    eye: '#2a2438', blush: '#ff9aa0', mouth: '#b05a4a',
+    tunic: '#4f8fd8', tunicHi: '#7cb2f2', tunicDk: '#3567a8',
+    pants: '#3d4a6b', pantsDk: '#2c3652',
+    boots: '#6a4526', bootsHi: '#8f5f36', sole: '#33241a',
+    belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a',
+    scarf: '#e2503c', scarfHi: '#ff8a5a', scarfDk: '#a83a2c',
+    glove: '#ffe9c8',
   };
 
-  function drawHeroBase(ctx, x, footY, facing, c, o) {
+  /* 다른 플레이어(멀티)용 색상 변형 — uid 해시로 선택 */
+  const HERO_VARIANTS = [
+    { tunic: '#4f8fd8', tunicHi: '#7cb2f2', tunicDk: '#3567a8', scarf: '#e2503c', scarfHi: '#ff8a5a', scarfDk: '#a83a2c', hair: '#7a4a2a', hairHi: '#b0703c', hairDk: '#5a3420' },
+    { tunic: '#58b368', tunicHi: '#8ee08e', tunicDk: '#3a7f48', scarf: '#ffd23f', scarfHi: '#fff2a8', scarfDk: '#c9961a', hair: '#3a3a52', hairHi: '#5a5a78', hairDk: '#2a2a3c' },
+    { tunic: '#a86ad8', tunicHi: '#d0a2f2', tunicDk: '#7446a0', scarf: '#7be0e8', scarfHi: '#c2f6fa', scarfDk: '#4aa2aa', hair: '#c98b4a', hairHi: '#efc27a', hairDk: '#94602e' },
+    { tunic: '#e08048', tunicHi: '#f7b07a', tunicDk: '#a8582c', scarf: '#ece4d0', scarfHi: '#ffffff', scarfDk: '#b8b09c', hair: '#2f3b5c', hairHi: '#52669c', hairDk: '#1f2740' },
+    { tunic: '#d85d8a', tunicHi: '#f79ab8', tunicDk: '#9c3e62', scarf: '#5fd0a0', scarfHi: '#a8f2d2', scarfDk: '#3a9670', hair: '#4a3a2a', hairHi: '#72573c', hairDk: '#332618' },
+  ];
+  function heroPalette(uid) {
+    if (!uid) return HERO;
+    let h = 0; const s = String(uid);
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return Object.assign({}, HERO, HERO_VARIANTS[h % HERO_VARIANTS.length]);
+  }
+
+  /* 16×28 그리드 도트 인체 (facing right 기준 → f<0 이면 좌우 반전) */
+  function drawChibi(ctx, cx, footY, f, c, o) {
     o = o || {};
-    x = Math.round(x); footY = Math.round(footY);
-    const f = facing >= 0 ? 1 : -1;
-    const X = function (px) { return x + (f > 0 ? px : -px - 1); }; // 1px 거울 헬퍼(좌우 대칭 rect용)
-    const xx = function (px, w) { return f > 0 ? x + px : x - px - w; };
-    const step = o.step || 0;
-    const bob = o.bob || 0;
-    const wAir = o.air ? 1 : 0;
-    // 그림자
-    R(ctx, x - 7, GY - 1, 14, 2, 'rgba(0,0,0,0.25)');
-    // 외곽 실루엣 (1px 여유)
-    R(ctx, x - 8, footY - 24 + bob, 16, 24, '#1c1a24');
-    // 다리
-    const legL = step === 1 ? -1 : 0, legR = step === 2 ? -1 : 0;
-    if (o.air) {
-      R(ctx, x - 4, footY - 7, 3, 4, c.pants); R(ctx, x + 1, footY - 7, 3, 4, c.pants);
-      R(ctx, x - 5, footY - 4, 4, 3, c.boots); R(ctx, x + 1, footY - 4, 4, 3, c.boots);
-    } else {
-      R(ctx, x - 4, footY - 6 + legL, 3, 3, c.pants); R(ctx, x + 1, footY - 6 + legR, 3, 3, c.pants);
-      R(ctx, x - 4, footY - 3 + legL, 3, 3, c.boots); R(ctx, x + 1, footY - 3 + legR, 3, 3, c.boots);
-    }
-    // 몸통 (셔츠)
-    R(ctx, x - 5, footY - 13 + bob, 10, 7, c.shirt);
-    R(ctx, x - 5, footY - 13 + bob, 10, 1, c.shirtShade);
-    R(ctx, x + 3, footY - 12 + bob, 2, 6, c.shirtShade);
-    // 벨트
-    R(ctx, x - 5, footY - 8 + bob, 10, 1, c.belt || '#c9961a');
-    R(ctx, x - 1, footY - 8 + bob, 2, 1, '#fff2a8');
-    // 앞팔 (무기 든 팔)
-    R(ctx, xx(4, 3), footY - 12 + bob, 3, 5, c.shirt);
-    R(ctx, xx(4, 2), footY - 8 + bob, 2, 2, c.skin);
-    // 뒷팔
-    R(ctx, xx(-6, 2), footY - 12 + bob, 2, 5, c.shirtShade);
-    R(ctx, xx(-6, 2), footY - 8 + bob, 2, 2, c.skinShade);
-    // 머리 (2등신 큰 머리)
-    R(ctx, x - 6, footY - 23 + bob, 12, 10, c.skin);
-    // 머리카락
-    R(ctx, x - 6, footY - 23 + bob, 12, 3, c.hair);
-    R(ctx, x - 6, footY - 23 + bob, 12, 1, c.hairHi);
-    R(ctx, xx(-6, 2), footY - 21 + bob, 2, 5, c.hair);
-    R(ctx, xx(5, 1), footY - 22 + bob, 1, 3, c.hair);
-    // 앞머리(비스듬)
-    R(ctx, xx(-2, 4), footY - 20 + bob, 4, 1, c.hair);
-    R(ctx, xx(3, 2), footY - 21 + bob, 2, 2, c.hair);
-    // 얼굴 위치는 바라보는 방향으로 1px 치우침
-    const fo = f; // face offset
-    // 눈 (큰 반짝이 눈)
-    const ex1 = f > 0 ? -3 : -3 + 0; // 대칭: 왼눈/오른눈
-    R(ctx, x - 4 + (f > 0 ? 1 : 0), footY - 19 + bob, 2, 3, '#ffffff');
-    R(ctx, x + 2 + (f > 0 ? 0 : -1), footY - 19 + bob, 2, 3, '#ffffff');
-    R(ctx, x - 3 + (f > 0 ? 1 : 0), footY - 18 + bob, 1, 2, c.eye);
-    R(ctx, x + 3 + (f > 0 ? 0 : -1), footY - 18 + bob, 1, 2, c.eye);
-    R(ctx, x - 3 + (f > 0 ? 1 : 0), footY - 18 + bob, 1, 1, '#ffffff');
-    // 볼터치
-    R(ctx, x - 5 + (f > 0 ? 1 : 0), footY - 16 + bob, 2, 1, c.blush);
-    R(ctx, x + 4 + (f > 0 ? 0 : -1) - 1, footY - 16 + bob, 2, 1, c.blush);
-    // 입
-    R(ctx, x + (f > 0 ? 0 : -1), footY - 15 + bob, 2, 1, '#a0564a');
-  }
+    const X0 = Math.round(cx) - 8;
+    const Y0 = Math.round(footY) - GH + (o.bob || 0);
+    const rect = function (c0, r, w, h, color) {
+      const x = f > 0 ? X0 + c0 : X0 + GW - c0 - w;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, Y0 + r, w, h);
+    };
+    const step = o.step || 0;            // 0 중립 · 1 앞발 앞 · 2 뒷발 앞
+    const air = !!o.air;
+    const move = !!o.moving;
+    const t = o.t || 0;
+    const tail = o.tail || 0;
 
-  /* 무기(막대기) 그리기: 손 위치에서 각도대로 선 */
-  function drawStick(ctx, hx, hy, angle, len, swing) {
-    const dx = Math.cos(angle), dy = Math.sin(angle);
+    /* 1) 스카프 꼬리 (몸 뒤쪽에서 펄럭) */
+    const len = air || move ? 4 : 2;
+    const segs = [];
     for (let i = 0; i < len; i++) {
-      const px = hx + dx * i, py = hy + dy * i;
-      const w = i >= len - 2 ? 3 : 2;
-      R(ctx, px - 1, py - 1, w + 1, w + 1, '#2a1a10');
-      R(ctx, px, py, w, w, i >= len - 3 ? '#c98b4a' : (swing ? '#e0a860' : '#a86a34'));
+      const wave = Math.round(Math.sin(t * (move || air ? 12 : 3.2) - i * 0.95) * (move || air ? 1.1 : 0.5));
+      const colX = 2 - i * 2;
+      const rowY = air ? 10 - i : 12 + Math.round(i * 0.7) + wave + tail;
+      segs.push([colX, rowY]);
     }
-    R(ctx, hx - 2, hy - 2, 4, 4, '#5c3b22');
+    segs.forEach(function (s) { rect(s[0] - 1, s[1] - 1, 4, 4, OUT); });
+    segs.forEach(function (s, i) { rect(s[0], s[1], 2, 2, i % 2 ? c.scarfDk : c.scarf); });
+    if (segs.length) rect(segs[0][0], segs[0][1], 1, 1, c.scarfHi);
+
+    /* 2) 망토(여행자) · 뒷팔 */
+    if (o.cape) {
+      rect(1, 14, 2, 9, o.cape); rect(13, 14, 2, 9, o.cape);
+      rect(1, 14, 2, 1, '#f0a868'); rect(13, 14, 2, 1, '#f0a868');
+    }
+    const armSwing = step === 1 ? 1 : step === 2 ? -1 : 0;
+    const ba = move ? armSwing : 0;
+    rect(1, 14 + ba, 4, 7, OUT);
+    rect(2, 15 + ba, 2, 5, c.tunicDk);
+    rect(2, 20 + ba, 2, 2, c.skinDk);
+
+    /* 3) 몸통(튜닉) + 앞치마 + 벨트 */
+    rect(3, 14, 10, 8, OUT);
+    rect(4, 14, 8, 7, c.tunic);
+    rect(4, 14, 2, 3, c.tunicHi);
+    rect(7, 15, 1, 3, c.tunicHi);
+    rect(10, 15, 2, 6, c.tunicDk);
+    if (o.apron) { rect(5, 15, 6, 4, o.apron); rect(5, 15, 6, 1, '#d8c8a8'); }
+    rect(4, 19, 8, 2, c.belt);
+    rect(4, 20, 8, 1, c.beltDk);
+    rect(7, 19, 2, 2, c.buckle);
+    rect(4, 21, 8, 1, c.tunicDk);
+
+    /* 4) 다리 · 부츠 */
+    let backCol = 5, frontCol = 9;
+    let backLift = 0, frontLift = 0;
+    if (air) { backLift = 1; }
+    else if (step === 1) { backCol = 4; frontCol = 10; }
+    else if (step === 2) { backCol = 6; frontCol = 8; }
+    // 뒷다리
+    rect(backCol - 1, 22 - backLift, 4, 3, OUT);
+    rect(backCol, 22 - backLift, 2, 3, c.pantsDk);
+    rect(backCol - 1, 24 - backLift, 4, 4, OUT);
+    rect(backCol, 25 - backLift, 2, 3, c.boots);
+    rect(backCol, 25 - backLift, 2, 1, c.bootsHi);
+    rect(backCol, 27 - backLift, 2, 1, c.sole);
+    // 앞다리
+    rect(frontCol - 1, 22 - frontLift, 4, 3, OUT);
+    rect(frontCol, 22 - frontLift, 2, 3, c.pants);
+    rect(frontCol - 1, 24 - frontLift, 5, 4, OUT);
+    rect(frontCol, 25 - frontLift, 3, 3, c.boots);
+    rect(frontCol, 25 - frontLift, 3, 1, c.bootsHi);
+    rect(frontCol, 27 - frontLift, 3, 1, c.sole);
+    rect(frontCol + 3, 26 - frontLift, 1, 1, c.boots);
+
+    /* 5) 스카프 (목) */
+    rect(3, 11, 10, 4, OUT);
+    rect(4, 11, 8, 3, c.scarf);
+    rect(4, 12, 5, 1, c.scarfHi);
+    rect(4, 13, 8, 1, c.scarfDk);
+    rect(2, 11, 2, 3, OUT); rect(3, 12, 1, 2, c.scarfDk);
+
+    /* 6) 머리 (둥근 계단형) */
+    rect(5, 0, 6, 1, OUT);
+    rect(4, 1, 8, 1, OUT);
+    rect(3, 2, 10, 8, OUT);
+    rect(4, 10, 8, 1, OUT);
+    rect(5, 11, 6, 1, OUT);
+    rect(5, 1, 6, 1, c.skin);
+    rect(4, 2, 8, 7, c.skin);
+    rect(5, 9, 6, 1, c.skin);
+    rect(11, 6, 1, 2, c.skinDk);
+    // 머리칼 + 하이라이트
+    rect(5, 1, 6, 1, c.hair);
+    rect(4, 2, 8, 1, c.hair);
+    rect(4, 3, 8, 1, c.hair);
+    rect(4, 4, 1, 4, c.hair);
+    rect(11, 4, 1, 2, c.hair);
+    rect(10, 4, 1, 1, c.hair);
+    rect(7, 4, 2, 1, c.hair);
+    rect(6, 1, 2, 1, c.hairHi);
+    rect(6, 2, 3, 1, c.hairHi);
+    rect(5, 3, 1, 1, c.hairHi);
+    // 눈 (흰자 2×3 + 눈동자 2×2 + 반짝임 1×1)
+    rect(5, 5, 2, 3, '#ffffff'); rect(9, 5, 2, 3, '#ffffff');
+    rect(5, 6, 2, 2, c.eye);     rect(9, 6, 2, 2, c.eye);
+    rect(5, 6, 1, 1, '#ffffff'); rect(9, 6, 1, 1, '#ffffff');
+    // 볼터치 · 입
+    rect(4, 8, 2, 1, c.blush); rect(10, 8, 2, 1, c.blush);
+    rect(7, 8, 2, 1, c.mouth);
+    // 수염 (대장장이)
+    if (o.beard) { rect(4, 8, 2, 1, o.beard); rect(10, 8, 2, 1, o.beard); rect(6, 9, 4, 2, o.beard); rect(5, 8, 2, 1, o.beard); }
+
+    /* 7) 모자 (NPC) */
+    if (o.hat === 'bandana') {
+      rect(4, 3, 8, 2, '#ffffff'); rect(4, 3, 8, 1, '#e6e6e6'); rect(4, 4, 8, 1, '#f4f4f4'); rect(2, 3, 2, 2, '#ffffff'); rect(1, 4, 1, 1, '#d0d0d0');
+    } else if (o.hat === 'straw') {
+      rect(1, 3, 14, 2, '#e8c060'); rect(1, 3, 14, 1, '#ffe08a'); rect(5, 0, 6, 3, '#e8c060'); rect(5, 1, 6, 1, '#c99a3a'); rect(5, 0, 6, 1, '#ffe08a');
+      rect(0, 3, 1, 2, OUT); rect(15, 3, 1, 2, OUT);
+    } else if (o.hat === 'witch') {
+      rect(1, 3, 14, 2, '#623a9c'); rect(1, 3, 14, 1, '#8a5ad0'); rect(5, 0, 6, 3, '#8a5ad0'); rect(6, -1, 4, 1, '#8a5ad0'); rect(7, -2, 2, 1, '#b98ae8'); rect(5, 2, 6, 1, '#ffd23f'); rect(8, 1, 1, 1, '#ffd23f');
+    } else if (o.hat === 'hood') {
+      rect(3, 0, 10, 3, '#356e3d'); rect(4, 1, 8, 1, '#4f9a5a'); rect(4, 3, 1, 5, '#356e3d'); rect(11, 3, 1, 5, '#356e3d');
+    } else if (o.hat === 'brim') {
+      rect(1, 3, 14, 2, '#3a5a7a'); rect(1, 3, 14, 1, '#5a7a9a'); rect(5, 0, 6, 3, '#3a5a7a'); rect(5, 2, 6, 1, '#c9961a');
+    } else if (o.hat === 'bald') {
+      rect(5, 0, 6, 1, OUT); rect(4, 1, 8, 1, OUT); rect(5, 1, 6, 2, c.skin); rect(6, 1, 3, 1, '#f7d2a8'); rect(4, 2, 1, 1, c.skin); rect(11, 2, 1, 1, c.skin);
+    }
   }
 
-  function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink) {
-    if (invulnBlink) return;
-    const x = Math.round(P.x), footY = Math.round(P.y);
-    const step = P.moving && P.onGround ? (Math.floor(t * 9) % 4) + 1 : 0;
-    const stepCls = step === 1 ? 1 : step === 3 ? 2 : 0;
-    const bob = P.onGround ? (P.moving ? (step === 2 ? 0 : 0) : (Math.floor(t * 2) % 2 === 0 ? 0 : 1) * 0) : -1;
-    const c = Object.assign({}, HERO);
-    drawHeroBase(ctx, x, footY, P.facing, c, { step: stepCls, bob: bob, air: !P.onGround });
-    // 무기
-    const f = P.facing;
-    const hx = x + (f > 0 ? 5 : -5), hy = footY - 10 + bob;
+  /* 무기(막대기) — 손 위치에서 각도대로 픽셀 선 */
+  function drawWeapon(ctx, hx, hy, ang, len, f, swing, glow) {
+    const dx = Math.cos(ang) * f, dy = Math.sin(ang);
+    for (let i = 0; i <= len; i++) {
+      const px = Math.round(hx + dx * i), py = Math.round(hy + dy * i);
+      const w = i >= len - 2 ? 4 : 3;
+      ctx.fillStyle = '#33200f';
+      ctx.fillRect(px - 2, py - 2, w + 1, w + 1);
+    }
+    for (let i = 0; i <= len; i++) {
+      const px = Math.round(hx + dx * i), py = Math.round(hy + dy * i);
+      const w = i >= len - 2 ? 3 : 2;
+      ctx.fillStyle = i >= len - 2 ? (glow ? '#fff2a8' : '#e2ad62') : i >= len - 4 ? '#c98b4a' : (swing ? '#d69a55' : '#a86a34');
+      ctx.fillRect(px - 1, py - 1, w, w);
+    }
+    ctx.fillStyle = '#5c3b22'; ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 3, 3);
+    return { tx: hx + dx * len, ty: hy + dy * len };
+  }
+
+  function drawFrontArm(ctx, sx, Y0, f, c, hc, hr) {
+    const x1 = sx + f * (11.5 - 7.5), y1 = Y0 + 15.5;
+    const x2 = sx + f * (hc - 7.5), y2 = Y0 + hr;
+    const steps = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.6));
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const px = Math.round(x1 + (x2 - x1) * k), py = Math.round(y1 + (y2 - y1) * k);
+      ctx.fillStyle = OUT; ctx.fillRect(px - 2, py - 2, 5, 5);
+    }
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const px = Math.round(x1 + (x2 - x1) * k), py = Math.round(y1 + (y2 - y1) * k);
+      ctx.fillStyle = k > 0.74 ? c.glove : (k < 0.34 ? c.tunicHi : c.tunic);
+      ctx.fillRect(px - 1, py - 1, 3, 3);
+    }
+    return { hx: x2, hy: y2 };
+  }
+
+  const ATT_ANIM = 0.22, SKL_ANIM = 0.42;
+
+  function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal) {
+    const c = pal ? Object.assign({}, HERO, pal) : HERO;
+    const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
+    const moving = !!P.moving && P.onGround;
+    const animT = (P.animT != null ? P.animT : t);
+    const walk = moving ? (Math.floor(animT * 11) % 4) : 0;
+    const step = walk === 1 ? 1 : walk === 3 ? 2 : 0;
+    const idleBob = (!moving && P.onGround) ? (Math.floor(t * 2.2) % 2 === 0 ? 0 : 1) : 0;
+    const bob = P.onGround ? (moving ? (walk === 2 ? -1 : 0) : idleBob) : 0;
+    const Y0 = footY - GH + bob;
+    const f = P.facing >= 0 ? 1 : -1;
+
+    // 바닥 그림자
+    const shY = P.onGround ? footY : GY;
+    const shW = P.onGround ? 14 : Math.max(7, Math.round(14 - (GY - footY) * 0.18));
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(sx - Math.floor(shW / 2), shY, shW, 2);
+
+    // 몸체
+    drawChibi(ctx, sx, footY, f, c, { t: t, step: step, air: !P.onGround, moving: moving, bob: bob });
+
+    // 앞팔 + 무기 포즈
+    let hc = 12.5, hr = 19.5 + bob, ang = -0.85 + Math.sin(t * 2) * 0.04, wlen = 13, swing = false, glow = false;
+    if (skillAnim > 0) {
+      const pr = 1 - Math.min(1, skillAnim / SKL_ANIM);
+      swing = true;
+      if (pr < 0.28) { const q = pr / 0.28; hc = 10.5 - q * 0.5; hr = 15.5 - q * 1.5; ang = -1.5 - q * 0.9; wlen = 15; glow = true; }
+      else if (pr < 0.62) { const q = (pr - 0.28) / 0.34; hc = 11 + q * 4.5; hr = 15.5 - q * 1.5; ang = -2.2 + q * 3.0; wlen = 19; glow = q > 0.4; }
+      else { const q = (pr - 0.62) / 0.38; hc = 15.5 - q * 1.5; hr = 14 + q * 4; ang = 0.8 - q * 0.5; wlen = 18; glow = q < 0.4; }
+    } else if (attackAnim > 0) {
+      const pr = 1 - Math.min(1, attackAnim / ATT_ANIM);
+      swing = true;
+      if (pr < 0.22) { const q = pr / 0.22; hc = 11 + q * 0.5; hr = 16 - q * 1.5; ang = -1.2 - q * 1.0; wlen = 14; }
+      else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; hc = 11.5 + q * 4.5; hr = 14.5 + q * 2.5; ang = -2.2 + q * 2.85; wlen = 17; }
+      else { const q = (pr - 0.68) / 0.32; hc = 16 - q * 1.5; hr = 17 + q * 1.5; ang = 0.65 - q * 0.25; wlen = 16; }
+    } else if (!P.onGround) {
+      hc = 12; hr = 15; ang = -1.2; wlen = 13;
+    } else if (moving) {
+      hc = 12.5 + (step === 1 ? 1 : step === 2 ? -1 : 0); hr = 19.5 + bob;
+      ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); wlen = 13;
+    }
+
+    const hand = drawFrontArm(ctx, sx, Y0, f, c, hc, hr);
+    let tip = null;
     if (hasWeapon) {
-      if (skillAnim > 0) {
-        const pr = 1 - skillAnim / 0.3;
-        const ang = -Math.PI / 2 + Math.min(1, pr * 1.6) * 0.5 * (f > 0 ? 1 : -1);
-        drawStick(ctx, hx, hy - 3, f > 0 ? ang : Math.PI - ang, 24, true);
-      } else if (attackAnim > 0) {
-        const pr = 1 - attackAnim / 0.18; // 0→1
-        const a0 = -2.0, a1 = 0.7;
-        let ang = a0 + (a1 - a0) * pr;
-        if (f < 0) ang = Math.PI - ang;
-        drawStick(ctx, hx, hy, ang, 18, true);
-      } else {
-        let ang = f > 0 ? -0.9 : Math.PI + 0.9;
-        drawStick(ctx, hx + (f > 0 ? -1 : 1), hy + 1, ang, 16, false);
+      tip = drawWeapon(ctx, hand.hx, hand.hy, ang, wlen, f, swing, glow);
+      if (glow) {
+        ctx.fillStyle = '#fff2a8';
+        ctx.fillRect(Math.round(tip.tx) - 1, Math.round(tip.ty) - 5 - (Math.floor(t * 20) % 2), 2, 2);
+        ctx.fillRect(Math.round(tip.tx) + 3, Math.round(tip.ty) + 1, 2, 2);
+        ctx.fillStyle = '#ffd94a';
+        ctx.fillRect(Math.round(tip.tx) - 5, Math.round(tip.ty) + 2, 2, 2);
       }
     }
-    if (hurtAnim > 0) R(ctx, x - 8, footY - 24, 16, 24, 'rgba(255,80,80,0.35)');
+
+    // 피격 연출 (붉은 기운 + 작은 충격선)
+    if (hurtAnim > 0) {
+      ctx.fillStyle = 'rgba(255,80,80,0.20)';
+      ctx.fillRect(sx - 8, footY - 27, 16, 25);
+      ctx.fillStyle = '#ff8a70';
+      ctx.fillRect(sx - 11, footY - 22, 2, 2); ctx.fillRect(sx + 10, footY - 17, 2, 2);
+    }
+    // 무적 반짝임 (캐릭터는 항상 선명하게 유지 — 사라지지 않음)
+    if (invulnBlink) {
+      const ph = Math.floor(t * 14) % 4;
+      ctx.fillStyle = '#bfe6ff';
+      ctx.fillRect(sx - 11 + ph * 2, footY - 26, 2, 2);
+      ctx.fillRect(sx + 9 - ph * 2, footY - 8, 2, 2);
+      ctx.fillStyle = '#fff2a8';
+      ctx.fillRect(sx - 12 + ph, footY - 14, 2, 2);
+      ctx.fillRect(sx + 10 - ph, footY - 20, 2, 2);
+    }
   }
 
   const NPC_LOOKS = {
-    weapon: { skin: '#ffd9b0', skinShade: '#e8b48a', hair: '#3a2a1c', hairHi: '#5a4030', shirt: '#c94f3d', shirtShade: '#943426', pants: '#4a3b2a', boots: '#3a2a1c', eye: '#1c1a24', blush: '#ff9aa0', belt: '#ffd23f', hat: 'bandana', apron: '#f2e2c0' },
-    smith: { skin: '#e8b48a', skinShade: '#c9946a', hair: '#2b2b2b', hairHi: '#4a4a4a', shirt: '#6a6a72', shirtShade: '#47474f', pants: '#3b3b42', boots: '#2a2a2e', eye: '#1c1a24', blush: '#d98a7a', belt: '#3a2a1c', hat: 'bald', beard: '#2b2b2b', apron: '#8a6a4a' },
-    loot: { skin: '#ffd9b0', skinShade: '#e8b48a', hair: '#5a4a2a', hairHi: '#7a6a3a', shirt: '#4f9a5a', shirtShade: '#356e3d', pants: '#4a3b2a', boots: '#3a2a1c', eye: '#1c1a24', blush: '#ff9aa0', belt: '#c9961a', hat: 'hood' },
-    potion: { skin: '#ffe0c0', skinShade: '#e8b890', hair: '#9a6ad0', hairHi: '#b98ae8', shirt: '#8a5ad0', shirtShade: '#623a9c', pants: '#4a3a6a', boots: '#3a2a4a', eye: '#1c1a24', blush: '#ff9aa0', belt: '#ffd23f', hat: 'witch' },
-    villager: { skin: '#ffd9b0', skinShade: '#e8b48a', hair: '#8a5a2a', hairHi: '#b07a40', shirt: '#e8a84a', shirtShade: '#b87a2a', pants: '#5a7a3a', boots: '#5c3b22', eye: '#1c1a24', blush: '#ff9aa0', belt: '#8a5a2a', hat: 'straw', apron: '#fff0d0' },
-    traveler: { skin: '#e8c09a', skinShade: '#c99a72', hair: '#2a3a5a', hairHi: '#3d5280', shirt: '#3a6a8a', shirtShade: '#264a62', pants: '#4a4038', boots: '#3a2a1e', eye: '#1c1a24', blush: '#e89a8a', belt: '#c9961a', hat: 'brim', cape: '#d97a3a' },
+    weapon: { hair: '#3a2a1c', hairHi: '#5a4030', hairDk: '#2a1c10', skin: '#ffd9b0', skinDk: '#e8b48a', tunic: '#c94f3d', tunicHi: '#e8715c', tunicDk: '#943426', pants: '#4a3b2a', pantsDk: '#33281c', boots: '#3a2a1c', bootsHi: '#5a4430', sole: '#241a10', belt: '#ffd23f', beltDk: '#c9961a', buckle: '#fff2a8', scarf: '#fff0e0', scarfHi: '#ffffff', scarfDk: '#d8c0a8', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#ffe9c8', hat: 'bandana', apron: '#f2e2c0' },
+    smith:  { hair: '#2b2b2b', hairHi: '#4a4a4a', hairDk: '#1c1c1c', skin: '#e8b48a', skinDk: '#c9946a', tunic: '#6a6a72', tunicHi: '#8a8a94', tunicDk: '#47474f', pants: '#3b3b42', pantsDk: '#2a2a30', boots: '#2a2a2e', bootsHi: '#44444a', sole: '#1a1a1e', belt: '#3a2a1c', beltDk: '#2a1c10', buckle: '#c9961a', scarf: '#8a6a4a', scarfHi: '#a8886a', scarfDk: '#6a4e34', eye: '#1c1a24', blush: '#d98a7a', mouth: '#8a5a3a', glove: '#e0b890', hat: 'bald', beard: '#2b2b2b', apron: '#8a6a4a' },
+    loot:   { hair: '#5a4a2a', hairHi: '#7a6a3a', hairDk: '#3a2e18', skin: '#ffd9b0', skinDk: '#e8b48a', tunic: '#4f9a5a', tunicHi: '#78c482', tunicDk: '#356e3d', pants: '#4a3b2a', pantsDk: '#33281c', boots: '#3a2a1c', bootsHi: '#5a4430', sole: '#241a10', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#356e3d', scarfHi: '#4f9a5a', scarfDk: '#254d2a', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#ffe9c8', hat: 'hood' },
+    potion: { hair: '#9a6ad0', hairHi: '#b98ae8', hairDk: '#6a469c', skin: '#ffe0c0', skinDk: '#e8b890', tunic: '#8a5ad0', tunicHi: '#b08ae8', tunicDk: '#623a9c', pants: '#4a3a6a', pantsDk: '#33284a', boots: '#3a2a4a', bootsHi: '#5a4470', sole: '#241a30', belt: '#ffd23f', beltDk: '#c9961a', buckle: '#fff2a8', scarf: '#b98ae8', scarfHi: '#d8bcff', scarfDk: '#8a5ab8', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#fff0e0', hat: 'witch' },
+    villager:{ hair: '#8a5a2a', hairHi: '#b07a40', hairDk: '#5a3818', skin: '#ffd9b0', skinDk: '#e8b48a', tunic: '#e8a84a', tunicHi: '#f7c87a', tunicDk: '#b87a2a', pants: '#5a7a3a', pantsDk: '#3e5626', boots: '#5c3b22', bootsHi: '#7a5230', sole: '#33200f', belt: '#8a5a2a', beltDk: '#5c3b1a', buckle: '#e8c060', scarf: '#fff0d0', scarfHi: '#ffffff', scarfDk: '#d8c0a0', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#ffe9c8', hat: 'straw', apron: '#fff0d0' },
+    traveler:{ hair: '#2a3a5a', hairHi: '#3d5280', hairDk: '#18233a', skin: '#e8c09a', skinDk: '#c99a72', tunic: '#3a6a8a', tunicHi: '#5a8cae', tunicDk: '#264a62', pants: '#4a4038', pantsDk: '#332c26', boots: '#3a2a1e', bootsHi: '#5a4230', sole: '#20160e', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#d97a3a', scarfHi: '#f09a5a', scarfDk: '#a85a26', eye: '#1c1a24', blush: '#e89a8a', mouth: '#a0564a', glove: '#f0d0b0', hat: 'brim', cape: '#d97a3a' },
   };
 
   function drawNpc(ctx, look, x, footY, t) {
     const c = NPC_LOOKS[look] || NPC_LOOKS.villager;
-    const bob = Math.floor(t * 1.6 + x) % 2 === 0 ? 0 : 1;
-    const xx = x - 8;
-    // 외곽선
-    R(ctx, x - 8, footY - 24, 16, 24, '#1c1a24');
-    // 망토(여행자)
-    if (c.cape) {
-      R(ctx, x - 7, footY - 14, 3, 10, c.cape);
-      R(ctx, x + 5, footY - 14, 2, 10, c.cape);
-    }
-    // 다리/부츠
-    R(ctx, x - 4, footY - 6, 3, 3, c.pants); R(ctx, x + 1, footY - 6, 3, 3, c.pants);
-    R(ctx, x - 4, footY - 3, 3, 3, c.boots); R(ctx, x + 1, footY - 3, 3, 3, c.boots);
-    // 몸통
-    R(ctx, x - 5, footY - 13 + bob, 10, 7, c.shirt);
-    R(ctx, x - 5, footY - 13 + bob, 10, 1, c.shirtShade);
-    R(ctx, x + 3, footY - 12 + bob, 2, 6, c.shirtShade);
-    if (c.apron) { R(ctx, x - 3, footY - 10 + bob, 6, 4, c.apron); R(ctx, x - 3, footY - 10 + bob, 6, 1, '#d8c8a8'); }
-    if (c.beard) { R(ctx, x - 4, footY - 16 + bob, 8, 3, c.beard); R(ctx, x - 2, footY - 13 + bob, 4, 2, c.beard); }
-    R(ctx, x - 5, footY - 8 + bob, 10, 1, c.belt);
-    // 팔
-    R(ctx, x - 7, footY - 12 + bob, 2, 5, c.shirtShade); R(ctx, x - 7, footY - 8 + bob, 2, 2, c.skinShade);
-    R(ctx, x + 5, footY - 12 + bob, 2, 5, c.shirt); R(ctx, x + 5, footY - 8 + bob, 2, 2, c.skin);
-    // 머리
-    R(ctx, x - 6, footY - 23 + bob, 12, 10, c.skin);
-    R(ctx, x - 6, footY - 23 + bob, 12, 3, c.hair);
-    R(ctx, x - 6, footY - 23 + bob, 12, 1, c.hairHi);
-    R(ctx, x - 6, footY - 21 + bob, 2, 4, c.hair);
-    R(ctx, x + 4, footY - 21 + bob, 2, 4, c.hair);
-    // 눈/볼/입
-    R(ctx, x - 3, footY - 19 + bob, 2, 3, '#ffffff'); R(ctx, x + 1, footY - 19 + bob, 2, 3, '#ffffff');
-    R(ctx, x - 2, footY - 18 + bob, 1, 2, c.eye); R(ctx, x + 2, footY - 18 + bob, 1, 2, c.eye);
-    R(ctx, x - 5, footY - 16 + bob, 2, 1, c.blush); R(ctx, x + 3, footY - 16 + bob, 2, 1, c.blush);
-    R(ctx, x - 1, footY - 15 + bob, 2, 1, '#a0564a');
-    // 모자
-    if (c.hat === 'bandana') {
-      R(ctx, x - 7, footY - 24 + bob, 14, 3, '#ffffff'); R(ctx, x - 7, footY - 24 + bob, 14, 1, '#d0d0d0');
-      R(ctx, x - 7, footY - 22 + bob, 14, 1, '#e8e8e8'); R(ctx, x + 4, footY - 23 + bob, 4, 2, '#ffffff');
-    } else if (c.hat === 'straw') {
-      R(ctx, x - 10, footY - 24 + bob, 20, 2, '#e8c060'); R(ctx, x - 10, footY - 24 + bob, 20, 1, '#ffe08a');
-      R(ctx, x - 5, footY - 28 + bob, 10, 4, '#e8c060'); R(ctx, x - 5, footY - 26 + bob, 10, 1, '#c99a3a');
-      R(ctx, x - 5, footY - 28 + bob, 10, 1, '#ffe08a');
-    } else if (c.hat === 'witch') {
-      R(ctx, x - 10, footY - 24 + bob, 20, 2, '#623a9c');
-      R(ctx, x - 4, footY - 28 + bob, 8, 4, '#8a5ad0'); R(ctx, x - 2, footY - 31 + bob, 4, 3, '#8a5ad0');
-      R(ctx, x - 1, footY - 33 + bob, 2, 2, '#b98ae8');
-      R(ctx, x - 4, footY - 25 + bob, 8, 1, '#ffd23f');
-      R(ctx, x + 1, footY - 30 + bob, 2, 2, '#ffd23f');
-    } else if (c.hat === 'hood') {
-      R(ctx, x - 7, footY - 26 + bob, 14, 6, '#356e3d'); R(ctx, x - 7, footY - 26 + bob, 14, 1, '#4f9a5a');
-      R(ctx, x - 6, footY - 21 + bob, 2, 5, '#356e3d'); R(ctx, x + 4, footY - 21 + bob, 2, 5, '#356e3d');
-    } else if (c.hat === 'brim') {
-      R(ctx, x - 10, footY - 24 + bob, 20, 2, '#3a5a7a'); R(ctx, x - 10, footY - 24 + bob, 20, 1, '#5a7a9a');
-      R(ctx, x - 5, footY - 28 + bob, 10, 4, '#3a5a7a'); R(ctx, x - 5, footY - 26 + bob, 10, 1, '#c9961a');
-    } else if (c.hat === 'bald') {
-      R(ctx, x - 4, footY - 24 + bob, 8, 2, '#e8b48a');
-      R(ctx, x - 2, footY - 25 + bob, 4, 1, '#f0c49a');
-    }
+    drawChibi(ctx, x, footY, 1, c, { t: t, step: 0, air: false, moving: false, bob: 0, hat: c.hat, beard: c.beard, apron: c.apron, cape: c.cape });
   }
 
   /* NPC 소품/건물 일부 */
@@ -486,11 +600,11 @@
    * 배경 · 지형 · 건물
    * ============================================================ */
   const THEMES = {
-    town:   { sky: ['#8fd3f4', '#b8e6f8'], hill1: '#7fc97a', hill2: '#5fae62', grass: '#5ecf4f', grassDark: '#3fa23a', dirt: '#9a6a3f', dirtDark: '#7a5230', pebble: '#c9961a', plat: '#a8763f', platTop: '#d9a45a' },
-    meadow: { sky: ['#8fd3f4', '#c4ecfa'], hill1: '#7fc97a', hill2: '#5fae62', grass: '#5ecf4f', grassDark: '#3fa23a', dirt: '#9a6a3f', dirtDark: '#7a5230', pebble: '#b8864a', plat: '#a8763f', platTop: '#d9a45a' },
-    swamp:  { sky: ['#789a86', '#a9c2a0'], hill1: '#5f8a66', hill2: '#476e52', grass: '#6aa34a', grassDark: '#3f7a3a', dirt: '#5a5a3a', dirtDark: '#42422a', pebble: '#7a8a4a', plat: '#6a6a3a', platTop: '#8a9a4a' },
-    nest:   { sky: ['#3a1a2a', '#8a3a2a'], hill1: '#6a2a2a', hill2: '#4a1a20', grass: '#8a3a30', grassDark: '#5a1f1a', dirt: '#3a2020', dirtDark: '#2a1414', pebble: '#c95a3a', plat: '#5a2a28', platTop: '#c95a3a' },
-    boss:   { sky: ['#14101f', '#2a1a3a'], hill1: '#241a34', hill2: '#1a1226', grass: '#3a2a4a', grassDark: '#221830', dirt: '#1a1424', dirtDark: '#120d18', pebble: '#6a5a9a', plat: '#3a2a4a', platTop: '#6a5a9a' },
+    town:   { sky: ['#8fd3f4', '#c2ebf9'], hill1: '#86d17e', hill2: '#63b366', grass: '#62cc52', grassHi: '#95e878', grassDark: '#3fa23a', dirt: '#9a6a3f', dirtDark: '#7a5230', pebble: '#c9961a', plat: '#a8763f', platTop: '#d9a45a' },
+    meadow: { sky: ['#8fd3f4', '#c8eefb'], hill1: '#86d17e', hill2: '#63b366', grass: '#62cc52', grassHi: '#95e878', grassDark: '#3fa23a', dirt: '#9a6a3f', dirtDark: '#7a5230', pebble: '#b8864a', plat: '#a8763f', platTop: '#d9a45a' },
+    swamp:  { sky: ['#7c9e8a', '#aec7a5'], hill1: '#628e69', hill2: '#4a7255', grass: '#6fa84e', grassHi: '#93c86a', grassDark: '#3f7a3a', dirt: '#5a5a3a', dirtDark: '#42422a', pebble: '#7a8a4a', plat: '#6a6a3a', platTop: '#8a9a4a' },
+    nest:   { sky: ['#3a1a2a', '#8a3a2a'], hill1: '#6a2a2a', hill2: '#4a1a20', grass: '#8a3a30', grassHi: '#b85840', grassDark: '#5a1f1a', dirt: '#3a2020', dirtDark: '#2a1414', pebble: '#c95a3a', plat: '#5a2a28', platTop: '#c95a3a' },
+    boss:   { sky: ['#14101f', '#2c1c3e'], hill1: '#241a34', hill2: '#1a1226', grass: '#3a2a4a', grassHi: '#5a4478', grassDark: '#221830', dirt: '#1a1424', dirtDark: '#120d18', pebble: '#6a5a9a', plat: '#3a2a4a', platTop: '#6a5a9a' },
   };
 
   function drawCloud(ctx, x, y, s, col) {
@@ -569,20 +683,26 @@
 
   function drawGround(ctx, mapId, camX, mapW) {
     const th = THEMES[mapId];
-    R(ctx, 0, GY, V.W, V.H - GY, th.dirt);
-    R(ctx, 0, GY, V.W, 4, th.grass);
-    R(ctx, 0, GY + 4, V.W, 2, th.grassDark);
-    // 잔디 삐죽 + 흙 디테일 (월드 타일 → 화면 좌표)
     const cam = Math.round(camX);
+    R(ctx, 0, GY, V.W, V.H - GY, th.dirt);
+    // 흙 결 (은은한 수평 줄 + 타일 이음)
+    for (let ty = GY + 12; ty < V.H; ty += 12) R(ctx, 0, ty, V.W, 1, th.dirtDark);
+    // 잔디 층 (밝은 윗면 → 본색 → 그늘)
+    R(ctx, 0, GY, V.W, 2, th.grassHi);
+    R(ctx, 0, GY + 2, V.W, 3, th.grass);
+    R(ctx, 0, GY + 5, V.W, 2, th.grassDark);
+    // 잔디 삐죽 + 흙 디테일 (월드 타일 → 화면 좌표)
     const t0 = Math.floor(cam / 16) - 1, t1 = Math.floor((cam + V.W) / 16) + 1;
     for (let tx = t0; tx <= t1; tx++) {
       const sx = tx * 16 - cam;
       const h = hash(tx * 7.3);
-      if (h > 0.55) R(ctx, sx + 3, GY - 2, 2, 2, th.grass);
-      if (h > 0.8) R(ctx, sx + 10, GY - 1, 1, 1, th.grass);
+      if (h > 0.42) R(ctx, sx + 3, GY - 2, 2, 2, th.grass);
+      if (h > 0.78) R(ctx, sx + 9, GY - 3, 2, 3, th.grass);
+      if (h > 0.62) R(ctx, sx + 12, GY - 1, 2, 1, th.grassHi);
       if (hash(tx * 3.1 + 1) > 0.5) R(ctx, sx + 2, GY + 12 + Math.floor(hash(tx) * 30), 3, 2, th.dirtDark);
       if (hash(tx * 5.7 + 2) > 0.6) R(ctx, sx + 9, GY + 18 + Math.floor(hash(tx + 4) * 26), 2, 2, th.pebble);
       if (hash(tx * 2.9 + 5) > 0.7) R(ctx, sx + 6, GY + 8, 2, 2, th.pebble);
+      if (h > 0.9) R(ctx, sx + 14, GY + 22, 1, 3, th.dirtDark);
       if (mapId === 'swamp' && hash(tx * 11.3) > 0.6) { R(ctx, sx, GY - 1, 16, 3, '#3f7a8a'); R(ctx, sx + 3, GY - 2, 6, 1, '#7fc2c8'); }
       if (mapId === 'nest' && hash(tx * 9.1) > 0.62) { R(ctx, sx + 4, GY - 1, 6, 2, '#ff8a3a'); R(ctx, sx + 6, GY - 2, 2, 1, '#ffd94a'); }
       if (mapId === 'boss' && tx % 6 === 0) { R(ctx, sx + 2, GY + 8, 4, 2, '#6a5a9a'); R(ctx, sx + 3, GY + 7, 2, 1, '#9a8cff'); }
@@ -599,13 +719,16 @@
     const th = THEMES[mapId];
     const x = Math.round(pl.x - camX), y = pl.y;
     if (x + pl.w < -4 || x > V.W + 4) return;
-    R(ctx, x - 1, y, pl.w + 2, 9, '#1c1a24');
+    R(ctx, x - 1, y - 1, pl.w + 2, 10, '#1c1a24');
     R(ctx, x, y, pl.w, 4, th.platTop);
+    R(ctx, x, y, pl.w, 1, 'rgba(255,255,255,0.28)');
+    R(ctx, x, y + 3, pl.w, 1, 'rgba(0,0,0,0.14)');
     R(ctx, x, y + 4, pl.w, 4, th.plat);
     R(ctx, x, y + 8, pl.w, 1, th.dirtDark);
     for (let i = 6; i < pl.w; i += 12) R(ctx, x + i, y + 5, 2, 2, th.dirtDark);
     // 지지 기둥
     R(ctx, x + 6, y + 9, 3, 8, th.plat); R(ctx, x + pl.w - 9, y + 9, 3, 8, th.plat);
+    R(ctx, x + 6, y + 9, 1, 8, th.platTop); R(ctx, x + pl.w - 9, y + 9, 1, 8, th.platTop);
   }
 
   function drawHouse(ctx, cx, footY, w, h, wall, wallShade, roof, roofHi, doorCol) {
@@ -743,15 +866,30 @@
     R(ctx, x - 8, footY - 32, 16, 8, '#1c1a24'); R(ctx, x - 7, footY - 31, 14, 6, '#c9961a');
   }
 
-  /* 포탈 표시 (끝단 반짝임 + 문) */
+  /* 포탈 — 기둥 아치 + 출렁이는 빛 + 반짝임 */
   function drawPortalGlow(ctx, mapId, camX, t, mapW) {
     const pt = (global.SL.World.MAP_DATA[mapId].portals || []);
     pt.forEach(function (p) {
-      const x = p.side === 'left' ? 6 - camX : mapW - 14 - camX;
-      if (x < -30 || x > V.W + 30) return;
+      const isL = p.side === 'left';
+      const x = isL ? 4 - camX : mapW - 18 - camX;
+      if (x < -34 || x > V.W + 34) return;
+      const glowCols = ['#b9a6ff', '#8a7ae0', '#6a5ac0', '#e8dcff'];
+      // 기둥 2개
+      R(ctx, x - 1, GY - 34, 5, 34, '#1c1a24'); R(ctx, x, GY - 33, 3, 33, '#6a5a9a'); R(ctx, x, GY - 33, 1, 33, '#8a7aba');
+      R(ctx, x + 11, GY - 34, 5, 34, '#1c1a24'); R(ctx, x + 12, GY - 33, 3, 33, '#6a5a9a'); R(ctx, x + 12, GY - 33, 1, 33, '#8a7aba');
+      // 상단 아치
+      R(ctx, x - 2, GY - 40, 20, 7, '#1c1a24'); R(ctx, x - 1, GY - 39, 18, 5, '#7a6aba'); R(ctx, x + 1, GY - 40, 14, 1, '#a898e8');
+      // 포탈 안쪽 어둠 + 출렁이는 빛
+      R(ctx, x + 4, GY - 33, 9, 33, '#1e1830');
+      for (let i = 0; i < 7; i++) {
+        const ph = (t * 0.9 + i / 7) % 1;
+        const yy = GY - 3 - ph * 28;
+        R(ctx, x + 5 + ((i * 3 + Math.floor(t * 6)) % 5), yy, 2, 3, glowCols[i % 4]);
+      }
+      // 반짝임
       const fl = Math.floor(t * 5) % 2;
-      for (let i = 0; i < 4; i++) {
-        R(ctx, x + (p.side === 'left' ? 0 : 8), GY - 8 - i * 10 - ((t * 20 + i * 7) % 12), 3, 3, fl ? '#fff2a8' : '#9cff7a');
+      for (let i = 0; i < 3; i++) {
+        R(ctx, x + (isL ? 14 : 2) + (i % 2) * 3, GY - 14 - i * 8 - ((t * 14 + i * 5) % 10), 2, 2, fl ? '#fff2a8' : '#c8b8ff');
       }
     });
   }
@@ -762,25 +900,67 @@
   function drawItemIcon(ctx, key, x, y, s) {
     s = s || 1;
     const px = function (a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x + a * s, y + b * s, w * s, h * s); };
+    const OL = '#2a2030';
     if (key === 'potion') {
-      px(6, 1, 4, 2, '#8a5a2a'); px(5, 3, 6, 3, '#d8e8f0'); px(4, 5, 8, 9, '#1c1a24'); px(5, 6, 6, 7, '#e8f4f8'); px(5, 9, 6, 4, '#ff5a5a'); px(7, 8, 2, 5, '#ff9a8a');
+      px(6, 0, 4, 2, OL); px(7, 0, 2, 2, '#c9961a');
+      px(5, 2, 6, 2, OL); px(6, 2, 4, 2, '#cfe4ee');
+      px(4, 4, 8, 2, OL); px(3, 6, 10, 9, OL); px(4, 7, 8, 7, '#e8f4f8'); px(3, 14, 10, 1, OL);
+      px(4, 9, 8, 5, '#ff5a5a'); px(4, 9, 8, 1, '#ff8a8a'); px(5, 10, 2, 3, '#ffd0c8'); px(10, 11, 2, 3, '#d83a3a');
+      px(6, 6, 4, 2, '#bfe6f8');
     } else if (key === 'stick') {
       const d = [[3, 12], [4, 11], [5, 10], [6, 9], [7, 8], [8, 7], [9, 6], [10, 5], [11, 4], [12, 3]];
-      d.forEach(function (p, i) { px(p[0] - 1, p[1] - 1, 4, 4, '#2a1a10'); });
-      d.forEach(function (p, i) { px(p[0], p[1], 2, 2, i >= 8 ? '#e0a860' : '#a86a34'); });
+      d.forEach(function (p) { px(p[0] - 1, p[1] - 1, 4, 4, '#33200f'); });
+      d.forEach(function (p, i) { px(p[0], p[1], 2, 2, i >= 8 ? '#e8b668' : (i >= 6 ? '#c98b4a' : '#a86a34')); });
+      px(12, 2, 2, 2, '#fff2a8'); px(2, 12, 2, 2, '#fff2a8');
     } else if (key.indexOf('shiny_') === 0) {
       const c = CFG.ITEMS[key];
-      px(4, 4, 8, 9, '#1c1a24'); px(5, 5, 6, 7, c.color); px(5, 2, 6, 3, '#1c1a24'); px(6, 3, 4, 2, c.color); px(6, 6, 2, 2, '#ffffff'); px(10, 9, 2, 2, c.dark);
-      px(2, 2, 2, 2, '#fff2a8'); px(12, 4, 2, 2, '#fff2a8'); px(12, 11, 2, 2, '#fff2a8');
+      // 반짝이는 점액 방울 (둥글 계단형 + 별빛)
+      px(5, 1, 6, 1, OL); px(4, 2, 8, 2, OL); px(3, 4, 10, 9, OL); px(4, 13, 8, 1, OL);
+      px(5, 2, 6, 2, c.color); px(4, 4, 8, 8, c.color); px(5, 12, 6, 1, c.dark);
+      px(5, 3, 3, 2, '#ffffff'); px(4, 5, 2, 2, '#ffffff');
+      px(10, 9, 2, 3, c.dark); px(8, 11, 3, 1, c.dark);
+      px(1, 2, 2, 2, '#fff2a8'); px(13, 1, 2, 2, '#fff2a8'); px(12, 12, 2, 2, '#fff2a8'); px(2, 11, 1, 1, '#fff2a8');
+      px(1, 6, 1, 1, '#fff2a8'); px(14, 7, 1, 1, '#fff2a8');
     } else if (key.indexOf('slime_') === 0) {
       const c = CFG.ITEMS[key];
-      px(4, 6, 8, 8, '#1c1a24'); px(5, 7, 6, 6, c.color); px(5, 3, 6, 4, '#1c1a24'); px(6, 4, 4, 3, c.color); px(6, 6, 2, 2, '#ffffff'); px(10, 10, 2, 2, c.dark); px(6, 8, 1, 2, '#ffffff');
+      // 통통한 점액 방울
+      px(5, 3, 6, 1, OL); px(4, 4, 8, 2, OL); px(3, 6, 10, 8, OL); px(4, 14, 8, 1, OL);
+      px(5, 4, 6, 2, c.color); px(4, 6, 8, 7, c.color); px(5, 13, 6, 1, c.dark);
+      px(5, 5, 3, 2, '#ffffff'); px(4, 7, 2, 2, '#ffffff'); px(10, 10, 2, 3, c.dark); px(7, 12, 4, 1, c.dark);
+      px(6, 8, 2, 3, '#ffffff'); px(9, 8, 2, 3, '#ffffff'); px(7, 9, 1, 2, '#2a2030'); px(10, 9, 1, 2, '#2a2030');
     } else if (key.indexOf('stone_') === 0 || CFG.STONES[key]) {
-      const cols = { common: '#9aa4b0', uncommon: '#7fd48a', rare: '#5aa8ff', epic: '#c07aff', legend: '#ffd23f' };
-      const c = cols[key] || '#9aa4b0';
-      px(6, 2, 4, 3, '#1c1a24'); px(4, 4, 8, 9, '#1c1a24'); px(5, 5, 6, 7, c); px(6, 6, 2, 3, '#ffffff'); px(9, 9, 2, 2, '#1c1a24'); px(7, 3, 2, 2, c);
+      const cols = { common: '#aeb8c4', uncommon: '#86dc92', rare: '#66b2ff', epic: '#c888ff', legend: '#ffd23f' };
+      const c = cols[key] || '#aeb8c4';
+      // 다이아몬드 강화석
+      px(6, 1, 4, 2, OL); px(4, 3, 8, 2, OL); px(2, 5, 12, 5, OL); px(4, 10, 8, 3, OL); px(6, 13, 4, 1, OL);
+      px(6, 2, 4, 2, c); px(4, 4, 8, 2, c); px(3, 6, 10, 4, c); px(5, 10, 6, 2, c); px(7, 12, 2, 1, c);
+      px(6, 3, 2, 2, '#ffffff'); px(4, 6, 2, 2, '#ffffff'); px(9, 8, 3, 2, '#2a2030'); px(8, 4, 1, 6, '#ffffff');
+      px(11, 6, 1, 3, 'rgba(255,255,255,0.35)');
     } else if (key === 'gift') {
-      px(2, 6, 12, 8, '#1c1a24'); px(3, 7, 10, 6, '#c94f3d'); px(7, 7, 2, 6, '#ffd23f'); px(3, 5, 10, 2, '#c94f3d'); px(6, 3, 4, 3, '#ffd23f');
+      px(2, 5, 12, 2, OL); px(2, 7, 12, 8, OL); px(3, 6, 10, 6, '#c94f3d'); px(3, 8, 10, 5, '#c94f3d');
+      px(7, 8, 2, 5, '#ffd23f'); px(3, 7, 10, 1, '#e8715c'); px(6, 3, 4, 3, OL); px(7, 4, 2, 2, '#ffd23f');
+    }
+  }
+
+  /* 스킬 슬롯 아이콘 (16×16) — 평타 / 무기 스킬 */
+  function drawSkillIcon(ctx, kind) {
+    const px = function (a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    const OL = '#2a2030';
+    if (kind === 'attack') {
+      // 대각선 막대기 + 흰 베기 호
+      for (let i = 0; i < 9; i++) { px(2 + i, 12 - i, 3, 3, OL); }
+      for (let i = 0; i < 9; i++) { px(3 + i, 12 - i, 1, 1, i >= 6 ? '#ffe58a' : '#d69a55'); }
+      for (let i = 0; i < 9; i++) { px(6 + i, 10 - i, 2, 2, '#fff2a8'); }
+      px(11, 1, 2, 2, '#ffffff'); px(13, 3, 1, 1, '#cdeeff'); px(5, 13, 2, 2, '#cdeeff');
+      px(12, 6, 2, 2, '#ffffff'); px(9, 12, 2, 2, '#cdeeff');
+    } else {
+      // 황금 별폭발 + 초승달
+      px(7, 0, 2, 5, '#fff2a8'); px(7, 11, 2, 5, '#fff2a8');
+      px(0, 7, 5, 2, '#fff2a8'); px(11, 7, 5, 2, '#fff2a8');
+      px(2, 2, 3, 3, '#ffd94a'); px(11, 2, 3, 3, '#ffd94a'); px(2, 11, 3, 3, '#ffd94a'); px(11, 11, 3, 3, '#ffd94a');
+      px(5, 4, 6, 8, OL); px(4, 6, 8, 4, OL);
+      px(6, 5, 4, 6, '#ffe066'); px(5, 7, 6, 2, '#ffe066');
+      px(6, 6, 2, 2, '#ffffff'); px(9, 9, 2, 2, '#ff9a3c');
     }
   }
 
@@ -788,5 +968,6 @@
     R, drawSlime, drawShard, drawKing, drawShockFx, drawPlayer, drawNpc, drawNpcProps,
     drawSky, drawHills, drawGround, drawPlatform, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
+    heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon,
   };
 })(window);

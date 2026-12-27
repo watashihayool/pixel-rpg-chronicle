@@ -42,7 +42,7 @@
     tg.textAlign = align || 'center';
     tg.textBaseline = 'middle';
     tg.lineJoin = 'round';
-    tg.lineWidth = 1.6;
+    tg.lineWidth = Math.max(1.4, size * 0.2);
     tg.strokeStyle = 'rgba(20,16,28,0.92)';
     tg.strokeText(str, x, y);
     tg.fillStyle = color || '#ffffff';
@@ -52,46 +52,125 @@
   function beginText(sx, sy) {
     const scaleX = text.width / V.W, scaleY = text.height / V.H;
     tg.setTransform(scaleX, 0, 0, scaleY, (sx || 0) * scaleX, (sy || 0) * scaleY);
-    tg.clearRect(-10, -10, V.W + 20, V.H + 20);
+    tg.clearRect(-12, -12, V.W + 24, V.H + 24);
     tg.imageSmoothingEnabled = false;
   }
 
   /* ---------- 이펙트 ---------- */
+  function R2(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
   function drawFx(ctx, fx, camX) {
     const x = fx.x - camX, y = fx.y;
     if (fx.type === 'slash') {
-      const pr = fx.t / fx.life;
-      const rad = 20 + pr * 8;
-      for (let i = 0; i <= 12; i++) {
-        const a = -1.0 + (2.0 * i / 12);
-        const px = x + Math.cos(a) * rad * fx.dir, py = y - 12 + Math.sin(a) * rad;
-        R2(ctx, px, py, 2, 2, i % 3 === 0 ? '#ffffff' : '#bfe6ff');
+      const pr = Math.max(0, Math.min(1, fx.t / fx.life));
+      const cx = x + fx.dir * 5, cy = y - 13;
+      ctx.globalAlpha = Math.max(0, 1 - pr * pr * pr);
+      const aStart = -1.45 + pr * 1.15, aEnd = 1.0;
+      const rad = 22 + Math.sin(pr * Math.PI) * 4;
+      for (let k = 0; k < 3; k++) {
+        const rr = rad - k * 3;
+        for (let i = 0; i <= 18; i++) {
+          const a = aStart + (aEnd - aStart) * (i / 18);
+          const px = cx + Math.cos(a) * rr * fx.dir, py = cy + Math.sin(a) * rr;
+          const lead = i / 18;
+          if (lead < 0.28 - k * 0.08) continue;
+          const col = k === 0 ? (lead > 0.55 ? '#ffffff' : '#bfe6ff') : k === 1 ? '#9fd4ff' : '#6fb8ec';
+          const sz = k === 0 ? (lead > 0.55 ? 4 : 3) : 2;
+          R2(ctx, px - 1, py - 1, sz, sz, col);
+        }
       }
-      R2(ctx, x + fx.dir * (14 + pr * 8), y - 12, 3, 8, 'rgba(220,245,255,0.8)');
+      const ax = cx + Math.cos(aEnd) * rad * fx.dir, ay = cy + Math.sin(aEnd) * rad;
+      R2(ctx, ax - 2, ay - 2, 5, 5, '#ffffff');
+      R2(ctx, ax + Math.cos(aEnd + 0.5) * 5 * fx.dir, ay + Math.sin(aEnd + 0.5) * 5, 2, 2, '#e8f6ff');
+      ctx.globalAlpha = 1;
     } else if (fx.type === 'skill') {
-      const pr = fx.t / fx.life;
-      const cx = x + fx.dir * (fx.range * 0.45);
-      // 내려찍는 충격 기둥
-      for (let i = 0; i < 5; i++) R2(ctx, cx - 2 + i * 2, y - 46 + i * 8, 2, 34, i % 2 ? '#ffffff' : '#ffe066');
-      const w = 16 + pr * fx.range * 0.8;
-      R2(ctx, cx - w, y - 4, w * 2, 4, 'rgba(255,224,102,0.85)');
-      R2(ctx, cx - w * 0.7, y - 8, w * 1.4, 4, 'rgba(255,255,255,0.8)');
-      R2(ctx, cx - w * 0.4, y - 12, w * 0.8, 4, 'rgba(255,224,102,0.6)');
-      for (let i = 0; i < 6; i++) {
-        const dx = (i - 2.5) * 9 * fx.dir;
-        R2(ctx, cx + dx, y - 16 - pr * 22 - (i % 2) * 8, 3, 3, '#fff2a8');
+      const pr = Math.max(0, Math.min(1, fx.t / fx.life));
+      const dir = fx.dir;
+      if (pr < 0.3) {
+        // 시전 준비: 몸 주위로 모여드는 황금빛 기
+        const q = pr / 0.3;
+        ctx.globalAlpha = 0.9;
+        for (let i = 0; i < 8; i++) {
+          const a = Math.PI * 2 * i / 8 + q * 1.4;
+          const r = 22 * (1 - q) + 5;
+          const px = x + Math.cos(a) * r, py = y - 13 + Math.sin(a) * r * 0.8;
+          R2(ctx, px - 1, py - 1, 2 + (i % 2), 2, i % 2 ? '#ffe066' : '#fff2a8');
+        }
+        R2(ctx, x + dir * 6 - 2, y - 30, 4, 4, '#fff2a8');
+        ctx.globalAlpha = 1;
+      } else if (pr < 0.72) {
+        const q = (pr - 0.3) / 0.42;
+        // 큰 황금 초승달 참격
+        const cx = x + dir * 5, cy = y - 13;
+        const a0 = -1.45 + q * 0.9, a1 = 0.95;
+        ctx.globalAlpha = 1 - q * 0.35;
+        for (let pass = 0; pass < 2; pass++) {
+          const rad = (pass === 0 ? 25 : 19) + q * 9;
+          for (let i = 0; i <= 20; i++) {
+            const a = a0 + (a1 - a0) * (i / 20);
+            const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad;
+            const lead = i / 20;
+            const col = pass === 0 ? (lead > 0.6 ? '#ffffff' : '#ffe066') : (lead > 0.5 ? '#ffd94a' : '#ff9a3c');
+            const sz = pass === 0 ? (lead > 0.6 ? 4 : 3) : 2;
+            R2(ctx, px - 1, py - 1, sz, sz, col);
+          }
+        }
+        // 전방 충격파 (방향성 지면 파동)
+        const wx = x + dir * (10 + q * fx.range * 0.86);
+        for (let i = 0; i < 5; i++) {
+          const bh = 34 - i * 5;
+          R2(ctx, wx - dir * i * 4 - 1, y - bh, 3, bh, i === 0 ? '#ffffff' : i === 1 ? '#ffe066' : 'rgba(255,180,70,' + (0.75 - i * 0.14).toFixed(2) + ')');
+        }
+        R2(ctx, wx - dir * 14 - 4, y - 3, 22, 3, 'rgba(255,224,102,0.8)');
+        R2(ctx, wx - dir * 26 - 3, y - 6, 10, 3, 'rgba(255,224,102,0.45)');
+        // 흩날리는 불꽃
+        for (let i = 0; i < 6; i++) {
+          const ang = -1.1 + i * 0.42;
+          const r = 18 + q * 22 + (i % 2) * 6;
+          R2(ctx, x + dir * (8 + Math.cos(ang) * r), y - 14 + Math.sin(ang) * r * 0.8, 2, 2, i % 2 ? '#fff2a8' : '#ffb04a');
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        const q = (pr - 0.72) / 0.28;
+        ctx.globalAlpha = Math.max(0, 1 - q);
+        const wx = x + dir * (fx.range * 0.86) - 4;
+        for (let i = 0; i < 4; i++) R2(ctx, wx - dir * i * 5, y - 10 - i * 6 - q * 10, 3, 3, i % 2 ? '#ffe066' : '#fff2a8');
+        ctx.globalAlpha = 1;
       }
     } else if (fx.type === 'spark') {
-      const pr = fx.t / fx.life, r = 3 + pr * 12;
-      for (let i = 0; i < 6; i++) {
-        const a = Math.PI * 2 * i / 6 + 0.4;
-        R2(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 2, 2, '#ffffff');
+      const pr = Math.min(1, fx.t / fx.life), r = 3 + pr * (fx.crit ? 15 : 11);
+      ctx.globalAlpha = Math.max(0, 1 - pr);
+      if (pr < 0.55) {
+        const s = fx.crit ? 8 : 6;
+        R2(ctx, x - s, y - 1, s * 2, 2, '#ffffff');
+        R2(ctx, x - 1, y - s, 2, s * 2, '#ffffff');
       }
+      for (let i = 0; i < 8; i++) {
+        const a = Math.PI * 2 * i / 8 + 0.35;
+        const rx = x + Math.cos(a) * r, ry = y + Math.sin(a) * r;
+        R2(ctx, rx - 1, ry - 1, i % 2 ? 3 : 2, i % 2 ? 3 : 2, i % 2 ? '#ffe066' : '#ffffff');
+      }
+      ctx.globalAlpha = 1;
+    } else if (fx.type === 'dust') {
+      const pr = Math.min(1, fx.t / fx.life);
+      ctx.globalAlpha = Math.max(0, 1 - pr);
+      const d = fx.dir || 0;
+      R2(ctx, x - 5 - d * pr * 8, y - 3 - pr * 5, 3, 3, '#e8d8b8');
+      R2(ctx, x + 2 + d * pr * 8, y - 2 - pr * 4, 2, 2, '#d8c8a8');
+      R2(ctx, x - 1 + d * pr * 3, y - 5 - pr * 8, 2, 2, '#f4e8cc');
+      ctx.globalAlpha = 1;
+    } else if (fx.type === 'heal') {
+      const pr = Math.min(1, fx.t / fx.life);
+      ctx.globalAlpha = Math.max(0, 1 - pr);
+      const px = x + Math.sin(pr * 6) * 4, py = y - 12 - pr * 18;
+      R2(ctx, px - 1, py - 4, 2, 8, '#9cff7a');
+      R2(ctx, px - 4, py - 1, 8, 2, '#9cff7a');
+      R2(ctx, px - 1, py - 2, 1, 2, '#e8ffe0');
+      ctx.globalAlpha = 1;
     } else if (fx.type === 'shock') {
       Art.drawShockFx(ctx, fx);
     }
   }
-  function R2(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
   /* ---------- 타이틀 장면 ---------- */
   function drawTitle(t) {
@@ -103,15 +182,64 @@
     Art.drawBush(g, 150, GY, '#4fb84a', '#2f8f33');
     for (let i = 0; i < 10; i++) Art.drawFlower(g, 30 + i * 44, GY, ['#ff8ab0', '#ffd94a', '#ffffff'][i % 3]);
     // 주인공
-    Art.drawPlayer(g, { x: 150, y: GY, facing: 1, moving: false, onGround: true }, t, true, 0, 0, 0, false);
+    Art.drawPlayer(g, { x: 150, y: GY, facing: 1, moving: false, onGround: true, animT: t }, t, true, 0, 0, 0, false, 0);
     // 슬라임 친구들
     Art.drawSlime(g, 'green', 226, GY, 0, 1, t, 0, 'idle', 0, null);
     Art.drawSlime(g, 'yellow', 258, GY, 0, 1, t, 0, 'idle', 0, null);
-    Art.drawShard(g, 292, 0, t, false, 0);
     Art.drawSlime(g, 'red', 330, GY, 0, -1, t, 0, 'idle', 0, null);
-    // 킹 슬라임 (멀리 실루엣처럼)
     const k = { x: 408, yOff: 0, mode: 'idle', hitFlash: 0, targetX: 408 };
     Art.drawKing(g, k, t);
+  }
+
+  /* ---------- 몬스터 HP 바 ---------- */
+  function monsterBarColor(type) {
+    if (type === 'green') return '#5ecf4f';
+    if (type === 'yellow') return '#ffd23f';
+    if (type === 'red') return '#ff6a4a';
+    if (type === 'b_green') return '#6fe060';
+    if (type === 'b_yellow') return '#ffe066';
+    if (type === 'b_red') return '#ff7a6a';
+    return '#ffb37a';
+  }
+  function drawHpBar(cx, topY, w, ratio, ghostRatio, color) {
+    if (ratio < 0) ratio = 0; if (ratio > 1) ratio = 1;
+    if (ghostRatio < ratio) ghostRatio = ratio; if (ghostRatio > 1) ghostRatio = 1;
+    const h = 3.2;
+    const left = Math.round(cx - w / 2), y = Math.round(topY - h);
+    tg.fillStyle = 'rgba(18,14,26,0.9)';
+    tg.fillRect(left - 1, y - 1, w + 2, h + 2);
+    tg.fillStyle = '#3a2c40';
+    tg.fillRect(left, y, w, h);
+    if (ghostRatio > ratio) { tg.fillStyle = '#ffe066'; tg.fillRect(left, y, Math.round(w * ghostRatio), h); }
+    tg.fillStyle = color;
+    tg.fillRect(left, y, Math.round(w * ratio), h);
+    tg.fillStyle = 'rgba(255,255,255,0.35)';
+    tg.fillRect(left, y, Math.round(w * ratio), 1);
+  }
+
+  /* ---------- 말풍선 ---------- */
+  function drawBubble(text, cx, bottomY) {
+    if (!text) return;
+    tg.font = font(6.2, true);
+    const shown = text.length > 24 ? text.slice(0, 24) + '…' : text;
+    const tw = tg.measureText(shown).width;
+    const bw = Math.min(V.W - 16, Math.max(18, tw + 12)), bh = 12;
+    let bx = Math.round(cx - bw / 2);
+    bx = Math.max(4, Math.min(V.W - bw - 4, bx));
+    const by = Math.round(bottomY - bh - 4);
+    tg.fillStyle = 'rgba(255,248,232,0.97)';
+    tg.fillRect(bx, by, bw, bh);
+    tg.strokeStyle = '#2a2030'; tg.lineWidth = 1;
+    tg.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    tg.fillStyle = 'rgba(255,248,232,0.97)';
+    tg.fillRect(Math.round(cx) - 2, by + bh, 5, 1);
+    tg.fillStyle = '#2a2030';
+    tg.fillRect(Math.round(cx) - 2, by + bh + 1, 4, 1);
+    tg.fillStyle = '#fff8e8';
+    tg.fillRect(Math.round(cx) - 2, by + bh, 4, 1);
+    tg.textAlign = 'center'; tg.textBaseline = 'middle';
+    tg.fillStyle = '#2a1c10';
+    tg.fillText(shown, bx + bw / 2, by + bh / 2 + 0.5);
   }
 
   /* ---------- 현재 맵 ---------- */
@@ -119,8 +247,9 @@
     const st = global.SL.Engine.getState();
     if (!st) return;
     const rt = global.SL.Engine.rt, P = global.SL.Engine.P;
+    const E = global.SL.Engine;
     const mapId = st.player.map;
-    const mapW = global.SL.Engine.mapWidth(mapId);
+    const mapW = E.mapWidth(mapId);
     const camX = Math.round(rt.cam.x);
     const sh = rt.cam.shake;
     const sx = sh > 0 ? Math.round((Math.random() * 2 - 1) * sh * 3) : 0;
@@ -132,12 +261,12 @@
     Art.drawGround(g, mapId, camX, mapW);
     if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
     else Art.drawFieldDecor(g, mapId, camX, t, st);
-    (global.SL.Engine.mapData(mapId).platforms || []).forEach(function (pl) { Art.drawPlatform(g, mapId, pl, camX); });
+    (E.mapData(mapId).platforms || []).forEach(function (pl) { Art.drawPlatform(g, mapId, pl, camX); });
     Art.drawPortalGlow(g, mapId, camX, t, mapW);
 
     // NPC
     if (mapId === 'town') {
-      global.SL.Engine.mapData('town').npcs.forEach(function (id) {
+      E.mapData('town').npcs.forEach(function (id) {
         const n = W.NPCS[id];
         Art.drawNpcProps(g, n.look, Math.round(n.x - camX), GY, t);
         Art.drawNpc(g, n.look, Math.round(n.x - camX), GY, t);
@@ -167,11 +296,22 @@
       R2(g, x + (pr.vx > 0 ? 3 : -5), y - 1, 3, 2, c);
       R2(g, x - 1, y - 4, 2, 8, d);
     });
-    // 플레이어
+    // 다른 플레이어 (실시간 접속자)
+    const others = (global.SL.Net && global.SL.Net.players) ? global.SL.Net.players : [];
+    const remoteHere = [];
+    others.forEach(function (pl) {
+      if (!pl || pl.map !== mapId) return;
+      const ts = Date.now();
+      if (pl.ts && ts - pl.ts > 20000) return;
+      if (Math.abs(pl.x - P.x) < 1 && pl.uid === st.profileUid) return;
+      Art.drawPlayer(g, { x: pl.x, y: GY, facing: pl.facing || 1, moving: false, onGround: true, animT: t, animT2: t }, t, true, 0, 0, 0, false, camX, Art.heroPalette(pl.uid));
+      remoteHere.push(pl);
+    });
+    // 플레이어 (화면 좌표 = 월드 x − 카메라 x)
     const now = Date.now();
     const invuln = now < P.invulnUntil;
-    const blink = invuln && Math.floor(now / 80) % 2 === 0;
-    Art.drawPlayer(g, P, t, !!global.SL.Engine.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink);
+    const blink = invuln && Math.floor(now / 90) % 2 === 0;
+    Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
     // 이펙트
     rt.fx.forEach(function (fx) { drawFx(g, fx, camX); });
     g.restore();
@@ -179,28 +319,26 @@
     /* ---------- 텍스트 레이어 ---------- */
     beginText(sx, sy);
     // 맵 표지판
-    (global.SL.Engine.mapData(mapId).signs || []).forEach(function (s) {
-      if (mapId === 'town' && s.big) return; // 마을 이름은 따로
-      if (mapId === 'town' && /상인|대장장이|주민|여행자/.test(s.text)) return; // NPC 이름은 NPC 위에
+    (E.mapData(mapId).signs || []).forEach(function (s) {
+      if (mapId === 'town' && s.big) return;
+      if (mapId === 'town' && /상인|대장장이|주민|여행자/.test(s.text)) return;
       const x = s.x - camX;
       if (x < -60 || x > V.W + 60) return;
       textOut(s.text, x, s.y, s.big ? 12 : 7, s.big ? '#ffd94a' : '#fff6d8', 'center', true);
     });
     if (mapId === 'town') {
-      global.SL.Engine.mapData('town').npcs.forEach(function (id) {
+      E.mapData('town').npcs.forEach(function (id) {
         const n = W.NPCS[id];
         const x = n.x - camX;
         if (x < -40 || x > V.W + 40) return;
-        // 이름표 (어두운 칩 위 선명한 글자)
         const nm = n.name;
         tg.font = font(6.2, true);
         const wN = tg.measureText(nm).width + 7;
         tg.fillStyle = 'rgba(24,18,34,0.82)';
         tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 40), Math.round(wN), 9);
         textOut(nm, x, GY - 35.5, 6.2, '#fff6d8', 'center', true);
-        // 퀘스트 배지
         if (n.role === 'quest') {
-          const q = global.SL.Engine.npcSubQuest(id);
+          const q = E.npcSubQuest(id);
           if (q) {
             const status = st.quests.subs[q.id];
             if (status === 'available') textOut('!', x, GY - 47, 11, '#ffd94a', 'center', true);
@@ -209,10 +347,35 @@
         }
       });
     }
+    // 몬스터 머리 위 HP 바 + 남은 HP 숫자 (잔상 바 포함)
+    Object.values(rt.monsters).forEach(function (r) {
+      if (r.map !== mapId) return;
+      const sz = E.SIZES[r.type] || { w: 16, h: 12 };
+      if (r.alive) {
+        const mcx = r.x - camX;
+        if (mcx < -20 || mcx > V.W + 20) return;
+        const topY = GY + r.jy - sz.h - 9;
+        const mx = r.maxHp || r.def.hp;
+        const hp = Math.max(0, r.hp);
+        drawHpBar(mcx, topY, 26, hp / mx, (r.hpGhost != null ? r.hpGhost : hp) / mx, monsterBarColor(r.type));
+        textOut(Math.ceil(hp) + '/' + mx, mcx, topY - 6.5, 5.6, '#ffffff', 'center', true);
+      }
+      if (r.shards) r.shards.forEach(function (shd, i) {
+        if (!shd.alive) return;
+        const mcx = shd.x - camX;
+        if (mcx < -16 || mcx > V.W + 16) return;
+        const shDef = r.type === 'b_red' ? CFG.MONSTERS.b_shard : CFG.MONSTERS.shard;
+        const mx = shDef.hp, hp = Math.max(0, shd.hp);
+        const topY = GY + shd.jy - 10 - 8;
+        drawHpBar(mcx, topY, 13, hp / mx, (shd.hpGhost != null ? shd.hpGhost : hp) / mx, r.def.black ? '#ff8a9a' : '#ffb37a');
+        // 분열체는 간격이 좁아 남은 HP 숫자만 표시
+        textOut(String(Math.ceil(hp)), mcx, topY - 5.4, 4.8, '#fff2e8', 'center', true);
+      });
+    });
     // 포탈 라벨 (화면 가장자리에 왔을 때)
-    (global.SL.Engine.mapData(mapId).portals || []).forEach(function (pt) {
-      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 44, 6.6, '#fff2a8', 'left', true);
-      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 44, 6.6, '#fff2a8', 'right', true);
+    (E.mapData(mapId).portals || []).forEach(function (pt) {
+      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 50, 6.6, '#fff2a8', 'left', true);
+      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 50, 6.6, '#fff2a8', 'right', true);
     });
     // BOSS 봉인된 길 안내
     if (mapId === 'boss') {
@@ -222,10 +385,22 @@
         else textOut('지역 2 (미개발)', gx, 66, 7, '#c8b8ff', 'center', true);
       }
     }
+    // 다른 플레이어 이름표 + 말풍선
+    remoteHere.forEach(function (pl) {
+      const x = pl.x - camX;
+      if (x < -60 || x > V.W + 60) return;
+      textOut(pl.name || '모험가', x, GY - 35.5, 6.2, '#d8f0ff', 'center', true);
+      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 41);
+    });
+    // 내 캐릭터 머리 위 이름표 (배경 박스 없이 얇은 외곽선만)
+    const myName = E.playerName();
+    const mySX = P.x - camX;
+    textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
+    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);
     // NPC 대화 힌트
     if (mapId === 'town' && rt.nearbyNpc) {
       const n = W.NPCS[rt.nearbyNpc];
-      const px = P.x - camX, py = P.y - 34;
+      const px = P.x - camX, py = P.y - 46;
       const pulse = Math.floor(t * 4) % 2 === 0;
       tg.globalAlpha = 1;
       tg.font = font(5.6, true); tg.textAlign = 'center'; tg.textBaseline = 'middle';
@@ -241,8 +416,8 @@
     rt.floats.forEach(function (f) {
       const x = f.x - camX, y = f.y;
       const a = Math.max(0, 1 - f.t / f.life);
-      tg.globalAlpha = Math.min(1, a * 1.6);
-      textOut(f.text, x, y, 7, f.color, 'center', true);
+      tg.globalAlpha = Math.min(1, a * 1.7);
+      textOut(f.text, x, y, f.size || 7, f.color, 'center', true);
       tg.globalAlpha = 1;
     });
     tg.setTransform(1, 0, 0, 1, 0, 0);
@@ -262,8 +437,17 @@
 
   function setTitle(v) { title = v; }
 
+  const skillIconCache = {};
   global.SL.Render = {
     init: init, draw: draw, setTitle: setTitle, resizeText: resizeText,
+    skillIconURL: function (kind) {
+      if (skillIconCache[kind]) return skillIconCache[kind];
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+      Art.drawSkillIcon(cx, kind);
+      skillIconCache[kind] = c.toDataURL();
+      return skillIconCache[kind];
+    },
     iconURL: function (key) {
       if (iconCache[key]) return iconCache[key];
       const c = document.createElement('canvas'); c.width = 16; c.height = 16;
