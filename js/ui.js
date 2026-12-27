@@ -155,8 +155,26 @@
     updateMuteLabels();
   }
   function startNewGame() {
+    // ② 세이브 데이터 보호: 기존 세이브가 있으면 확인창을 띄우고, 확인을 눌렀을 때만 덮어쓴다
+    if (Engine.hasSave()) { confirmNewGame(); return; }
+    doNewGame();
+  }
+  function confirmNewGame() {
+    openModal('새 모험 시작');
+    el.modalBody.innerHTML =
+      '<div class="dlg"><div class="dlg-main">' +
+      '<div class="dlg-text">이미 저장된 모험이 있어요.<br><b>새 모험을 시작하면 기존 세이브가 덮어써져요.</b><br>정말 새로 시작할까요?</div>' +
+      '<div class="m-note">취소를 누르면 기존 세이브를 그대로 유지하고, 타이틀에서 「이어하기」로 계속할 수 있어요.</div>' +
+      '<div class="dlg-btns"><button class="pix-btn" data-act="new-cancel" id="confirm-new-cancel">취소 (기존 세이브 유지)</button>' +
+      '<button class="pix-btn primary" data-act="new-yes" id="confirm-new-yes">새로 시작</button></div></div></div>';
+    const cancel = $('confirm-new-cancel'), yes = $('confirm-new-yes');
+    if (cancel) cancel.onclick = function () { closeModal(); toast('기존 세이브를 그대로 두었어요.'); };
+    if (yes) yes.onclick = function () { doNewGame(); };
+  }
+  function doNewGame() {
+    closeModal();
     Engine.newGame();
-    enterGameScreen('초록샘 마을에서 모험이 시작된다! 마을 사람들에게 말을 걸어 보자. (NPC 클릭/탭)');
+    enterGameScreen('초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭)');
   }
   function continueGame() {
     if (!Engine.loadGame()) { toast('저장된 모험이 없어요.'); return; }
@@ -269,7 +287,7 @@
       const it = CFG.ITEMS[k], n = st.items[k] || 0;
       let sub = '판매가 ' + it.price + ' G';
       if (it.protectedMin != null) sub += ' · 보호 ' + it.protectedMin + '개(판매 불가)';
-      if (it.stone) sub += ' · 강화석 교환 10개 → ' + CFG.STONES[it.stone].name + ' 10개';
+      if (it.stone) sub += ' · 대장장이 교환: 빛나는 전리품 1개 → ' + CFG.STONES[it.stone].name + ' 10개';
       rows += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (n > 0 ? 'on' : 'off') + '">×' + n + '</span></div><div class="m-sub">' + sub + '</div></div></div>';
     });
     let srows = '';
@@ -286,9 +304,19 @@
 
   /* ---------- 패널: 퀘스트 ---------- */
   function mainProgressText(i, st) {
-    if (i === 1) return Math.min(5, st.quests.mq2) + ' / 5 그린 슬라임 처치';
-    if (i === 2) return '킹 슬라임 2페이즈 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유';
-    if (i === 3) return '봉인된 길 열기 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개';
+    if (i === 1) {
+      const fields = [['meadow', '1-1 초원'], ['swamp', '1-2 습지'], ['nest', '1-3 붉은 둥지']];
+      const vis = st.flags.visited || {};
+      const done = fields.filter(function (f) { return !!vis[f[0]]; }).length;
+      return '초원 지대 탐사 ' + done + ' / 3 — ' + fields.map(function (f) { return f[1] + (vis[f[0]] ? ' ✓' : ' ✗'); }).join(' · ');
+    }
+    if (i === 2) {
+      const slain = !!(st.flags.kingSlain || (st.stats.killed && st.stats.killed.king > 0));
+      return slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유';
+    }
+    if (i === 3) {
+      return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개';
+    }
     return '';
   }
   function subProgressText(q, st) {
@@ -381,14 +409,15 @@
         '• 강화석 소모량 = ⌈C × (1 + 0.1(n−1) + 0.02(n−1)²)⌉ · 표시는 소수점 둘째 자리까지 버림, 내부 계산은 정밀값<br>' +
         '• 추가 능력(공속·치명·화상·관통)은 각 단계 1%, 2%, 3%… 누적 (확률형 최대 100%) — 막대기 기본 수치는 미정(0)</div>';
     } else {
-      html += '<div class="m-h">빛나는 전리품 → 해당 계열 강화석 10개</div>';
+      html += '<div class="m-h">빛나는 전리품 1개 → 해당 계열 강화석 10개</div>';
       ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
-        const need = CFG.PROVISIONAL.SHINY_EXCHANGE_COUNT;
-        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' 10개</div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
+        const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;
+        const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;
+        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' ' + gain + '개 (빛나는 전리품 ' + need + '개 소모)</div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
       });
-      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 몬스터 처치마다 5% 확률로 추가 획득합니다. (분열체 제외 · 킹 슬라임은 2페이즈 완전 처치 시 1회 판정)<br>계열 매핑(녹색→일반 / 황색→정제 / 적색→희귀 / 칠흑→영웅)은 임시 설정(기획서 12절)입니다.</div>';
+      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품 1개를 대장장이에게 전달하면 해당 계열 강화석 10개를 받아요. 또는 전리품 상인에게 팔면 일반 판매가의 10배를 받아요 — 둘 중 하나만 고를 수 있어요.<br>빛나는 전리품은 몬스터 처치마다 5% 확률로 추가 획득합니다. (분열체 제외 · 킹 슬라임은 2페이즈 완전 처치 시 1회 판정)<br>계열 매핑(녹색→일반 / 황색→정제 / 적색→희귀 / 칠흑→영웅)은 임시 설정(기획서 12절)입니다.</div>';
     }
     el.modalBody.innerHTML = html;
     el.modalBody.querySelectorAll('.m-tab').forEach(function (b) { b.onclick = function () { enhTab = b.dataset.tab; buildEnhance(); }; });
@@ -571,18 +600,54 @@
     if (st.quests.main >= CFG.MAIN_QUESTS.length) qt = '지역 1 메인 퀘스트 완료! (지역 2 준비 중)';
     else {
       const q = CFG.MAIN_QUESTS[st.quests.main];
-      qt = q.title + ' — ' + (st.quests.main === 1 ? mainProgressText(1, st) : st.quests.main === 2 ? mainProgressText(2, st) : st.quests.main === 3 ? mainProgressText(3, st) : '마을 도착');
+      const prog = st.quests.main === 0 ? '마을 도착' : mainProgressText(st.quests.main, st);
+      qt = q.title + ' — ' + prog;
     }
     const qe = $('quest-text');
     if (qe.textContent !== qt) qe.textContent = qt;
-    // 보스 바
+    // 보스 바 (1페이즈: 킹 슬라임 HP / 2페이즈: 블랙 3종 개별 HP + 블랙 레드 분열 진행)
     const bossBar = $('boss-bar');
     const k = Engine.rt.king;
-    if (st.player.map === 'boss' && (k.alive && k.phase === 1 || k.phase === 2)) {
+    if (st.player.map === 'boss' && ((k.alive && k.phase === 1) || k.phase === 2)) {
       bossBar.classList.remove('hidden');
-      $('boss-name').textContent = k.phase === 2 ? '킹 슬라임 2페이즈 — 검은 슬라임 3종' : '킹 슬라임';
-      $('boss-phase').textContent = k.phase === 2 ? '2페이즈' : '1페이즈';
-      $('boss-fill').style.width = (k.phase === 2 ? 0 : Math.max(0, k.hp / k.maxHp * 100)) + '%';
+      if (k.phase === 2) {
+        $('boss-name').textContent = '킹 슬라임 2페이즈';
+        $('boss-phase').textContent = '검은 슬라임 3종';
+        $('boss-track').classList.add('hidden');
+        $('boss-phase2').classList.remove('hidden');
+        ['b_green', 'b_yellow', 'b_red'].forEach(function (id) {
+          const r = Engine.rt.monsters[id];
+          if (!r) return;
+          const hp = Math.max(0, r.hp), mx = r.maxHp;
+          $('bps-' + id).style.width = (hp / mx * 100) + '%';
+          $('bpn-' + id).textContent = Math.ceil(hp) + ' / ' + mx;
+          const subAlive = !!(r.shards && r.shards.some(function (s) { return s.alive; }));
+          const row = $('bpr-' + id);
+          if (row) row.classList.toggle('dead', !r.alive && !subAlive && hp <= 0);
+        });
+        // 블랙 레드 분열: 남은 분열체 수 · 처치 진행 상황을 즉시 반영
+        const br = Engine.rt.monsters['b_red'];
+        const redSub = $('boss-red-sub');
+        if (redSub && br && br.shards) {
+          const aliveN = br.shards.filter(function (s) { return s.alive; }).length;
+          const killedN = br.shards.length - aliveN;
+          if (!br.alive) {
+            redSub.classList.remove('hidden');
+            $('boss-red-killed').textContent = killedN;
+            $('boss-red-left').textContent = aliveN;
+            redSub.classList.toggle('done', aliveN === 0);
+          } else {
+            redSub.classList.add('hidden');
+          }
+        }
+      } else {
+        $('boss-name').textContent = '킹 슬라임';
+        $('boss-phase').textContent = '1페이즈';
+        $('boss-track').classList.remove('hidden');
+        $('boss-phase2').classList.add('hidden');
+        $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
+        $('boss-hp-text').textContent = Math.ceil(Math.max(0, k.hp)) + ' / ' + k.maxHp;
+      }
     } else {
       bossBar.classList.add('hidden');
     }

@@ -37,9 +37,11 @@
   };
 
   const SIZES = {
-    green: { w: 16, h: 12 }, yellow: { w: 16, h: 12 }, red: { w: 22, h: 15 }, shard: { w: 10, h: 10 },
-    b_green: { w: 18, h: 14 }, b_yellow: { w: 18, h: 14 }, b_red: { w: 24, h: 16 }, b_shard: { w: 11, h: 11 },
+    green: { w: 16, h: 12 }, yellow: { w: 16, h: 12 }, red: { w: 20, h: 20 }, shard: { w: 10, h: 10 },
+    b_green: { w: 18, h: 14 }, b_yellow: { w: 18, h: 14 }, b_red: { w: 22, h: 22 }, b_shard: { w: 10, h: 10 },
   };
+  // 분열체 4마리가 서로 겹치지 않고 구분되도록 좌우로 떨어뜨리는 간격 (중심 기준 오프셋)
+  const SHARD_OFFSETS = [-24, -8, 8, 24];
   const KING = { w: 56, h: 44, leapHeight: 120, leapTime: 0.5, compressTime: 0.45, markTime: 0.65, shockTime: 0.45, recoverTime: 0.5 };
   const DEFAULT_ASSIGN = [0.6, 1.3, 2.0];
 
@@ -88,15 +90,19 @@
       monsters: freshMonsters(),
       king: { phase: 1, alive: true, hp: CFG.MONSTERS.king.hp, respawnAt: 0 },
       quests: {
-        main: 0, mainDone: [false, false, false, false], mq2: 0,
+        main: 0, mainDone: [false, false, false, false],
         subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' },
         subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 },
       },
-      flags: { visited: { town: true }, pathOpen: false, mainCleared: false },
+      flags: { visited: { town: true }, pathOpen: false, mainCleared: false, kingSlain: false, starterStick: true },
       stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0 },
       settings: { mute: false },
     };
     Object.keys(CFG.ITEMS).forEach(function (k) { state.items[k] = 0; });
+    // ① BASIC 막대기(STICK) 1개 무료 지급 + 자동 장착 (상점 무제한 구매는 그대로 유지)
+    const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
+    state.weapons.push(starter);
+    state.player.equippedUid = starter.uid;
     resetRuntime();
     buildRuntimes();
     P.hp = CFG.PLAYER.baseHp;
@@ -129,15 +135,18 @@
           respawnAt: s.respawnAt || 0,
           vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
           state: 'idle', t: 0, cd: 0.4, hitDone: false, hitFlash: 0, burn: null,
-          shards: null,
+          shards: null, rewarded: true,
         };
         if (def.split) {
           const shDef = shardDefForType(sp.type);
           r.shards = [];
           for (let i = 0; i < def.split; i++) {
             const ss = (s.shards && s.shards[i]) || {};
-            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: sp.x, y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null });
+            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: sp.x + SHARD_OFFSETS[i], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null });
           }
+          // 보상 지급 여부: 새 세이브는 rewarded, 예전 세이브는 "원본 사망 + 분열체 전멸"이면 이미 지급된 것으로 본다
+          if (s.rewarded !== undefined) r.rewarded = !!s.rewarded;
+          else r.rewarded = s.alive === false && r.shards.every(function (x) { return !x.alive; });
         }
         rt.monsters[sp.id] = r;
       });
@@ -151,15 +160,17 @@
         homeX: cx + [-96, 0, 96][i], x: cx + [-96, 0, 96][i], y: GY, facing: -1,
         alive: !!s.alive, hp: s.hp != null ? s.hp : def.hp, maxHp: def.hp, respawnAt: 0,
         vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
-        state: 'idle', t: 0, cd: DEFAULT_ASSIGN[i], hitDone: false, hitFlash: 0, burn: null, shards: null,
+        state: 'idle', t: 0, cd: DEFAULT_ASSIGN[i], hitDone: false, hitFlash: 0, burn: null, shards: null, rewarded: true,
       };
       if (def.split) {
         const shDef = shardDefForType(id);
         r.shards = [];
         for (let k = 0; k < def.split; k++) {
           const ss = (s.shards && s.shards[k]) || {};
-          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: r.homeX, y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null });
+          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, x: r.homeX + SHARD_OFFSETS[k], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null });
         }
+        if (s.rewarded !== undefined) r.rewarded = !!s.rewarded;
+        else r.rewarded = !s.alive && r.shards.every(function (x) { return !x.alive; });
       }
       rt.monsters[id] = r;
     });
@@ -180,7 +191,7 @@
     state.player.x = P.x; state.player.facing = P.facing; state.player.map = state.player.map;
     Object.values(rt.monsters).forEach(function (r) {
       const o = { type: r.type, map: r.map, alive: r.alive, hp: Math.max(0, r.hp), respawnAt: r.respawnAt || 0 };
-      if (r.shards) o.shards = r.shards.map(function (s) { return { alive: s.alive, hp: Math.max(0, s.hp) }; });
+      if (r.shards) { o.rewarded = !!r.rewarded; o.shards = r.shards.map(function (s) { return { alive: s.alive, hp: Math.max(0, s.hp) }; }); }
       state.monsters[r.id] = o;
     });
     state.king = { phase: rt.king.phase, alive: rt.king.alive, hp: Math.max(0, rt.king.hp), respawnAt: rt.king.respawnAt || 0 };
@@ -210,8 +221,21 @@
     state.nextUid = state.nextUid || (state.weapons.reduce(function (m, w) { return Math.max(m, w.uid || 0); }, 0) + 1);
     if (!state.monsters) state.monsters = freshMonsters();
     if (!state.king) state.king = { phase: 1, alive: true, hp: CFG.MONSTERS.king.hp, respawnAt: 0 };
-    state.quests = Object.assign({ main: 0, mainDone: [false, false, false, false], mq2: 0, subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' }, subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 } }, state.quests || {});
-    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, mainCleared: false }, state.flags || {});
+    state.quests = Object.assign({ main: 0, mainDone: [false, false, false, false], subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' }, subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 } }, state.quests || {});
+    state.quests.mainDone = Array.isArray(state.quests.mainDone) ? state.quests.mainDone.slice(0, CFG.MAIN_QUESTS.length) : [];
+    while (state.quests.mainDone.length < CFG.MAIN_QUESTS.length) state.quests.mainDone.push(false);
+    state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
+    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, mainCleared: false, kingSlain: false, starterStick: false }, state.flags || {});
+    state.flags.visited = Object.assign({ town: true }, state.flags.visited || {});
+    // ① 기존 세이브(막대기 무료 지급 이전) 호환: 무기가 하나도 없으면 BASIC 막대기 1개 지급·장착
+    if (!state.flags.starterStick) {
+      if (state.weapons.length === 0) {
+        const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
+        state.weapons.push(starter);
+        state.player.equippedUid = starter.uid;
+      }
+      state.flags.starterStick = true;
+    }
     state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0 }, state.stats || {});
     state.settings = Object.assign({ mute: false }, state.settings || {});
     resetRuntime();
@@ -221,6 +245,7 @@
     P.facing = state.player.facing || 1;
     enterMap(mapId, state.player.x || 70, { silent: true, keepFacing: true });
     Audio.setMuted(!!state.settings.mute);
+    autoAdvanceMain();
     return true;
   }
 
@@ -272,7 +297,7 @@
       if (r.shards) {
         r.shards.forEach(function (s, i) {
           s.vx = 0; s.jy = 0; s.jvy = 0; s.state = 'idle'; s.t = 0; s.hitFlash = 0;
-          if (s.alive) { s.x = clamp(r.homeX + [-21, -7, 7, 21][i], 14, mapWidth(mapId) - 14); s.y = GY; }
+          if (s.alive) { s.x = clamp(r.homeX + SHARD_OFFSETS[i], 14, mapWidth(mapId) - 14); s.y = GY; }
         });
       }
       if (r.alive && !r.def.isBoss) { r.x = r.homeX; r.y = GY; }
@@ -295,6 +320,7 @@
     rt.portalLock = Date.now() + 700;
     resetMapMonsters(mapId);
     state.flags.visited[mapId] = true;
+    autoAdvanceMain();
     // 카메라 스냅
     const mw = mapWidth(mapId);
     rt.cam.x = clamp(P.x - V.W / 2, 0, Math.max(0, mw - V.W));
@@ -318,20 +344,52 @@
     enterMap(pt.to, enterX, { facing: pt.side === 'right' ? 1 : -1 });
   }
 
-  /* ---------- 퀘스트 ---------- */
-  function completeMain(idx) {
-    if (!state.quests.mainDone[idx]) {
-      state.quests.mainDone[idx] = true;
-      state.quests.main = Math.max(state.quests.main, idx + 1);
-      if (idx < CFG.MAIN_QUESTS.length - 1) {
-        toast('메인 퀘스트 완료: 「' + CFG.MAIN_QUESTS[idx].title + '」 → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」');
-      } else {
-        toast('지역 1 메인 퀘스트 완료! 「새로운 길」이 열렸어요. (다음 지역은 아직 준비 중)');
-        state.flags.mainCleared = true;
-      }
-      sfx('quest');
-      save();
+  /* ---------- 퀘스트 ----------
+   * 메인 퀘스트는 순서 고정: 앞선 퀘스트를 완료하지 않았으면 다음 퀘스트는
+   * 완료 처리하지 않는다. 다만 목표 달성 "기록"은 flags/stats에 남아 있고,
+   * 앞선 퀘스트가 끝나는 순간 이미 달성한 조건을 반영해 자동으로 이어서 진행한다.
+   */
+  function isMainGoalMet(idx) {
+    if (!state) return false;
+    if (idx === 0) return true;
+    if (idx === 1) {
+      const maps = CFG.MAIN_QUESTS[1].explore || ['meadow', 'swamp', 'nest'];
+      return maps.every(function (m) { return !!(state.flags.visited && state.flags.visited[m]); });
     }
+    if (idx === 2) return !!(state.flags.kingSlain || (state.stats.killed && state.stats.killed.king > 0));
+    if (idx === 3) return !!state.flags.pathOpen;
+    return false;
+  }
+  let mainAdvancing = false;
+  function autoAdvanceMain() {
+    if (!state) return;
+    if (mainAdvancing) return;
+    mainAdvancing = true;
+    try {
+      while (state.quests.main < CFG.MAIN_QUESTS.length) {
+        if (state.quests.mainDone[state.quests.main]) { state.quests.main++; continue; }
+        if (!isMainGoalMet(state.quests.main)) break;
+        if (!completeMain(state.quests.main)) break;
+      }
+      if (state.quests.main >= CFG.MAIN_QUESTS.length) state.flags.mainCleared = true;
+    } finally { mainAdvancing = false; }
+  }
+  function completeMain(idx) {
+    if (!state || state.quests.mainDone[idx]) return false;
+    // 순서 엄격 유지: 현재 진행 중인 메인 퀘스트가 아니면 완료 처리하지 않는다
+    if (idx !== state.quests.main || !isMainGoalMet(idx)) return false;
+    state.quests.mainDone[idx] = true;
+    state.quests.main = idx + 1;
+    if (idx < CFG.MAIN_QUESTS.length - 1) {
+      toast('메인 퀘스트 완료: 「' + CFG.MAIN_QUESTS[idx].title + '」 → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」');
+    } else {
+      toast('지역 1 메인 퀘스트 완료! 「새로운 길」이 열렸어요. (다음 지역은 아직 준비 중)');
+      state.flags.mainCleared = true;
+    }
+    sfx('quest');
+    save();
+    if (!mainAdvancing) autoAdvanceMain();
+    return true;
   }
   function refreshSubReady() {
     CFG.SUB_QUESTS.forEach(function (q) {
@@ -525,25 +583,13 @@
   }
 
   /* ---------- 몬스터 처치 ---------- */
-  function killMonster(r) {
+  // 처치 보상 1회 지급: EXP · 일반 점액 · 빛나는 전리품 5% 판정 · 처치 통계 · 서브 퀘스트 카운트
+  function grantKillRewards(r) {
     const def = r.def;
-    r.alive = false; r.respawnAt = 0; r.burn = null;
     if (def.exp > 0) gainExp(def.exp);
     if (def.drop) {
       addItem(def.drop, 1);
       if (Math.random() < CFG.SHINY_CHANCE) addItem(CFG.ITEMS[def.drop].shinyDrop, 1);
-    }
-    if (def.split) {
-      const shDef = shardDefForType(r.type);
-      r.shards.forEach(function (sh, i) {
-        sh.alive = true; sh.hp = shDef.hp; sh.burn = null;
-        sh.x = clamp(r.x + [-21, -7, 7, 21][i], 14, mapWidth(r.map) - 14); sh.y = GY;
-        sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0;
-        sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0;
-      });
-      pushFloat(r.x, GY - 30, def.name + ' 분열!', '#ffb3a0');
-    } else if (def.respawn > 0) {
-      r.respawnAt = Date.now() + def.respawn * 1000;
     }
     // 통계
     let statKey = r.type;
@@ -551,11 +597,6 @@
     else if (r.type === 'b_yellow') statKey = 'yellow';
     else if (r.type === 'b_red') statKey = 'red';
     if (state.stats.killed[statKey] != null) state.stats.killed[statKey]++;
-    // 메인 퀘스트 2: 그린 슬라임 처치 수
-    if (r.type === 'green' && state.quests.main === 1) {
-      state.quests.mq2 = Math.min(5, state.quests.mq2 + 1);
-      if (state.quests.mq2 >= 5) completeMain(1);
-    }
     // 서브 퀘스트 (일반 그린/레드만)
     if (r.type === 'green' || r.type === 'red') {
       CFG.SUB_QUESTS.forEach(function (q) {
@@ -565,6 +606,27 @@
           if (state.quests.subs[q.id] === 'ready') toast('퀘스트 목표 달성: 「' + q.title + '」 — ' + W.NPCS[q.npc].name + '에게 보고하세요');
         }
       });
+    }
+  }
+
+  function killMonster(r) {
+    const def = r.def;
+    r.alive = false; r.respawnAt = 0; r.burn = null;
+    if (def.split) {
+      // 분열체는 개별 보상 없음. 원본의 보상(EXP·점액·5% 빛나는 판정·처치 통계·쿠스트 카운트·리스폰 타이머)은
+      // 분열체 4마리를 모두 처치한 시점에 원본 개체당 1회만 지급한다.
+      r.rewarded = false;
+      const shDef = shardDefForType(r.type);
+      r.shards.forEach(function (sh, i) {
+        sh.alive = true; sh.hp = shDef.hp; sh.burn = null;
+        sh.x = clamp(r.x + SHARD_OFFSETS[i], 14, mapWidth(r.map) - 14); sh.y = GY;
+        sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0;
+        sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0;
+      });
+      pushFloat(r.x, GY - 30, def.name + ' 분열!', '#ffb3a0');
+    } else {
+      grantKillRewards(r);
+      if (def.respawn > 0) r.respawnAt = Date.now() + def.respawn * 1000;
     }
     sfx('kill');
     save();
@@ -577,6 +639,8 @@
     sfx('hit');
     const allDead = r.shards.every(function (s) { return !s.alive; });
     if (allDead) {
+      // 분열체 4마리 전멸 = 원본 처치 사이클 완료 → 이 시점에 원본 보상 1회 지급
+      if (!r.rewarded) { r.rewarded = true; grantKillRewards(r); }
       if (r.def.respawn > 0) {
         r.respawnAt = Date.now() + r.def.respawn * 1000;
         pushFloat(r.homeX, GY - 30, r.def.name + ' ' + r.def.respawn + '초 후 재생성', '#ffd94a');
@@ -593,6 +657,7 @@
     r.cd = 0.4 + Math.random() * 0.6; r.respawnAt = 0; r.hitFlash = 0; r.burn = null; r.hitDone = false;
     if (r.shards) {
       const shDef = shardDefForType(r.type);
+      r.rewarded = false;
       r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.burn = null; s.state = 'idle'; });
     }
     if (r.map === state.player.map) pushFloat(r.homeX, GY - 22, r.def.name + ' 등장!', '#ffb3a0');
@@ -609,6 +674,7 @@
       r.state = 'idle'; r.t = 0; r.cd = DEFAULT_ASSIGN[i]; r.hitFlash = 0; r.burn = null; r.hitDone = false;
       if (r.shards) {
         const shDef = shardDefForType(id);
+        r.rewarded = false;
         r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.burn = null; });
       }
     });
@@ -636,7 +702,8 @@
     if (Math.random() < CFG.SHINY_CHANCE) addItem('shiny_black', 1);
     toast('킹 슬라임 2페이즈까지 처치 완료! 100 EXP + 칠흑빛 점액 획득!');
     sfx('levelup');
-    if (state.quests.main <= 2) completeMain(2);
+    state.flags.kingSlain = true;
+    autoAdvanceMain();
     save();
   }
 
@@ -805,8 +872,9 @@
     // 리스폰 (모든 맵)
     Object.values(rt.monsters).forEach(function (r) {
       if (!r.alive && r.respawnAt > 0 && now >= r.respawnAt) reviveMonster(r, now);
-      // 분열체가 전부 죽었는데 타이머가 비어 있으면 시작 (로드 직후 등)
+      // 분열체가 전부 죽었는데 타이머가 비어 있으면 시작 (로드 직후 등 · 예전 세이브 호환)
       if (!r.alive && r.respawnAt === 0 && r.shards && r.shards.length && r.shards.every(function (s) { return !s.alive; })) {
+        r.rewarded = true;
         if (r.def.respawn > 0) r.respawnAt = now + r.def.respawn * 1000;
       }
     });
@@ -892,7 +960,7 @@
         addFx({ type: 'shock', x: 628, y: GY, t: 0, life: 0.5, radius: 70 });
         toast('칠흑빛 점액이 봉인을 풀었다! 새로운 길이 열렸다!');
         sfx('quest'); shake(0.7);
-        if (state.quests.main <= 3) completeMain(3);
+        autoAdvanceMain();
         save();
       }
     } else if (P.x >= 652 && now > rt.gateMsgAt) {
@@ -958,15 +1026,16 @@
   function exchangeShiny(key) {
     const it = CFG.ITEMS[key];
     if (!it || !it.shiny) return { ok: false, reason: 'item' };
-    const need = CFG.PROVISIONAL.SHINY_EXCHANGE_COUNT;
+    const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;   // 빛나는 전리품 1개 소모
+    const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;  // 해당 계열 강화석 10개 지급
     if ((state.items[key] || 0) < need) return { ok: false, reason: 'items', need: need };
     state.items[key] -= need;
     const stone = it.stone;
-    state.stones[stone] = (state.stones[stone] || 0) + need;
+    state.stones[stone] = (state.stones[stone] || 0) + gain;
     sfx('enhanceOk');
-    toast(CFG.STONES[stone].name + ' ' + need + '개로 교환했어요!');
+    toast(CFG.STONES[stone].name + ' ' + gain + '개로 교환했어요!');
     save();
-    return { ok: true, stone: stone, qty: need };
+    return { ok: true, stone: stone, qty: gain, used: need };
   }
   function enhanceWeapon(uid) {
     const w = state.weapons.find(function (x) { return x.uid === uid; });
@@ -1183,7 +1252,7 @@
     profits: null,
     buyStick: buyStick, buyPotion: buyPotion, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
     enhanceWeapon: enhanceWeapon, setEquip: setEquip,
-    acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, refreshSubReady: refreshSubReady,
+    acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,
     bossCenter: bossCenter, KING: KING, SIZES: SIZES, GY: GY,
     debug: debug,

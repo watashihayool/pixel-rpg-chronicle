@@ -36,7 +36,8 @@
     BLACK_SLIME_PRICE: 100,               // 칠흑빛 점액 판매가 (미정)
     SHINY_BLACK_PRICE: 1000,              // 빛나는 칠흑빛 점액 판매가 (일반가 ×10)
     BLACK_SLIME_PROTECT_MIN: 1,           // 칠흑빛 점액 최소 보호 수량 (판매 금지)
-    SHINY_EXCHANGE_COUNT: 10,             // 빛나는 전리품 1개 → 강화석 n개
+    SHINY_EXCHANGE_INPUT: 1,              // 빛나는 전리품 소모 수량 (1개)
+    SHINY_EXCHANGE_STONES: 10,            // 빛나는 전리품 1개 → 해당 계열 강화석 10개
     SHINY_STONE_FAMILY: {                 // "해당 계열 강화석" 매핑 (미정)
       shiny_green: 'common',
       shiny_yellow: 'uncommon',
@@ -191,11 +192,15 @@
   };
   const MAP_ORDER = ['town', 'meadow', 'swamp', 'nest', 'boss'];
 
-  /* ---------- 메인 퀘스트 (기획서 10절) ---------- */
+  /* ---------- 메인 퀘스트 (기획서 10절 · 지역 1 큰 목표 흐름) ----------
+   * NPC에게 받지 않고 목표 달성 시 자동 진행. 앞선 퀘스트를 완료하기 전에는
+   * 다음 퀘스트가 완료 처리되지 않으며, 이미 달성한 조건은 기록해 두었다가
+   * 앞선 퀘스트가 끝나는 순간 자동으로 이어서 진행된다.
+   */
   const MAIN_QUESTS = [
-    { id: 'mq1', title: '초록샘 마을',     desc: '초록샘 마을에 도착해 모험을 시작했다.', target: 1 },
-    { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 그린 슬라임 5마리를 처치해 이상 행동을 조사하자.', target: 5, counter: 'greenKills' },
-    { id: 'mq3', title: '초원의 왕',       desc: '왕의 영역에서 킹 슬라임을 2페이즈까지 처치하고 칠흑빛 점액을 얻자.', target: 1 },
+    { id: 'mq1', title: '초록샘 마을',     desc: '초록샘 마을에서 모험을 시작했다.', target: 1 },
+    { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 슬라임들이 평소와 다르게 행동하고 있어. 1-1 초원, 1-2 습지, 1-3 붉은 둥지를 탐사해 이상 행동을 조사하자.', target: 3, explore: ['meadow', 'swamp', 'nest'] },
+    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자.', target: 1 },
     { id: 'mq4', title: '새로운 길',       desc: '칠흑빛 점액으로 왕의 영역 끝 봉인된 길을 열자.', target: 1 },
   ];
 

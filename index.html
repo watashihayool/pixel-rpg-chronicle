@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14101f">
 <title>슬라임 연대기 — 2D 횡스크롤 RPG</title>
-<link rel="stylesheet" href="css/style.css?v=20261227a">
+<link rel="stylesheet" href="css/style.css?v=20261227b">
 </head>
 <body>
 <div id="app">
@@ -56,7 +56,13 @@
 
       <div id="boss-bar" class="hidden">
         <div class="boss-row"><span id="boss-name">킹 슬라임</span><span id="boss-phase">1페이즈</span></div>
-        <div class="boss-track"><i id="boss-fill"></i></div>
+        <div class="boss-track" id="boss-track"><i id="boss-fill"></i><span id="boss-hp-text">1200 / 1200</span></div>
+        <div id="boss-phase2" class="hidden">
+          <div class="boss-sub" id="bpr-b_green"><span class="bs-name">블랙 그린</span><div class="boss-track sm"><i id="bps-b_green"></i></div><span class="bs-num" id="bpn-b_green">300 / 300</span></div>
+          <div class="boss-sub" id="bpr-b_yellow"><span class="bs-name">블랙 옐로우</span><div class="boss-track sm"><i id="bps-b_yellow"></i></div><span class="bs-num" id="bpn-b_yellow">250 / 250</span></div>
+          <div class="boss-sub" id="bpr-b_red"><span class="bs-name">블랙 레드</span><div class="boss-track sm"><i id="bps-b_red"></i></div><span class="bs-num" id="bpn-b_red">450 / 450</span></div>
+          <div id="boss-red-sub" class="boss-red-sub hidden">블랙 레드 분열체 — 처치 <b id="boss-red-killed">0</b> / 4 · 남은 <b id="boss-red-left">4</b>마리</div>
+        </div>
       </div>
 
       <div id="controls-hint">A/D·←/→ 이동 · Space 점프 · 좌클릭 공격 · 우클릭 스킬 · 1 물약 · NPC 클릭 대화</div>
@@ -100,13 +106,13 @@
   </div>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/world.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/art.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/config.js?v=20261227b"></script>
+<script src="js/world.js?v=20261227b"></script>
+<script src="js/audio.js?v=20261227b"></script>
+<script src="js/art.js?v=20261227b"></script>
+<script src="js/engine.js?v=20261227b"></script>
+<script src="js/render.js?v=20261227b"></script>
+<script src="js/ui.js?v=20261227b"></script>
+<script src="js/main.js?v=20261227b"></script>
 </body>
 </html>

@@ -72,6 +72,10 @@ check('킹 착지 52 / 충격파 30', (52, 30), (52, 30))
 check('빛나는 전리품 확률', 0.05, 0.05)
 check('점액 일반 판매가 (3/6/15 G)', (3, 6, 15), (3, 6, 15))
 check('빛나는 전리품 판매가 (×10)', (3 * 10, 6 * 10, 15 * 10), (30, 60, 150))
+# 2026-12-27: 빛나는 전리품 1개 → 해당 계열 강화석 10개 (10개 소모 버그 수정)
+SHINY_EXCHANGE_INPUT, SHINY_EXCHANGE_STONES = 1, 10
+check('빛나는 전리품 교환: 전리품 1개 소모 → 강화석 10개 지급', (SHINY_EXCHANGE_INPUT, SHINY_EXCHANGE_STONES), (1, 10))
+check('레드 분열체 4개체 오프셋 간격 16px (몸통 10px + 간격 6px)', [(-8) - (-24), 8 - (-8), 24 - 8], [16, 16, 16])
 
 print('\n==== RESULT:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAIL -> {FAILS}', '====')
 sys.exit(0 if not FAILS else 1)

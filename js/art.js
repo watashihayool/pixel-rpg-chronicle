@@ -73,14 +73,77 @@
     R(ctx, cx - 1, footY - Math.floor(h * 0.32), 2, 1, '#1c1a24');
   }
 
+  /* ---------- 레드 계열 정사각형 슬라임 (레드 / 블랙 레드) ----------
+   * 기획: 몸통은 정사각형에 가까운 형태, 모서리와 직선이 명확해야 하며
+   * 일반 슬라임(둥근 블롭)과 실루엣부터 구분된다. 공격 준비(windup)·돌진(attack)
+   * 모션에서도 네모난 외형을 유지한다.
+   */
+  function drawSquareSlime(ctx, x, footY, jy, w, h, c, facing, t, hitFlash, state, stateT, burn, hornColor) {
+    const cx = Math.round(x);
+    const fy = Math.round(footY + jy);
+    const dir = facing >= 0 ? 1 : -1;
+    const bob = Math.round(Math.sin(t * 4 + x * 0.05));
+    const x0 = cx - Math.floor(w / 2), y0 = fy + bob - h;
+    // 그림자
+    R(ctx, cx - Math.floor(w / 2) - 1, GY - 2, w + 2, 2, 'rgba(0,0,0,0.25)');
+    // 돌진(charge) 잔상 — 뒤쪽으로 직선 스트리크
+    if (state === 'attack') {
+      for (let i = 0; i < 3; i++) {
+        const len = 5 - i;
+        const sy = y0 + 3 + i * Math.floor(h / 3);
+        const sx0 = dir > 0 ? x0 - 2 - len : x0 + w + 2;
+        R(ctx, sx0, sy, len, 2, i === 0 ? c.hi : c.dark);
+      }
+    }
+    // 뿔 (정사각형 블록 · 외곽선 포함)
+    if (hornColor) {
+      R(ctx, x0, y0 - 5, 4, 5, '#1c1a24'); R(ctx, x0 + 1, y0 - 4, 2, 4, hornColor);
+      R(ctx, x0 + w - 4, y0 - 5, 4, 5, '#1c1a24'); R(ctx, x0 + w - 3, y0 - 4, 2, 4, hornColor);
+    }
+    // 1px 외곽선 + 본체 (모서리·직선이 선명한 정사각형)
+    R(ctx, x0 - 1, y0 - 1, w + 2, h + 2, '#1c1a24');
+    R(ctx, x0, y0, w, h, c.base);
+    // 오른쪽/아래 그늘 (평면 셰이딩)
+    R(ctx, x0 + w - 3, y0, 3, h, c.dark);
+    R(ctx, x0, y0 + h - 2, w - 3, 2, c.dark);
+    // 위쪽 하이라이트 (직선 바)
+    R(ctx, x0 + 2, y0 + 2, Math.max(4, w - 8), 2, c.hi);
+    R(ctx, x0 + 2, y0 + 5, 2, 2, c.hi);
+    // 얼굴 — 분노 눈 + 사각 입
+    const ey = y0 + Math.floor(h * 0.36);
+    const lx = x0 + 4, rx = x0 + w - 8;
+    R(ctx, lx, ey, 3, 4, '#ffffff'); R(ctx, rx, ey, 3, 4, '#ffffff');
+    const px = facing >= 0 ? 1 : 0;
+    R(ctx, lx + px, ey + 2, 2, 2, c.eye); R(ctx, rx + px, ey + 2, 2, 2, c.eye);
+    R(ctx, lx + px, ey + 2, 1, 1, '#ffffff'); R(ctx, rx + px, ey + 2, 1, 1, '#ffffff');
+    // 화난 눈썹 (직선)
+    R(ctx, lx - 1, ey - 2, 4, 1, c.dark); R(ctx, rx - 1, ey - 2, 4, 1, c.dark);
+    // 볼터치 · 입
+    R(ctx, lx - 2, ey + 5, 2, 1, c.cheek); R(ctx, rx + 3, ey + 5, 2, 1, c.cheek);
+    R(ctx, cx - 2, y0 + Math.floor(h * 0.72), 4, 1, '#1c1a24');
+    // 공격 준비: 정사각형 유지 + 깜빡임 + 머리 위 경고 표시
+    if (state === 'windup') {
+      if (Math.floor(t * 20) % 2 === 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,0.35)');
+      R(ctx, cx - 2, y0 - 11, 4, 4, '#ffd94a'); R(ctx, cx - 1, y0 - 12, 2, 1, '#ffd94a');
+    }
+    if (hitFlash > 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,0.55)');
+    if (burn) { R(ctx, x0 + 2, y0 - 4, 3, 2, '#ff9a3c'); R(ctx, x0 + w - 6, y0 - 6, 2, 2, '#ffd94a'); }
+  }
+
   function drawSlime(ctx, type, x, footY, jy, facing, t, hitFlash, state, stateT, burn) {
     let key = type;
     if (type === 'b_green') key = 'black';
     else if (type === 'b_yellow') key = 'blackY';
     else if (type === 'b_red') key = 'blackR';
     const c = SLIME_COLORS[key] || SLIME_COLORS.green;
-    let w = type === 'yellow' || type === 'b_yellow' ? 16 : type === 'red' ? 22 : type === 'b_red' ? 24 : type === 'b_green' ? 18 : 16;
-    let h = type === 'red' ? 15 : type === 'b_red' ? 16 : type === 'b_green' || type === 'b_yellow' ? 14 : 12;
+    // 레드 · 블랙 레드는 정사각형 전용 드로잉
+    if (type === 'red' || type === 'b_red') {
+      const square = type === 'red' ? 20 : 22;
+      drawSquareSlime(ctx, x, footY, jy, square, square, c, facing, t, hitFlash, state, stateT, burn, type === 'red' ? '#ffe9a8' : '#c78ac8');
+      return;
+    }
+    let w = type === 'yellow' || type === 'b_yellow' ? 16 : type === 'b_green' ? 18 : 16;
+    let h = type === 'b_green' || type === 'b_yellow' ? 14 : 12;
     // 통통 튀는 연출
     const bob = Math.sin(t * 4 + x * 0.05) * 1;
     let sq = 0;
@@ -115,16 +178,23 @@
   }
 
   function drawShard(ctx, x, jy, t, black, hitFlash) {
+    // 레드 분열체 · 블랙 레드 분열체: 작은 정사각형 (원본과 같은 계열 색, 크기만 작아진 형태)
     const c = black ? SLIME_COLORS.blackR : SLIME_COLORS.red;
-    const fy = GY + jy;
+    const cx = Math.round(x), fy = Math.round(GY + jy);
     const wob = Math.round(Math.sin(t * 12 + x) * 1);
-    R(ctx, x - 5, fy - 11, 10, 10, '#1c1a24');
-    R(ctx, x - 4, fy - 10, 8, 8, c.base);
-    R(ctx, x + 2, fy - 9, 2, 6, c.dark);
-    R(ctx, x - 4, fy - 3, 8, 1, c.dark);
-    R(ctx, x - 4 + wob * 0, fy - 8, 2, 2, '#ffffff'); R(ctx, x + 1, fy - 8, 2, 2, '#ffffff');
-    R(ctx, x - 3, fy - 7, 1, 1, '#1c1a24'); R(ctx, x + 2, fy - 7, 1, 1, '#1c1a24');
-    if (hitFlash > 0) R(ctx, x - 4, fy - 10, 8, 8, 'rgba(255,255,255,0.5)');
+    const bx = cx - 5 + wob, by = fy - 10;
+    // 그림자
+    R(ctx, cx - 5, GY - 1, 10, 2, 'rgba(0,0,0,0.22)');
+    // 1px 외곽선 + 8x8 본체 (정사각형)
+    R(ctx, bx, by, 10, 10, '#1c1a24');
+    R(ctx, bx + 1, by + 1, 8, 8, c.base);
+    R(ctx, bx + 7, by + 1, 2, 8, c.dark);
+    R(ctx, bx + 1, by + 8, 6, 1, c.dark);
+    R(ctx, bx + 2, by + 2, 3, 1, c.hi);
+    // 눈 (2x2 흰자 + 1x1 눈동자)
+    R(ctx, bx + 2, by + 4, 2, 2, '#ffffff'); R(ctx, bx + 5, by + 4, 2, 2, '#ffffff');
+    R(ctx, bx + 2, by + 5, 1, 1, c.eye); R(ctx, bx + 5, by + 5, 1, 1, c.eye);
+    if (hitFlash > 0) R(ctx, bx + 1, by + 1, 8, 8, 'rgba(255,255,255,0.5)');
   }
 
   function drawKing(ctx, k, t) {

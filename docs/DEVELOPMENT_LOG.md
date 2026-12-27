@@ -1,5 +1,37 @@
 # DEVELOPMENT_LOG
 
+## 2026-12-27 (2차) — 「슬라임 연대기」 문제점 수정·개선 요청(1~8절) 반영 · 라이브 재배포
+
+### 요청 (꼬룸 문서 `12월 > 27일` 탭)
+하율 님이 올린 『슬라임 연대기 — 기존 게임 문제점 수정 및 개선 요청』 8절:
+① BASIC 막대기 무료 지급·자동 장착, ② 세이브 보호 확인창, ③ 메인 퀘스트 순서 오류 수정, ④ 지역 1 메인 퀘스트 흐름 개편, ⑤(2절) 킹 슬라임 2페이즈 개별 HP 바 + 블랙 레드 분열 진행, ⑥ 레드·블랙 레드·분열체 정사각형 도트, ⑦ 빛나는 전리품 1개→강화석 10개 교환·분열 보상 지연 지급, ⑧ 기존 시스템 유지 + 7절 12항목 실전 검증.
+
+### 수정 파일
+- `js/config.js` — `SHINY_EXCHANGE_INPUT:1` · `SHINY_EXCHANGE_STONES:10`(기존 `SHINY_EXCHANGE_COUNT:10` 삭제), `MAIN_QUESTS` 개편(2단계 = 1-1/1-2/1-3 탐사 3/3, `explore` 목록), 문구 정리.
+- `js/engine.js` —
+  - `newGame()`: BASIC 막대기 1개 지급·자동 장착, `flags.starterStick=true`. `loadGame()`: 막대기 지급 이전 예전 세이브에 막대기 1개 지급·장착(호환) · `main` 재계산.
+  - 메인 퀘스트: `isMainGoalMet` / `autoAdvanceMain` / `completeMain` 순서 엄격 유지 + 달성 기록(`flags.visited`·`flags.kingSlain`·`flags.pathOpen`) 기반 자동 연속 진행. `enterMap`·`kingDefeated`·`checkSealedGate`·`loadGame`에서 호출. 기존 `mq2`(그린 5마리) 카운터 제거.
+  - 분열 보상 지연: `killMonster()`는 분열 시 `r.rewarded=false`만 두고, `killShard()` 마지막 분열체 처치 시 `grantKillRewards()` 1회(EXP·점액·5% 빛나는 판정·처치 통계·퀘스트 카운트) + 리스폰 타이머 시작. `rewarded` 세이브 저장. 분열체 배치 오프셋 `SHARD_OFFSETS=[-24,-8,8,24]`(간격 16px).
+  - `exchangeShiny()`: 빛나는 전리품 1개 소모 → 해당 계열 강화석 10개 지급(10개 소모 버그 수정).
+  - `SIZES.red/b_red` 20×20/22×22, `b_shard` 10×10(히트박스도 정사각형 비주얼과 일치).
+- `js/ui.js` — 새 모험 시작 확인 모달(`confirmNewGame`/`doNewGame`), 2페이즈 보스 UI 갱신(`#boss-phase2` 3종 개별 HP 바·수치·완료 표시 + `#boss-red-sub` 분열체 처치/남은 수), 개편 메인 퀘스트 진행 문구, 빛나는 전리품 교환 UI(1개→10개).
+- `js/art.js` — `drawSquareSlime()` 신규(레드 20×20·블랙 레드 22×22, 사각 뿔·분노 눈·windup 경고·attack 잔상에도 정사각형 유지), `drawShard()` 작은 정사각형 10×10 재작성(적색/검보라 계열). 다른 몬스터(그린·옐로우·블랙 그린/옐로우)는 기존 `drawBlob` 그대로.
+- `js/world.js` — 대장장이 대사 “빛나는 전리품 1개 → 강화석 10개”.
+- `index.html` · `css/style.css` — `#boss-bar` 2페이즈 마크업(`#boss-track`/`#boss-hp-text`/`#boss-phase2`/`#boss-red-sub`), 모바일 보스 바를 HUD 아래로 배치(겹침 제거), 캐시 무효화 `?v=20261227b`(CSS + JS 8개).
+- 문서: `README.md`, `docs/GAME_DESIGN.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/ART_GUIDE.md`, `docs/DEVELOPMENT_LOG.md`.
+- 테스트: `tests/test_fix_20261227.py` 신규(68항목 + 7절 체크리스트 12항목), `tests/test_full.py` 신규 사양 반영(116항목), `tests/test_mobile.py` 13항목, `tests/test_live.py` 재작성.
+
+### 검증 결과 (로컬)
+- `tests/verify_formulas.py`: **ALL PASS**
+- `tests/test_fix_20261227.py` (PC 1280×720): **68 / 68 PASS** · 7절 체크리스트 **12 / 12 PASS** · 콘솔 에러 0 · 실패 요청 0
+  - 설정 단위 검증(등급·교환 상수·공식·몬스터·스폰·리스폰) / ① 막대기 지급·장착·평타 15·스킬 30·상점 무제한 / ② 확인창 취소·확인·초기화 2단계·예전 세이브 호환 / ③④ 보스 선행 처치·길 선행 개방 기록 후 1-3 방문 시 메인 2→3→4 자동 연속 진행, 정상 순서 진행, 자유 이동 / ⑤ 2페이즈 3종 HP 바·즉시 갱신·블랙 레드 분열 0/4→4/4 / ⑥ 정사각형 실루엣 픽셀 검사(레드 22×22·windup·attack·블랙 레드 24×24·분열체 10×10·그린/옐로우 블롭 유지) / ⑦ 5% 드롭·1개→10개 교환(4계열)·10배 판매·교환/판매 택1·분열체 보상 지연(EXP 15·점액·5%·통계·서브 카운트·15초 타이머)·블랙 레드 동일 / 개체별 리스폰 위치·시간(그린 10·옐로우 12·레드 15·킹 300초) / 새로고침·이어하기(분열 도중 상태 포함) 유지.
+- `tests/test_full.py`: **116 / 116 PASS** (콘솔 에러 0 · 실패 요청 0)
+- `tests/test_mobile.py` (390×844): **13 / 13 PASS** (막대기 지급·보스 2P 바 HUD와 겹침 없음·분열 표시·확인창·콘솔 에러 0)
+
+### 배포 · 라이브 검증
+- (아래 커밋 해시 참고) `main`·`gh-pages` 동기화 푸시 → GitHub Pages `built` 확인 → `tests/test_live.py` 라이브 검증.
+- 라이브: https://watashihayool.github.io/pixel-rpg-chronicle/
+
 ## 2026-12-27 — 새 2D 슬라임 RPG 제작 · 기존 게임 완전 교체 배포
 
 ### 요청

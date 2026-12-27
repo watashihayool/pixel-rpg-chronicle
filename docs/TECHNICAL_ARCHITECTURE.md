@@ -25,10 +25,10 @@ state = {
   player: { lv, exp, hp, gold, potions, map, x, facing, equippedUid },
   items: { slime_*, shiny_* }, stones: { common..legend },
   weapons: [ { uid, defId:'STICK', enh, stats? } ], nextUid,
-  monsters: { id: { type, map, alive, hp, respawnAt, shards?:[{alive,hp}] } },
+  monsters: { id: { type, map, alive, hp, respawnAt, rewarded?, shards?:[{alive,hp}] } },
   king: { phase, alive, hp, respawnAt },
-  quests: { main, mainDone[4], mq2, subs:{sq1..sq4}, subProg:{sq1..sq4} },
-  flags: { visited, pathOpen, mainCleared },
+  quests: { main, mainDone[4], subs:{sq1..sq4}, subProg:{sq1..sq4} },
+  flags: { visited, pathOpen, mainCleared, kingSlain, starterStick },
   stats: { killed:{green,yellow,red,king,shard}, deaths }, settings: { mute }
 }
 ```
@@ -38,6 +38,9 @@ state = {
 - 리스폰은 `respawnAt`(epoch ms)을 `Date.now()`와 비교해 어떤 맵에 있든(패널 열림으로 일시정지 중에도) 진행됩니다. 단, 몬스터 AI·투사체·플레이어 물리는 현재 맵이면서 일시정지가 아닐 때만 갱신.
 - 맵 진입 `enterMap(mapId, x, opts)`: 플레이어 배치, 해당 맵 몬스터의 일시 상태 초기화(생존 개체는 home으로, 살아 있는 분열체는 home 주변), 투사체/fx 정리, `portalLock=now+700`, 방문 퀘스트 갱신, BGM 전환, 카메라 스냅.
 - 세이브: `localStorage['slime_rpg_save_v1']`, 4초마다 + 처치/구매/강화/퀘스트/맵 이동/사망 시 즉시 저장, `visibilitychange`·`beforeunload`에서 저장. 타이틀 「세이브 초기화」는 2회 클릭 확인 후 키 삭제.
+- **세이브 보호(2026-12-27)**: `UI.startNewGame()`은 `Engine.hasSave()`이면 바로 시작하지 않고 확인 모달(`#confirm-new-yes`/`#confirm-new-cancel`)을 띄운다. 「새로 시작」 → `doNewGame()` → `Engine.newGame()`, 「취소」/Esc/배경 클릭 → `closeModal()`로 기존 세이브 유지. `newGame()`은 BASIC 막대기(`{uid: nextUid++, defId:'STICK', enh:0}`)를 지급하고 `player.equippedUid`에 장착, `flags.starterStick=true`. `loadGame()`은 `flags.starterStick`이 없는 예전 세이브에서 무기가 하나도 없으면 막대기를 1개 지급·장착한다.
+- **메인 퀘스트 순서/자동 진행**: `isMainGoalMet(idx)`(0=true, 1=`flags.visited`에 meadow/swamp/nest 모두, 2=`flags.kingSlain` 또는 `stats.killed.king>0`, 3=`flags.pathOpen`) · `completeMain(idx)`는 `idx === quests.main`이고 목표가 충족됐을 때만 완료 처리 · `autoAdvanceMain()`은 이미 완료된 인덱스를 건너뛰고 목표가 충족된 다음 퀘스트를 연속 완료(재진입 방지 `mainAdvancing`). `enterMap()`(방문 기록 후), `kingDefeated()`, `checkSealedGate()`, `loadGame()`에서 호출. 순서를 건너뛴 예전 세이브는 로드 시 `mainDone` 앞부분부터 `main`을 재계산하고 자동 진행으로 메운다.
+- **분열 보상 지연**: `killMonster()`는 `def.split`이면 `r.rewarded=false`로 두고 분열체만 생성. `killShard()`는 마지막 분열체가 쓰러질 때 `grantKillRewards(r)`를 1회 실행(EXP·일반 점액·5% 빛나는 판정·처치 통계·퀘스트 카운트)한 뒤 원본 `respawnAt`을 설정(블랙 레드는 `checkBossDefeat()`). `rewarded`는 세이브에 포함되므로 분열 도중 새로고침해도 보상이 중복/누락되지 않는다.
 
 ## 전투 계산
 - 플레이어 히트박스: `{x±6, y−20 .. y}` (w12,h20). 근접 공격: 바라보는 방향 `x+2 … x+36`(range 34) × `y−24 … y+4`. 스킬: 전방 range 52 × height 46 박스, 모든 대상 1회씩.
@@ -63,4 +66,4 @@ state = {
 
 ## 테스트·디버그
 - `window.__SLIME__ = { CFG, Engine, UI, Render, Audio }`; `Engine.debug`에 `state(), stats(), warp(map,x), setPos(x), hurt(id,dmg), hurtShard(id,idx,dmg), setRespawn(id,ms), grantGold/Item/Stone, setLevel, setEnh, weaponStats, setHp, giveStick, openPath, finishPhase2, gainExp` 등. 게임 플레이에는 노출되지 않음(콘솔/테스트 전용).
-- `tests/verify_formulas.py` (공식), `tests/test_full.py` (PC 106 항목), `tests/test_mobile.py` (모바일 8 항목).
+- `tests/verify_formulas.py` (공식), `tests/test_full.py` (PC 종합 116 항목), `tests/test_fix_20261227.py` (2026-12-27 수정 요청 1~8절·7절 체크리스트 12항목, 1280×720), `tests/test_mobile.py` (모바일 390×844 13 항목), `tests/test_live.py` (라이브 GitHub Pages).
