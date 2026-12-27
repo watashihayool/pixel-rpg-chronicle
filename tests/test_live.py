@@ -91,7 +91,7 @@ with sync_playwright() as p:
     check('⑤ 라이브 빛나는 전리품 1개 → 일반 강화석 10개 교환 (1개 소모)', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 10,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
     page.screenshot(path=f'{SHOTS}/fix_live_07_exchange.png')
-    page.evaluate("__SLIME.UI && 0; __SLIME__.UI.closeModal()")
+    page.evaluate("__SLIME__.UI.closeModal()")
     # ---------- 세이브 보호 확인창 ----------
     page.evaluate("__SLIME__.Engine.save()")
     page.reload(wait_until='load'); page.wait_for_timeout(900)

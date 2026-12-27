@@ -29,8 +29,10 @@
 - `tests/test_mobile.py` (390×844): **13 / 13 PASS** (막대기 지급·보스 2P 바 HUD와 겹침 없음·분열 표시·확인창·콘솔 에러 0)
 
 ### 배포 · 라이브 검증
-- (아래 커밋 해시 참고) `main`·`gh-pages` 동기화 푸시 → GitHub Pages `built` 확인 → `tests/test_live.py` 라이브 검증.
+- 커밋 `0e85ce3` — `main`·`gh-pages` 동기화 푸시(`f119832..0e85ce3`). GitHub Pages 빌드 후 라이브 `index.html`에서 `?v=20261227b` 확인.
+- `tests/test_live.py` 라이브 검증 **22 / 22 PASS** — HTTP 200 · 콘솔 에러 0 · 실패 요청 0 · 옛 명칭 0 · 캐시 쿼리 9개 · ① 막대기 지급·장착(ATK 15) · ② 평타 15/스킬 30 · ④ 메인 2 탐사 자동 완료 · ③⑦ 레드 분열 시점 보상 0 → 분열체 전멸 시 보상 1회 · ⑤ 2페이즈 3종 HP 바·블랙 레드 분열 진행 즉시 갱신 · ⑤ 1개→10개 교환 · ② 확인창 취소/이어하기 복구.
 - 라이브: https://watashihayool.github.io/pixel-rpg-chronicle/
+- 라이브 스크린샷: `/workspace/work/slime-rpg-shots/fix_live_01_title.png` … `fix_live_08_save_confirm.png`
 
 ## 2026-12-27 — 새 2D 슬라임 RPG 제작 · 기존 게임 완전 교체 배포
 
