@@ -190,6 +190,7 @@ python3 tests/test_mobile.py          # 모바일 390×844 레이아웃·터치 
 - `verify_formulas.py` — **ALL PASS** (레벨 EXP·스탯 표, 강화 확률/증가율/강화석 소모량, 몬스터·아이템 상수)
 - `test_full.py` — **106 / 106 PASS** (콘솔 에러 0 · 실패 요청 0 · 옛 명칭 0)
 - `test_mobile.py` — **8 / 8 PASS** (겹침 없음 · 터치 조작 · 모달 화면 안)
+- 라이브(GitHub Pages) 검증 — **13 / 13 PASS** (HTTP 200 · 콘솔 에러 0 · 옛 명칭 0)
 - 브라우저 테스트는 `PLAYWRIGHT_BROWSERS_PATH` 환경 변수(기본 `/workspace/.pw`)가 필요합니다.
 - 테스트용 디버그 API: `window.__SLIME__.Engine.debug` (테스트에서만 사용).
 

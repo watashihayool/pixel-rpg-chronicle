@@ -35,6 +35,8 @@
 - `tests/test_mobile.py` (390×844): **8 / 8 PASS** — 터치·독·HUD 겹침 없음, 터치 이동/공격/점프, 모달 화면 안, 콘솔 에러 0.
 - 스크린샷 20여 장을 직접 눈으로 확인 (`/workspace/work/slime-rpg-shots/`).
 
-### 커밋
-- `main` = `gh-pages` = 이 커밋 (아래 배포 기록 참조).
+### 배포 · 라이브 검증
+- 커밋 `66b97a6` — `main`·`gh-pages` 모두 교체 푸시 (`920c43f..66b97a6`).
+- GitHub Pages `built` 확인 후 라이브 Playwright 검증 **13 / 13 PASS**: HTTP 200 · 타이틀 「슬라임 연대기」 · 라이브 HTML+CSS+JS 옛 명칭 0건 · 새 게임(초록샘 마을 Lv.1 HP100) · 이동 · 좌클릭 평타(90→75) · 우클릭 스킬(75→45) · 보스방 킹 HP 1200 · 2페이즈 분열 · 전리품 상인 칠흑빛 보호 표시 · 콘솔 에러 0 · 실패 요청 0.
 - 라이브: https://watashihayool.github.io/pixel-rpg-chronicle/
+- 라이브 스크린샷: `/workspace/work/slime-rpg-shots/50_live_title.png`, `51_live_town.png`, `52_live_meadow.png`, `53_live_boss_p2.png`
