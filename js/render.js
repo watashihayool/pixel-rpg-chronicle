@@ -397,8 +397,8 @@
     const mySX = P.x - camX;
     textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
     if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);
-    // NPC 대화 힌트
-    if (mapId === 'town' && rt.nearbyNpc) {
+    // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
+    if (mapId === 'town' && rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
       const px = P.x - camX, py = P.y - 46;
       const pulse = Math.floor(t * 4) % 2 === 0;
