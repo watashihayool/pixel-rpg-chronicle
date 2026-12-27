@@ -1,136 +1,66 @@
-# 모험왕국 — 기술 아키텍처 (TECHNICAL ARCHITECTURE)
+# TECHNICAL_ARCHITECTURE
 
-## v2.0 클라이언트·인증·저장 구조 (2026-12-24)
+## 개요
+- 순수 정적 웹 게임: `index.html` + `css/style.css` + `js/*.js` (8개, 전역 `SL` 네임스페이스). 번들러·외부 라이브러리·외부 이미지·폰트 요청 없음.
+- 렌더: `<canvas id="game" width="480" height="270">` (가상 버퍼, CSS 확대 + `image-rendering:pixelated`)와 `<canvas id="text-layer">` (스테이지 CSS 크기 × DPR, 한글 텍스트 전용 고해상도 레이어) 2장.
+- UI/HUD/패널은 DOM (픽셀 테두리 CSS). 스테이지 크기는 JS `UI.resize()`가 16:9로 맞추고 `--k`(배율)를 CSS 변수로 넣어 em 기반 UI가 함께 확대됩니다. 모바일(≤760px)은 캔버스를 상단에 두고 하단 dock/터치 버튼을 `position:fixed`로 분리.
 
-- **모듈 순서**: `config.js → maps.js → art.js → art_v2.js → audio.js → auth.js → engine.js → render.js → ui.js → main.js` (모두 전역 `window.AK` 네임스페이스).
-- **Google 로그인** (`js/auth.js` → `AK.Auth`): Firebase JS SDK **compat 11.0.2**를 CDN에서 동적 로드.
-  - Firebase 프로젝트: `bible-quiz-racing` (기존 게임과 공유, `watashihayool.github.io` 승인 도메인).
-  - `ALLOWED_DOMAIN = null` → 모든 Google 계정 허용. `signInWithPopup` 실패/차단 시 `signInWithRedirect` 폴백.
-  - CDN/네트워크 실패 시 `status='offline'`으로 조용히 전환 → 게스트 플레이 유지. RTDB는 읽지도 쓰지도 않음(다른 게임 데이터와 분리).
-- **세이브 스키마**: `localStorage['ak_save_v2_u_<uid>']`(로그인) / `localStorage['ak_save_v2_guest']`(게스트). 통합 `AK.Auth.saveKey(uid)`.
-  - v2 상태 필드: `v:2, look{hair,hairColor,skin,eyes,eyeColor,outfit,outfitColor}, trackedQuest, seenChapter, epilogueSeen, flags{cut_*}, quests, openedChests, bossDefeated, ...`
-- **스토리/퀘스트 엔진** (`engine.js`): `G.currentChapterFor(S)`, `G.refreshChapter()`, `G.playCutscene(key, cb)`/`G.advanceCutscene()`, `G.questGuide(id)`(맵·타일 목표), `G.portalTowards(map)`(포탈 방향).
-- **전투 feel**: 코요테 타임 0.1s, 점프 버퍼 0.13s, 3타 콤보(3타 +30%), 히트스톱 30~60ms, 방어 MP 회복 +3, `usePotion('hp'|'mp')`.
-- **검증**: `work/ak-tests/play_full_v2.py`(106 체크) · `live_check_v2.py`(라이브) · `mobile_check_v2.py`.
+## 모듈
 
-## 1. 개요
-| 항목 | 내용 |
-|---|---|
-| 클라이언트 | HTML5 `<canvas>` 2D · **순수 JavaScript (ES2020, 모듈 번들러 없음)** · CSS |
-| 렌더 해상도 | 논리 640×360 (타일 32px) → CSS로 1280×720(PC) / 390×844(모바일) 스케일, `image-rendering: pixelated` |
-| 사운드 | Web Audio API (오실레이터·노이즈 버퍼·스케줄러로 칩튠 BGM/효과음 합성, 외부 음원 0) |
-| 저장 | `localStorage` (JSON) — 싱글플레이 세이브 |
-| 호스팅 | GitHub Pages (정적, `gh-pages` 브랜치) |
-| 멀티플레이 서버 | **설계 산출물만 포함 (`server/`, `infra/`) — 이 배포에서는 구동되지 않음** |
+| 파일 | 책임 |
+| --- | --- |
+| `js/config.js` | `SL.CFG` — PROVISIONAL(미정 항목), VIEW/PLAYER, EXP·스탯 표, `Enhance` 공식, GRADES/STONES/WEAPONS/SKILLS, MONSTERS, ITEMS, MAPS, MAIN/SUB QUESTS, SAVE_KEY |
+| `js/world.js` | `SL.World` — `NPCS` 6명, `MAP_DATA`(맵별 폭·발판·포탈·표지·고정 스폰·봉인된 길), `MONSTER_IDS` |
+| `js/audio.js` | `SL.Audio` — Web Audio 오실레이터/노이즈 SFX 25종 + 3트랙(마을/필드/보스) 스텝 시퀀서, 음소거 |
+| `js/art.js` | `SL.Art` — `fillRect` 전용 픽셀 아트: 슬라임/분열체/킹, 히어로, NPC 6종+소품, 타운/필드 건물·나무·바위·기둥·봉인문·포탈, 하늘·언덕·바닥·발판, 아이템 아이콘 |
+| `js/engine.js` | `SL.Engine` — 상태·런타임, 물리/원웨이 발판, 플레이어 공격·스킬·피격·사망, 몬스터 AI·분열·리스폰·킹 상태기계, 투사체, 화상, 퀘스트, 상점·강화, 세이브/로드, `debug` API |
+| `js/render.js` | `SL.Render` — 타이틀 장면, 맵 장면 합성(카메라·셰이크), 이펙트, 텍스트 레이어(이름표·포탈·데미지·말풍선), 아이템 아이콘 dataURL |
+| `js/ui.js` | `SL.UI` — 타이틀/HUD/미니맵, 토스트, 모달 패널(무기·인벤·퀘스트·강화/교환·상점·NPC 대화), 입력(키보드·마우스·터치) |
+| `js/main.js` | 부트, rAF 루프: `UI.attackHeld` 반복 공격, `Engine.update(dt, paused)`, `Render.draw()`, `UI.updateHud()`; `window.__SLIME__` 디버그 핸들 |
 
-### 왜 Phaser 같은 엔진/빌드 도구를 쓰지 않았나?
-- 이 작업 환경에는 Node.js/npm/Vite/TypeScript 툴체인이 없었습니다(`node`, `npm`, `npx` 미설치).
-- Phaser 4 CDN은 사용 가능했지만, ① 픽셀 단위 커스텀 렌더링(타일·패럴랙스·스프라이트시트·텔레그래프·HUD)을 세밀히 제어해야 하고 ② 외부 CDN 의존 없이 오프라인에서도 완전히 동작해야 하며 ③ 빌드 없이 `index.html`을 정적 서버로 열면 즉시 실행되는 이점이 커서 **의존성 없는 Canvas 2D + 순수 JS**로 구현했습니다.
-- 모든 아트는 런타임에 오프스크린 캔버스로 **절차 생성(procedural)** → 깨지는 외부 이미지 0개, 로딩 실패 0건.
+## 상태와 런타임
 
-## 2. 클라이언트 모듈 구조
 ```
-config.js  →  maps.js  →  art.js  →  audio.js  →  engine.js  →  render.js  →  ui.js  →  main.js
-(데이터)     (타일맵)     (아트)     (사운드)     (시뮬레이션)   (렌더러)      (DOM UI)   (입력/루프)
-```
-전역 네임스페이스 `window.AK` 아래에 모듈을 부착하는 IIFE 패턴. 빌드 도구가 없으므로 `<script>` 순서로 의존성을 보장합니다.
-
-| 모듈 | 책임 |
-|---|---|
-| `js/config.js` | `TITLE/VER`, 등급, 직업(5, 검사만 playable), 스킬(검사 5종), 아이템 60여 종, 슬롯 9, 상점 목록, 몬스터 8종 정의, 스포너(지역별 등장 구역), NPC 7명, 퀘스트 13종, 월드맵 카드 |
-| `js/maps.js` | 4개 지역의 문자 타일맵(`#` 흙/잔디, `S` 바위, `-` 한 방향 발판, `H` 사다리, `R` 밧줄, `~` 물), 포탈·상자·소품·스폰 좌표 |
-| `js/art.js` | 타일/배경 패럴랙스/용사 스프라이트시트/몬스터/보스/아이콘/초상화/NPC 외형을 Canvas API로 절차 생성. 프레임 캐시(용사·초상화·아이콘 Map 캐시) |
-| `js/audio.js` | 트랙 6종(타이틀·마을·숲·언덕·둥지·보스) 32스텝 시퀀서, 효과음 30여 종, BGM/SFX 게인 토글 |
-| `js/engine.js` | 세이브 상태, 파생 스탯, 물리/충돌, 등반, 스킬 액션 상태머신, 몬스터 AI 7계열, 보스 상태머신·텔레그래프, 드롭/줍기, 퀘스트 진행, 상점/강화 로직 보조(NPC 대화는 UI) |
-| `js/render.js` | 카메라, 배경→소품→타일→엔티티(깊이 정렬)→이펙트→팝업 순서의 월드 렌더, 화면 흔들림/플래시/저체력 비네트 |
-| `js/ui.js` | HUD 갱신, 초상화, 미니맵, 퀵슬롯 쿨타임, NPC 대화/퀘스트 옵션, 모달(인벤토리·스킬·캐릭터·퀘스트·월드맵·상점·강화·설정·메뉴), 토스트/배너, 타이틀·캐릭터 생성 |
-| `js/main.js` | 키보드/터치 입력 → 엔진 명령, 고정 타임스텝 루프(1/60), 타이틀 배경 애니메이션, `window.__AK__` 자동 검증 훅(UI 비노출) |
-
-### 게임 루프
-- `requestAnimationFrame` 기반. 프레임 간격 `dt = min(0.05s, now-last)`.
-- 일시정지(모달/대화 열림)가 아니면 `acc += dt; while (acc >= 1/60 && steps < 4) G.update(1/60)` — 최대 4스텝(프레임 드랍 시 스파이럴 방지).
-- 렌더는 매 rAF: `AK.Render.render(ctx, now)` (2~3ms/프레임 측정).
-
-## 3. 물리와 충돌
-- 플레이어 히트박스 22×50, 발 위치 `(x, y)` 기준. 스프라이트 48×64를 `(x-24, y-64)`에 그림.
-- 상수: 중력 1250 px/s², 점프 560 px/s(최고 ~125px = 약 3.9타일), 걷기 175, 달리기(Shift) 255, 가속 1500, 감속 1900, 등반 92, 최대 낙하 720.
-- **X축**: 고체 타일(`#`,`S`)과만 충돌. **Y축**: 고체 + 한 방향 발판(`-`, 하강 중이고 직전 발이 발판 윗면 위일 때만 착지). `↓+Space`로 0.22초 발판 무시(드롭).
-- **등반**: `W`를 누르면 몸통 위치의 사다리/밧줄 타일(또는 발밑)을 감지해 기둥 중심으로 스냅. 연속된 등반 타일 구간의 최상단에 닿으면 위 타일이 발판/고체일 때 넘어 올라가고, 최하단에서는 지면에 내려선다. `Space`로 탈출, 좌우 키로 하차.
-- 몬스터는 같은 충돌 함수를 재사용하며 발판 가장자리에서 떨어지지 않도록 전방 지형을 검사해 회전.
-
-## 4. 전투 상태머신
-- 플레이어 액션: `p.action = {type:'attack'|'q'|'e'|'r', t, dur, hits:Set}`. 프레임 시간 구간(active window)에서 히트박스를 계산해 `hits` 집합으로 중복 타격을 막음.
-  - attack: 0.06~0.20초, 전방 6~56px, 위력 100%
-  - q: 0.08/0.24/0.40초 3회, 위력 82%×3, 약간 전진
-  - e: 0.14~0.30초, 좌우 ±74px 광역, 위력 150%, 넉백
-  - r: 0~0.30초 돌진(540px/s, 무적), 위력 180%, 강한 넉백
-  - f: 즉시 발동형 가드(3.5초, 피해 ×0.3, 피격 시 MP+2), 쿨타임 10초
-- 몬스터 AI: `hop`(슬라임) / `patrol`(달팽이) / `ranged`(나무버섯: 조준 발사체) / `charge`(늑대: 0.42초 windup → 330px/s 돌진) / `roll`(고슴도치: 1.4초 구르기) / `slam`(골렘: 0.65초 windup 원형 텔레그래프 → 반경 82 강타) / `flyer`(박쥐: 선회·추격).
-- 보스 `morgan`: 상태 `intro → idle → windup/volley → recover`, `roar → phase2`, `dead`. `telegraphs[]`에 `{kind:'circle'|'rect'|'quake', t, warn, power}`를 쌓고, `t>=warn`에 판정·이펙트·흔들림 발동.
-- 스폰/리스폰: `AK.SPAWNERS[map]`의 구역 안 임의 열에서 최상단 지형을 찾아 배치. 처치 후 7초 뒤 `respawn` 큐에서 재등장.
-
-## 5. 렌더 파이프라인 (render.js / art.js)
-1. `Art.drawBackground`: 하늘 그라디언트 + 태양 + 원경(0.15x) · 중경(0.4x) 패럴랙스 언덕/나무/풍차 + 구름(0.25x) + 빛줄기. 큰 타원은 `ctx.ellipse` 경로로 그려 비용 절감.
-2. 월드 변환(카메라 + 흔들림) 후 ① 소품(집·나무·우물·풍차·버섯 등) ② 타일(뷰포트 컬링, 윗면 잔디 변형 4종 해시 선택) ③ 포탈(회전 글로우)·상자 ④ 보스 텔레그래프 ⑤ 드롭 ⑥ 엔티티(y 정렬: 몬스터·NPC·보스·플레이어) ⑦ 발사체 ⑧ 이펙트 ⑨ 데미지 팝업.
-3. `Art.drawForeground`: 전경 풀 실루엣(1.25x 패럴랙스)·지역별 파티클(꽃잎/포자/바람/재)·비네트.
-4. 화면 플래시, 저체력 적색 비네트.
-
-### 스프라이트 (art.js)
-- 용사 48×64, 2.5등신 치비. 애니메이션별 프레임 수: idle 4 / walk 6 / run 8 / jump 2 / fall 2 / attack 5 / q 6 / e 6 / r 6 / f 4 / climb 4 / sit 4 / dead 2.
-- 포즈 함수 `pose(anim, f)`가 `bob, lean, legA/B, wAngle, spin, capeSway…`를 계산 → `heroFrameRaw()`가 몸통·머리·장비(무기 6종·투구 4종·상의 4종·망토 등)를 그림 → `(anim, frame, gearKey)` 캐시.
-- 몬스터/보스는 `A.drawMonster(ctx, type, t, opt)` / `A.drawBoss(ctx, t, opt)` — 발밑 원점 기준으로 매 프레임 직접 드로잉(상태·시간 기반 절차 애니메이션).
-- 아이콘 32×32(`A.icon(iconKey)`), 초상화 64×64(`A.portrait(lookId)`), 타일 32×32(`A.buildTiles()` 1회 생성).
-
-## 6. 저장 스키마 (localStorage)
-```jsonc
-{
-  "v": 1, "name": "하율", "classId": "swordsman",
-  "lv": 1, "exp": 0, "statPoints": 0,
-  "stats": { "STR": 6, "DEX": 4, "INT": 2, "VIT": 6 },
-  "hp": 156, "mp": 56, "gold": 120,
-  "map": "village", "x": 400, "y": 480, "facing": 1,
-  "inventory": [ { "id": "potion_hp_s", "n": 3 }, { "id": "iron_sword", "n": 1, "uid": "u12", "enh": 1 } ],
-  "equip": { "weapon": { "id": "wood_sword", "uid": "u1", "enh": 0 }, "helmet": null, "...": "9슬롯" },
-  "quests": { "q01": "done", "q02": { "active": true, "progress": 3 } },
-  "openedChests": { "ch_village_top": true }, "bossDefeated": false,
-  "settings": { "bgm": true, "sfx": true, "shake": true },
-  "chatLog": [ { "text": "...", "type": "sys", "t": 12.3 } ],
-  "playtime": 123, "uid": 14, "startedAt": 1798000000000
+state = {
+  player: { lv, exp, hp, gold, potions, map, x, facing, equippedUid },
+  items: { slime_*, shiny_* }, stones: { common..legend },
+  weapons: [ { uid, defId:'STICK', enh, stats? } ], nextUid,
+  monsters: { id: { type, map, alive, hp, respawnAt, shards?:[{alive,hp}] } },
+  king: { phase, alive, hp, respawnAt },
+  quests: { main, mainDone[4], mq2, subs:{sq1..sq4}, subProg:{sq1..sq4} },
+  flags: { visited, pathOpen, mainCleared },
+  stats: { killed:{green,yellow,red,king,shard}, deaths }, settings: { mute }
 }
 ```
-- 적재 시 `newState()` 기본값에 깊은 병합 후 HP/MP를 최대치로 클램프.
-- 장비 변경 시 `A.gearFromEquip()`이 `AK.ART_GEAR`(외형 키)를 갱신 → 스프라이트·HUD 초상화 즉시 반영.
 
-## 7. 접근성·반응형·입력
-- 키보드: `keydown/keyup` → `G.keys` 및 명령(`trySkill`, `pickup`, `pressUp`). 입력창 포커스 중에는 전파 차단.
-- 터치: Pointer Events (`pointerdown/up/cancel/leave`), `touch-action: none` 버튼으로 스크롤/줌 방지. D-패드·스킬 4·줍기·점프·공격.
-- CSS: `#frame` 1280px 상한, `#stage` 16:9 `aspect-ratio`, 미디어 쿼리로 ≤700px(모바일 세로), ≤480px 높이 + coarse(가로) 레이아웃, `pointer: coarse`에서 터치 컨트롤 표시.
-- 한글 가독성: `"Jua","Gowun Dodum","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR", sans-serif` 폴백. 캔버스 라벨은 3px 외곽선.
+- `rt`(런타임, 저장 안 함): `monsters{id→rt}`, `king`, `projectiles[]`, `fx[]`, `floats[]`, `cam{x,shake}`, `input{left,right}`, `jumpReq`, `portalLock`, `nearbyNpc`, `saveT`.
+- `state.monsters`·`state.king`는 `save()` 직전 `syncRuntimeToState()`로 런타임에서 스냅샷되고, 로드 시 `buildRuntimes()`가 런타임을 복원합니다.
+- 리스폰은 `respawnAt`(epoch ms)을 `Date.now()`와 비교해 어떤 맵에 있든(패널 열림으로 일시정지 중에도) 진행됩니다. 단, 몬스터 AI·투사체·플레이어 물리는 현재 맵이면서 일시정지가 아닐 때만 갱신.
+- 맵 진입 `enterMap(mapId, x, opts)`: 플레이어 배치, 해당 맵 몬스터의 일시 상태 초기화(생존 개체는 home으로, 살아 있는 분열체는 home 주변), 투사체/fx 정리, `portalLock=now+700`, 방문 퀘스트 갱신, BGM 전환, 카메라 스냅.
+- 세이브: `localStorage['slime_rpg_save_v1']`, 4초마다 + 처치/구매/강화/퀘스트/맵 이동/사망 시 즉시 저장, `visibilitychange`·`beforeunload`에서 저장. 타이틀 「세이브 초기화」는 2회 클릭 확인 후 키 삭제.
 
-## 8. (설계 산출물) 멀티플레이 서버 아키텍처 — **이 배포에서는 미구동**
-> 아래는 5직업/전직/MMO 로드맵을 위한 설계이며, GitHub Pages 정적 배포판에는 포함·구동되지 않습니다. `server/`, `infra/`, `.env.example`은 참고용 구조입니다.
+## 전투 계산
+- 플레이어 히트박스: `{x±6, y−20 .. y}` (w12,h20). 근접 공격: 바라보는 방향 `x+2 … x+36`(range 34) × `y−24 … y+4`. 스킬: 전방 range 52 × height 46 박스, 모든 대상 1회씩.
+- 대상 판정 `getTargets()` — 현재 맵의 살아 있는 개체 + 레드/블랙레드 분열체 + 보스방의 킹(1페이즈).
+- `dealDamage(target, baseDmg)`: 치명타(×1.5) → 몬스터 방어력/관통 → HP 감소 → 데미지 표기·스파크·화상 확률 굴림 → 사망 처리(`killMonster` / `killShard` / `startPhase2`).
+- `hurtPlayer(rawAtk, srcX)`: `now < invulnUntil` 무시, `dmg = max(1, rawAtk − DEF)`, 650ms 무적, 넉백, 사망 시 `onPlayerDeath()`(마을 부활).
+- 화상: `holder.burn = {dps: finalAtk*0.05, until: now+3000, acc}` → 0.5초마다 `dps*0.5`.
 
-### 목표 구성
-```
-[Browser 클라이언트] ──HTTPS/REST──> [API 서버 (Node.js + Fastify/Express)]
-        │                                  │  Prisma ORM
-        └──WebSocket(Colyseus)──> [게임 서버 룸] ──> [PostgreSQL 16]
-                                     │
-                                 [Redis] (세션/방 매칭, 선택)
-```
-- **실시간 게임 서버**: Colyseus 룸 — `TownRoom`(마을 채팅·거래·NPC), `FieldRoom`(사냥터 인스턴스), `BossRoom`(모르가 레이드). 권위(authoritative) 서버가 이동·전투 판정을 검증하고 20Hz 스냅샷 브로드캐스트, 클라이언트 보간.
-- **API 서버**: 계정/캐릭터 CRUD, 인벤토리·퀘스트 저장(서버 권위), 상점/거래 트랜잭션, 랭킹.
-- **DB(PostgreSQL, Prisma)**: `User`, `Character`, `ItemInstance`, `InventorySlot`, `EquipmentSlot`, `QuestProgress`, `ServerLog` — 스키마 예시는 `server/prisma/schema.prisma`.
-- **인증**: 이메일/비밀번호 또는 OAuth → JWT(액세스 15분/리프레시 14일, httpOnly 쿠키). 비밀번호는 argon2id.
-- **현재 클라이언트와의 호환**: 클라이언트 엔진은 `AK` 데이터 주도 구조라 `G.save/load` 계층만 REST 어댑터로 교체하면 서버 세이브로 전환 가능하고, `chat` 계층은 소켓 전송 어댑터로 확장 가능하도록 분리되어 있습니다.
-- **실행 방법(서버 구현 후)**: `.env.example`을 `.env`로 복사 → `docker compose -f infra/docker-compose.yml up` → `server/`의 `npm run prisma:migrate && npm start`.
-- **미구현 명시**: 위 서버 코드는 스텁/스키마 수준이며 실행 검증되지 않았습니다. 실제 온라인 기능은 로드맵 단계입니다.
+## 몬스터 AI 요약
+- melee(green/shard/b_green/b_shard): 접근 → 사거리 30 이내 & cd 0 → windup 0.42s → 공중 돌진(vx 135, jvy −150) 히트박스 16×16 → recover 0.25s → cd = interval.
+- ranged(yellow/b_yellow): 거리 유지(78 미만 후퇴 / 190 초과 접근) → windup 0.55s → 가시 투사체(vx ±175, 9×5, 피해 atk) → recover.
+- charge(red/b_red): 접근 → 210 이내 windup 0.5s → dash 0.48s(vx ±240, 20×15 히트박스) → recover 0.3s.
+- 분열체: windup 0.3s → 돌진(vx 170, jvy −120) → recover 0.2s · 속도 64/68.
+- 킹: 위 상태 기계. 착지/충격파 중복 방지 플래그 `hitDirect/hitShock`.
 
-## 9. 배포·운영
-- GitHub Pages: `gh-pages` 브랜치 루트를 그대로 서비스 (`build_type: legacy`). `main`과 동일 트리.
-- 워크플로(`.github/workflows`)는 저장소 토큰의 `workflows` 권한이 없어 사용하지 않으며, `gh-pages` 브랜치 푸시로 배포합니다.
-- 캐시: GitHub Pages 기본 캐시. 파일명 해시 없이 배포하므로 업데이트 직후 새로고침이 필요할 수 있음(향후 버전 쿼리스트링 도입 권장).
+## 입력 흐름
+- 키보드 `keydown/keyup`(ui.js): A/D/←/→ → `rt.input`, Space → `rt.jumpReq`(점프 중 재입력 무시), 1 → `usePotion`, Esc → 모달 닫기.
+- 캔버스 `pointerdown`: 우클릭(`button===2`) → `skill()` + `contextmenu` 차단. 좌클릭: 마을에서는 NPC 판정 `npcAtWorld(worldX,worldY)` 또는 `rt.nearbyNpc` → 대화창, 그 외 맵에서는 `attack()` + `attackHeld=true`(루프에서 반복).
+- 터치 버튼(`#touch-left/right`): PointerEvent `pointerdown/up/leave/cancel`으로 hold/tap 바인딩.
 
-## 10. 검증
-- Playwright(Chromium headless) 자동 플레이 테스트: 타이틀→생성→이동/점프/달리기→NPC 대화→퀘스트 수락/완료→상점 구매→장비 장착(외형 변화)→포털 이동→사다리/밧줄 등반→전투·스킬 4종·가드→처치·레벨업·드롭 줍기→보물상자→보스 등장·2페이즈·격파·전리품→모달 6종→강화→저장/재접속 복원→모바일 터치·레이아웃.
-- 결과·수치는 `docs/DEVELOPMENT_LOG.md` 참고.
+## 렌더 순서
+`drawGame()`: 하늘 → 언덕 → 바닥 → (마을/필드 장식: 카메라 translate) → 발판 → 포탈 반짝임 → NPC(소품→본체) → 몬스터(그림자·blob·부위별) → 킹(크라운·착지 예고 마커) → 투사체 → 플레이어(무기 스윙 각도·무적 깜빡임) → fx(slash/skill/spark/shock) → `beginText` 후 텍스트 레이어(표지·NPC 이름표·퀘스트 배지·포탈 라벨·봉인문 라벨·대화 힌트·floating 숫자). 카메라는 `cam.x = clamp(P.x − 240, 0, mapW−480)`을 지수 보간, 셰이크는 감쇠.
+
+## 테스트·디버그
+- `window.__SLIME__ = { CFG, Engine, UI, Render, Audio }`; `Engine.debug`에 `state(), stats(), warp(map,x), setPos(x), hurt(id,dmg), hurtShard(id,idx,dmg), setRespawn(id,ms), grantGold/Item/Stone, setLevel, setEnh, weaponStats, setHp, giveStick, openPath, finishPhase2, gainExp` 등. 게임 플레이에는 노출되지 않음(콘솔/테스트 전용).
+- `tests/verify_formulas.py` (공식), `tests/test_full.py` (PC 106 항목), `tests/test_mobile.py` (모바일 8 항목).

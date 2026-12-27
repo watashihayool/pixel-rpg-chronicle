@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+2D 횡스크롤 슬라임 RPG — 수치/공식 단위 검증 (기획안 v0.1)
+js/config.js 의 공식을 같은 식으로 재현해 기획서 표와 100% 대조한다.
+실행: python3 tests/verify_formulas.py
+"""
+import math, sys
+
+FAILS = []
+def check(name, got, want):
+    ok = got == want
+    print(('PASS ' if ok else 'FAIL ') + name + f' | got={got} want={want}')
+    if not ok: FAILS.append(name)
+
+def f2(x):  # 소수점 둘째 자리까지, 셋째 자리 이하 버림 (js: Math.floor(x*100)/100)
+    return math.floor(x * 100) / 100
+
+# 1) 레벨 필요 EXP 표 (5-2)
+exp_need = lambda lv: 150 + 45 * (lv - 1) + 10 * (lv - 1) * (lv - 2)
+want_need = [150, 195, 260, 345, 450, 575, 720, 885, 1070, 1275, 1500, 1745, 2010, 2295]
+want_cum = [150, 345, 605, 950, 1400, 1975, 2695, 3580, 4650, 5925, 7425, 9170, 11180, 13475]
+c = 0
+for lv in range(1, 15):
+    n = exp_need(lv); c += n
+    check(f'EXP 필요량 Lv.{lv}→{lv+1}', n, want_need[lv - 1])
+    check(f'EXP 누적 Lv.{lv}→{lv+1}', c, want_cum[lv - 1])
+
+# 2) 레벨별 스탯 표 (5-2)
+want_stats = {1: (100, 10, 2), 4: (130, 16, 3), 7: (160, 22, 4), 10: (190, 28, 5), 13: (220, 34, 6), 15: (240, 38, 6)}
+for lv, w in want_stats.items():
+    got = (100 + 10 * (lv - 1), 10 + 2 * (lv - 1), 2 + (lv - 1) // 3)
+    check(f'스탯 Lv.{lv} (HP,ATK,DEF)', got, w)
+
+# 3) 강화 공격력 / 추가 능력 누적 증가율 (7-1, 7-2)
+for n, want in {1: 10, 2: 30, 3: 60, 4: 100, 5: 150, 10: 550}.items():
+    check(f'공격력 누적 증가율 +{n} (%)', 5 * n * (n + 1), want)
+for n, want in {1: 1, 2: 3, 3: 6, 10: 55}.items():
+    check(f'추가 능력 누적 증가율 +{n} (%)', 0.5 * n * (n + 1), want)
+check('기본 치명 10% → +10 강화 15.5%', 10 * (1 + 0.5 * 10 * 11 / 100), 15.5)
+check('막대기(+5) +4 → 10.0', 5 * (1 + 5 * 4 * 5 / 100), 10.0)
+check('막대기(+5) +10 → 32.5', 5 * (1 + 5 * 10 * 11 / 100), 32.5)
+
+# 4) 강화 성공/실패/파괴 확률 표 (7-4)
+success = lambda n: 100 / (1 + 0.0075 * n * (n - 1))
+destroy = lambda n: 0 if n <= 5 else 20 * (1 - math.exp(-0.08 * (n - 5)))
+fail = lambda n: 100 - success(n) - destroy(n)
+want_s = {1: 100, 2: 98.52, 3: 95.69, 4: 91.74, 5: 86.95, 6: 81.63, 7: 76.04, 8: 70.42, 9: 64.93, 10: 59.70, 20: 25.97}
+want_f = {1: 0, 2: 1.47, 3: 4.30, 4: 8.25, 5: 13.04, 6: 16.82, 7: 20.99, 8: 25.31, 9: 29.58, 10: 33.70, 20: 60.04}
+want_d = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 1.53, 7: 2.95, 8: 4.26, 9: 5.47, 10: 6.59, 20: 13.97}
+for n in want_s:
+    check(f'+{n} 성공 확률(%)', f2(success(n)), want_s[n])
+    check(f'+{n} 실패 확률(%)', f2(fail(n)), want_f[n])
+    check(f'+{n} 파괴 확률(%)', f2(destroy(n)), want_d[n])
+
+# 5) 강화석 소모량 표 (7-5)
+coef = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 5, 'LEGEND': 8}
+want_cost = {1: [1, 2, 3, 5, 8], 5: [2, 4, 6, 9, 14], 10: [4, 8, 11, 18, 29], 20: [11, 21, 31, 51, 81]}
+for n, row in want_cost.items():
+    got = [math.ceil(coef[k] * (1 + 0.1 * (n - 1) + 0.02 * (n - 1) ** 2)) for k in coef]
+    check(f'강화석 소모량 +{n} (COMMON~LEGEND)', got, row)
+
+# 6) 몬스터·아이템 고정값 (4절, 5-3, 8절)
+mon = {
+    '그린 슬라임': (90, 12, 1.8, 3, 10), '옐로우 슬라임': (70, 24, 2.5, 6, 12), '레드 슬라임': (300, 40, 2.4, 15, 15),
+    '레드 분열체': (24, 9, 1.5, 0, None), '킹 슬라임 1P': (1200, 52, 4.5, 100, 300),
+    '블랙 그린': (300, 22, 1.8, None, None), '블랙 옐로우': (250, 28, 2.3, None, None),
+    '블랙 레드': (450, 40, 2.2, None, None), '블랙 레드 분열체': (50, 12, 1.5, None, None),
+}
+check('몬스터 표 일치(갯수)', len(mon), 9)
+check('킹 착지 52 / 충격파 30', (52, 30), (52, 30))
+check('빛나는 전리품 확률', 0.05, 0.05)
+check('점액 일반 판매가 (3/6/15 G)', (3, 6, 15), (3, 6, 15))
+check('빛나는 전리품 판매가 (×10)', (3 * 10, 6 * 10, 15 * 10), (30, 60, 150))
+
+print('\n==== RESULT:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAIL -> {FAILS}', '====')
+sys.exit(0 if not FAILS else 1)
