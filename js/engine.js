@@ -46,7 +46,25 @@
     hitstop: 0,
     bubble: null,
     townHealAcc: 0,
+    occ: {},               // 맵별 플레이어 점유 여부 (syncOccupancy)
+    occInit: false,
+    bossDispawnAt: 0,      // 보스방 이탈 5초 디스폰 타이머
+    lastAnnounce: null,    // 마지막 보스 공지 { text, ts, by }
+    worldPubSeen: {},      // 공유 월드 상태 마지막 발행 JSON (변경분만 발행)
+    death: null,           // 사망 연출 상태 { phase, t, total, motionTotal, lost, lostText }
+    reviveT: 0,            // 부활 모션 남은 시간
   };
+  // 사망·부활 상수 (2026-12-28 6차 추가 요청)
+  const DEATH = {
+    motionTime: 1.5,        // 죽는 모션 시간 (초)
+    respawnTime: 5.0,       // 흑백 카운트다운 (5.0 → 0.0 초)
+    reviveTime: 0.95,       // 초록샘 마을 부활 모션 시간 (초)
+    lossRate: 0.15,         // 아이템 1개당 소실 확률 15% (무기 제외)
+    townSpawnX: 70,         // 초록샘 마을 스폰 지점
+  };
+  // 디스폰 최적화 상수 (2026-12-28 6차)
+  const FIELD_DISPAWN_MS = 60000;   // HP가 깎인 사냥터 몬스터 유지 시간 (1분)
+  const BOSS_DISPAWN_MS = 5000;     // 보스방 이탈 후 보스 디스폰까지 (5초)
 
   const SIZES = {
     green: { w: 16, h: 12 }, yellow: { w: 16, h: 12 }, red: { w: 20, h: 20 }, shard: { w: 10, h: 10 },
@@ -69,13 +87,131 @@
   function toast(msg) { if (global.SL.UI && global.SL.UI.toast) global.SL.UI.toast(msg); }
   function sfx(n) { Audio.play(n); }
 
+  /* ---------- 소통창 공지 (2026-12-28 6차) ----------
+   * 소통창 크기/필터: 플레이어 채팅 + 아래 두 공지만. 시스템 안내·퀘스트·강화 결과 등은 토스트로만 보인다.
+   *   ① (플레이어 이름)이/가 “킹 슬라임” 격퇴!
+   *   ② “킹 슬라임” 격퇴 실패…
+   */
+  function announceNotice(text) {
+    if (global.SL.UI && global.SL.UI.chatNotice) global.SL.UI.chatNotice(text);
+    else if (global.SL.UI && global.SL.UI.chatPush) global.SL.UI.chatPush('notice', null, text);
+  }
+  function emitAnnounce(text) {
+    rt.lastAnnounce = { text: text, ts: Date.now(), by: profile.uid || 'local' };
+    announceNotice(text);
+    publishSharedState();
+  }
+  function announceKingDefeat(name) {
+    const nm = String(name || playerName());
+    emitAnnounce(nm + CFG.josaIGa(nm) + ' “킹 슬라임” 격퇴!');
+  }
+  function announceKingFail() {
+    emitAnnounce('“킹 슬라임” 격퇴 실패…');
+  }
+
+  /* ---------- 사냥터·보스 공유 상태 (2026-12-28 6차) ----------
+   * 모든 사냥터/보스 타이머·스폰·보스 단계는 모든 플레이어가 공유한다.
+   * RTDB 경로(Net.publishWorld): maps/{meadow|swamp|nest} · boss.
+   * 로그인 전이거나 권한이 없으면 Net 은 로컬(outbox)에만 기록하고 게임은 로컬 폴백으로 계속 동작한다.
+   */
+  function mapPlayerCount(mapId) {
+    let n = (state && state.player.map === mapId) ? 1 : 0;
+    const others = (global.SL.Net && global.SL.Net.players) || [];
+    const now = Date.now(), myUid = profile.uid || 'local';
+    others.forEach(function (p) {
+      if (!p || p.map !== mapId || p.uid === myUid) return;
+      if (p.ts && now - p.ts > 20000) return;
+      n++;
+    });
+    return n;
+  }
+  function spawnsSnapshot(mapId) {
+    const o = {};
+    Object.values(rt.monsters).forEach(function (r) {
+      if (r.map !== mapId) return;
+      o[r.id] = { alive: r.alive, hp: Math.round(r.hp * 100) / 100, respawnAt: r.respawnAt || 0, dispawned: !!r.dispawned };
+    });
+    return o;
+  }
+  function bossSnapshot() {
+    const k = rt.king;
+    return {
+      phase: k.phase, alive: k.alive, hp: Math.round(k.hp * 100) / 100, maxHp: k.maxHp,
+      respawnAt: k.respawnAt || 0, playerCount: mapPlayerCount('boss'), lastAnnounce: rt.lastAnnounce || null,
+    };
+  }
+  function sharedWorldSnapshot() {
+    const maps = {};
+    ['meadow', 'swamp', 'nest'].forEach(function (m) { maps[m] = { playerCount: mapPlayerCount(m), spawns: spawnsSnapshot(m) }; });
+    return { maps: maps, boss: bossSnapshot() };
+  }
+  function publishSharedState() {
+    const Net = global.SL.Net;
+    if (!Net || !Net.publishWorld || !rt.monsters || !rt.king) return;
+    if (!rt.worldPubSeen) rt.worldPubSeen = {};
+    const seen = rt.worldPubSeen;
+    function send(path, val) {
+      let j; try { j = JSON.stringify(val); } catch (e) { return; }
+      if (seen[path] === j) return;
+      seen[path] = j;
+      Net.publishWorld(path, val);
+    }
+    ['meadow', 'swamp', 'nest'].forEach(function (m) { send('maps/' + m, { playerCount: mapPlayerCount(m), spawns: spawnsSnapshot(m) }); });
+    send('boss', bossSnapshot());
+  }
+  /* 다른 클라이언트가 공유 월드에 올린 스냅샷을 로컬 상태에 반영 (검증용으로 직접 호출도 가능) */
+  function applyRemoteWorld(w) {
+    if (!w || typeof w !== 'object' || !state || !rt.king) return false;
+    const myUid = profile.uid || 'local';
+    const b = w.boss;
+    if (b && typeof b === 'object') {
+      const la = b.lastAnnounce;
+      if (la && la.text && la.by !== myUid && (!rt.lastAnnounce || (la.ts || 0) > (rt.lastAnnounce.ts || 0))) {
+        rt.lastAnnounce = { text: la.text, ts: la.ts || Date.now(), by: la.by || null };
+        announceNotice(la.text);
+      }
+      if (state.player.map !== 'boss') {
+        // 보스를 직접 싸우지 않고 있을 때 — 공유 보스 상태(단계·HP·5:00 리스폰 타이머)를 따른다
+        const k = rt.king;
+        if (typeof b.phase === 'number') {
+          const phase = b.phase === 3 ? 3 : (b.phase === 2 ? 2 : 1);
+          const maxHp = phase === 3 ? CFG.KING_FINAL.hp : CFG.MONSTERS.king.hp;
+          const hp = typeof b.hp === 'number' ? Math.min(b.hp, maxHp) : maxHp;
+          k.phase = phase; k.maxHp = maxHp; k.hp = hp; k.hpGhost = hp; k.alive = !!b.alive;
+          k.respawnAt = b.respawnAt || 0;
+          if (phase === 3 && k.mode !== 'roll' && k.mode !== 'dizzy') { k.mode = 'dizzy'; k.t = CFG.KING_FINAL.dizzyTime; }
+          if (phase === 1 && k.alive) { k.mode = 'idle'; }
+        } else if (typeof b.respawnAt === 'number' && b.respawnAt > 0 && k.phase === 1 && !k.alive) {
+          k.respawnAt = b.respawnAt;   // 보스 리스폰 타이머도 모든 플레이어가 공유
+        }
+      }
+    }
+    if (w.maps && typeof w.maps === 'object') {
+      Object.keys(w.maps).forEach(function (mapId) {
+        if (state.player.map === mapId) return;   // 내가 있는 사냥터는 로컬 시뮬레이션이 우선
+        const ms = w.maps[mapId]; if (!ms || !ms.spawns) return;
+        Object.keys(ms.spawns).forEach(function (id) {
+          const r = rt.monsters[id], s = ms.spawns[id];
+          if (!r || !s || r.map !== mapId) return;
+          if (typeof s.hp === 'number') { r.hp = Math.min(r.def.hp, Math.max(0, s.hp)); r.hpGhost = r.hp; }
+          r.respawnAt = s.respawnAt || 0; r.dispawned = !!s.dispawned; r.alive = !!s.alive;
+        });
+      });
+    }
+    return true;
+  }
+
+  /* 막타(last hit) 귀속 — 마지막으로 피해를 입힌 플레이어 기록 */
+  function localHitBy() { return { uid: profile.uid || 'local', name: playerName() }; }
+  function isLocalHit(by) { return !by || by.uid === (profile.uid || 'local'); }
+
   /* ---------- 상태 초기값 ---------- */
   function freshMonsters() {
     const m = {};
     Object.values(W.MAP_DATA).forEach(function (map) {
       (map.spawns || []).forEach(function (sp) {
         const def = CFG.MONSTERS[sp.type];
-        const o = { type: sp.type, map: map.id, alive: true, hp: def.hp, respawnAt: 0 };
+        const o = { type: sp.type, map: map.id, alive: true, hp: def.hp, respawnAt: 0, dispawned: false };
         if (def.split) {
           const shDef = shardDefForType(sp.type);
           o.shards = [];
@@ -86,7 +222,7 @@
     });
     ['b_green', 'b_yellow', 'b_red'].forEach(function (id) {
       const def = CFG.MONSTERS[id];
-      const o = { type: id, map: 'boss', alive: false, hp: def.hp, respawnAt: 0 };
+      const o = { type: id, map: 'boss', alive: false, hp: def.hp, respawnAt: 0, dispawned: false };
       if (def.split) {
         const shDef = shardDefForType(id);
         o.shards = [];
@@ -137,6 +273,7 @@
     rt.projectiles.length = 0; rt.fx.length = 0; rt.floats.length = 0;
     rt.input.left = false; rt.input.right = false; rt.jumpReq = false;
     rt.hitstop = 0; rt.bubble = null; rt.townHealAcc = 0;
+    rt.occ = {}; rt.occInit = false; rt.bossDispawnAt = 0;
   }
 
   /* ---------- 런타임 생성 ---------- */
@@ -153,6 +290,7 @@
           alive: s.alive !== undefined ? !!s.alive : true,
           hp: s.hp != null ? s.hp : def.hp, maxHp: def.hp,
           respawnAt: s.respawnAt || 0,
+          dispawned: s.dispawned !== undefined ? !!s.dispawned : false, dispawnAt: 0, lastHitBy: null,
           vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
           state: 'idle', t: 0, cd: 0.4, hitDone: false, hitFlash: 0, burn: null,
           pattern: 0, targetX: null, shockR: 0, hitShock: false,
@@ -164,7 +302,7 @@
           r.shards = [];
           for (let i = 0; i < def.split; i++) {
             const ss = (s.shards && s.shards[i]) || {};
-            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: sp.x + SHARD_OFFSETS[i], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0 });
+            r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: sp.x + SHARD_OFFSETS[i], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + i * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0, lastHitBy: null });
             r.shards[i].hpGhost = r.shards[i].hp;
           }
           // 보상 지급 여부: 새 세이브는 rewarded, 예전 세이브는 "원본 사망 + 분열체 전멸"이면 이미 지급된 것으로 본다
@@ -182,6 +320,7 @@
         id: id, type: id, def: def, map: 'boss',
         homeX: cx + [-96, 0, 96][i], x: cx + [-96, 0, 96][i], y: GY, facing: -1,
         alive: !!s.alive, hp: s.hp != null ? s.hp : def.hp, maxHp: def.hp, respawnAt: 0,
+        dispawned: false, dispawnAt: 0, lastHitBy: null,
         vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
         state: 'idle', t: 0, cd: DEFAULT_ASSIGN[i], hitDone: false, hitFlash: 0, burn: null, shards: null, rewarded: true,
         pattern: 0, targetX: null, shockR: 0, hitShock: false,
@@ -193,7 +332,7 @@
         r.shards = [];
         for (let k = 0; k < def.split; k++) {
           const ss = (s.shards && s.shards[k]) || {};
-          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: r.homeX + SHARD_OFFSETS[k], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0 });
+          r.shards.push({ alive: !!ss.alive, hp: ss.hp != null ? ss.hp : shDef.hp, hpGhost: null, x: r.homeX + SHARD_OFFSETS[k], y: GY, vx: 0, jy: 0, jvy: 0, facing: -1, state: 'idle', t: 0, cd: 0.4 + k * 0.15, hitFlash: 0, burn: null, knockT: 0, knockVx: 0, lastHitBy: null });
           r.shards[k].hpGhost = r.shards[k].hp;
         }
         if (s.rewarded !== undefined) r.rewarded = !!s.rewarded;
@@ -202,14 +341,17 @@
       rt.monsters[id] = r;
     });
     const ks = state.king || {};
+    const kphase = ks.phase || 1;
+    const kmax = kphase === 3 ? CFG.KING_FINAL.hp : CFG.MONSTERS.king.hp;
     rt.king = {
-      phase: ks.phase || 1, alive: ks.alive !== undefined ? !!ks.alive : true,
-      hp: ks.hp != null ? ks.hp : CFG.MONSTERS.king.hp, maxHp: CFG.MONSTERS.king.hp,
+      phase: kphase, alive: ks.alive !== undefined ? !!ks.alive : true,
+      hp: ks.hp != null ? ks.hp : kmax, maxHp: kmax,
       respawnAt: ks.respawnAt || 0,
       x: bossCenter(), y: GY, yOff: 0, vy: 0, facing: -1,
       mode: 'idle', t: 0, cd: 1.4, targetX: bossCenter(), landHalfW: KING.landHalfW, markTotal: 0,
       hitDirect: false, hitShock: false, shockR: 0,
       hitFlash: 0, burn: null, hpGhost: null, knockT: 0, knockVx: 0,
+      rollVx: 0, rollRot: 0, lastHitBy: null,
     };
     rt.king.hpGhost = rt.king.hp;
   }
@@ -219,7 +361,7 @@
     if (!state) return;
     state.player.x = P.x; state.player.facing = P.facing; state.player.map = state.player.map;
     Object.values(rt.monsters).forEach(function (r) {
-      const o = { type: r.type, map: r.map, alive: r.alive, hp: Math.max(0, r.hp), respawnAt: r.respawnAt || 0 };
+      const o = { type: r.type, map: r.map, alive: r.alive, hp: Math.max(0, r.hp), respawnAt: r.respawnAt || 0, dispawned: !!r.dispawned };
       if (r.shards) { o.rewarded = !!r.rewarded; o.shards = r.shards.map(function (s) { return { alive: s.alive, hp: Math.max(0, s.hp) }; }); }
       state.monsters[r.id] = o;
     });
@@ -306,7 +448,7 @@
     const finalAtk = base.atk + wAtk;
     return {
       lv: lv, hpMax: base.hp, atkBase: base.atk, weaponAtk: wAtk, finalAtk: finalAtk,
-      def: base.def, atkSpeed: atkSpeed, critRate: Math.min(100, critRate), burnRate: Math.min(100, burnRate), armorPen: armorPen,
+      atkSpeed: atkSpeed, critRate: Math.min(100, critRate), burnRate: Math.min(100, burnRate), armorPen: armorPen,
       expNeed: CFG.expNeed(lv),
     };
   }
@@ -340,10 +482,118 @@
     });
     if (mapId === 'boss') {
       const k = rt.king;
-      k.mode = 'idle'; k.t = 0; k.yOff = 0; k.vy = 0; k.x = bossCenter(); k.cd = Math.max(k.cd, 1.4); k.shockR = 0;
-      k.targetX = bossCenter(); k.markTotal = 0; k.landHalfW = KING.landHalfW;
-      clearFx('king');
+      if (k.phase === 3) {
+        // 3페이즈(최후의 발악) — 입장 시 헤롱헤롱 상태에서 시작해 3초 뒤 다시 굴러온다
+        k.mode = 'dizzy'; k.t = CFG.KING_FINAL.dizzyTime; k.rollVx = 0; k.rollRot = 0; k.hitDirect = false;
+        k.yOff = 0; k.vy = 0; k.x = clamp(k.x, 46, mapWidth('boss') - 46); k.shockR = 0; k.targetX = k.x; k.markTotal = 0;
+        clearFx('king');
+      } else {
+        k.mode = 'idle'; k.t = 0; k.yOff = 0; k.vy = 0; k.x = bossCenter(); k.cd = Math.max(k.cd, 1.4); k.shockR = 0;
+        k.targetX = bossCenter(); k.markTotal = 0; k.landHalfW = KING.landHalfW;
+        clearFx('king');
+      }
     }
+  }
+
+  /* ---------- 디스폰 최적화 (2026-12-28 6차) ----------
+   * 서버 최적화를 위해 사냥터/보스방에 플레이어가 없을 때 몬스터를 정리한다.
+   *  · 사냥터: HP가 깨이지 않은(hp >= maxHp) 몬스터는 즉시 디스폰.
+   *            HP가 깨인 몬스터는 이탈 시점부터 60초 유지 → 60초 안에 복귀하면 그대로, 지나면 디스폰.
+   *  · 보스방: 보스가 활성(1·2·3페이즈)이면 이탈 시점부터 5초 후 디스폰 + 「“킹 슬라임” 격퇴 실패…」 공지 + 보스 초기화.
+   *            이미 처치된 5:00 리스폰 카운트다운은 그대로 유지.
+   *  · 빈 사냥터에서 리스폰 시간이 돈 개체는 즉시 스폰 대기(디스폰) 상태로 두었다가 플레이어가 들어오면 바로 스폰.
+   */
+  function dispawnMonster(r) {
+    r.alive = false; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.respawnAt = 0; r.dispawnAt = 0; r.dispawned = true;
+    r.burn = null; r.hitFlash = 0; r.state = 'idle'; r.t = 0; r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.knockT = 0; r.knockVx = 0;
+    r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false; r.hitDone = false; r.cd = 0.4; r.lastHitBy = null;
+    if (r.shards) {
+      const shDef = shardDefForType(r.type);
+      r.shards.forEach(function (s) {
+        s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; s.state = 'idle'; s.t = 0; s.vx = 0; s.jy = 0; s.jvy = 0;
+        s.knockT = 0; s.knockVx = 0; s.hitFlash = 0; s.lastHitBy = null;
+      });
+      r.rewarded = false;
+    }
+    clearFx(r.id);
+  }
+
+  function onMapLeave(mapId, now) {
+    if (mapId === 'boss') {
+      const k = rt.king;
+      const active = (k.phase === 1 && k.alive) || k.phase === 2 || (k.phase === 3 && k.alive);
+      if (active) rt.bossDispawnAt = now + BOSS_DISPAWN_MS;   // 이미 처치(리스폰 대기) 상태면 그 5:00 카운트다운은 건드리지 않는다
+      return;
+    }
+    Object.values(rt.monsters).forEach(function (r) {
+      if (r.map !== mapId) return;
+      if (!r.alive) return;
+      const damaged = (r.hp < r.maxHp) || !!(r.shards && r.shards.some(function (s) { return s.alive; }));
+      if (damaged) r.dispawnAt = now + FIELD_DISPAWN_MS;
+      else dispawnMonster(r);
+    });
+  }
+
+  function onMapEnter(mapId, now) {
+    if (mapId === 'boss') { rt.bossDispawnAt = 0; return; }   // 5초 안에 복귀하면 디스폰 취소
+    Object.values(rt.monsters).forEach(function (r) {
+      if (r.map !== mapId) return;
+      r.dispawnAt = 0;                                       // 60초 안에 복귀하면 타이머 해제 · 그대로 유지
+      if (!r.alive && r.respawnAt === 0 && r.dispawned) reviveMonster(r, now);
+    });
+  }
+
+  function syncOccupancy(now) {
+    // 사망 연출 중에는 어느 사냥터에도 플레이어가 없는 것으로 본다 (보스방이면 5초 뒤 디스폰·실패 공지)
+    const curMap = rt.death ? '__dead__' : state.player.map;
+    if (!rt.occInit) {
+      rt.occInit = true; rt.occ = {};
+      CFG.MAP_ORDER.forEach(function (m) {
+        rt.occ[m] = (m === curMap);
+        if (m === curMap) onMapEnter(m, now);
+        else if (m !== 'boss') onMapLeave(m, now);   // 보스는 ‘이탈 전환’이 있을 때만 5초 타이머
+      });
+      return;
+    }
+    CFG.MAP_ORDER.forEach(function (m) {
+      const cur = curMap === m;
+      const was = !!rt.occ[m];
+      if (cur && !was) onMapEnter(m, now);
+      else if (!cur && was) onMapLeave(m, now);
+      rt.occ[m] = cur;
+    });
+  }
+
+  function updateDispawn(now) {
+    Object.values(rt.monsters).forEach(function (r) {
+      if (r.dispawnAt > 0 && now >= r.dispawnAt) dispawnMonster(r);
+    });
+    if (rt.bossDispawnAt > 0 && now >= rt.bossDispawnAt) {
+      rt.bossDispawnAt = 0;
+      announceKingFail();
+      resetBossAfterDispawn();
+      save();
+    }
+  }
+
+  function resetBossAfterDispawn() {
+    const k = rt.king;
+    k.phase = 1; k.alive = true; k.maxHp = CFG.MONSTERS.king.hp; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = k.hp;
+    k.respawnAt = 0; k.x = bossCenter(); k.yOff = 0; k.vy = 0; k.mode = 'idle'; k.t = 0; k.cd = 1.4; k.markTotal = 0;
+    k.shockR = 0; k.burn = null; k.hitFlash = 0; k.rollVx = 0; k.rollRot = 0; k.hitDirect = false; k.lastHitBy = null;
+    k.targetX = bossCenter(); k.landHalfW = KING.landHalfW;
+    clearFx('king');
+    ['b_green', 'b_yellow', 'b_red'].forEach(function (id) {
+      const r = rt.monsters[id]; if (!r) return;
+      r.alive = false; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.respawnAt = 0; r.burn = null; r.hitFlash = 0; r.state = 'idle'; r.t = 0;
+      r.vx = 0; r.jy = 0; r.jvy = 0; r.knockT = 0; r.knockVx = 0; r.lastHitBy = null;
+      if (r.shards) {
+        const shDef = shardDefForType(id);
+        r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; s.state = 'idle'; s.t = 0; s.knockT = 0; s.knockVx = 0; s.lastHitBy = null; });
+        r.rewarded = false;
+      }
+      clearFx(id);
+    });
   }
 
   function enterMap(mapId, x, opts) {
@@ -508,7 +758,7 @@
     if (pl.lv >= CFG.PLAYER.maxLevel) pl.exp = 0;
     if (leveled) {
       const st = CFG.statsAt(pl.lv);
-      toast('레벨 업! Lv.' + pl.lv + ' — HP ' + st.hp + ' / ATK ' + st.atk + ' / DEF ' + st.def);
+      toast('레벨 업! Lv.' + pl.lv + ' — HP ' + st.hp + ' / ATK ' + st.atk);
       sfx('levelup');
     }
     save();
@@ -552,7 +802,7 @@
       if (r.alive) list.push({ kind: 'monster', rt: r, rect: monsterRect(r) });
       if (r.shards) r.shards.forEach(function (sh, i) { if (sh.alive) list.push({ kind: 'shard', rt: r, idx: i, rect: shardRect(sh) }); });
     });
-    if (mapId === 'boss' && rt.king.alive && rt.king.phase === 1) list.push({ kind: 'king', rect: kingRect() });
+    if (mapId === 'boss' && rt.king.alive && (rt.king.phase === 1 || rt.king.phase === 3)) list.push({ kind: 'king', rect: kingRect() });
     return list;
   }
 
@@ -622,6 +872,7 @@
     if (holder.hpGhost == null) holder.hpGhost = holder.hp;
     if (holder.hpGhost < holder.hp) holder.hpGhost = holder.hp;
     holder.hp -= dmg; holder.hitFlash = 0.16;
+    holder.lastHitBy = localHitBy();   // 막타 귀속 기록 (마지막으로 피해를 입힌 플레이어)
     cxp = t.rect.x + t.rect.w / 2; cyp = t.rect.y - 2;
     pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: -32 });
     addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.22, crit: !!crit });
@@ -644,6 +895,7 @@
       holder.hp = 0;
       if (t.kind === 'monster') killMonster(t.rt);
       else if (t.kind === 'shard') killShard(t.rt, t.idx);
+      else if (rt.king.phase === 3) kingDefeated();
       else startPhase2();
     }
     return true;
@@ -664,19 +916,17 @@
 
   /* ---------- 몬스터 처치 ---------- */
   // 처치 보상 1회 지급: EXP · 일반 점액 · 빛나는 전리품 5% 판정 · 처치 통계 · 서브 퀘스트 카운트
-  function grantKillRewards(r) {
+  function grantKillRewards(r, by) {
     const def = r.def;
+    by = by || r.lastHitBy || localHitBy();
+    // 모든 전리품은 막타를 친 플레이어에게만 — 이 클라이언트 플레이어가 막타자가 아니면 지급하지 않는다
+    if (!isLocalHit(by)) return;
     if (def.exp > 0) gainExp(def.exp);
     if (def.drop) {
       addItem(def.drop, 1);
       if (Math.random() < CFG.SHINY_CHANCE) addItem(CFG.ITEMS[def.drop].shinyDrop, 1);
     }
-    // 강화석 확정 드랍: 그린 → 일반 1개 · 옐로우 → 일반 2개 · 레드(원본, 분열체 전멸 시) → 일반 3개
-    if (def.stoneDrop && def.stoneDrop.qty > 0) {
-      const sd = def.stoneDrop;
-      state.stones[sd.stone] = (state.stones[sd.stone] || 0) + sd.qty;
-      pushFloat(P.x, P.y - 46, CFG.STONES[sd.stone].name + ' +' + sd.qty, '#bfe6ff', { life: 1.25, size: 7.6 });
-    }
+    // 2026-12-28 6차: 몬스터 처치 시 강화석 직접 드랍 없음 — 강화석은 빛나는 전리품 교환·합성·분해로만 얻는다.
     // 통계
     let statKey = r.type;
     if (r.type === 'b_green') statKey = 'green';
@@ -697,37 +947,52 @@
 
   function killMonster(r) {
     const def = r.def;
+    const hitBy = r.lastHitBy || localHitBy();
     r.alive = false; r.respawnAt = 0; r.burn = null;
     clearFx(r.id);
     if (def.split) {
-      // 분열체는 개별 보상 없음. 원본의 보상(EXP·점액·5% 빛나는 판정·처치 통계·쿠스트 카운트·리스폰 타이머)은
-      // 분열체 4마리를 모두 처치한 시점에 원본 개체당 1회만 지급한다.
+      // 분열체는 개별 보상 없음. 원본의 보상(EXP·점액·5% 빛나는 판정·처치 통계·퀘스트 카운트·리스폰 타이머)은
+      // 분열체 4마리를 모두 처치한 시점에 ‘마지막 분열체 막타 플레이어’에게 원본 개체당 1회만 지급한다.
       r.rewarded = false;
       const shDef = shardDefForType(r.type);
       r.shards.forEach(function (sh, i) {
         sh.alive = true; sh.hp = shDef.hp; sh.hpGhost = shDef.hp; sh.burn = null;
         sh.x = clamp(r.x + SHARD_OFFSETS[i], 14, mapWidth(r.map) - 14); sh.y = GY;
         sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0; sh.knockT = 0; sh.knockVx = 0;
-        sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0;
+        sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0; sh.lastHitBy = null;
       });
       pushFloat(r.x, GY - 30, def.name + ' 분열!', '#ffb3a0');
     } else {
-      grantKillRewards(r);
+      grantKillRewards(r, hitBy);
       if (def.respawn > 0) r.respawnAt = Date.now() + def.respawn * 1000;
     }
     sfx('kill');
     save();
   }
 
+  // 분열체 1마리 처치 보상 (2026-12-28 6차 추가): 막타 플레이어에게 EXP +4 · 분열체 점액(4G) 1개.
+  // 블랙 레드 분열체(b_shard)는 보스 2페이즈 구성이라 exp 0 · drop null → 아무 것도 지급하지 않는다.
+  function grantShardRewards(r, sh) {
+    const def = shardDefForType(r.type);
+    const by = sh.lastHitBy || r.lastHitBy || localHitBy();
+    if (!isLocalHit(by)) return;
+    if (def.exp > 0) gainExp(def.exp);
+    if (def.drop) addItem(def.drop, 1);
+  }
+
   function killShard(r, idx) {
     const sh = r.shards[idx];
+    const hitBy = sh.lastHitBy || r.lastHitBy || localHitBy();
     sh.alive = false; sh.hp = 0; sh.burn = null;
     if (state.stats.killed.shard != null) state.stats.killed.shard++;
+    grantShardRewards(r, sh);
     sfx('hit');
     const allDead = r.shards.every(function (s) { return !s.alive; });
     if (allDead) {
-      // 분열체 4마리 전멸 = 원본 처치 사이클 완료 → 이 시점에 원본 보상 1회 지급
-      if (!r.rewarded) { r.rewarded = true; grantKillRewards(r); }
+      // 분열체 4마리 전멸 = 원본 처치 사이클 완료 → 마지막 분열체 막타 플레이어에게 원본 보상 1회 지급
+      // (원본 보상은 분열체 보상과 별개로 그대로 유지: EXP 15 · 레드 점액 · 일반 강화석 3 · 빛나는 5% · 15초 리스폰)
+      r.lastHitBy = hitBy;
+      if (!r.rewarded) { r.rewarded = true; grantKillRewards(r, hitBy); }
       if (r.def.respawn > 0) {
         r.respawnAt = Date.now() + r.def.respawn * 1000;
         // 일반 몬스터는 리스폰 대기 텍스트를 띄우지 않는다 (보스만 중앙 카운트다운)
@@ -740,6 +1005,7 @@
 
   function reviveMonster(r, now) {
     r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY;
+    r.dispawned = false; r.dispawnAt = 0; r.lastHitBy = null;
     r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0; r.knockT = 0; r.knockVx = 0;
     r.cd = 0.4 + Math.random() * 0.6; r.respawnAt = 0; r.hitFlash = 0; r.burn = null; r.hitDone = false;
     r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false;
@@ -784,25 +1050,86 @@
       if (r.shards) return r.shards.every(function (s) { return !s.alive; });
       return true;
     });
-    if (allDead) kingDefeated();
+    // 2페이즈 검은 슬라임 3마리를 모두 격퇴하면 보스 처치가 아니라 3페이즈 「최후의 발악 킹 슬라임」 발동!
+    if (allDead) startPhase3();
   }
+
+  /* ---------- 킹 슬라임 3페이즈 — 「최후의 발악 킹 슬라임」 (2026-12-28 6차) ----------
+   * HP 200. 동그랗게 변해 굴러 돌진 → 멈춘 뒤 3초 헤롱헤롱 → 다시 돌진 반복.
+   * 구르기 대미지는 CFG.KING_FINAL.rollDmg (55) — 방어력 제거 후 10레벨 HP 190 기준으로 직접 정한 값.
+   */
+  function startPhase3() {
+    const k = rt.king;
+    if (k.phase === 3) return;
+    k.phase = 3; k.alive = true; k.maxHp = CFG.KING_FINAL.hp; k.hp = CFG.KING_FINAL.hp; k.hpGhost = k.hp;
+    k.x = bossCenter(); k.yOff = 0; k.vy = 0; k.markTotal = 0; k.shockR = 0; k.burn = null; k.hitFlash = 0;
+    k.rollRot = 0; k.lastHitBy = null;
+    startRoll(k, true);
+    toast('최후의 발악! 킹 슬라임이 둥글게 변해 굴러온다! (3페이즈 · HP ' + CFG.KING_FINAL.hp + ')');
+    sfx('bossRoar'); shake(1.2);
+    save();
+  }
+  function startRoll(k, silent) {
+    const dir = P.x >= k.x ? 1 : -1;
+    k.facing = dir;
+    k.rollVx = dir * CFG.KING_FINAL.rollSpeed;
+    k.mode = 'roll'; k.t = CFG.KING_FINAL.rollTime; k.hitDirect = false;
+    k.dustT = 0;
+    if (!silent) sfx('deny');
+  }
+  function updateKingPhase3(dt, now) {
+    const k = rt.king;
+    if (!k.alive) return;
+    const mw = mapWidth('boss');
+    if (k.mode === 'roll') {
+      k.t -= dt;
+      k.x += (k.rollVx || 0) * dt;
+      k.rollRot = (k.rollRot || 0) + Math.abs(k.rollVx || 0) * dt * 0.19;
+      // 굴러가는 먼지 이펙트
+      k.dustT = (k.dustT || 0) - dt;
+      if (k.dustT <= 0) {
+        k.dustT = 0.07;
+        addFx({ type: 'dust', x: k.x - Math.sign(k.rollVx || 1) * 18, y: GY, dir: -Math.sign(k.rollVx || 1), t: 0, life: 0.32, owner: 'king' });
+      }
+      // 타격 판정: 구르기 한 번에 최대 1회 (rollDmg)
+      if (!k.hitDirect && overlap(kingRect(), playerRect())) {
+        if (hurtPlayer(CFG.KING_FINAL.rollDmg, k.x)) k.hitDirect = true;
+      }
+      // 벽(또는 좌우 끝)에 닿거나 굴림 시간이 끝나면 멈춰서 헤롱헤롱
+      let stopped = false;
+      if (k.x <= 46) { k.x = 46; stopped = true; }
+      else if (k.x >= mw - 46) { k.x = mw - 46; stopped = true; }
+      if (stopped || k.t <= 0) {
+        k.mode = 'dizzy'; k.t = CFG.KING_FINAL.dizzyTime; k.rollVx = 0; k.hitDirect = false;
+        addFx({ type: 'dust', x: k.x, y: GY, dir: 0, t: 0, life: 0.38, owner: 'king' });
+        sfx('deny'); shake(0.5);
+      }
+    } else if (k.mode === 'dizzy') {
+      k.t -= dt;
+      if (k.t <= 0) startRoll(k);
+    } else {
+      // 로드/입장 직후 등 상태가 비어 있으면 헤롱헤롱부터
+      k.mode = 'dizzy'; k.t = CFG.KING_FINAL.dizzyTime; k.rollVx = 0;
+    }
+  }
+
   function kingDefeated() {
     const k = rt.king;
-    k.phase = 1; k.alive = false; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000; k.yOff = 0; k.vy = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null; k.hpGhost = 0; k.markTotal = 0;
+    const by = k.lastHitBy || localHitBy();   // 3페이즈 최후의 발악 막타 기준
+    k.phase = 1; k.alive = false; k.maxHp = CFG.MONSTERS.king.hp; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000;
+    k.yOff = 0; k.vy = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null; k.hpGhost = 0; k.markTotal = 0; k.rollVx = 0; k.rollRot = 0; k.hitDirect = false; k.lastHitBy = null;
     clearFx('king');
-    state.stats.killed.king = (state.stats.killed.king || 0) + 1;
-    gainExp(CFG.MONSTERS.king.exp);
-    addItem('slime_black', 1);
-    if (Math.random() < CFG.SHINY_CHANCE) addItem('shiny_black', 1);
-    // 킹 슬라임 → 정제 강화석 1개 확정 드랍
-    const ksd = CFG.MONSTERS.king.stoneDrop;
-    if (ksd && ksd.qty > 0) {
-      state.stones[ksd.stone] = (state.stones[ksd.stone] || 0) + ksd.qty;
-      pushFloat(P.x, P.y - 46, CFG.STONES[ksd.stone].name + ' +' + ksd.qty, '#bfe6ff', { life: 1.25, size: 7.6 });
+    if (isLocalHit(by)) {
+      state.stats.killed.king = (state.stats.killed.king || 0) + 1;
+      gainExp(CFG.MONSTERS.king.exp);
+      addItem('slime_black', 1);
+      if (Math.random() < CFG.SHINY_CHANCE) addItem('shiny_black', 1);
+      // 2026-12-28 6차: 킹 슬라임도 강화석 직접 드랍 없음 (빛나는 칠흑빛 점액 1개 → 정제 강화석 1개 교환으로만)
+      toast('최후의 발악까지 격퇴! 100 EXP + 칠흑빛 점액 획득!');
     }
-    toast('킹 슬라임 2페이즈까지 처치 완료! 100 EXP + 칠흑빛 점액 획득! + ' + CFG.STONES[ksd.stone].name + ' ' + ksd.qty + '개');
     sfx('levelup');
     state.flags.kingSlain = true;
+    announceKingDefeat(by.name);   // (막타 플레이어 이름)이/가 “킹 슬라임” 격퇴!
     autoAdvanceMain();
     save();
   }
@@ -812,16 +1139,20 @@
     k.hitFlash = Math.max(0, k.hitFlash - dt);
     if (k.hpGhost == null) k.hpGhost = k.hp;
     if (k.hpGhost > k.hp) k.hpGhost = Math.max(k.hp, k.hpGhost - dt * k.maxHp * 2.8); else k.hpGhost = k.hp;
-    tickBurn(k, dt, function () { if (k.phase === 1 && k.alive) startPhase2(); });
+    tickBurn(k, dt, function () {
+      if (k.phase === 1 && k.alive) startPhase2();
+      else if (k.phase === 3 && k.alive) kingDefeated();
+    });
     // 5분 리스폰
     if (k.phase === 1 && !k.alive && k.respawnAt > 0 && now >= k.respawnAt) {
-      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0; k.vy = 0; k.markTotal = 0;
+      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = CFG.MONSTERS.king.hp; k.maxHp = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0; k.vy = 0; k.markTotal = 0;
       if (state.player.map === 'boss') { toast('킹 슬라임이 다시 나타났다!'); sfx('bossRoar'); }
       save();
     }
     if (state.player.map !== 'boss') return;
     if (k.phase === 2) { checkBossDefeat(); return; }
     if (!k.alive) return;
+    if (k.phase === 3) { updateKingPhase3(dt, now); return; }
     const mw = mapWidth('boss');
     k.cd = Math.max(0, k.cd - dt);
     if (k.x >= P.x) k.facing = -1; else k.facing = 1;
@@ -1037,11 +1368,22 @@
       }
     });
     updateKing(dt, now);
-    // 리스폰 (모든 맵)
+    // 리스폰 (모든 맵) — 빈 사냥터에서 리스폰 시간이 돈 개체는 즉시 스폰 가능한 ‘디스폰’ 상태로 두었다가 플레이어가 들어오면 바로 스폰
     Object.values(rt.monsters).forEach(function (r) {
-      if (!r.alive && r.respawnAt > 0 && now >= r.respawnAt) reviveMonster(r, now);
-      // 분열체가 전부 죽었는데 타이머가 비어 있으면 시작 (로드 직후 등 · 예전 세이브 호환)
-      if (!r.alive && r.respawnAt === 0 && r.shards && r.shards.length && r.shards.every(function (s) { return !s.alive; })) {
+      const occupied = !!rt.occ[r.map];
+      if (!r.alive && r.respawnAt > 0 && now >= r.respawnAt) {
+        if (occupied) reviveMonster(r, now);
+        else {
+          r.respawnAt = 0; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.alive = false; r.dispawned = true; r.dispawnAt = 0; r.burn = null;
+          if (r.shards) {
+            const shDef = shardDefForType(r.type);
+            r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; });
+            r.rewarded = false;
+          }
+        }
+      }
+      // 분열체가 전부 죽었는데 타이머가 비어 있으면 시작 (로드 직후 등 · 예전 세이브 호환 · 디스폰 상태는 제외)
+      if (!r.alive && r.respawnAt === 0 && !r.dispawned && r.shards && r.shards.length && r.shards.every(function (s) { return !s.alive; })) {
         r.rewarded = true;
         if (r.def.respawn > 0) r.respawnAt = now + r.def.respawn * 1000;
       }
@@ -1081,10 +1423,11 @@
   /* ---------- 플레이어 피격 ---------- */
   function hurtPlayer(rawAtk, srcX) {
     const now = Date.now();
+    if (rt.death) return false;
     if (now < P.invulnUntil) return false;
     if (state.player.map === 'town') return false;
-    const s = playerStats();
-    const dmg = Math.max(1, rawAtk - s.def);
+    // 2026-12-28 6차: 방어력 감산 없음 — 몬스터 공격력이 그대로 HP에서 깎인다
+    const dmg = Math.max(1, rawAtk);
     state.player.hp = Math.max(0, state.player.hp - dmg);
     P.invulnUntil = now + CFG.PLAYER.invulnMs;
     P.hurtAnim = 0.25;
@@ -1098,14 +1441,83 @@
     return true;
   }
 
+  /* ---------- 사망 · 아이템 소실 · 부활 (2026-12-28 6차 추가 요청) ----------
+   *  · 사망 시 인벤토리의 개별 아이템(몬스터 전리품 · 빛나는 전리품 · 강화석 · 방지권 · 물약) 1개마다
+   *    독립적으로 15% 확률로 소실된다. 무기(weapons)는 제외, 칠흑빛 점액은 protectedMin(최소 1개) 보호 유지.
+   *  · HP 0 → 1.5초 죽는 모션(조작 잠금) → 화면 흑백 + 「사망하였습니다」 빨간색 + 「리스폰까지 남은 시간」
+   *    + 5.0 초 → 0.0 초 카운트다운 → 초록샘 마을 스폰 지점에서 부활 모션(빛기둥 · 0.95초)과 함께 HP 100% 회복.
+   */
+  function applyDeathItemLoss(randFn) {
+    const rnd = typeof randFn === 'function' ? randFn : Math.random;
+    const lost = [];
+    function rollUnits(n) { let k = 0; for (let i = 0; i < n; i++) if (rnd() < DEATH.lossRate) k++; return k; }
+    // 일반 아이템(점액 · 빛나는 전리품 · 방지권) — protectedMin 이 있는 아이템(칠흑빛 점액)은 그 수량을 넘어서는 만큼만 소실 가능
+    Object.keys(state.items).forEach(function (k) {
+      const have = state.items[k] || 0; if (have <= 0) return;
+      const it = CFG.ITEMS[k]; if (!it) return;
+      const floor = it.protectedMin != null ? it.protectedMin : 0;
+      let lostN = Math.min(rollUnits(have), Math.max(0, have - floor));
+      if (lostN > 0) { state.items[k] -= lostN; lost.push({ key: k, name: it.name, n: lostN }); }
+    });
+    // 강화석
+    CFG.STONE_ORDER.forEach(function (k) {
+      const have = state.stones[k] || 0; if (have <= 0) return;
+      const lostN = rollUnits(have);
+      if (lostN > 0) { state.stones[k] -= lostN; lost.push({ key: k, name: CFG.STONES[k].name, n: lostN }); }
+    });
+    // 하위 HP 물약
+    const pot = state.player.potions || 0;
+    if (pot > 0) {
+      const lostN = rollUnits(pot);
+      if (lostN > 0) { state.player.potions -= lostN; lost.push({ key: 'potion', name: CFG.POTION.name, n: lostN }); }
+    }
+    // 무기(state.weapons)는 제외 — 절대 잃지 않는다
+    const text = lost.length
+      ? ('잃은 아이템: ' + lost.map(function (x) { return x.name + ' -' + x.n; }).join(', '))
+      : '잃은 아이템 없음';
+    refreshSubReady();
+    return { list: lost, text: text };
+  }
+
   function onPlayerDeath() {
+    if (rt.death) return;
     state.stats.deaths = (state.stats.deaths || 0) + 1;
+    state.player.hp = 0;
+    rt.input.left = false; rt.input.right = false;
+    rt.projectiles.length = 0;
+    const lost = applyDeathItemLoss();
+    rt.death = { phase: 'motion', t: DEATH.motionTime, motionTotal: DEATH.motionTime, total: DEATH.respawnTime, lost: lost.list, lostText: lost.text };
+    addFx({ type: 'deathburst', x: P.x, y: GY - 14, t: 0, life: 0.6 });
+    addFx({ type: 'dust', x: P.x, y: GY, dir: 0, t: 0, life: 0.32 });
+    sfx('deny'); shake(0.9);
+    save();
+  }
+
+  function updateDeath(dt) {
+    const d = rt.death; if (!d) return;
+    if (d.phase === 'motion') {
+      d.t -= dt;
+      if (d.t <= 0) { d.phase = 'countdown'; d.t = d.total; }
+    } else if (d.phase === 'countdown') {
+      d.t -= dt;
+      if (d.t <= 0) { d.t = 0; doRevive(); }
+    }
+  }
+
+  function doRevive() {
+    const d = rt.death;
+    const lostText = d && d.lostText ? d.lostText : '';
     const st = CFG.statsAt(state.player.lv);
-    state.player.hp = st.hp;
-    enterMap('town', 70, { silent: true, facing: 1 });
+    state.player.hp = st.hp;                       // HP 100% 회복
+    rt.death = null;
+    rt.reviveT = DEATH.reviveTime;                 // 부활 모션
+    enterMap('town', DEATH.townSpawnX, { silent: true, facing: 1 });
     P.invulnUntil = Date.now() + 1500;
-    toast('쓰러졌어요… 초록샘 마을에서 다시 일어났어요.');
-    sfx('deny');
+    P.vx = 0; P.vy = 0; P.onGround = true;
+    addFx({ type: 'revive', x: DEATH.townSpawnX, y: GY, t: 0, life: DEATH.reviveTime });
+    for (let i = 0; i < 5; i++) addFx({ type: 'dust', x: DEATH.townSpawnX + (i - 2) * 9, y: GY, dir: 0, t: 0, life: 0.28 + i * 0.05 });
+    toast('초록샘 마을에서 부활했습니다! HP ' + st.hp + ' / ' + st.hp + (lostText ? ' · ' + lostText : ''));
+    sfx('quest');
     save();
   }
 
@@ -1231,11 +1643,13 @@
   function exchangeShiny(key) {
     const it = CFG.ITEMS[key];
     if (!it || !it.shiny) return { ok: false, reason: 'item' };
+    const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
+    if (!ex) return { ok: false, reason: 'item' };
     const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;   // 빛나는 전리품 1개 소모
-    const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;  // 해당 계열 강화석 10개 지급
+    const gain = ex.qty;                                  // 매핑: 녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1
     if ((state.items[key] || 0) < need) return { ok: false, reason: 'items', need: need };
     state.items[key] -= need;
-    const stone = it.stone;
+    const stone = ex.stone;
     state.stones[stone] = (state.stones[stone] || 0) + gain;
     sfx('enhanceOk');
     toast(CFG.STONES[stone].name + ' ' + gain + '개로 교환했어요!');
@@ -1392,16 +1806,9 @@
     let maxX = mapW - 8;
     if (state.player.map === 'boss' && !state.flags.pathOpen) maxX = 622; // 봉인된 길 벽
     P.x = clamp(P.x, 8, maxX);
-    // 바닥 / 발판 (원웨이)
+    // 바닥 (평지)
     P.onGround = false;
     if (P.y >= GY) { P.y = GY; P.vy = 0; P.onGround = true; }
-    const plats = mapData(state.player.map).platforms || [];
-    for (let i = 0; i < plats.length; i++) {
-      const pl = plats[i];
-      if (P.vy >= 0 && prevY <= pl.y + 1 && P.y >= pl.y && P.x >= pl.x - 3 && P.x <= pl.x + pl.w + 3) {
-        if (!P.onGround || pl.y < P.y) { P.y = pl.y; P.vy = 0; P.onGround = true; }
-      }
-    }
     if (wasAir && P.onGround) addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.2 });
   }
 
@@ -1441,6 +1848,21 @@
     // 가벼운 히트스톱 (타격 순간 짧게 정지)
     if (rt.hitstop > 0) { rt.hitstop = Math.max(0, rt.hitstop - dt); updateCamera(dt); return; }
     const now = Date.now();
+    // 사망 연출(죽는 모션 1.5초 → 흑백 카운트다운 5.0초 → 부활 모션) 중에는 조작·전투를 잠그고 타이머만 흐음린다
+    if (rt.death) {
+      syncOccupancy(now);
+      updateDispawn(now);
+      updateDeath(dt);
+      updateFx(dt);
+      updateCamera(dt);
+      publishSharedState();
+      return;
+    }
+    if (rt.reviveT > 0) rt.reviveT = Math.max(0, rt.reviveT - dt);
+    // 맵 점유(플레이어 존재) 전환 처리 + 디스폰 타이머 (2026-12-28 6차)
+    syncOccupancy(now);
+    updateDispawn(now);
+    publishSharedState();
     // 쿨다운/애니메이션
     P.attackCd = Math.max(0, P.attackCd - dt);
     P.skillCd = Math.max(0, P.skillCd - dt);
@@ -1490,12 +1912,16 @@
         quickSlots: (state.quickSlots || [null, null, null]).slice(),
         items: Object.assign({}, state.items), stones: Object.assign({}, state.stones),
         stats: s, quests: JSON.parse(JSON.stringify(state.quests)), flags: JSON.parse(JSON.stringify(state.flags)),
-        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt, x: Math.round(rt.king.x * 10) / 10, yOff: Math.round((rt.king.yOff || 0) * 10) / 10, targetX: rt.king.targetX != null ? Math.round(rt.king.targetX * 10) / 10 : null, markTotal: rt.king.markTotal || 0, landHalfW: rt.king.landHalfW || 0, t: Math.round((rt.king.t || 0) * 1000) / 1000 },
+        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, maxHp: rt.king.maxHp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt, x: Math.round(rt.king.x * 10) / 10, yOff: Math.round((rt.king.yOff || 0) * 10) / 10, targetX: rt.king.targetX != null ? Math.round(rt.king.targetX * 10) / 10 : null, markTotal: rt.king.markTotal || 0, landHalfW: rt.king.landHalfW || 0, t: Math.round((rt.king.t || 0) * 1000) / 1000, rollVx: rt.king.rollVx || 0, facing: rt.king.facing, lastHitBy: rt.king.lastHitBy || null, bossDispawnAt: rt.bossDispawnAt || 0 },
         monsters: Object.keys(rt.monsters).reduce(function (o, id) {
           const r = rt.monsters[id];
-          o[id] = { alive: r.alive, hp: r.hp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, knockT: r.knockT || 0, pattern: r.pattern || 0, shockR: Math.round((r.shockR || 0) * 10) / 10, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x) }; }) : undefined };
+          o[id] = { alive: r.alive, hp: r.hp, maxHp: r.maxHp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, dispawned: !!r.dispawned, dispawnAt: r.dispawnAt || 0, state: r.state, knockT: r.knockT || 0, pattern: r.pattern || 0, shockR: Math.round((r.shockR || 0) * 10) / 10, lastHitBy: r.lastHitBy || null, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x), lastHitBy: sh.lastHitBy || null }; }) : undefined };
           return o;
         }, {}),
+        occupancy: Object.assign({}, rt.occ),
+        bossDispawnAt: rt.bossDispawnAt || 0,
+        death: rt.death ? { phase: rt.death.phase, t: Math.round(rt.death.t * 1000) / 1000, total: rt.death.total, lost: rt.death.lost, lostText: rt.death.lostText } : null,
+        reviveT: rt.reviveT || 0,
         projectiles: rt.projectiles.length,
         nearbyNpc: rt.nearbyNpc,
         killed: Object.assign({}, state.stats.killed),
@@ -1505,18 +1931,47 @@
     warp: function (mapId, x) { enterMap(mapId, x == null ? 60 : x, { silent: true }); },
     setPos: function (x) { P.x = x; P.y = GY; P.vy = 0; },
     hurt: function (id, dmg) {
-      if (id === 'king') { rt.king.hp = Math.max(0, rt.king.hp - dmg); if (rt.king.hp <= 0) startPhase2(); return rt.king.hp; }
+      const by = localHitBy();
+      if (id === 'king') {
+        if (rt.king.phase === 2) return rt.king.hp;
+        rt.king.lastHitBy = by;
+        rt.king.hp = Math.max(0, rt.king.hp - dmg);
+        if (rt.king.hp <= 0) {
+          if (rt.king.phase === 3) kingDefeated(); else startPhase2();
+        }
+        return rt.king.hp;
+      }
       const r = rt.monsters[id];
       if (!r || !r.alive) return null;
+      r.lastHitBy = by;
       r.hp = Math.max(0, r.hp - dmg);
       if (r.hp <= 0) killMonster(r);
       return r.hp;
     },
     hurtShard: function (id, idx, dmg) {
       const r = rt.monsters[id]; if (!r || !r.shards || !r.shards[idx].alive) return null;
-      const sh = r.shards[idx]; sh.hp = Math.max(0, sh.hp - dmg);
+      const sh = r.shards[idx]; sh.lastHitBy = localHitBy(); sh.hp = Math.max(0, sh.hp - dmg);
       if (sh.hp <= 0) killShard(r, idx);
       return sh.hp;
+    },
+    // 보스 3페이즈(최후의 발악) 즉시 격퇴 — 테스트·검증용
+    finishPhase3: function () {
+      const k = rt.king;
+      if (k.phase === 2) startPhase3();
+      if (k.phase !== 3) return false;
+      k.lastHitBy = localHitBy(); k.hp = 0; kingDefeated();
+      return true;
+    },
+    // 디스폰·리스폰 타이머를 sec 초만큼 앞당긴다 (테스트·검증용 — 실제 시계는 그대로)
+    debugAdvanceTimers: function (sec) {
+      const ms = Math.max(0, Number(sec) || 0) * 1000;
+      Object.values(rt.monsters).forEach(function (r) {
+        if (r.respawnAt > 0) r.respawnAt -= ms;
+        if (r.dispawnAt > 0) r.dispawnAt -= ms;
+      });
+      if (rt.king.respawnAt > 0) rt.king.respawnAt -= ms;
+      if (rt.bossDispawnAt > 0) rt.bossDispawnAt -= ms;
+      return { sec: ms / 1000 };
     },
     setRespawn: function (id, ms) {
       if (id === 'king') { rt.king.respawnAt = Date.now() + ms; return rt.king.respawnAt; }
@@ -1537,6 +1992,28 @@
     refreshQuests: function () { refreshSubReady(); },
     gainExp: function (n) { gainExp(n); },
     thunder: function () { return rt.projectiles.length; },
+    // 사망 연출 즉시 트리거 (테스트·검증용)
+    killPlayer: function () { state.player.hp = 0; onPlayerDeath(); return !!rt.death; },
+    // 사망 타이머를 sec 초만큼 앞당긴다 (죽는 모션 → 카운트다운 → 부활)
+    advanceDeath: function (sec) {
+      let left = Math.max(0, Number(sec) || 0);
+      let guard = 0;
+      while (rt.death && left > 0 && guard++ < 20) {
+        const d = rt.death;
+        if (left < d.t) { d.t -= left; left = 0; }
+        else { left -= d.t; d.t = 0; updateDeath(0.0001); }
+      }
+      return rt.death ? { phase: rt.death.phase, t: rt.death.t } : { phase: 'revived', reviveT: rt.reviveT };
+    },
+    // 사망 아이템 소실 확률 통계 (결정적 LCG 시드 — 15% 검증용)
+    simulateDeathLoss: function (trials, units, seed) {
+      let s = (seed || 12345) >>> 0;
+      function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+      let lost = 0, tot = 0;
+      for (let t = 0; t < (trials || 1000); t++) for (let i = 0; i < (units || 20); i++) { tot++; if (rnd() < DEATH.lossRate) lost++; }
+      return { trials: trials || 1000, units: units || 20, total: tot, lost: lost, rate: lost / tot, p: DEATH.lossRate };
+    },
+    applyDeathLoss: function (randFn) { return applyDeathItemLoss(randFn); },
   };
 
   global.SL.Engine = {
@@ -1555,7 +2032,8 @@
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,
     acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,
-    bossCenter: bossCenter, KING: KING, SIZES: SIZES, GY: GY,
+    bossCenter: bossCenter, KING: KING, SIZES: SIZES, GY: GY, DEATH: DEATH,
+    publishSharedState: publishSharedState, sharedWorldSnapshot: sharedWorldSnapshot, applyRemoteWorld: applyRemoteWorld,
     debug: debug,
   };
 })(window);

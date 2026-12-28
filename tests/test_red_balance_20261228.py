@@ -64,16 +64,17 @@ with sync_playwright() as p:
     cfg = json.loads(ev("""JSON.stringify({
       yellow: __SLIME__.CFG.MONSTERS.yellow, red: __SLIME__.CFG.MONSTERS.red, b_red: __SLIME__.CFG.MONSTERS.b_red,
       green: __SLIME__.CFG.MONSTERS.green, rules: __SLIME__.CFG.STONE_RULES,
-      shinyIn: __SLIME__.CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT, shinyOut: __SLIME__.CFG.PROVISIONAL.SHINY_EXCHANGE_STONES,
+      shinyIn: __SLIME__.CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT, shinyEx: __SLIME__.CFG.PROVISIONAL.SHINY_EXCHANGE,
       descs: ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].map(k => __SLIME__.CFG.ITEMS[k].desc)
     })"""))
-    check('② 옐로우 슬라임 최대 HP 100 (그린 90 · 레드 300은 유지)', cfg['yellow']['hp'] == 100 and cfg['green']['hp'] == 90 and cfg['red']['hp'] == 300, cfg['yellow'])
-    check('① 레드 충격파 설정: 피해 30 · 범위 46 · 블랙 레드 50 (둘 다 charge 패턴 공유)',
-          cfg['red']['shockDmg'] == 30 and cfg['red']['shockRadius'] == 46 and cfg['b_red']['shockDmg'] == 30 and cfg['b_red']['shockRadius'] == 50
+    check('② 옐로우 슬라임 최대 HP 150 · 공격력 30 (그린 90·12 · 레드 360·45) — 6차 수치', cfg['yellow']['hp'] == 150 and cfg['yellow']['atk'] == 30 and cfg['green']['hp'] == 90 and cfg['red']['hp'] == 360 and cfg['red']['atk'] == 45, cfg['yellow'])
+    check('① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)',
+          cfg['red']['shockDmg'] == 40 and cfg['red']['shockRadius'] == 46 and cfg['b_red']['shockDmg'] == 30 and cfg['b_red']['shockRadius'] == 50
           and cfg['red']['kind'] == 'charge' and cfg['b_red']['kind'] == 'charge', (cfg['red'], cfg['b_red']))
-    check('③④ 강화 경제 상수: 빛나는 전리품 1→3 · 합성 3→1 · 분해 1→2',
-          cfg['shinyIn'] == 1 and cfg['shinyOut'] == 3 and cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}
-          and all('3개' in d for d in cfg['descs']), (cfg['shinyIn'], cfg['shinyOut'], cfg['rules']))
+    check('③④ 강화 경제 상수: 빛나는 전리품 교환(녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1) · 합성 3→1 · 분해 1→2',
+          cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 1}, 'shiny_yellow': {'stone': 'common', 'qty': 2}, 'shiny_red': {'stone': 'common', 'qty': 3}, 'shiny_black': {'stone': 'uncommon', 'qty': 1}}
+          and cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}
+          and '1개' in cfg['descs'][0] and '2개' in cfg['descs'][1] and '3개' in cfg['descs'][2] and '1개' in cfg['descs'][3], (cfg['shinyIn'], cfg['shinyEx'], cfg['rules']))
 
     # ============================================================
     # B. 레드 슬라임: 웅크림 예고 → 점프 → 착지 충격파 (실제 런타임)
@@ -110,8 +111,8 @@ with sync_playwright() as p:
     check('① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시',
           seen['markFx'] >= 1 and seen['shockFx'] >= 1 and seen['fxRed'] is True and seen['markRadius'] == 46 and seen['shockRadius'] == 46,
           {k: seen[k] for k in ('markFx', 'shockFx', 'fxRed', 'markRadius', 'shockRadius')})
-    check('① 착지 충격파 피해(30 − DEF 2 = 28) + 넉백: HP 999→971 · 플레이어가 밀려남 ≥ 5px',
-          abs(seen['hpAfter'] - (hp0 - 28)) < 0.01 and seen['xDev'] >= 5, (seen['hpAfter'], seen['xDev']))
+    check('① 착지 충격파 피해(40 · DEF 없음) + 넉백: HP 999→959 · 플레이어가 밀려남 ≥ 5px',
+          abs(seen['hpAfter'] - (hp0 - 40)) < 0.01 and seen['xDev'] >= 5, (seen['hpAfter'], seen['xDev']))
 
     # 번갈아 발동: 충격파 뒤에는 다시 돌진 패턴
     page.wait_for_timeout(700)
@@ -149,7 +150,7 @@ with sync_playwright() as p:
     # ============================================================
     ev("__SLIME__.Engine.debug.warp('meadow', 300)"); page.wait_for_timeout(250)
     y = json.loads(ev("JSON.stringify((() => { const r = __SLIME__.Engine.rt.monsters['yellow_A']; return { hp: r.hp, maxHp: r.maxHp }; })())"))
-    check('② 옐로우 슬라임 런타임 최대 HP 100 (시작 HP 100)', y['hp'] == 100 and y['maxHp'] == 100, y)
+    check('② 옐로우 슬라임 런타임 최대 HP 150 (시작 HP 150)', y['hp'] == 150 and y['maxHp'] == 150, y)
     shot('yellow_hp_100')
 
     # ============================================================
@@ -165,9 +166,9 @@ with sync_playwright() as p:
     ex0 = st()
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     ex1 = st()
-    check('③ 대장장이 교환: 빛나는 전리품 1개 → 일반 강화석 3개 (차감·지급) · UI 「강화석 3개」 표시',
-          '빛나는 전리품 1개' in ex_txt and '강화석 3개' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
-          and ex1['stones']['common'] == ex0['stones']['common'] + 3, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
+    check('③ 대장장이 교환: 빛나는 녹색빛 1개 → 일반 강화석 1개 (차감·지급) · UI 「일반 강화석 1개」 표시',
+          '빛나는 전리품 1개' in ex_txt and '일반 강화석 1개' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
+          and ex1['stones']['common'] == ex0['stones']['common'] + 1, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
     shot('exchange_3_stones')
 
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(180)
@@ -199,15 +200,15 @@ with sync_playwright() as p:
     page.locator('.modal-box').screenshot(path=f'{SHOTS}/synth3_decomp2_modal.png')
     ev("__SLIME__.UI.closeModal()")
 
-    # 권장 보스 클리어 레벨 Lv.10 안내(퀘스트·보스방 표지판)
+    # 권장 레벨 표시 완전 제거 (2026-12-28 6차)
     ev("__SLIME__.UI.openQuests()"); page.wait_for_timeout(160)
     q_txt = page.inner_text('#modal-body')
-    lv10 = json.loads(ev("JSON.stringify({ desc: __SLIME__.CFG.MAIN_QUESTS[2].desc, bossSigns: SL.World.MAP_DATA.boss.signs.map(s => s.text), nestSigns: SL.World.MAP_DATA.nest.signs.map(s => s.text) })"))
-    check('권장 보스 클리어 레벨 Lv.10: 퀘스트 설명·진행 문구·보스방/둥지 표지판에 표시',
-          '권장 레벨 Lv.10' in lv10['desc'] and any('Lv.10' in t for t in lv10['bossSigns']) and any('Lv.10' in t for t in lv10['nestSigns']) and '권장' in q_txt and 'Lv.10' in q_txt, (lv10, q_txt.replace('\n', ' ')[:90]))
+    lv10 = json.loads(ev("JSON.stringify({ desc: __SLIME__.CFG.MAIN_QUESTS[2].desc, bossSigns: SL.World.MAP_DATA.boss.signs.map(s => s.text), nestSigns: SL.World.MAP_DATA.nest.signs.map(s => s.text), allSigns: Object.values(SL.World.MAP_DATA).flatMap(m => (m.signs||[]).map(s => s.text)) })"))
+    check('권장 레벨 표시 0건: 퀘스트 설명·진행 문구·보스방/둥지 표지판·모든 표지판 어디에도 「권장」「Lv.10」 없음',
+          '권장' not in lv10['desc'] and 'Lv.10' not in lv10['desc'] and not any('권장' in t or 'Lv.10' in t for t in lv10['allSigns']) and '권장' not in q_txt and 'Lv.10' not in q_txt, (lv10, q_txt.replace('\n', ' ')[:90]))
     ev("__SLIME__.UI.closeModal()")
     ev("__SLIME__.Engine.debug.warp('boss', 336)"); page.wait_for_timeout(300)
-    shot('boss_sign_recommend_lv10')
+    shot('r6_boss_no_recommend_ok')
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])
     check('데스크톱 실패 네트워크 요청 0건', len(fails) == 0, fails[:5])

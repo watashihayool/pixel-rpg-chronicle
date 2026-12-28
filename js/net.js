@@ -21,6 +21,10 @@
   const EVENTS_PATH = 'rooms/slimeRpg_lobby/events';
   const CHAT_PATH = EVENTS_PATH + '/chat';
   const PRESENCE_PATH = EVENTS_PATH + '/presence';
+  /* 2026-12-28 6차: 사냥터·보스 공유 상태 (모든 플레이어가 같은 타이머/스폰/보스 상태를 본다)
+   * 경로: rooms/slimeRpg_lobby/world/maps/{mapId} (playerCount · spawns) · .../world/boss (phase · hp · maxHp · respawnAt · playerCount · lastAnnounce)
+   * 권한이 없거나 로그인 전이면 로컬 폴백(Net.publishWorld 는 outbox 에만 기록) 으로 안전하게 동작한다. */
+  const WORLD_PATH = EVENTS_PATH + '/world';
   const SESSION_FLAG = 'slime_rpg_was_logged_in';
   const PRESENCE_TTL = 20000;
 
@@ -30,11 +34,13 @@
   let status = 'guest';           // guest | idle(로그인됨, 실시간 미시작) | connecting | connected | denied | local | error
   let roster = [];
   let bubbleMap = {};
-  let chatUnsub = null, presUnsub = null, myPresenceRef = null;
-  let chatRef = null;
+  let chatUnsub = null, presUnsub = null, worldUnsub = null, myPresenceRef = null;
+  let chatRef = null, worldRef = null;
+  let worldSnap = null, worldWritable = true, worldWarned = false;
+  let worldOutbox = [];           // 로컬 폴백 포함 발행 기록 (검증용)
   let lastSent = null, lastSentAt = 0;
   let everAuth = false;
-  const listeners = { auth: null, chat: null, status: null };
+  const listeners = { auth: null, chat: null, status: null, world: null };
   const Net = { players: [] };
 
   function setStatus(s, detail) {
@@ -72,6 +78,7 @@
     if (l.auth) listeners.auth = l.auth;
     if (l.chat) listeners.chat = l.chat;
     if (l.status) listeners.status = l.status;
+    if (l.world) listeners.world = l.world;
   };
 
   Net.init = async function () {
@@ -139,7 +146,8 @@
   function stopRealtime() {
     try { if (chatUnsub) chatUnsub(); } catch (e) {}
     try { if (presUnsub) presUnsub(); } catch (e) {}
-    chatUnsub = null; presUnsub = null;
+    try { if (worldUnsub) worldUnsub(); } catch (e) {}
+    chatUnsub = null; presUnsub = null; worldUnsub = null; worldRef = null; worldSnap = null;
     if (fb && myPresenceRef) {
       try { fb.dbMod.remove(myPresenceRef).catch(function () {}); } catch (e) {}
     }
@@ -156,7 +164,8 @@
   function stopRealtimeSafe() {
     try { if (chatUnsub) chatUnsub(); } catch (e) {}
     try { if (presUnsub) presUnsub(); } catch (e) {}
-    chatUnsub = null; presUnsub = null; myPresenceRef = null; chatRef = null;
+    try { if (worldUnsub) worldUnsub(); } catch (e) {}
+    chatUnsub = null; presUnsub = null; worldUnsub = null; myPresenceRef = null; chatRef = null; worldRef = null;
     roster = []; Net.players = [];
   }
 
@@ -188,10 +197,51 @@
       }, function (err) { onRealtimeError(err); });
       myPresenceRef = dbMod.ref(db, PRESENCE_PATH + '/' + currentUser.uid);
       try { dbMod.onDisconnect(myPresenceRef).remove().catch(function () {}); } catch (e) {}
+      // 공유 월드 상태(사냥터 스폰 · 보스 타이머) 구독 — 권한이 없어도 채팅 세션은 끊지 않는다
+      try {
+        worldRef = dbMod.ref(db, WORLD_PATH);
+        worldUnsub = dbMod.onValue(worldRef, function (snap) {
+          worldSnap = snap.val() || {};
+          if (listeners.world) { try { listeners.world(worldSnap); } catch (e) {} }
+        }, function (err) {
+          worldWritable = false; worldRef = null;
+          if (!worldWarned) { worldWarned = true; console.warn('[SL.Net] 공유 월드 상태를 읽을 수 없어 로컬로 동작합니다:', String((err && (err.code || err.message)) || err)); }
+        });
+      } catch (e) { worldRef = null; }
       lastSent = null; lastSentAt = 0;
       Net.updatePresence(me, true);
     } catch (e) { onRealtimeError(e); }
   };
+
+  /* 공유 월드 상태 발행 — RTDB 경로 예: maps/meadow · boss. 미연결/권한 없음이면 outbox 에만 쌓고 로컬로 계속 동작. */
+  Net.publishWorld = function (path, value) {
+    const rec = { path: String(path), value: value, ts: Date.now(), realtime: !!(fb && worldRef && worldWritable) };
+    worldOutbox.push(rec);
+    if (worldOutbox.length > 60) worldOutbox.shift();
+    if (fb && worldRef && worldWritable && currentUser) {
+      try {
+        fb.dbMod.set(fb.dbMod.ref(fb.db, WORLD_PATH + '/' + path), value).catch(function (err) {
+          worldWritable = false;
+          if (!worldWarned) { worldWarned = true; console.warn('[SL.Net] 공유 월드 상태를 쓸 수 없어 로컬로 동작합니다:', String((err && (err.code || err.message)) || err)); }
+        });
+      } catch (e) { worldWritable = false; }
+    }
+    return rec;
+  };
+  /* 보스 공지(격퇴/실패)처럼 모든 플레이어에게 한 번만 보여야 하는 공지를 공유 월드에 남길 때 */
+  Net.publishAnnounce = function (path, text) {
+    return Net.publishWorld(path, { text: String(text || ''), ts: Date.now(), by: currentUser ? currentUser.uid : 'local' });
+  };
+  Net.world = function () { return worldSnap; };
+  Net.worldOutbox = function () { return worldOutbox.slice(); };
+  Net.worldWritable = function () { return !!(fb && worldRef && worldWritable); };
+  /* 검증용: 실제 서버 대신 다른 플레이어가 쓴 공유 월드 스냅샷을 주입 */
+  Net.debugSimulateWorld = function (obj) {
+    worldSnap = obj || {};
+    if (listeners.world) { try { listeners.world(worldSnap); } catch (e) {} }
+    return true;
+  };
+  Net.debugClearOutbox = function () { worldOutbox = []; };
 
   Net.updatePresence = function (me, force) {
     if (!fb || !currentUser || !myPresenceRef) return;

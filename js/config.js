@@ -38,12 +38,14 @@
     SHINY_BLACK_PRICE: 1000,              // 빛나는 칠흑빛 점액 판매가 (일반가 ×10)
     BLACK_SLIME_PROTECT_MIN: 1,           // 칠흑빛 점액 최소 보호 수량 (판매 금지)
     SHINY_EXCHANGE_INPUT: 1,              // 빛나는 전리품 소모 수량 (1개)
-    SHINY_EXCHANGE_STONES: 3,             // 빛나는 전리품 1개 → 해당 계열 강화석 3개
-    SHINY_STONE_FAMILY: {                 // "해당 계열 강화석" 매핑 (미정)
-      shiny_green: 'common',
-      shiny_yellow: 'uncommon',
-      shiny_red: 'rare',
-      shiny_black: 'epic',
+    // 2026-12-28 6차: 강화석은 몬스터 직접 드랍 없이 ‘빛나는 전리품 교환’으로만 얻는다.
+    //  빛나는 녹색빛 1개 → 일반 강화석 1개 · 빛나는 황색빛 1개 → 일반 강화석 2개
+    //  빛나는 적색빛 1개 → 일반 강화석 3개 · 빛나는 칠흑빛 1개 → 정제 강화석 1개
+    SHINY_EXCHANGE: {
+      shiny_green: { stone: 'common', qty: 1 },
+      shiny_yellow: { stone: 'common', qty: 2 },
+      shiny_red: { stone: 'common', qty: 3 },
+      shiny_black: { stone: 'uncommon', qty: 1 },
     },
     TOWN_HEAL_INTERVAL: 1.0,              // 마을 체력 회복 주기(초)
     TOWN_HEAL_PCT: 0.05,                  // 마을 체력 회복 비율(최대 HP의 5%)
@@ -52,11 +54,12 @@
   /* ---------- 화면 / 렌더 ---------- */
   const VIEW = { W: 480, H: 270, TILE: 16, GROUND_Y: 208 };
 
-  /* ---------- 플레이어 기본 (기획서 5절) ---------- */
+  /* ---------- 플레이어 기본 (기획서 5절) ----------
+   * 2026-12-28 6차: 방어력 수치를 완전히 없앴다. 몬스터 공격력이 그대로 HP에서 깎인다.
+   */
   const PLAYER = {
     baseHp: 100, hpPerLv: 10,
     baseAtk: 10, atkPerLv: 2,
-    baseDef: 2, defEvery: 3,          // 3레벨마다 +1 (Lv1~3:2, 4~6:3 …)
     atkSpeed: 1,                       // 초당 1회
     moveSpeedTiles: 4,                 // 초당 4타일
     jumpTiles: 2.5,                    // 점프 높이 약 2.5타일
@@ -82,7 +85,6 @@
     return {
       hp: PLAYER.baseHp + PLAYER.hpPerLv * (lv - 1),
       atk: PLAYER.baseAtk + PLAYER.atkPerLv * (lv - 1),
-      def: PLAYER.baseDef + Math.floor((lv - 1) / PLAYER.defEvery),
     };
   }
   // 표 검증용 (GDD 표와 일치해야 함)
@@ -93,9 +95,26 @@
       const need = expNeed(lv);
       if (lv < PLAYER.maxLevel) cum += need;
       const s = statsAt(lv);
-      LEVEL_TABLE.push({ lv, need: lv < PLAYER.maxLevel ? need : null, cum: lv < PLAYER.maxLevel ? cum : null, hp: s.hp, atk: s.atk, def: s.def });
+      LEVEL_TABLE.push({ lv, need: lv < PLAYER.maxLevel ? need : null, cum: lv < PLAYER.maxLevel ? cum : null, hp: s.hp, atk: s.atk });
     }
   })();
+
+  /* ---------- 한국어 조사 이/가 자동 판별 (공지 문구용) ----------
+   * 마지막 글자에 받침이 있으면 '이', 없으면 '가'.
+   * 한글 음절은 (코드 - 0xAC00) % 28 !== 0 이면 받침 있음.
+   * 영문/숫자는 관례적으로 읽는 소리 기준(0 영·1 일·3 삼·6 육·7 칠·8 팔 → 받침 있음, 나머지 → 없음).
+   */
+  function josaIGa(str) {
+    const s = String(str == null ? '' : str).trim();
+    if (!s) return '가';
+    const ch = s.charAt(s.length - 1);
+    const code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return ((code - 0xAC00) % 28) !== 0 ? '이' : '가';
+    if (code >= 0x3131 && code <= 0x318E) return '이';   // 낱자 한글 자음/모음은 받침 있는 것으로 처리
+    if (/[0-9]/.test(ch)) return ('013678'.indexOf(ch) >= 0) ? '이' : '가';
+    if (/[A-Za-z]/.test(ch)) return ('aeiouAEIOUwyWY'.indexOf(ch) >= 0) ? '가' : '이';
+    return '가';
+  }
 
   /* ---------- 강화 시스템 (기획서 7절) ---------- */
   const Enhance = {
@@ -145,10 +164,10 @@
   const GRADE_ORDER = ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC'];
   // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 별 1개 무기 — 기본 무기(막대기)를 강화할 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 3개로 바꿔 줘요.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(RARE) 무기 전용 정제 강화석. 빛나는 황색빛 점액 1개로 3개를 받을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(EPIC) 무기 전용 희귀 강화석. 빛나는 적색빛 점액 1개로 3개를 받을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(LEGEND) 무기 전용 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 빛나는 전리품을 대장장이에게 가져가 교환해야만 얻을 수 있어요 (빛나는 녹색 1→1개 · 빛나는 황색 1→2개 · 빛나는 적색 1→3개).' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(RARE) 무기 전용 정제 강화석. 빛나는 칠흑빛 점액 1개를 대장장이에게 가져가면 1개로 바꿔 줘요. 일반 강화석 3개를 합성해도 1개를 얻을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(EPIC) 무기 전용 희귀 강화석. 정제 강화석 3개를 합성해서 얻을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(LEGEND) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요.' },
     legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개(MYTHIC) 무기 전용 — 가장 귀한 전설 강화석이에요.' },
   };
   // 강화 별 규칙: 무기 별 수(m)와 강화석 별 수(n)가 "정확히 같을 때"만 강화 가능 (1:1 매칭).
@@ -161,21 +180,14 @@
     const k = GRADE_ORDER.find(function (g) { return GRADES[g].stars === stars; });
     return k ? GRADES[k] : null;
   }
-  /* ---------- 무기 파괴 방지권 (2026-12-28 5차) ----------
-   * 파괴 확률이 있는 +6 이상 강화에서 켤 수 있다. 필요 장수는 목표 강화 단계(n) 기준.
-   *  +6~+8 1장 · +9~+11 2장 · +12~+14 3장 · +15~+19 4장 · +20 이상 5장
+  /* ---------- 무기 파괴 방지권 (2026-12-28 5차 → 6차 공식 변경) ----------
+   * 파괴 확률이 있는 +6 이상 강화에서만 켤 수 있다. 필요 장수는 목표 강화 단계(n) 기준.
+   *  +1~+5: 0장 (쓸 일 없음) · +6: 1장 · +7: 2장 · +8: 3장 … → targetLevel - 5 장
    * 소모 규칙: 파괴가 발생했을 때만 필요 장수를 차감한다 (성공·실패 시 미차감).
    */
   const PROTECT = {
     price: PROVISIONAL.PROTECT_PRICE,
-    need(n) {
-      if (n <= 5) return 0;
-      if (n <= 8) return 1;
-      if (n <= 11) return 2;
-      if (n <= 14) return 3;
-      if (n <= 19) return 4;
-      return 5;
-    },
+    need(n) { return n <= 5 ? 0 : n - 5; },
   };
   // 강화석 합성·분해 규칙: 같은 단계 3개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
   // (3 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
@@ -198,20 +210,37 @@
     STICK_SKILL: PROVISIONAL.STICK_SKILL,
   };
 
-  /* ---------- 몬스터 (기획서 4절) ----------
-   * atk 은 방어력 적용 전 수치.
+  /* ---------- 몬스터 (기획서 4절 · 2026-12-28 6차 수치 조정) ----------
+   * 2026-12-28 6차: 방어력 제거와 함께 몬스터 공격력이 그대로 플레이어 HP에서 깎인다.
+   *  그린 HP 90·공격력 12 / 옐로우 HP 150·공격력 30 / 레드 HP 360·돌진 45·충격파 40 / 분열체 HP 30·공격력 9
    */
   const MONSTERS = {
-    green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee', stoneDrop: { stone: 'common', qty: 1 } },
-    yellow:   { name: '옐로우 슬라임', hp: 100, atk: 24, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged', stoneDrop: { stone: 'common', qty: 2 } },
-    red:      { name: '레드 슬라임',  hp: 300, atk: 40, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 30, shockRadius: 46, stoneDrop: { stone: 'common', qty: 3 } },
-    shard:    { name: '레드 슬라임 분열체', hp: 24, atk: 9, interval: 1.5, exp: 0, drop: null, respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
+    green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' },
+    yellow:   { name: '옐로우 슬라임', hp: 150, atk: 30, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
+    red:      { name: '레드 슬라임',  hp: 360, atk: 45, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 40, shockRadius: 46 },
+    // 2026-12-28 6차 추가: 분열체 1마리 처치마다 경험치 4 + 분열체 점액(판매가 4G) 1개. 원본(레드) 보상은 4마리 전멸 시 그대로 1회.
+    shard:    { name: '레드 슬라임 분열체', hp: 30, atk: 9, interval: 1.5, exp: 4, drop: 'slime_shard', respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
     king:     { name: '킹 슬라임',    hp: 1200, atk: 52, interval: 4.5, exp: 100, drop: 'slime_black', respawn: 300, isBoss: true,
-                landDmg: 52, shockDmg: 30, shockRadius: 92, stoneDrop: { stone: 'uncommon', qty: 1 } },
+                landDmg: 52, shockDmg: 30, shockRadius: 92 },
     b_green:  { name: '블랙 그린',    hp: 300, atk: 22, interval: 1.8, exp: 0,  drop: 'slime_green',  speed: 28, aggro: 320, kind: 'melee', black: true },
     b_yellow: { name: '블랙 옐로우',  hp: 250, atk: 28, interval: 2.3, exp: 0,  drop: 'slime_yellow', speed: 24, aggro: 360, kind: 'ranged', black: true },
     b_red:    { name: '블랙 레드',    hp: 450, atk: 40, interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true, shockDmg: 30, shockRadius: 50 },
     b_shard:  { name: '블랙 레드 분열체', hp: 50, atk: 12, interval: 1.5, exp: 0, drop: null, speed: 68, aggro: 300, kind: 'melee', square: true, isShard: true, black: true },
+  };
+
+  /* ---------- 킹 슬라임 3페이즈 — 「최후의 발악 킹 슬라임」 (2026-12-28 6차) ----------
+   * 2페이즈 검은 슬라임 3마리를 모두 격퇴하면 발동. HP 200.
+   * 둥글게 변해 굴러 돌진(구르기) → 멈춘 뒤 3초 헤롱헤롱 → 다시 돌진 반복.
+   * 구르기 대미지(rollDmg)는 2026-12-28 6차에서 직접 정한 값:
+   *   10레벨 최대 HP 190 · 레드 돌진 45 · 킹 낙하 52 사이에서 긴장감을 주되 3~4대 버틸 수 있는 55.
+   */
+  const KING_FINAL = {
+    name: '최후의 발악 킹 슬라임',
+    hp: 200,
+    rollDmg: 55,
+    rollSpeed: 155,
+    rollTime: 1.5,
+    dizzyTime: 3.0,
   };
 
   /* ---------- 아이템 / 전리품 (기획서 8절) ---------- */
@@ -222,18 +251,20 @@
       desc: '옐로우 슬라임에게서 얻는 노란 점액. 가시를 쏘는 슬라임이라 값이 조금 더 나가요.' },
     slime_red:   { key: 'slime_red',   name: '적색빛 점액', price: 15, shinyDrop: 'shiny_red',    color: '#e2533f', dark: '#9c2e24', kind: '전리품',
       desc: '레드 슬라임에게서 얻는 붉은 점액. 사나운 슬라임일수록 점액 값도 높아요.' },
+    slime_shard: { key: 'slime_shard', name: '분열체 점액', price: 4,  shinyDrop: null, color: '#ff7a5a', dark: '#a83a2c', kind: '전리품',
+      desc: '레드 슬라임이 쪼개진 분열체에게서 나오는 작은 점액. 한 개에 4골드로, 분열체 1마리를 쓰러뜨릴 때마다 얻을 수 있어요.' },
     slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', protectedMin: PROVISIONAL.BLACK_SLIME_PROTECT_MIN, kind: '전리품',
       desc: '킹 슬라임을 쓰러뜨리면 얻는 칠흑빛 점액. 봉인된 길을 여는 데 꼭 필요해서 최소 1개는 판매할 수 없게 보호돼요.' },
-    shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_green,  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
-      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 60,  shinyOf: 'slime_yellow', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_yellow, color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 150, shinyOf: 'slime_red',    stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_red,    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_black, color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
-      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: 'common',  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
+      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 1개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 60,  shinyOf: 'slime_yellow', stone: 'common', color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
+      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 일반 강화석 2개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 150, shinyOf: 'slime_red',    stone: 'common',    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
+      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 일반 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: 'uncommon', color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
+      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 정제 강화석 1개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     protect:  { key: 'protect',  name: '무기 파괴 방지권', price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true,
-      desc: '+6 이상 강화에서 무기가 파괴될 때 대신 사라지고 무기를 지켜 줘요. 강화 단계가 높을수록 더 많이 필요하고, 파괴가 일어날 때만 차감돼요.' },
+      desc: '+6 이상 강화에서 무기가 파괴될 때 대신 사라지고 무기를 지켜 줘요. 필요한 장수는 +6 1장, +7 2장, +8 3장 … 처럼 목표 강화 단계에서 5를 뺀 만큼이고, 파괴가 일어날 때만 차감돼요.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
   const POTION = { key: 'potion', name: '하위 HP 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.10, cooldown: 5, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 10%를 회복해요. 쿨타임 5초. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
@@ -258,7 +289,7 @@
       reward: { stones: { common: 3 } } },
     { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 슬라임들이 평소와 다르게 행동하고 있어. 1-1 초원, 1-2 습지, 1-3 붉은 둥지를 탐사해 이상 행동을 조사하자.', target: 3, explore: ['meadow', 'swamp', 'nest'],
       reward: { gold: 80, stones: { common: 5, uncommon: 1 } } },
-    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자. (권장 레벨 Lv.10)', target: 1,
+    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자.', target: 1,
       reward: { gold: 150, stones: { uncommon: 3, rare: 2 } } },
     { id: 'mq4', title: '새로운 길',       desc: '칠흑빛 점액으로 왕의 영역 끝 봉인된 길을 열자.', target: 1,
       reward: { gold: 300, stones: { epic: 2, legend: 1 } } },
@@ -292,7 +323,7 @@
     PROVISIONAL, VIEW, PLAYER,
     expNeed, statsAt, LEVEL_TABLE,
     Enhance, GRADES, GRADE_ORDER, gradeForStars, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES, PROTECT,
-    MONSTERS, ITEMS, SHINY_CHANCE, POTION,
-    MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText,
+    MONSTERS, KING_FINAL, ITEMS, SHINY_CHANCE, POTION,
+    MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText, josaIGa,
   };
 })(window);

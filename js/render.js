@@ -171,6 +171,36 @@
       Art.drawShockFx(ctx, Object.assign({}, fx, { x: x }));
     } else if (fx.type === 'shockmark') {
       Art.drawShockMark(ctx, Object.assign({}, fx, { x: x }));
+    } else if (fx.type === 'deathburst') {
+      // 사망 순간 붉은 픽셀 파편
+      const pr = Math.min(1, fx.t / fx.life);
+      ctx.globalAlpha = Math.max(0, 1 - pr);
+      for (let i = 0; i < 12; i++) {
+        const a = Math.PI * (1.05 + 0.9 * Art.hash(i + 7));
+        const d = 6 + pr * (14 + 10 * Art.hash(i + 3));
+        const px = x + Math.cos(a) * d, py = y - 2 + Math.sin(a) * d * 0.7 + pr * pr * 14;
+        R2(ctx, px - 1, py - 1, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2, i % 2 ? '#ff5a5a' : '#c9302c');
+      }
+      ctx.globalAlpha = 1;
+    } else if (fx.type === 'revive') {
+      // 부활 모션: 하늘에서 내려오는 연두·황금 빛기둥 + 반짝이 파티클 + 바닥 빛무리
+      const pr = Math.min(1, fx.t / fx.life);
+      const fade = Math.max(0, 1 - pr * pr);
+      ctx.globalAlpha = fade * 0.85;
+      for (let col = -1; col <= 1; col++) {
+        const w = col === 0 ? 10 : 6;
+        R2(ctx, x + col * 9 - w / 2, 0, w, GY, col === 0 ? 'rgba(190,255,150,0.55)' : 'rgba(255,230,120,0.32)');
+      }
+      ctx.globalAlpha = Math.max(0, fade);
+      for (let i = 0; i < 14; i++) {
+        const hx = x + (Art.hash(i * 3.1 + 1) - 0.5) * 34;
+        const py = GY - ((Art.hash(i * 7.7 + 2) + pr * 0.9) % 1) * 150;
+        const sz = i % 3 === 0 ? 3 : 2;
+        R2(ctx, hx, py, sz, sz, i % 2 ? '#fff2a8' : '#b9f28f');
+      }
+      const gr = Math.round(20 + pr * 16);
+      R2(ctx, x - gr, GY - 3, gr * 2, 4, 'rgba(220,255,170,' + (0.5 * fade).toFixed(2) + ')');
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -285,7 +315,6 @@
     Art.drawGround(g, mapId, camX, mapW);
     if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
     else Art.drawFieldDecor(g, mapId, camX, t, st);
-    (E.mapData(mapId).platforms || []).forEach(function (pl) { Art.drawPlatform(g, mapId, pl, camX); });
     Art.drawPortalGlow(g, mapId, camX, t, mapW);
 
     // NPC
@@ -305,8 +334,8 @@
         if (shd.alive) Art.drawShard(g, shd.x - camX, shd.jy, t, !!r.def.black, shd.hitFlash);
       });
     });
-    // 킹 슬라임
-    if (mapId === 'boss' && rt.king.phase === 1 && rt.king.alive) {
+    // 킹 슬라임 (1페이즈 · 3페이즈 「최후의 발악 킹 슬라임」)
+    if (mapId === 'boss' && (rt.king.phase === 1 || rt.king.phase === 3) && rt.king.alive) {
       const k = Object.assign({}, rt.king, { x: rt.king.x - camX, targetX: (rt.king.targetX || rt.king.x) - camX });
       Art.drawKing(g, k, t);
     }
@@ -331,11 +360,38 @@
       Art.drawPlayer(g, { x: pl.x, y: GY, facing: pl.facing || 1, moving: false, onGround: true, animT: t, animT2: t }, t, true, 0, 0, 0, false, camX, Art.heroPalette(pl.uid));
       remoteHere.push(pl);
     });
-    // 플레이어 (화면 좌표 = 월드 x − 카메라 x)
+    // 플레이어 (화면 좌표 = 월드 x − 카메라 x) — 사망 모션 · 부활 모션 포함
     const now = Date.now();
     const invuln = now < P.invulnUntil;
     const blink = invuln && Math.floor(now / 90) % 2 === 0;
-    Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
+    const death = rt.death;
+    const revT = rt.reviveT || 0;
+    if (death) {
+      // 죽는 모션(1.5초): 옆으로 고꾸라지는 회전 + 붉은 피격 섬광. 흑백 카운트다운 동안에도 그 상태로 눕혀 둔다.
+      const prog = death.phase === 'motion' ? Math.max(0, Math.min(1, 1 - death.t / death.motionTotal)) : 1;
+      const sx = P.x - camX;
+      const rot = (P.facing >= 0 ? 1 : -1) * Math.min(1, Math.pow(prog, 1.6)) * (Math.PI * 0.47);
+      g.save();
+      g.translate(sx, P.y);
+      g.rotate(rot);
+      g.translate(-sx, -P.y);
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX);
+      g.restore();
+      if (prog < 0.5) {
+        g.fillStyle = 'rgba(255,60,60,' + (0.5 * (1 - prog / 0.5)).toFixed(2) + ')';
+        g.fillRect(Math.round(sx) - 14, P.y - 28, 28, 28);
+      }
+    } else if (revT > 0) {
+      // 부활 모션(0.95초): 하늘에서 빛기둥을 타고 내려오는 rising + 페이드인
+      const q = Math.max(0, Math.min(1, revT / 0.95));
+      const lift = Math.round(q * q * 52);
+      g.save();
+      g.globalAlpha = Math.max(0.15, Math.min(1, (1 - q) * 1.8 + 0.2));
+      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX);
+      g.restore();
+    } else {
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
+    }
     // 이펙트
     rt.fx.forEach(function (fx) { drawFx(g, fx, camX); });
     g.restore();

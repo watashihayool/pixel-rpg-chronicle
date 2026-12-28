@@ -1,0 +1,442 @@
+{
+ "passed": 87,
+ "total": 87,
+ "results": [
+  [
+   "① 게임 소스(HTML+JS+CSS)에 DEF 표기 0건 (단어 기준 — DEFAULT 등 제외)",
+   true,
+   "[]"
+  ],
+  [
+   "① index.html HUD 스탯 줄에 DEF 없음",
+   true,
+   ""
+  ],
+  [
+   "① 플레이어 스탯(playerStats)에 def 필드 없음 (HP·ATK만)",
+   true,
+   "['armorPen', 'atkBase', 'atkSpeed', 'burnRate', 'critRate', 'expNeed', 'finalAtk', 'hpMax', 'lv', 'weaponAtk']"
+  ],
+  [
+   "① CFG.statsAt(1)/statsAt(15)에 def 없음 (Lv1 HP100/ATK10 · Lv15 HP240/ATK38)",
+   true,
+   ""
+  ],
+  [
+   "① HUD에 ATK·골드만 표시 (DEF 문구 없음)",
+   true,
+   "Lv.1 게스트 초록샘 마을 100 / 100 EXP 0 / 150 ATK 15 · 0 G 메인 수상한 슬라임 — 초원 지대 탐사 0 / 3 —"
+  ],
+  [
+   "① 무기 패널 스탯 줄에 DEF 없음 (기본/무기/최종 ATK · 공속 · 치명 · 화상 · 관통만)",
+   true,
+   "Lv.1 기본 ATK 10 무기 ATK +5 최종 ATK 15 공속 1/초 치명 0% 화상 0% 관통 0% 장착: 막대기 무기 공격력 +5 최종 공격력 15 우클릭 스킬 — 메가 "
+  ],
+  [
+   "① 레벨업 토스트에 DEF 없음 (HP 110 / ATK 12)",
+   true,
+   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) "
+  ],
+  [
+   "① 그린 슬라임 공격 피해 = 12 그대로 (DEF 감산 없음)",
+   true,
+   "12"
+  ],
+  [
+   "② 모든 맵 데이터에 발판(platforms) 없음 (마을·1-1·1-2·1-3·보스)",
+   true,
+   "{'town': False, 'meadow': False, 'swamp': False, 'nest': False, 'boss': False}"
+  ],
+  [
+   "② 게임 소스에 platform/발판 코드 0건",
+   true,
+   "[0, 0]"
+  ],
+  [
+   "② 초원(구 발판 자리 176~264)에서 점프해도 공중에 착지하지 않고 바닥(GY=208)으로만 내려온다",
+   true,
+   "{'y': 208, 'onGround': True, 'maxUp': 208}"
+  ],
+  [
+   "③ 그린 HP 90 · 공격력 12",
+   true,
+   ""
+  ],
+  [
+   "③ 옐로우 HP 150 · 공격력 30",
+   true,
+   ""
+  ],
+  [
+   "③ 레드 HP 360 · 돌진 45 · 충격파 40 (범위 46)",
+   true,
+   ""
+  ],
+  [
+   "③ 분열체 HP 30 · 공격력 9 (EXP 4 · 분열체 점액)",
+   true,
+   ""
+  ],
+  [
+   "⑧ 최후의 발악 킹 슬라임 HP 200 · 구르기 대미지 55 · 헤롱헤롱 3.0초",
+   true,
+   ""
+  ],
+  [
+   "③ 킹 1페이즈 기존 값 유지 (HP 1200 · 낙하 52 · 충격파 30)",
+   true,
+   ""
+  ],
+  [
+   "③ 런타임 몬스터 최대 HP 반영 (옐로우 150 · 레드 360 · 분열체 30 · 그린 90)",
+   true,
+   "{'y': 150, 'r': 360, 'sh': 30, 'g': 90}"
+  ],
+  [
+   "④ 게임 소스에 「권장」/「Lv.10」 표기 0건",
+   true,
+   "[0, 0]"
+  ],
+  [
+   "④ 퀘스트 패널에 권장 레벨 없음",
+   true,
+   ""
+  ],
+  [
+   "④ 보스방 표지판은 「왕의 영역」만 (권장 레벨 표지판 제거)",
+   true,
+   "[\"왕의 영역\"]"
+  ],
+  [
+   "⑤ 새 게임(마을) 시점: 플레이어가 없는 사냥터(1-1/1-2/1-3)의 HP가 깎이지 않은 몬스터는 즉시 디스폰(사라짐)",
+   true,
+   "{'green_A': (False, True), 'yellow_A': (False, True), 'red_A': (False, True)}"
+  ],
+  [
+   "⑤ 빈 사냥터에 다시 진입하면 디스폰된 몬스터가 즉시 스폰 (그린 5마리 모두 생존)",
+   true,
+   ""
+  ],
+  [
+   "⑤ 이탈 시: HP가 깎인 green_B(80/90)는 60초 타이머로 유지 · 안 깎인 green_C는 즉시 디스폰",
+   true,
+   "({'alive': True, 'hp': 80, 'maxHp': 90, 'ghost': 80, 'x': 388, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 1798445622186, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 572, 'respawnAt': 0, 'dispawned': True, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None})"
+  ],
+  [
+   "⑤ 30초 경과: HP가 깎인 green_B 여전히 유지",
+   true,
+   ""
+  ],
+  [
+   "⑤ 60초 경과: green_B 디스폰 (alive false · hp 최대치로 초기화 · dispawned true)",
+   true,
+   "{'alive': False, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 388, 'respawnAt': 0, 'dispawned': True, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None}"
+  ],
+  [
+   "⑤ HP가 깎인 몬스터가 60초 안에 플레이어 복귀 → 타이머 해제(dispawnAt 0) · 깎인 HP 그대로 유지",
+   true,
+   "{'alive': True, 'hp': 70, 'maxHp': 90, 'ghost': 70, 'x': 748, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}"
+  ],
+  [
+   "⑤ 빈 사냥터에서 리스폰 시간이 돈 개체는 alive false·dispawned true (즉시 스폰 대기 상태)",
+   true,
+   "{'alive': False, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 208, 'respawnAt': 0, 'dispawned': True, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}"
+  ],
+  [
+   "⑤ 복귀 즉시 green_A 스폰(원래 위치 부근 · HP 90)",
+   true,
+   "{'alive': True, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 208, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None}"
+  ],
+  [
+   "⑤ 보스방 이탈: 보스가 활성(1페이즈)이면 5초 디스폰 타이머 시작",
+   true,
+   "1798445569636"
+  ],
+  [
+   "⑤ 4초 경과: 아직 보스 활성 유지 · 격퇴 실패 공지 없음",
+   true,
+   ""
+  ],
+  [
+   "⑤ 5초 안에 보스방 복귀 → 디스폰 취소(bossDispawnAt 0) · 보스 HP 800 그대로",
+   true,
+   "(0, 800)"
+  ],
+  [
+   "⑤ 이탈 5초 경과 → 보스 디스폰 + 「“킹 슬라임” 격퇴 실패…」 공지 + 보스 1페이즈 HP 1200으로 초기화",
+   true,
+   "(1, 1200, '📢 “킹 슬라임” 격퇴 실패…')"
+  ],
+  [
+   "⑤ 보스 격퇴 후 5:00 리스폰 카운트다운은 이탈해도 유지 (bossDispawnAt 0 · respawnAt 그대로 · 실패 공지 추가 없음)",
+   true,
+   "(1798445866206, 1798445866206, False, 0, 1, 1)"
+  ],
+  [
+   "⑥ 조사 이/가 자동 판별: 전하율→이 · 하율→이 · 민수→가 · 지우→가 · 영→이 · 서연→이 (한글 받침 기준)",
+   true,
+   "[['전하율', '이'], ['하율', '이'], ['민수', '가'], ['지우', '가'], ['영', '이'], ['서연', '이'], ['1', '이'], ['2', '가'], ['K', '이'], ['A', '가'], ['', '가']]"
+  ],
+  [
+   "⑥ 새 게임 직후 소통창은 비어 있음 (환영·시스템 안내 없음)",
+   true,
+   ""
+  ],
+  [
+   "⑥ 처치·획득·레벨업·퀘스트·입장·NPC 안내는 소통창에 표시되지 않음 (토스트에만)",
+   true,
+   ""
+  ],
+  [
+   "⑥ 플레이어 채팅 메시지는 소통창에 표시 (me)",
+   true,
+   "[{'cls': 'chat-line me', 'txt': '전하율: 같이 사냥하자'}]"
+  ],
+  [
+   "⑥ 킹 슬라임 격퇴 공지: 「전하율이 “킹 슬라임” 격퇴!」 (받침 있는 이름 → 이) 소통창 공지 줄에 표시",
+   true,
+   "[{'cls': 'chat-line me', 'txt': '전하율: 같이 사냥하자'}, {'cls': 'chat-line notice', 'txt': '📢 전하율이 “킹 슬라임” 격퇴!'}]"
+  ],
+  [
+   "⑥ 공지 필터: 허용 2종 외 문구는 거부(false) · 허용 공지는 통과(true)",
+   true,
+   "(False, True)"
+  ],
+  [
+   "⑦ 공유 월드 발행: maps/{meadow|swamp|nest} (playerCount·spawns) · boss (phase·hp·maxHp·respawnAt·playerCount·lastAnnounce) 경로로 발행",
+   true,
+   "(['boss', 'maps/meadow', 'maps/nest', 'maps/swamp'], {'phase': 1, 'alive': True, 'hp': 1200, 'maxHp': 1200, 'respawnAt': 0, 'playerCount': 0, 'lastAnnounce': None})"
+  ],
+  [
+   "⑦ 사냥터 공유 상태: 1-1 입장 시 playerCount 1 · 초원 몬스터 5마리 스폰 상태 공유",
+   true,
+   "1"
+  ],
+  [
+   "⑦ 마을로 나가면 maps/meadow playerCount 0 · 디스폰된 스폰 상태 공유",
+   true,
+   "0"
+  ],
+  [
+   "⑦ 몬스터 피해 시 lastHitBy = { uid, name: 막타 플레이어 } 기록 (보스)",
+   true,
+   "{'uid': 'local', 'name': '하율'}"
+  ],
+  [
+   "⑦ 격퇴 공지 이름은 막타 플레이어 (임시 이름 테스트: 「하율이 “킹 슬라임” 격퇴!」) · 공지가 boss.lastAnnounce 로 공유 월드에도 기록",
+   true,
+   "📢 하율이 “킹 슬라임” 격퇴!"
+  ],
+  [
+   "⑦ 마지막 보스 공유 상태에 lastAnnounce.text = 「하율이 “킹 슬라임” 격퇴!」 · respawnAt > 0",
+   true,
+   "{'text': '하율이 “킹 슬라임” 격퇴!', 'ts': 1798445571926, 'by': 'local'}"
+  ],
+  [
+   "⑦ 원격 공유 월드 스냅샷 반영: 다른 플레이어의 보스 리스폰 타이머(respawnAt)와 격퇴 공지가 로컬에 동기화",
+   true,
+   "(1798445806943, 1798445806943, '📢 하율이 “킹 슬라임” 격퇴! | 📢 친구가 “킹 슬라임” 격퇴!')"
+  ],
+  [
+   "⑦ 공유 월드 쓰기 권한/미로그인 상태: 로컬 폴백(realtime=false outbox)으로 안전 동작 · 상태 error 아님",
+   true,
+   "guest"
+  ],
+  [
+   "⑧ 킹 1페이즈 HP 0 → 2페이즈 블랙 3종 (phase 2)",
+   true,
+   ""
+  ],
+  [
+   "⑧ 블랙 레드 분열체 등장 · 아직 3페이즈 아님",
+   true,
+   ""
+  ],
+  [
+   "⑧ 분열체 3마리 처치 시점에는 아직 2페이즈",
+   true,
+   ""
+  ],
+  [
+   "⑧ 블랙 3종 모두 격퇴 → 3페이즈 「최후의 발악 킹 슬라임」 발동 (phase 3 · alive · HP 200/200 · 구르기 시작)",
+   true,
+   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 305, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.3, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+  ],
+  [
+   "⑧ 상단 보스 바: 「최후의 발악 킹 슬라임」 · 「3페이즈 · 구르기」 · 「200 / 200」",
+   true,
+   "최후의 발악 킹 슬라임 | 3페이즈 · 구르기 | 200 / 200"
+  ],
+  [
+   "⑧ 3페이즈 구르기: 동그랗게 굴러 이동(왼쪽으로 돌진) · 회전각 증가 · 먼지 이펙트 · 플레이어 피해 55 (DEF 없음)",
+   true,
+   "{'x0': 399.3385, 'x1': 188, 'rot0': 10.304555000000004, 'rot1': 50.553870000000074, 'sawDust': True, 'dmg': 55, 'mode': 'dizzy', 'minX': 190}"
+  ],
+  [
+   "⑧ 구르고 멈추면 헤롱헤롱(dizzy) 상태 — 남은 3.0초 타이머",
+   true,
+   "('dizzy', 2.917)"
+  ],
+  [
+   "⑧ 헤롱헤롱 상태가 보스 바에 표시 (「3페이즈 · 헤롱헤롱」)",
+   true,
+   "최후의 발악 킹 슬라임 | 3페이즈 · 헤롱헤롱 | 200 / 200"
+  ],
+  [
+   "⑧ 헤롱헤롱 연출: 머리 위 빙빙 도는 노란 별 픽셀 확인",
+   true,
+   "122"
+  ],
+  [
+   "⑧ 헤롱헤롱 3초 뒤 다시 둥글게 변해 돌진 (roll 재진입)",
+   true,
+   "2.89"
+  ],
+  [
+   "⑧ 3페이즈 HP 200 → 0 최종 격퇴: 100 EXP · 칠흑빛 점액 +1 · 5분(300초) 리스폰 카운트다운 · 보스 바 숨김",
+   true,
+   "(299777, 100)"
+  ],
+  [
+   "⑧ 최종 격퇴 공지: 「전하율이 “킹 슬라임” 격퇴!」",
+   true,
+   "📢 전하율이 “킹 슬라임” 격퇴!"
+  ],
+  [
+   "⑧ 보스방 중앙 5:00 리스폰 카운트다운 표시 (권장 레벨 문구 없음)",
+   true,
+   "{'text': '5:00', 'lines': ['리스폰까지', '남은 시간', '5:00'], 'leftMs': 299775, 'cx': 333, 'y': 86, 'bw': 112, 'bh': 66}"
+  ],
+  [
+   "⑨ 그린 5마리 처치 → 강화석 직접 드랍 0개 (EXP 15 · 녹색빛 점액 5개)",
+   true,
+   "({'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, 15)"
+  ],
+  [
+   "⑨ 옐로우 3마리 처치 → 강화석 직접 드랍 0개 (EXP 18 · 황색빛 점액 3개)",
+   true,
+   "{'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
+  ],
+  [
+   "⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 분열체 점액 +1 (강화석 0)",
+   true,
+   "(4, 1, '[\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"레드 슬라임 분열!\",\"+4 EXP\",\"+분열체 점액\"]')"
+  ],
+  [
+   "⑨ 분열체 막타 귀속: 방금 처치한 분열체 lastHitBy 기록",
+   true,
+   "{\"uid\":\"local\",\"name\":\"게스트\"}"
+  ],
+  [
+   "⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 · 분열체 점액 +4 + 원본 보상 1회 (EXP 15 · 적색빛 점액 +1) · 강화석 0",
+   true,
+   "(31, 4, 1, {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
+  ],
+  [
+   "⑨ 킹 슬라임 격퇴 → 강화석 직접 드랍 0개 (메인 퀘스트 완료 처리 상태라 보상 없음 · 100 EXP · 칠흑빛 점액 +1)",
+   true,
+   "({'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, 2, 14)"
+  ],
+  [
+   "⑨ 빛나는 전리품 교환 매핑: 녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1 (일반 6 · 정제 1)",
+   true,
+   "{'out': {'shiny_green': {'ok': True, 'stone': 'common', 'qty': 1}, 'shiny_yellow': {'ok': True, 'stone': 'common', 'qty': 2}, 'shiny_red': {'ok': True, 'stone': 'common', 'qty': 3}, 'shiny_black': {'ok': True, 'stone': 'uncommon', 'qty': 1}}, 'stones': {'common': 6, 'uncommon': 1, 'rare': 0, 'epic': 0, 'legend': 0}, 'items': {'g': 0, 'b': 0}}"
+  ],
+  [
+   "⑨ 전리품 상인: 「분열체 점액」 판매가 4G (1개 판매 → +4 G)",
+   true,
+   "(0, 4)"
+  ],
+  [
+   "⑨ 칠흑빛 점액은 교환 대상이 아님 (exchangeShiny(\"slime_black\") 거부)",
+   true,
+   ""
+  ],
+  [
+   "⑩ 사망 아이템 소실 확률 통계: 1개당 15% (2000회×20개 시드 검증 → 0.13~0.17)",
+   true,
+   "{'trials': 1500, 'units': 20, 'total': 30000, 'lost': 4492, 'rate': 0.14973333333333333, 'p': 0.15}"
+  ],
+  [
+   "⑩ 소실 경계값: 난수 0.14(<0.15) → 보유 아이템 1개마다 소실 · 무기(weapons) 제외",
+   true,
+   "잃은 아이템: 일반 강화석 -3"
+  ],
+  [
+   "⑩ 개별 아이템 15% 소실: 10개 중 전부 소실(0.14 고정) · 칠흑빛 점액은 1개 보호(2→1) · 무기 수 유지",
+   true,
+   "{'text': '잃은 아이템: 녹색빛 점액 -10, 칠흑빛 점액 -1, 빛나는 적색빛 점액 -2, 무기 파괴 방지권 -2, 일반 강화석 -4, 하위 HP 물약 -2', 'g': 0, 'shiny': 0, 'black': 1, 'prot': 0, 'stone': 0, 'pot': 0, 'weapons': 1}"
+  ],
+  [
+   "⑩ 잃은 아이템 요약 문구 생성 (「잃은 아이템: 녹색빛 점액 -10, …」)",
+   true,
+   "잃은 아이템: 녹색빛 점액 -10, 칠흑빛 점액 -1, 빛나는 적색빛 점액 -2, 무기 파괴 방지권 -2, 일반 강화석 -4, 하위 HP 물약 -2"
+  ],
+  [
+   "⑩ 난수 0.20(≥0.15) → 아무 것도 잃지 않음 · 「잃은 아이템 없음」",
+   true,
+   "{'text': '잃은 아이템 없음', 'g': 3, 'stone': 3, 'pot': 3}"
+  ],
+  [
+   "⑩ HP 0 → 1.5초 죽는 모션 시작 (death.phase=motion · 아직 흑백/오버레이 없음 · 잃은 아이템 기록)",
+   true,
+   "('motion', {'slime_green': 0, 'slime_yellow': 0, 'slime_red': 0, 'slime_shard': 0, 'slime_black': 1, 'shiny_green': 0, 'shiny_yellow': 0, 'shiny_red': 0, 'shiny_black': 0, 'protect': 0})"
+  ],
+  [
+   "⑩ 죽는 모션 동안 조작 잠금 (오른쪽 입력해도 X 변화 0)",
+   true,
+   "(300, 300)"
+  ],
+  [
+   "⑩ 죽는 모션 1.5초 경과 → 흑백 카운트다운 단계 진입 (phase=countdown · 5.0초)",
+   true,
+   "{'phase': 'countdown', 't': 4.75, 'total': 5, 'lost': [{'key': 'slime_green', 'name': '녹색빛 점액', 'n': 10}, {'key': 'common', 'name': '일반 강화석', 'n': 5}, {'key': 'potion', 'name': '하위 HP 물약', 'n': 3}], 'lostText': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
+  ],
+  [
+   "⑩ 흑백 화면(filter: grayscale(1) — 오버레이 텍스트는 컬러 유지)",
+   true,
+   "('grayscale(1)', 'none')"
+  ],
+  [
+   "⑩ 사망 오버레이: 크게 빨간색 「사망하였습니다」 · 아래 작게 흰색 「리스폰까지 남은 시간」 · 「5.0 초」 · 잃은 아이템 요약",
+   true,
+   "{'visible': True, 'bw': True, 'gameFilter': 'grayscale(1)', 'overlayFilter': 'none', 'title': '사망하였습니다', 'titleColor': 'rgb(255, 47, 36)', 'sub': '리스폰까지 남은 시간', 'subColor': 'rgb(255, 255, 255)', 'time': '4.8 초', 'lost': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
+  ],
+  [
+   "⑩ 카운트다운이 0.1초 단위로 실시간 감소 (「N.N 초」 형식 · 0.6초 뒤 값 감소)",
+   true,
+   "('4.7 초', '4.1 초')"
+  ],
+  [
+   "⑩ 0.0초 → 초록샘 마을 스폰 지점(x=70) 부활 · HP 100% 회복 · 흑백 해제 · 부활 모션(reviveT>0 · revive 빛기둥 fx)",
+   true,
+   "('town', 70, 100, 0.8501000000000002, ['revive', 'dust', 'dust', 'dust', 'dust', 'dust'])"
+  ],
+  [
+   "⑩ 부활 모션 종료 후 정상 조작 (reviveT 0)",
+   true,
+   ""
+  ],
+  [
+   "⑪ 방지권 필요 장수 = targetLevel − 5 (+1~+5 0장 · +6 1장 · +7 2장 · +8 3장 · +9 4장 · +10 5장 · +11 6장 · +15 10장 · +20 15장)",
+   true,
+   "[[4, 0], [5, 0], [6, 1], [7, 2], [8, 3], [9, 4], [10, 5], [11, 6], [15, 10], [20, 15]]"
+  ],
+  [
+   "⑪ 2단계 강화 창: +6→+7(필요 2장) · 보유 3장 → 「필요 2장 · 보유 3장」 표시",
+   true,
+   "무기 파괴 방지권 필요 2장 · 보유 3장"
+  ],
+  [
+   "데스크톱 콘솔 에러 0건",
+   true,
+   "[]"
+  ],
+  [
+   "데스크톱 실패 네트워크 요청 0건",
+   true,
+   "[]"
+  ]
+ ],
+ "time": "2026-12-28 17:13:11"
+}

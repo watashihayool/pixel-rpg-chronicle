@@ -52,8 +52,8 @@ with sync_playwright() as p:
       let c=0;
       for (let lv=1; lv<=14; lv++) { const n = CFG.expNeed(lv); c+=n; if (n!==expNeed[lv-1]) out.errs.push('expNeed '+lv+' '+n); if (c!==cum[lv-1]) out.errs.push('cum '+lv+' '+c); }
       if (CFG.expNeed(15)!==Infinity) out.errs.push('lv15 not max');
-      const stats = {1:[100,10,2],4:[130,16,3],7:[160,22,4],10:[190,28,5],13:[220,34,6],15:[240,38,6]};
-      for (const lv in stats) { const s = CFG.statsAt(+lv); if (s.hp!==stats[lv][0]||s.atk!==stats[lv][1]||s.def!==stats[lv][2]) out.errs.push('stats '+lv+' '+JSON.stringify(s)); }
+      const stats = {1:[100,10],4:[130,16],7:[160,22],10:[190,28],13:[220,34],15:[240,38]};
+      for (const lv in stats) { const s = CFG.statsAt(+lv); if (s.hp!==stats[lv][0]||s.atk!==stats[lv][1]||('def' in s)) out.errs.push('stats '+lv+' '+JSON.stringify(s)); }
       const success = {1:100,2:98.52,3:95.69,4:91.74,5:86.95,6:81.63,7:76.04,8:70.42,9:64.93,10:59.70,20:25.97};
       const fail = {1:0,2:1.47,3:4.30,4:8.25,5:13.04,6:16.82,7:20.99,8:25.31,9:29.58,10:33.70,20:60.04};
       const dest = {1:0,2:0,3:0,4:0,5:0,6:1.53,7:2.95,8:4.26,9:5.47,10:6.59,20:13.97};
@@ -70,9 +70,13 @@ with sync_playwright() as p:
       for (const n in cost) { const got=['COMMON','UNCOMMON','RARE','EPIC','LEGEND'].map(k=>E.stoneCost(+n,C[k])); if (JSON.stringify(got)!==JSON.stringify(cost[n])) out.errs.push('cost '+n+' '+got); }
       // 몬스터 수치
       const M = CFG.MONSTERS;
-      const wantM = {green:[90,12,1.8,3,10],yellow:[100,24,2.5,6,12],red:[300,40,2.4,15,15],shard:[24,9,1.5,0],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
+      const wantM = {green:[90,12,1.8,3,10],yellow:[150,30,2.5,6,12],red:[360,45,2.4,15,15],shard:[30,9,1.5,4],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
       for (const k in wantM) { const w=wantM[k], m=M[k]; if (!m || m.hp!==w[0]||m.atk!==w[1]||m.interval!==w[2]||m.exp!==w[3]) out.errs.push('monster '+k+' '+JSON.stringify(m)); }
       if (M.king.landDmg!==52||M.king.shockDmg!==30) out.errs.push('king dmg');
+      if (M.red.shockDmg!==40) out.errs.push('red shockDmg');
+      if (M.shard.drop!=='slime_shard'||CFG.ITEMS.slime_shard.price!==4) out.errs.push('shard drop');
+      if (M.green.stoneDrop||M.yellow.stoneDrop||M.red.stoneDrop||M.king.stoneDrop) out.errs.push('stoneDrop exists');
+      if (CFG.KING_FINAL.hp!==200||CFG.KING_FINAL.rollDmg!==55) out.errs.push('final king');
       if (M.shard.respawn) out.errs.push('shard respawn');
       // 아이템 가격
       const I = CFG.ITEMS;
@@ -102,7 +106,7 @@ with sync_playwright() as p:
     page.click('#btn-new'); page.wait_for_timeout(500)
     s = st()
     check('새 게임 시작 → 초록샘 마을 / HUD 표시', s['map'] == 'town' and page.is_visible('#hud') and not page.is_visible('#title-screen'))
-    check('Lv.1 기본 스탯 HP100/ATK10/DEF2/공속1/이속4/점프2.5', s['lv'] == 1 and s['stats']['hpMax'] == 100 and s['stats']['atkBase'] == 10 and s['stats']['def'] == 2 and s['stats']['atkSpeed'] == 1)
+    check('Lv.1 기본 스탯 HP100/ATK10/공속1/이속4/점프2.5 (DEF 없음)', s['lv'] == 1 and s['stats']['hpMax'] == 100 and s['stats']['atkBase'] == 10 and 'def' not in s['stats'] and s['stats']['atkSpeed'] == 1)
     check('① 새 게임 시작 시 COMMON ★1 막대기 1개 무료 지급 + 자동 장착 (최종 ATK 15)',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['weapons'][0]['enh'] == 0 and s['equipped'] == s['weapons'][0]['uid']
           and abs(s['stats']['finalAtk'] - 15) < 1e-9 and ev("SL.CFG.WEAPONS.STICK.grade + '/' + SL.CFG.WEAPONS.STICK.stars") == 'COMMON/1',
@@ -215,12 +219,13 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setPos(566); __SLIME__.Engine.P.facing = -1; __SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.attack()")
     page.wait_for_timeout(100)
     s = st()
-    check('바라보는 방향 기준 공격 (왼쪽 응시 → 오른쪽 몬스터 미적중)', s['monsters']['yellow_B']['hp'] == 100, s['monsters']['yellow_B']['hp'])
+    check('바라보는 방향 기준 공격 (왼쪽 응시 → 오른쪽 몬스터 미적중)', s['monsters']['yellow_B']['hp'] == 150, s['monsters']['yellow_B']['hp'])
     ev("__SLIME__.Engine.P.facing = 1; __SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.attack()")
     page.wait_for_timeout(100)
-    check('오른쪽 응시 → 옐로우 적중', st()['monsters']['yellow_B']['hp'] < 100)
+    check('오른쪽 응시 → 옐로우 적중', st()['monsters']['yellow_B']['hp'] < 150)
 
     # ============ 6. 몬스터 개별 리스폰 · 상태 유지 ============
+    ev("__SLIME__.Engine.debug.warp('meadow', 100)"); page.wait_for_timeout(250)  # 빈 사냥터는 디스폰 → 입장 시 스폰
     ev("__SLIME__.Engine.debug.hurt('green_A', 999)")
     t_ra = st()['monsters']['green_A']['respawnAt']
     check('그린 A 처치 → 10초 리스폰 타이머', t_ra > 0)
@@ -239,32 +244,32 @@ with sync_playwright() as p:
     seen_proj = ev("""new Promise(res => { const E=__SLIME__.Engine; let maxP=0, t0=performance.now(), hp0=__SLIME__.Engine.getState().player.hp, got=0;
       const id=setInterval(()=>{ maxP=Math.max(maxP, E.rt.projectiles.length); const hp=__SLIME__.Engine.getState().player.hp; if (hp<hp0){ got=Math.round((hp0-hp)*100)/100; clearInterval(id); res({maxP, got}); }
         if (performance.now()-t0>6000){ clearInterval(id); res({maxP, got:0}); } }, 20); })""")
-    check('옐로우 가시 발사(투사체 생성) 및 피격 24-2=22', seen_proj['maxP'] > 0 and abs(seen_proj['got'] - 22) < 0.01, seen_proj)
+    check('옐로우 가시 발사(투사체 생성) 및 피격 30 (DEF 없음)', seen_proj['maxP'] > 0 and abs(seen_proj['got'] - 30) < 0.01, seen_proj)
     ev("__SLIME__.Engine.debug.setHp(100)")
 
     # ============ 8. 레드 분열 ============
     ev("__SLIME__.Engine.debug.warp('nest', 320)"); page.wait_for_timeout(200)
     s_b = st()
-    exp_b = s_b['exp']; red_b = s_b['items']['slime_red']
-    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(150)
+    exp_b = s_b['exp']; red_b = s_b['items']['slime_red']; sh_b = s_b['items']['slime_shard']
+    ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(150)
     s = st()
     sh = s['monsters']['red_A']['shards']
-    check('레드 슬라임 처치 → 4분열체(HP 24) 등장 · 원본은 분열 중', s['monsters']['red_A']['alive'] is False and len(sh) == 4 and all(x['alive'] and x['hp'] == 24 for x in sh) and s['monsters']['red_A']['respawnAt'] == 0)
+    check('레드 슬라임 처치 → 4분열체(HP 30) 등장 · 원본은 분열 중', s['monsters']['red_A']['alive'] is False and len(sh) == 4 and all(x['alive'] and x['hp'] == 30 for x in sh) and s['monsters']['red_A']['respawnAt'] == 0)
     check('⑤ 분열 시점에는 원본 보상(EXP·점액) 미지급 — 4분열체 전멸 시 지급', s['exp'] == exp_b and s['items']['slime_red'] == red_b, (s['exp'] - exp_b, s['items']['slime_red'] - red_b))
     shot('03_nest_split')
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24)")
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30); __SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30)")
     s = st()
-    check('분열체 3마리 처치 시점: 아직 재생성 타이머 없음 · 보상 0', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] == red_b and s['exp'] == exp_b)
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 24)")
+    check('분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 분열체 점액 +3) · 원본 보상/타이머 없음', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] == red_b and s['exp'] - exp_b == 12 and s['items']['slime_shard'] - sh_b == 3)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)")
     s = st()
-    check('④분열체 전멸 → 원본 보상 1회 지급 (EXP 15 · 적색빛 점액 +1) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 15 and s['items']['slime_red'] - red_b == 1 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
-    ev("__SLIME__.Engine.debug.hurt('red_B', 300)"); page.wait_for_timeout(120)
+    check('④분열체 전멸 → 원본 보상 1회 지급 (원본 EXP 15 + 분열체 4×4 = 총 +31 · 적색빛 점액 +1 · 분열체 점액 +4) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 31 and s['items']['slime_red'] - red_b == 1 and s['items']['slime_shard'] - sh_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['items']['slime_shard'], s['monsters']['red_A']['respawnAt']))
+    ev("__SLIME__.Engine.debug.hurt('red_B', 360)"); page.wait_for_timeout(120)
     s = st()
     nsh = sum(1 for x in s['monsters']['red_B']['shards'] if x['alive'])
     check('레드 2마리 동시 분열 시 분열체 최대 8마리', sum(1 for x in s['monsters']['red_B']['shards'] if x['alive']) == 4 and nsh == 4)
     ev("__SLIME__.Engine.debug.setRespawn('red_A', 200)"); page.wait_for_timeout(600)
     s = st()
-    check('레드 A 리스폰 → 원래 위치·HP 300', s['monsters']['red_A']['alive'] is True and s['monsters']['red_A']['hp'] == 300)
+    check('레드 A 리스폰 → 원래 위치·HP 360', s['monsters']['red_A']['alive'] is True and s['monsters']['red_A']['hp'] == 360)
 
     # 빛나는 전리품 5% 확률 드롭 (난수 0 고정 → 획득)
     ev("__SLIME__.Engine.debug.warp('meadow', 388)"); page.wait_for_timeout(250)
@@ -279,20 +284,20 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setHp(100); __SLIME__.Engine.P.invulnUntil = 0")
     g_hit = ev("""new Promise(res => { const E=__SLIME__.Engine; let hp0=E.getState().player.hp; let t0=performance.now();
       const id=setInterval(()=>{ const hp=E.getState().player.hp; if (hp<hp0){ clearInterval(id); res(Math.round((hp0-hp)*100)/100); } if (performance.now()-t0>6000){ clearInterval(id); res(0); } }, 16); })""")
-    check('그린 슬라임 근접 점프 공격 피해 = 12-2 = 10', abs(g_hit - 10) < 0.01, g_hit)
+    check('그린 슬라임 근접 점프 공격 피해 = 12 (DEF 없음)', abs(g_hit - 12) < 0.01, g_hit)
 
     # 레드 슬라임 돌진 공격 (40-2=38 피해)
     ev("__SLIME__.Engine.debug.warp('nest', 250)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.setHp(100); __SLIME__.Engine.P.invulnUntil = 0")
     r_hit = ev("""new Promise(res => { const E=__SLIME__.Engine; let hp0=E.getState().player.hp; let t0=performance.now();
       const id=setInterval(()=>{ const hp=E.getState().player.hp; if (hp<hp0){ clearInterval(id); res(Math.round((hp0-hp)*100)/100); } if (performance.now()-t0>7000){ clearInterval(id); res(0); } }, 16); })""")
-    check('레드 슬라임 돌진 공격 피해 = 40-2 = 38', abs(r_hit - 38) < 0.01, r_hit)
+    check('레드 슬라임 돌진 공격 피해 = 45 (DEF 없음)', abs(r_hit - 45) < 0.01, r_hit)
 
     # 플레이어 사망 → 초록샘 마을 부활
     ev("__SLIME__.Engine.debug.setHp(1); __SLIME__.Engine.P.invulnUntil = 0; __SLIME__.Engine.debug.setPos(330)")
     died = ev("""new Promise(res => { const E=__SLIME__.Engine; let t0=performance.now();
-      const id=setInterval(()=>{ const st=E.getState(); if (st.player.map==='town'){ clearInterval(id); res({map:st.player.map, hp:st.player.hp, lv:st.player.lv}); } if (performance.now()-t0>9000){ clearInterval(id); res({map:st.player.map, hp:st.player.hp, timeout:true}); } }, 50); })""")
-    check('플레이어 사망 → 초록샘 마을에서 HP 가득 부활', died['map'] == 'town' and died['hp'] == 100, died)
+      const id=setInterval(()=>{ const st=E.getState(); if (st.player.map==='town'){ clearInterval(id); res({map:st.player.map, hp:st.player.hp, lv:st.player.lv}); } if (performance.now()-t0>16000){ clearInterval(id); res({map:st.player.map, hp:st.player.hp, timeout:true}); } }, 50); })""")
+    check('플레이어 사망 → (죽는 모션 1.5초 + 흑백 카운트다운 5.0초) → 초록샘 마을에서 HP 가득 부활', died['map'] == 'town' and died['hp'] == 100, died)
     ev("__SLIME__.Engine.debug.setRespawn('red_A', 200); __SLIME__.Engine.debug.setRespawn('red_B', 200)")
     page.wait_for_timeout(400)
 
@@ -319,7 +324,7 @@ with sync_playwright() as p:
         if (k.mode==='shock' && !cleared){ cleared=true; E.P.invulnUntil = 0; }  // 중복 피격 방지 검증: 무적 해제해도 추가 피해 없어야 함
         if (k.mode==='recover' && cleared){ clearInterval(id); res({dmg: Math.round((hp0 - E.getState().player.hp)*100)/100, placed}); }
         if (performance.now()-t0>12000){ clearInterval(id); res({dmg: Math.round((hp0 - E.getState().player.hp)*100)/100, placed, timeout:true}); } }, 8); })""")
-    check('착지 직접 피해 = 52-2 = 50 (충격파 중복 피해 없음)', abs(direct['dmg'] - 50) < 0.01, direct)
+    check('착지 직접 피해 = 52 (DEF 없음 · 충격파 중복 피해 없음)', abs(direct['dmg'] - 52) < 0.01, direct)
     # 충격파 피해 30-2=28
     ev("__SLIME__.Engine.debug.setHp(100); __SLIME__.Engine.P.invulnUntil = 0")
     shock = ev("""new Promise(res => { const E=__SLIME__.Engine; let hp0=E.getState().player.hp; let placed=false; let t0=performance.now();
@@ -327,7 +332,7 @@ with sync_playwright() as p:
         if (k.mode==='mark' && !placed){ E.P.x = Math.max(70, k.targetX - 64); E.P.y = 208; E.P.vx=0; E.P.vy=0; placed=true; }
         if (k.mode==='recover' && placed){ clearInterval(id); res({dmg: Math.round((hp0 - E.getState().player.hp)*100)/100, placed}); }
         if (performance.now()-t0>14000){ clearInterval(id); res({dmg: Math.round((hp0 - E.getState().player.hp)*100)/100, placed, timeout:true}); } }, 8); })""")
-    check('주변 충격파 피해 = 30-2 = 28', abs(shock['dmg'] - 28) < 0.01, shock)
+    check('주변 충격파 피해 = 30 (DEF 없음)', abs(shock['dmg'] - 30) < 0.01, shock)
     ev("__SLIME__.Engine.debug.setHp(100); __SLIME__.Engine.P.invulnUntil = 0")
     shot('04_boss_p1')
 
@@ -359,11 +364,15 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 3, 50)")
     page.wait_for_timeout(200)
     s = st()
-    check('② 마지막 분열체 처치 → 보스 2페이즈 종료(보스 바 숨김) · 블랙 레드 행 완료 처리', not page.is_visible('#boss-bar') and s['king']['phase'] == 1 and s['king']['respawnAt'] > 0)
-    page.wait_for_timeout(200)
+    check('② 마지막 분열체 처치 → 2페이즈 종료 후 3페이즈 「최후의 발악 킹 슬라임」 발동 (HP 200 · 보스 바 표시)', page.is_visible('#boss-bar') and s['king']['phase'] == 3 and s['king']['alive'] is True and s['king']['hp'] == 200 and page.inner_text('#boss-name') == '최후의 발악 킹 슬라임' and page.inner_text('#boss-hp-text') == '200 / 200', s['king'])
+    ev("__SLIME__.Engine.debug.finishPhase3()")
+    page.wait_for_timeout(250)
+    s = st()
+    check('② 3페이즈 최후의 발악 격퇴 → 보스 바 숨김 · 5분(300초) 리스폰 타이머', not page.is_visible('#boss-bar') and s['king']['phase'] == 1 and s['king']['respawnAt'] > 0)
+    page.wait_for_timeout(150)
     s = st()
     rem = s['king']['respawnAt'] - int(time.time() * 1000)
-    check('2페이즈 완전 처치 → 100 EXP · 칠흑빛 점액 +1 · 5분(300초) 리스폰 타이머', s['exp'] - exp_before == 100 and s['items']['slime_black'] - black_before == 1 and 295000 <= rem <= 301000, rem)
+    check('최종 격퇴 → 100 EXP · 칠흑빛 점액 +1 · 5분(300초) 리스폰 타이머', s['exp'] - exp_before == 100 and s['items']['slime_black'] - black_before == 1 and 295000 <= rem <= 301000, rem)
     check('메인 퀘스트 3 「초원의 왕」 완료 → 4 「새로운 길」 활성', s['quests']['mainDone'][2] is True and s['quests']['main'] == 3, s['quests'])
     ev("__SLIME__.Engine.debug.setRespawn('king', 250)"); page.wait_for_timeout(700)
     s = st()
@@ -409,10 +418,10 @@ with sync_playwright() as p:
     check('대장장이 패널: 강화/교환 탭 표시', page.is_visible('.m-tab'))
     page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(120)
     nsh2 = st()['items']['shiny_green']; st0 = st()['stones']['common']
-    check('⑤ 교환 UI: 빛나는 전리품 1개 → 강화석 3개 표시', '빛나는 전리품 1개' in page.inner_text('#modal-body') and '강화석 3개' in page.inner_text('#modal-body'))
+    check('⑤ 교환 UI: 빛나는 전리품 1개 → 일반 강화석 1개 표시', '빛나는 전리품 1개' in page.inner_text('#modal-body') and '일반 강화석 1개' in page.inner_text('#modal-body'))
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(150)
     s = st()
-    check('⑤ 빛나는 전리품 1개 → 일반 강화석 3개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 3, (nsh2, s['items']['shiny_green'], s['stones']))
+    check('⑤ 빛나는 전리품 1개 → 일반 강화석 1개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 1, (nsh2, s['items']['shiny_green'], s['stones']))
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 15. 대장장이: 무기 강화 (+1~+10, 확률/파괴, 공식) ============
@@ -503,10 +512,10 @@ with sync_playwright() as p:
     # ============ 17. 레벨업 (표 전체 · 최대 15) ============
     ev("__SLIME__.Engine.debug.setLevel(1)")
     lvtable = ev("""(() => { const E=__SLIME__.Engine, CFG=__SLIME__.CFG; const out=[]; let ok=true;
-      for (let lv=1; lv<=15; lv++){ E.debug.setLevel(lv); const s=E.playerStats(); out.push([lv, s.hpMax, s.atkBase, s.def]); }
+      for (let lv=1; lv<=15; lv++){ E.debug.setLevel(lv); const s=E.playerStats(); out.push([lv, s.hpMax, s.atkBase, 'def' in s]); }
       return out; })()""")
-    want = [[1,100,10,2],[2,110,12,2],[3,120,14,2],[4,130,16,3],[5,140,18,3],[6,150,20,3],[7,160,22,4],[8,170,24,4],[9,180,26,4],[10,190,28,5],[11,200,30,5],[12,210,32,5],[13,220,34,6],[14,230,36,6],[15,240,38,6]]
-    check('레벨 1~15 스탯 표 일치 (HP +10 / ATK +2 / DEF 3레벨마다 +1)', lvtable == want)
+    want = [[1,100,10,False],[2,110,12,False],[3,120,14,False],[4,130,16,False],[5,140,18,False],[6,150,20,False],[7,160,22,False],[8,170,24,False],[9,180,26,False],[10,190,28,False],[11,200,30,False],[12,210,32,False],[13,220,34,False],[14,230,36,False],[15,240,38,False]]
+    check('레벨 1~15 스탯 표 일치 (HP +10 / ATK +2 / DEF 없음)', lvtable == want)
     ev("__SLIME__.Engine.debug.setLevel(1)")
     ev("__SLIME__.Engine.debug.gainExp(150)"); page.wait_for_timeout(100)
     s = st()
@@ -514,7 +523,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.gainExp(195+260+345+450+575+720+885+1070+1275+1500+1745+2010+2295)")
     page.wait_for_timeout(150)
     s = st()
-    check('누적 EXP 13,475 → 최대 레벨 15 (HP240/ATK38/DEF6, 추가 EXP 0)', s['lv'] == 15 and s['exp'] == 0 and s['stats']['hpMax'] == 240 and s['stats']['def'] == 6, (s['lv'], s['stats']))
+    check('누적 EXP 13,475 → 최대 레벨 15 (HP240/ATK38, 추가 EXP 0)', s['lv'] == 15 and s['exp'] == 0 and s['stats']['hpMax'] == 240 and 'def' not in s['stats'], (s['lv'], s['stats']))
     ev("__SLIME__.Engine.debug.gainExp(5000)"); page.wait_for_timeout(80)
     s = st()
     check('Lv.15 초과 경험치 무시 (최대 레벨 고정)', s['lv'] == 15 and s['exp'] == 0)
@@ -529,6 +538,7 @@ with sync_playwright() as p:
     s = st()
     check('서브 퀘스트 1 「텃밭을 망치는 슬라임」 수령 → active', s['quests']['subs']['sq1'] == 'active')
     ev("__SLIME__.UI.closeModal()")
+    ev("__SLIME__.Engine.debug.warp('meadow', 500)"); page.wait_for_timeout(300)  # 빈 사냥터 디스폰 → 입장 시 즉시 스폰
     for gid in ['green_A', 'green_B', 'green_C', 'green_D', 'green_E']:
         ev(f"if (__SLIME__.Engine.rt.monsters['{gid}'].alive) __SLIME__.Engine.debug.hurt('{gid}', 999)"); page.wait_for_timeout(50)
     ev("__SLIME__.Engine.debug.setRespawn('green_A', 150); __SLIME__.Engine.debug.setRespawn('green_B', 150)"); page.wait_for_timeout(400)
@@ -567,8 +577,8 @@ with sync_playwright() as p:
     page.click('#modal-body [data-act="accept"]'); page.wait_for_timeout(120)
     ev("__SLIME__.UI.closeModal()")
     ev("__SLIME__.Engine.debug.warp('nest', 320)"); page.wait_for_timeout(250)
-    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(120)
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24); __SLIME__.Engine.debug.hurtShard('red_A', 3, 24)")
+    ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30); __SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)")
     page.wait_for_timeout(120)
     s = st()
     check('여행자 퀘스트 4 「붉은 둥지 조사」: 레드 1마리 처치(분열체 전멸 시 카운트) → ready', s['quests']['subs']['sq4'] == 'ready')
@@ -652,7 +662,7 @@ with sync_playwright() as p:
     # ============ 23. 맵별 대표 스크린샷 ============
     ev("__SLIME__.Engine.debug.warp('meadow', 260)"); page.wait_for_timeout(600); shot('10_meadow')
     ev("__SLIME__.Engine.debug.warp('swamp', 250)"); page.wait_for_timeout(600); shot('11_swamp')
-    ev("__SLIME__.Engine.debug.warp('nest', 330)"); page.wait_for_timeout(300); ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(500); shot('12_nest_split')
+    ev("__SLIME__.Engine.debug.warp('nest', 330)"); page.wait_for_timeout(300); ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(500); shot('12_nest_split')
     ev("__SLIME__.Engine.debug.warp('town', 70)"); page.wait_for_timeout(500); shot('13_town_npcs')
 
     check('콘솔 에러 0건', len(errors) == 0, errors[:4])

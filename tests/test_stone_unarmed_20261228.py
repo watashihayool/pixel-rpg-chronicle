@@ -107,9 +107,9 @@ with sync_playwright() as p:
     check('② 1:1 매칭 — ★2(RARE)는 정제만 · ★3(EPIC)는 희귀만 · ★5(MYTHIC)는 전설만',
           cfg['can2'] == [False, True, False, False, False] and cfg['can3'] == [False, False, True, False, False] and cfg['can5'] == [False, False, False, False, True],
           (cfg['can2'], cfg['can3'], cfg['can5']))
-    check('①④ 방지권 설정: 무기 파괴 방지권 · 500G · +6~+8 1장 / +9~+11 2장 / +12~+14 3장 / +15~+19 4장 / +20+ 5장 (+1~+5 0장)',
+    check('①④ 방지권 설정: 무기 파괴 방지권 · 500G · +6 1장 / +7 2장 / +8 3장 / +9 4장 / +10 5장 … (목표 레벨 − 5장 · +1~+5 0장)',
           cfg['protect'] == {'name': '무기 파괴 방지권', 'price': 500, 'kind': '강화 보조'} and cfg['coin'] == 500
-          and cfg['need'] == [[5, 0], [6, 1], [8, 1], [9, 2], [11, 2], [12, 3], [14, 3], [15, 4], [19, 4], [20, 5], [25, 5], [100, 5]], cfg['need'])
+          and cfg['need'] == [[5, 0], [6, 1], [8, 3], [9, 4], [11, 6], [12, 7], [14, 9], [15, 10], [19, 14], [20, 15], [25, 20], [100, 95]], cfg['need'])
     check('⑥ 합성·분해 규칙 상수 유지: 합성 3→1 · 분해 1→2', cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
 
     # ============================================================
@@ -188,8 +188,8 @@ with sync_playwright() as p:
     shot('r5_inventory_tooltip')
     ev("document.querySelector('.inv-slot[data-key=\"protect\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
     ptip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
-    check('④ 방지권 툴팁: 이름 · 가격 500 G · 필요 장수(+6~+8 1장 … +20 이상 5장) · 파괴가 일어날 때만 차감',
-          page.is_visible('#item-tip') and '무기 파괴 방지권' in ptip and '500 G' in ptip and '+6~+8 1장' in ptip and '+20 이상 5장' in ptip and '파괴가 일어날 때만 차감' in ptip and '×2' in ptip,
+    check('④ 방지권 툴팁: 이름 · 가격 500 G · 필요 장수(+6 1장 · +7 2장 … 목표 레벨 − 5장) · 파괴가 일어날 때만 차감',
+          page.is_visible('#item-tip') and '무기 파괴 방지권' in ptip and '500 G' in ptip and '+6 1장' in ptip and '+7 2장' in ptip and '목표 레벨 − 5장' in ptip and '파괴가 일어날 때만 차감' in ptip and '×2' in ptip,
           ptip.replace('\n', ' | ')[:160])
     shot('r5_inventory_protect_tip')
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(120)
@@ -312,8 +312,8 @@ with sync_playwright() as p:
     pro = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
       return { txt: p ? p.innerText.replace(/\\n/g, ' ') : null, lack: p ? p.classList.contains('lack') : null, dis: c ? c.disabled : null,
         head: document.querySelector('.enh2-target').textContent, pd: document.querySelector('.enh2cell.dest') ? 1 : document.querySelectorAll('.m-enhcell')[2].innerText }; })())"""))
-    check('④ +6→+7(파괴 2.95%): 방지권 토글 표시 · 0장 보유 → 비활성 + "방지권 부족"',
-          pro['txt'] is not None and '방지권' in pro['txt'] and '필요 1장 · 보유 0장' in pro['txt'] and '방지권 부족' in pro['txt'] and pro['lack'] is True and pro['dis'] is True and pro['head'] == '+6 막대기 → +7',
+    check('④ +6→+7(파괴 2.95%, 필요 2장): 방지권 토글 표시 · 0장 보유 → 비활성 + "방지권 부족"',
+          pro['txt'] is not None and '방지권' in pro['txt'] and '필요 2장 · 보유 0장' in pro['txt'] and '방지권 부족' in pro['txt'] and pro['lack'] is True and pro['dis'] is True and pro['head'] == '+6 막대기 → +7',
           pro)
     shot('r5_enhance_step2_protect_lack')
     # 방지권 부족 상태에서 엔진 직접 보호 요청 → 거부
@@ -343,12 +343,12 @@ with sync_playwright() as p:
     if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
 
     # 파괴 방지: +6→+7 · 방지권 2장 보유 → 토글 켜고 파괴 구간 → 보호 연출 · 방지권 1장 차감 · 무기 생존
-    ev("(() => { const s = __SLIME__.Engine.getState(); const w = __SLIME__.Engine.debug.giveStick(); s.weapons[s.weapons.length - 1].enh = 6; s.stones.common = 90; s.items.protect = 2; __SLIME__.Engine.setEquip(w.uid); __SLIME__.Engine.save(); window.__wid = w.uid; })()")
+    ev("(() => { const s = __SLIME__.Engine.getState(); const w = __SLIME__.Engine.debug.giveStick(); s.weapons[s.weapons.length - 1].enh = 6; s.stones.common = 90; s.items.protect = 3; __SLIME__.Engine.setEquip(w.uid); __SLIME__.Engine.save(); window.__wid = w.uid; })()")
     uid = ev("window.__wid")
     open_enh2(uid)
     pro2 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
       return { txt: p.innerText.replace(/\\n/g, ' '), lack: p.classList.contains('lack'), dis: c.disabled, checked: c.checked }; })())"""))
-    check('④ 방지권 2장 보유(+6→+7, 필요 1장): 토글 활성 · "필요 1장 · 보유 2장"', pro2['dis'] is False and pro2['lack'] is False and pro2['checked'] is False and '필요 1장 · 보유 2장' in pro2['txt'], pro2)
+    check('④ 방지권 3장 보유(+6→+7, 필요 2장): 토글 활성 · "필요 2장 · 보유 3장"', pro2['dis'] is False and pro2['lack'] is False and pro2['checked'] is False and '필요 2장 · 보유 3장' in pro2['txt'], pro2)
     shot('r5_enhance_protect_toggle')
     page.click('#enh-protect'); page.wait_for_timeout(160)
     toggled = ev("document.getElementById('enh-protect').checked")
@@ -369,11 +369,14 @@ with sync_playwright() as p:
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     s_prot = st()
     wp = [w for w in s_prot['weapons'] if w['uid'] == uid][0]
-    check('④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · 방지권 2→1 차감 · 강화석 90→81 차감 · 「파괴 방지!」 배너',
+    check('④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · 방지권 3→1 차감(필요 2장) · 강화석 90→81 차감 · 「파괴 방지!」 배너',
           wp['enh'] == 6 and s_prot['items']['protect'] == 1 and s_prot['stones']['common'] == 81 and '파괴 방지!' in page.inner_text('#enh-banner'),
           (wp['enh'], s_prot['items']['protect'], s_prot['stones']['common']))
 
-    # 성공·실패 시에는 방지권 미차감 (토글 켠 상태)
+    # 성공·실패 시에는 방지권 미차감 (토글 켠 상태) — 1장 남아 부족하므로 2장 더 지급해 토글 가능 상태로
+    ev("__SLIME__.Engine.debug.grantItem('protect', 2)")
+    ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
     page.click('#enh-protect'); page.wait_for_timeout(140)
     ev("Math.random = () => 0.0")
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
@@ -381,16 +384,16 @@ with sync_playwright() as p:
     ev("Math.random = () => 0.9999")
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
     s_p2 = st()
-    check('④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 방지권 1장 유지 · 실패 뒤에도 1장 유지',
-          s_p1['weapons'] and [w for w in s_p1['weapons'] if w['uid'] == uid][0]['enh'] == 7 and s_p1['items']['protect'] == 1 and s_p2['items']['protect'] == 1,
+    check('④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 방지권 3장 유지 · 실패 뒤에도 3장 유지',
+          s_p1['weapons'] and [w for w in s_p1['weapons'] if w['uid'] == uid][0]['enh'] == 7 and s_p1['items']['protect'] == 3 and s_p2['items']['protect'] == 3,
           (s_p1['items']['protect'], s_p2['items']['protect']))
 
     # +11(필요 2장)에서 1장 보유 → 토글 비활성 "방지권 부족" · 2장 지급 → 활성 → 보호 시 2장 차감
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[s.weapons.length - 1].enh = 10; s.stones.common = 200; s.items.protect = 1; __SLIME__.Engine.save(); })()")
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[s.weapons.length - 1].enh = 10; s.stones.common = 200; s.items.protect = 5; __SLIME__.Engine.save(); })()")
     open_enh2(uid)
     p11 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
       return { txt: p.innerText.replace(/\\n/g, ' '), dis: c.disabled, head: document.querySelector('.enh2-target').textContent }; })())"""))
-    check('④ +10→+11(필요 2장) 방지권 1장: 비활성 + "방지권 부족" 표시', p11['dis'] is True and '필요 2장 · 보유 1장' in p11['txt'] and '방지권 부족' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
+    check('④ +10→+11(필요 6장) 방지권 5장: 비활성 + "방지권 부족" 표시', p11['dis'] is True and '필요 6장 · 보유 5장' in p11['txt'] and '방지권 부족' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
     ev("__SLIME__.Engine.debug.grantItem('protect', 1)")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
     page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
@@ -399,7 +402,7 @@ with sync_playwright() as p:
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
     s11 = st()
     w11 = [w for w in s11['weapons'] if w['uid'] == uid]
-    check('④ +11 파괴 방지: 방지권 2장 차감(2→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)',
+    check('④ +11 파괴 방지: 방지권 6장 차감(6→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)',
           len(w11) == 1 and w11[0]['enh'] == 10 and s11['items']['protect'] == 0 and s11['stones']['common'] == 180,
           (len(w11), w11[0]['enh'] if w11 else None, s11['items']['protect'], s11['stones']['common']))
     ev("Math.random = window.__origRandom || Math.random")
@@ -498,7 +501,7 @@ with sync_playwright() as p:
     mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_protect.png')
     m_prot = json.loads(mev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const r = p.getBoundingClientRect(); const box = document.querySelector('.modal-box').getBoundingClientRect();
       return { txt: p.innerText.replace(/\\n/g, ' '), inBox: r.left >= box.left - 1 && r.right <= box.right + 1, clipped: p.scrollWidth > p.clientWidth + 1, overflowX: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 }; })())"""))
-    check('모바일 방지권 토글: 필요 1장 · 보유 2장 표시 · 잘림/넘침 0', '필요 1장 · 보유 2장' in m_prot['txt'] and m_prot['inBox'] and not m_prot['clipped'] and not m_prot['overflowX'], m_prot)
+    check('모바일 방지권 토글: 필요 2장 · 보유 2장 표시 · 잘림/넘침 0', '필요 2장 · 보유 2장' in m_prot['txt'] and m_prot['inBox'] and not m_prot['clipped'] and not m_prot['overflowX'], m_prot)
 
     check('모바일 콘솔 에러 0 · 실패 요청 0', len(merrs) == 0 and len(mfails) == 0, (merrs[:3], mfails[:3]))
     mctx.close()

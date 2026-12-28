@@ -88,7 +88,7 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.closeModal()")
 
     # ============================================================
-    # ⑦ 몬스터 강화석 드랍 (그린 1 · 옐로우 2 · 레드 3 · 킹 정제 1)
+    # ⑦ 몬스터 직접 강화석 드랍 없음 (2026-12-28 6차) + 빛나는 전리품 교환으로만 획득 + 분열체 보상
     # ============================================================
     fresh()
     ev("__SLIME__.Engine.debug.warp('meadow', 150)"); page.wait_for_timeout(250)
@@ -96,51 +96,84 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurt('green_A', 90)"); page.wait_for_timeout(180)
     b1 = st()
     fl = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
-    check('⑦ 그린 슬라임 처치 → 일반 강화석 1개 확정 지급 (+ 기존 EXP 3 · 녹색빛 점액 +1 유지)',
-          b1['stones']['common'] - b0['stones']['common'] == 1 and b1['exp'] - b0['exp'] == 3 and b1['items']['slime_green'] - b0['items']['slime_green'] == 1,
+    check('⑦ 그린 슬라임 처치 → 강화석 직접 드랍 0개 (+ EXP 3 · 녹색빛 점액 +1 유지)',
+          b1['stones']['common'] - b0['stones']['common'] == 0 and b1['exp'] - b0['exp'] == 3 and b1['items']['slime_green'] - b0['items']['slime_green'] == 1,
           (b0['stones']['common'], b1['stones']['common'], b1['exp'] - b0['exp'], b1['items']['slime_green'] - b0['items']['slime_green']))
-    check('⑦ 강화석 획득 안내가 화면에 표시됨 (「일반 강화석 +1」 플로팅 텍스트)', '일반 강화석 +1' in fl, fl)
-    shot('r5_drop_green_stone')
-    ev("(() => { const E = __SLIME__.Engine; E.debug.warp('meadow', 560); E.debug.setPos(560); const y = E.rt.monsters['yellow_A']; y.x = 590; })()"); page.wait_for_timeout(200)
+    check('⑦ 처치 시 강화석 획득 안내(플로팅 텍스트) 없음', ('강화석 +' not in fl and '일반 강화석' not in fl and '정제 강화석' not in fl), fl)
+    shot('r6_no_stone_drop')
+    ev("(() => { const E = __SLIME__.Engine; E.debug.warp('swamp', 560); E.debug.setPos(560); const y = E.rt.monsters['yellow_A']; y.x = 590; })()"); page.wait_for_timeout(200)
     y0 = st()
-    ev("__SLIME__.Engine.debug.hurt('yellow_A', 100)"); page.wait_for_timeout(180)
+    ev("__SLIME__.Engine.debug.hurt('yellow_A', 150)"); page.wait_for_timeout(180)
     y1 = st()
-    check('⑦ 옐로우 슬라임 처치 → 일반 강화석 2개 (기존 EXP 6 · 황색빛 점액 +1 유지)',
-          y1['stones']['common'] - y0['stones']['common'] == 2 and y1['exp'] - y0['exp'] == 6 and y1['items']['slime_yellow'] - y0['items']['slime_yellow'] == 1,
+    check('⑦ 옐로우 슬라임 처치 → 강화석 드랍 0개 (기존 EXP 6 · 황색빛 점액 +1 유지)',
+          y1['stones']['common'] - y0['stones']['common'] == 0 and y1['exp'] - y0['exp'] == 6 and y1['items']['slime_yellow'] - y0['items']['slime_yellow'] == 1,
           (y0['stones']['common'], y1['stones']['common'], y1['exp'] - y0['exp']))
-    # 레드: 원본 처치(분열) 시점 0 · 분열체 3마리까지 0 · 마지막 분열체 처치 시 +3 (1회)
+    # 레드: 원본·분열체 모두 강화석 드랍 0 · 분열체 1마리마다 EXP +4 · 분열체 점액(4G) +1 · 원본 보상은 전멸 시 1회
     ev("(() => { const E = __SLIME__.Engine; E.debug.warp('nest', 340); E.debug.setPos(340); const r = E.rt.monsters['red_A']; r.x = 372; r.state='idle'; r.cd = 99; })()"); page.wait_for_timeout(200)
     r0 = st()
-    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(140)
+    ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(140)
     r_sp = st()
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24)"); page.wait_for_timeout(140)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30); __SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30)"); page.wait_for_timeout(140)
     r_3 = st()
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(180)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(180)
     r_4 = st()
-    check('⑦ 레드 슬라임: 분열 시점 0 · 분열체 3마리까지 0 · 마지막 분열체 처치 시 일반 강화석 3개 1회 지급 (+ EXP 15 · 적색빛 점액 +1)',
-          r_sp['stones']['common'] == r0['stones']['common'] and r_3['stones']['common'] == r0['stones']['common']
-          and r_4['stones']['common'] - r0['stones']['common'] == 3 and r_4['exp'] - r0['exp'] == 15 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 1,
+    check('⑦ 레드 슬라임: 분열·분열체·전멸 모두 강화석 드랍 0개',
+          r_sp['stones']['common'] == r0['stones']['common'] and r_3['stones']['common'] == r0['stones']['common'] and r_4['stones']['common'] == r0['stones']['common'],
           (r_sp['stones']['common'] - r0['stones']['common'], r_3['stones']['common'] - r0['stones']['common'], r_4['stones']['common'] - r0['stones']['common']))
-    # 킹 슬라임 → 정제 강화석 1개 (2페이즈 완전 처치 시) · 블랙 3종은 강화석 드랍 없음
+    check('⑦ 분열체 1마리마다 EXP +4 · 분열체 점액(4G) +1 + 전멸 시 원본 보상 1회 (EXP 15 · 적색빛 점액 +1)',
+          r_3['exp'] - r0['exp'] == 12 and r_3['items']['slime_shard'] - r0['items']['slime_shard'] == 3
+          and r_4['exp'] - r0['exp'] == 31 and r_4['items']['slime_shard'] - r0['items']['slime_shard'] == 4 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 1,
+          (r_3['exp'] - r0['exp'], r_3['items']['slime_shard'] - r0['items']['slime_shard'], r_4['exp'] - r0['exp'], r_4['items']['slime_red'] - r0['items']['slime_red']))
+    check('⑦ 분열체 점액 아이템: 이름 「분열체 점액」 · 판매가 4G', ev("__SLIME__.CFG.ITEMS.slime_shard.name") == '분열체 점액' and ev("__SLIME__.CFG.ITEMS.slime_shard.price") == 4)
+    # 킹 슬라임 · 블랙 3종 · 3페이즈 모두 강화석 직접 드랍 없음
     ev("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(250)
     ev("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(250)
     k0 = st()
     ev("__SLIME__.Engine.debug.hurt('b_green', 300)"); page.wait_for_timeout(150)
     k1 = st()
-    ev("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(200)
+    ev("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(250)
     k2 = st()
     check('⑦ 블랙 그린(2페이즈) 처치 → 강화석 드랍 없음 (일반 강화석 변화 0 · 녹색빛 점액 +1)',
           k1['stones']['common'] == k0['stones']['common'] and k1['items']['slime_green'] - k0['items']['slime_green'] == 1,
           (k0['stones']['common'], k1['stones']['common']))
-    check('⑦ 킹 슬라임 처치 → 정제 강화석 1개 확정 지급 (+ EXIT 100 EXP · 칠흑빛 점액 +1 유지)',
-          k2['stones']['uncommon'] - k1['stones']['uncommon'] == 1 and k2['exp'] - k1['exp'] == 100 and k2['items']['slime_black'] - k1['items']['slime_black'] == 1,
-          (k1['stones']['uncommon'], k2['stones']['uncommon'], k2['exp'] - k1['exp']))
+    check('⑦ 킹 슬라임(3페이즈 최후의 발악) 격퇴 → 강화석 직접 드랍 0개 (+ 100 EXP · 칠흑빛 점액 +1) — 정제 +3·희귀 +2 변화는 메인 3 퀘스트 보상뿐',
+          k2['stones']['common'] == k1['stones']['common'] and k2['stones']['uncommon'] - k1['stones']['uncommon'] == 3 and k2['stones']['rare'] - k1['stones']['rare'] == 2
+          and k2['exp'] - k1['exp'] == 100 and k2['items']['slime_black'] - k1['items']['slime_black'] == 1,
+          (k1['stones'], k2['stones'], k2['exp'] - k1['exp']))
     toast_txt = ev("document.getElementById('toast-wrap').innerText")
-    check('⑦ 킹 처치 토스트에 「정제 강화석 1개」 표시', '정제 강화석 1개' in toast_txt, toast_txt.replace('\n', ' | ')[:120])
+    fl2 = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
+    check('⑦ 킹 격퇴 시 강화석 드랍 안내(플로팅/「정제 강화석 1개」 토스트) 없음 · 100 EXP · 칠흑빛 점액 안내 유지',
+          '정제 강화석 1개' not in toast_txt and '강화석 +' not in fl2 and '칠흑빛 점액' in toast_txt, (toast_txt.replace('\n', ' | ')[:120], fl2))
+    # 강화석은 빛나는 전리품 교환으로만: 녹색 1→일반 1 · 황색 1→일반 2 · 적색 1→일반 3 · 칠흑 1→정제 1
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }; s.items.shiny_green = 1; s.items.shiny_yellow = 1; s.items.shiny_red = 1; s.items.shiny_black = 1; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()"); page.wait_for_timeout(150)
+    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(120)
+    page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(150)
+    ex_txt = page.inner_text('#modal-body')
+    ex0 = st()
+    for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']:
+        page.click(f'#modal-body [data-exch="{kk}"]'); page.wait_for_timeout(140)
+    ex1 = st()
+    check('⑦ 빛나는 전리품 교환 UI: 녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1',
+          '일반 강화석 1개' in ex_txt and '일반 강화석 2개' in ex_txt and '일반 강화석 3개' in ex_txt and '정제 강화석 1개' in ex_txt, ex_txt[:120].replace('\n', ' '))
+    check('⑦ 교환 결과: 일반 강화석 0→6 (1+2+3) · 정제 강화석 0→1 (빛나는 전리품 4종 소모)',
+          ex1['stones']['common'] - ex0['stones']['common'] == 6 and ex1['stones']['uncommon'] - ex0['stones']['uncommon'] == 1
+          and all(ex1['items'][kk] == 0 for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']),
+          (ex0['stones'], ex1['stones'], [ex1['items'][kk] for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']]))
+    ev("__SLIME__.UI.closeModal()")
+    # 칠흑빛 점액은 교환 대상이 아니다 (보호·메인퀘 핵심 아이템)
+    check('⑦ 칠흑빛 점액은 빛나는 전리품 교환 대상이 아님 (교환 함수 false · 판매도 최소 1개 보호)',
+          ev("__SLIME__.Engine.exchangeShiny('slime_black').ok") is False, ev("JSON.stringify(__SLIME__.CFG.PROVISIONAL.SHINY_EXCHANGE)"))
 
     # ============================================================
     # ④ 보스 처치 직후 중앙 카운트다운
     # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('boss', 220); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(200)
+    ev("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(150)
+    ev("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(150)
     page.wait_for_timeout(120)
     cd0 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
     shot('r5_boss_countdown_5min')
@@ -189,7 +222,6 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setLevel(10); __SLIME__.Engine.debug.warp('boss', 300); __SLIME__.Engine.debug.setPos(300); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0")
     page.wait_for_timeout(300)
     hp0 = st()['hp']
-    def_atk = st()['stats']['def']
     ev("(() => { const k = __SLIME__.Engine.rt.king; k.x = 336; k.cd = 0; k.mode = 'idle'; k.alive = true; k.phase = 1; })()")
     seq = []
     frames = {}
@@ -235,8 +267,8 @@ with sync_playwright() as p:
     check('⑤ 예고 순간 플레이어 위치(300)에 빨간 사정 범위 바운더리: 뚜렷한 빨간 테두리(좌우 폭 ≈ landHalfW×2) · 대상 고정',
           'mark' in frames and frames['mark']['targetX'] == 300 and frames['mark']['halfW'] == 46 and frames['mark']['x'] == 300, frames.get('mark'))
     # mark 시점의 바운더리 픽셀 (red 변수는 루프에서 마지막 mark 프레임 값)
-    check('⑤ 낙하 후 바운더리 안에 있던 플레이어 피해: HP 999 → ' + str(999 - (52 - def_atk)) + ' (낙하 52 − DEF ' + str(def_atk) + ')',
-          hp_land is not None and (hp0 - hp_land) == (52 - def_atk), (hp0, hp_land, def_atk))
+    check('⑤ 낙하 후 바운더리 안에 있던 플레이어 피해: HP 999 → 947 (낙하 52 · DEF 없음)',
+          hp_land is not None and (hp0 - hp_land) == 52, (hp0, hp_land))
     check('⑤ 낙하 충격파 fx: 반경 92 · owner king · 착지 위치(x=300)에서 발생',
           'shock' in frames and any(f['type'] == 'shock' and f['owner'] == 'king' and f['radius'] == 92 and abs(f['x'] - 300) <= 1 for f in frames['shock']['fx']),
           frames.get('shock', {}).get('fx'))
@@ -323,11 +355,11 @@ with sync_playwright() as p:
           mark_x is not None and shocked is not None and mark_x['x'] == 860 and shocked['targetX'] == 860 and shocked['x'] == 860 and shocked['shock'][0]['x'] == 860,
           (mark_x and mark_x['x'], shocked and shocked['targetX'], shocked and shocked['x'], shocked and shocked['shock'][0]['x']))
     hp_after_shock = st()['hp']
-    check('⑥ 레드 착지 충격파 피해: HP 999 → 971 (30 − DEF 2 = 28)', shocked is not None and 999 - hp_after_shock == 28, (shocked and shocked['hp'], hp_after_shock))
+    check('⑥ 레드 착지 충격파 피해: HP 999 → 959 (충격파 40 · DEF 없음)', shocked is not None and 999 - hp_after_shock == 40, (shocked and shocked['hp'], hp_after_shock))
 
     # 중간에 죽으면 예고·충격파 이펙트 즉시 제거 (유령 이펙트 0)
     page.wait_for_timeout(900)
-    ev("""(() => { const E = __SLIME__.Engine; const r = E.rt.monsters['red_B']; r.alive = true; r.hp = 300; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; r.x = 900; r.shockR = 0; E.debug.setHp(999); E.P.invulnUntil = 0; })()""")
+    ev("""(() => { const E = __SLIME__.Engine; const r = E.rt.monsters['red_B']; r.alive = true; r.hp = 360; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; r.x = 900; r.shockR = 0; E.debug.setHp(999); E.P.invulnUntil = 0; })()""")
     killed = False
     t0 = time.time()
     while time.time() - t0 < 4:
@@ -367,10 +399,10 @@ with sync_playwright() as p:
           (bad_green, sorted(texts), alive_back, x_back))
     # 레드(분열체 전멸 후 타이머) → 리스폰 텍스트 0
     ev("(() => { const E = __SLIME__.Engine; E.debug.warp('nest', 340); E.debug.setPos(340); const r = E.rt.monsters['red_A']; r.x = 372; r.state='idle'; r.cd = 99; })()"); page.wait_for_timeout(200)
-    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(120)
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24)"); page.wait_for_timeout(100)
+    ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30); __SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30)"); page.wait_for_timeout(100)
     ev("__SLIME__.Engine.rt.floats.length = 0")
-    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(120)
     fl_red = json.loads(ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))"))
     ev("__SLIME__.Engine.debug.setRespawn('red_A', 600)")
     texts_r = set(fl_red)
@@ -382,8 +414,8 @@ with sync_playwright() as p:
         texts_r.update(o['f'])
         if o['a']: alive_r = True
     bad_red = [t for t in texts_r if any(w in t for w in bad_words)]
-    check('③ 레드 슬라임(분열체 전멸 → 리스폰)에도 리스폰/재생성/등장 텍스트 0건 · 리스폰은 정상 동작',
-          len(bad_red) == 0 and alive_r and any('일반 강화석 +3' in t for t in texts_r), (bad_red, sorted(texts_r), alive_r))
+    check('③ 레드 슬라임(분열체 전멸 → 리스폰)에도 리스폰/재생성/등장 텍스트 0건 · 분열체 점액/적색빛 점액 안내만 · 리스폰은 정상 동작',
+          len(bad_red) == 0 and alive_r and any('적색빛 점액' in t or '분열체 점액' in t for t in texts_r), (bad_red, sorted(texts_r), alive_r))
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])
     check('데스크톱 실패 네트워크 요청 0건', len(fails) == 0, fails[:5])

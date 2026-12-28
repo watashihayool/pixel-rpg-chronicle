@@ -10,10 +10,10 @@
 | 파일 | 책임 |
 | --- | --- |
 | `js/config.js` | `SL.CFG` — PROVISIONAL(미정 항목), VIEW/PLAYER, EXP·스탯 표, `Enhance` 공식, GRADES/STONES/WEAPONS/SKILLS, MONSTERS, ITEMS, MAPS, MAIN/SUB QUESTS, SAVE_KEY |
-| `js/world.js` | `SL.World` — `NPCS` 6명, `MAP_DATA`(맵별 폭·발판·포탈·표지·고정 스폰·봉인된 길), `MONSTER_IDS` |
+| `js/world.js` | `SL.World` — `NPCS` 6명, `MAP_DATA`(맵별 폭·포탈·표지·고정 스폰·봉인된 길), `MONSTER_IDS` |
 | `js/audio.js` | `SL.Audio` — Web Audio 오실레이터/노이즈 SFX 25종 + 3트랙(마을/필드/보스) 스텝 시퀀서, 음소거 |
-| `js/art.js` | `SL.Art` — `fillRect` 전용 픽셀 아트: 슬라임/분열체/킹, 히어로, NPC 6종+소품, 타운/필드 건물·나무·바위·기둥·봉인문·포탈, 하늘·언덕·바닥·발판, 아이템 아이콘 |
-| `js/engine.js` | `SL.Engine` — 상태·런타임, 물리/원웨이 발판, 플레이어 공격·스킬·피격·사망, 몬스터 AI·분열·리스폰·킹 상태기계, 투사체, 화상, 퀘스트, 상점·강화, 세이브/로드, `debug` API |
+| `js/art.js` | `SL.Art` — `fillRect` 전용 픽셀 아트: 슬라임/분열체/킹, 히어로, NPC 6종+소품, 타운/필드 건물·나무·바위·기둥·봉인문·포탈, 하늘·언덕·바닥, 아이템 아이콘 |
+| `js/engine.js` | `SL.Engine` — 상태·런타임, 물리(평지), 플레이어 공격·스킬·피격·사망(아이템 15% 소실·흑백 카운트다운·부활 모션), 몬스터 AI·분열·리스폰·디스폰·킹 3페이즈 상태기계, 투사체, 화상, 퀘스트, 상점·강화·교환, 공유 월드 발행/수신, 세이브/로드, `debug` API |
 | `js/render.js` | `SL.Render` — 타이틀 장면, 맵 장면 합성(카메라·셰이크), 이펙트, 텍스트 레이어(이름표·포탈·데미지·말풍선), 아이템 아이콘 dataURL |
 | `js/ui.js` | `SL.UI` — 타이틀/HUD/미니맵, 토스트, 모달 패널(무기·인벤·퀘스트·강화/교환·상점·NPC 대화), 입력(키보드·마우스·터치) |
 | `js/main.js` | 부트, rAF 루프: `UI.attackHeld` 반복 공격, `Engine.update(dt, paused)`, `Render.draw()`, `UI.updateHud()`; `window.__SLIME__` 디버그 핸들 |
@@ -25,7 +25,7 @@ state = {
   player: { lv, exp, hp, gold, potions, map, x, facing, equippedUid },
   items: { slime_*, shiny_* }, stones: { common..legend },
   weapons: [ { uid, defId:'STICK', enh, stats? } ], nextUid,
-  monsters: { id: { type, map, alive, hp, respawnAt, rewarded?, shards?:[{alive,hp}] } },
+  monsters: { id: { type, map, alive, hp, respawnAt, rewarded?, dispawned?, dispawnAt?, shards?:[{alive,hp}] } },
   king: { phase, alive, hp, respawnAt },
   quests: { main, mainDone[4], subs:{sq1..sq4}, subProg:{sq1..sq4} },
   flags: { visited, pathOpen, mainCleared, kingSlain, starterStick },
@@ -33,7 +33,7 @@ state = {
 }
 ```
 
-- `rt`(런타임, 저장 안 함): `monsters{id→rt}`, `king`, `projectiles[]`, `fx[]`, `floats[]`, `cam{x,shake}`, `input{left,right}`, `jumpReq`, `portalLock`, `nearbyNpc`, `saveT`.
+- `rt`(런타임, 저장 안 함): `monsters{id→rt}`, `king`, `projectiles[]`, `fx[]`, `floats[]`, `cam{x,shake}`, `input{left,right}`, `jumpReq`, `portalLock`, `nearbyNpc`, `saveT`, `occ/occInit`(접속 맵·인원), `bossDispawnAt`, `lastAnnounce`, `worldPubSeen`(공유 월드 diff), `death`(모션/카운트다운 타이머·잃은 아이템), `reviveT`.
 - `state.monsters`·`state.king`는 `save()` 직전 `syncRuntimeToState()`로 런타임에서 스냅샷되고, 로드 시 `buildRuntimes()`가 런타임을 복원합니다.
 - 리스폰은 `respawnAt`(epoch ms)을 `Date.now()`와 비교해 어떤 맵에 있든(패널 열림으로 일시정지 중에도) 진행됩니다. 단, 몬스터 AI·투사체·플레이어 물리는 현재 맵이면서 일시정지가 아닐 때만 갱신.
 - 맵 진입 `enterMap(mapId, x, opts)`: 플레이어 배치, 해당 맵 몬스터의 일시 상태 초기화(생존 개체는 home으로, 살아 있는 분열체는 home 주변), 투사체/fx 정리, `portalLock=now+700`, 방문 퀘스트 갱신, BGM 전환, 카메라 스냅.
@@ -45,8 +45,8 @@ state = {
 ## 전투 계산
 - 플레이어 히트박스: `{x±6, y−20 .. y}` (w12,h20). 근접 공격: 바라보는 방향 `x+2 … x+36`(range 34) × `y−24 … y+4`. 스킬: 전방 range 52 × height 46 박스, 모든 대상 1회씩.
 - 대상 판정 `getTargets()` — 현재 맵의 살아 있는 개체 + 레드/블랙레드 분열체 + 보스방의 킹(1페이즈).
-- `dealDamage(target, baseDmg)`: 치명타(×1.5) → 몬스터 방어력/관통 → HP 감소 → 데미지 표기·스파크·화상 확률 굴림 → 사망 처리(`killMonster` / `killShard` / `startPhase2`).
-- `hurtPlayer(rawAtk, srcX)`: `now < invulnUntil` 무시, `dmg = max(1, rawAtk − DEF)`, 650ms 무적, 넉백, 사망 시 `onPlayerDeath()`(마을 부활).
+- `dealDamage(target, baseDmg)`: 치명타(×1.5) → HP 감소 → `lastHitBy = { uid, name }` 기록 → 데미지 표기·스파크·화상 확률 굴림 → 사망 처리(`killMonster` / `killShard` / `startPhase2` / 3페이즈 `kingDefeated`).
+- `hurtPlayer(rawAtk, srcX)`: `now < invulnUntil` 무시, `dmg = max(1, rawAtk)`(DEF 없음), 650ms 무적, 넉백, 사망 시 `onPlayerDeath()`(1.5초 모션 → 흑백 5.0초 카운트다운 → 초록샘 마을 부활 모션).
 - 화상: `holder.burn = {dps: finalAtk*0.05, until: now+3000, acc}` → 0.5초마다 `dps*0.5`.
 
 ## 몬스터 AI 요약

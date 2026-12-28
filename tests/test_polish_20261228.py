@@ -382,10 +382,12 @@ with sync_playwright() as p:
     sb3 = st()
     ev("__SLIME__.Engine.debug.hurt('b_green', 300); __SLIME__.Engine.debug.hurt('b_yellow', 250); __SLIME__.Engine.debug.hurt('b_red', 450)")
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50)")
+    page.wait_for_timeout(200)
+    ev("__SLIME__.Engine.debug.finishPhase3()")
     page.wait_for_timeout(250)
     s3 = st()
-    check('⑪ 메인 3 「초원의 왕」 완료 보상: +150 G · 정제 강화석 +3 · 희귀 강화석 +2 (+ 킹 처치 드랍 정제 강화석 1 = 정제 +4)',
-          s3['gold'] - sb3['gold'] == 150 and s3['stones']['uncommon'] - sb3['stones']['uncommon'] == 4 and s3['stones']['rare'] - sb3['stones']['rare'] == 2 and s3['quests']['mainDone'][2] is True,
+    check('⑪ 메인 3 「초원의 왕」 완료 보상: +150 G · 정제 강화석 +3 · 희귀 강화석 +2 (킹 처치 강화석 직접 드랍 없음)',
+          s3['gold'] - sb3['gold'] == 150 and s3['stones']['uncommon'] - sb3['stones']['uncommon'] == 3 and s3['stones']['rare'] - sb3['stones']['rare'] == 2 and s3['quests']['mainDone'][2] is True,
           (s3['gold'] - sb3['gold'], s3['stones']))
     # 메인 4: 봉인된 길 개방
     ev("__SLIME__.Engine.debug.setPos(590)"); page.wait_for_timeout(300)
@@ -420,7 +422,7 @@ with sync_playwright() as p:
     check('⑫ 플레이어 화면(무기·퀘스트·인벤·강화·교환·상점·NPC 대화·HUD)에 내부 개발 문구 0건', len(hits) == 0, hits)
     check('⑫ 강화 UI(2단계)에는 플레이어에게 필요한 정보만: 성공/실패/파괴 확률·강화석 필요 수·강화하기 버튼',
           all(w in texts[4] for w in ['성공 확률', '실패 확률', '파괴 확률', '필요', '강화하기']) and '확률' in texts[4], texts[4].replace('\n', ' ')[:130])
-    check('⑫ 교환 UI 1개→3개 표시 유지', '빛나는 전리품 1개' in texts[5] and '강화석 3개' in texts[5])
+    check('⑫ 교환 UI: 빛나는 전리품 1개 → 일반 강화석 1·2·3개 / 빛나는 칠흑 1개 → 정제 강화석 1개 표시', '빛나는 전리품 1개' in texts[5] and '일반 강화석 1개' in texts[5] and '일반 강화석 2개' in texts[5] and '일반 강화석 3개' in texts[5] and '정제 강화석 1개' in texts[5])
 
     # ============================================================
     # I. 13. 마을 체력 자동 회복 (1초마다 최대 HP 5%)
@@ -504,7 +506,7 @@ with sync_playwright() as p:
     chat_vis = page.is_visible('#chat-panel') and ev("document.getElementById('chat-panel').classList.contains('collapsed') === false")
     chat_rect = ev("(() => { const r = document.getElementById('chat-panel').getBoundingClientRect(); return {x:Math.round(r.x), y:Math.round(r.y), right:Math.round(r.right), bottom:Math.round(r.bottom)}; })()")
     sys_in_chat = page.inner_text('#chat-log')
-    check('⑧ 좌측 하단 반투명 소통창 표시 (접기/펼치기 · 상태 표시) · 시스템 안내 로그', chat_vis and chat_rect['x'] < 120 and chat_rect['bottom'] > 640 and '소통창' in page.inner_text('#chat-panel') and len(sys_in_chat.strip()) > 0, (chat_rect, page.inner_text('#chat-status')))
+    check('⑧ 좌측 하단 반투명 소통창 표시 (접기/펼치기 · 상태 표시) · 시작 시 시스템 안내 없음(플레이어 채팅·킹 슬라임 공지만 표시)', chat_vis and chat_rect['x'] < 120 and chat_rect['bottom'] > 640 and '소통창' in page.inner_text('#chat-panel') and len(sys_in_chat.strip()) == 0, (chat_rect, page.inner_text('#chat-status'), sys_in_chat))
     px0 = ev("__SLIME__.Engine.P.x"); ground0 = ev("__SLIME__.Engine.P.onGround")
     page.click('#chat-input'); page.wait_for_timeout(80)
     page.keyboard.down('d'); page.wait_for_timeout(380)
@@ -613,12 +615,11 @@ with sync_playwright() as p:
       await new Promise(r => setTimeout(r, 3200));
       const st1 = SL.Net.status();
       const chatSt = document.getElementById('chat-status').textContent;
-      const chatTxt = document.getElementById('chat-log').innerText;
       const send = await SL.Net.sendChat({ name: '프로브', text: '권한 점검' });
       const fbLoaded = SL.Net.isFirebaseLoaded();
       SL.Net.debugSetUser(null);
       await new Promise(r => setTimeout(r, 300));
-      return JSON.stringify({ hasNet: true, initOk: true, fbLoaded, statusNoToken: st1, chatSt, fallbackMsg: /권한이 없어|이 기기에서만/.test(chatTxt), sendOkWithoutToken: send.ok, statusAfter: SL.Net.status() });
+      return JSON.stringify({ hasNet: true, initOk: true, fbLoaded, statusNoToken: st1, chatSt, fallbackMsg: /권한이 없어|이 기기에서만|권한 없음/.test(chatSt), sendOkWithoutToken: send.ok, statusAfter: SL.Net.status() });
     })()"""))
     fb_ok = fb_net.get('hasNet') and fb_net.get('initOk') and fb_net.get('fbLoaded') and fb_net.get('statusNoToken') in ('denied', 'local', 'connected')
     fb_fallback = fb_net.get('statusNoToken') == 'connected' or (fb_net.get('fallbackMsg') is True and '로컬' in fb_net.get('chatSt', ''))

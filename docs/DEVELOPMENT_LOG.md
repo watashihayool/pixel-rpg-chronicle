@@ -250,3 +250,29 @@
   - 2단계 강화 창(무기 선택 → 강화하기): 확률 3칸 · 강화석 5종 1:1(일반만 활성, 4종 `등급 불일치`) · 시도 연출(anim-attempt) → 일반 강화석 성공(+1 · 3→2 · ATK 15→15.5) · 배너.
   - 보스 중앙 카운트다운(`리스폰까지 / 남은 시간 / 5:00`) · 그린 슬라임 처치 시 일반 강화석 +1 드랍 · 빛나는 전리품 1→3 교환 · 합성 3→1 · 분해 1→2 · 맨손 빈 스킬 슬롯 · dock 3버튼 · 단축키 1·2·3 · 물약 20G/10%/쿨타임 5초 · 소통창 · Firebase 로컬 폴백 · 세이브 보호 확인창·이어하기.
 - 라이브 커밋 `77b7d8b` (`main` = `gh-pages`, GitHub Pages `built`).
+
+---
+
+## 2026-12-28 (6차) — DEF 제거 · 발판 제거 · 몬스터 스탯 · 권장 레벨 제거 · 디스폰 · 소통창 필터 · 공유 월드/막타 · 3페이즈 최후의 발악 · 사망 시스템 · 강화석 직접 드랍 0/교환 매핑 · 방지권 공식
+
+### 요청 요약
+① 등급별 이름 안내 ② DEF 수치 없앰 ③ 발판 없앰 ④ 그린 HP 90/ATK 12 · 옐로우 150/30 · 레드 360(돌진 45·충격파 40) · 분열체 30/9 ⑤ 권장 레벨 표시 안 함 ⑥ 서버 최적화 디스폰(사냥터 풀피 즉시·피격 60초 / 보스 이탈 5초) ⑦ 소통창은 플레이어 소통 + `(이름)이/가 “킹 슬라임” 격퇴!`·`“킹 슬라임” 격퇴 실패…`만 ⑧ 모든 사냥터·보스 타이머 공유 ⑨ 전리품은 막타 플레이어 귀속 ⑩ 킹 슬라임 3페이즈 「최후의 발악 킹 슬라임」 HP 200. 추가 지침: 사망 시 아이템 1개당 15% 소실·죽는 모션 1~2초·흑백 `사망하였습니다`·`리스폰까지 남은 시간` 5.0→0.0초·0.0초에 초록샘 마을 부활 모션 / 레드 분열체 1마리마다 EXP+4·분열체 점액(4G) 1개·전멸 시 원본 보상 / 방지권 `목표 단계 − 5장` / 강화석은 몬스터 직접 드랍 없이 빛나는 전리품 교환으로만(녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1).
+
+### 수정한 파일
+- `js/config.js`: PLAYER/LEVEL_TABLE에서 `def` 제거 → `statsAt(lv) = {hp, atk}`. `josaIGa(str)` 추가. `MONSTERS`: yellow 150/30 · red 360/45/shockDmg 40 · shard 30/9/exp 4/drop `slime_shard` · **모든 몬스터 `stoneDrop` 삭제** · `KING_FINAL = { name:'최후의 발악 킹 슬라임', hp:200, rollDmg:55, rollSpeed:155, rollTime:1.5, dizzyTime:3.0 }`. `ITEMS.slime_shard`(분열체 점액 · 4G) 추가, shiny 4종 설명·`stone` 갱신, `PROVISIONAL.SHINY_EXCHANGE`(녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1), `PROTECT.need(n) = n <= 5 ? 0 : n - 5`, 메인 3 설명 권장 레벨 문구 삭제.
+- `js/world.js`: 모든 맵 `platforms` 삭제(바닥 평지), 둥지·보스방 레벨 표지판 삭제, 대장장이 대사 새 교환값.
+- `js/engine.js`: `playerStats` def 제거, `hurtPlayer` 피해 `max(1, rawAtk)`. 디스폰(`onMapLeave/onMapEnter/updateDispawn/resetBossAfterDispawn/syncOccupancy`, `dispawned/dispawnAt/bossDispawnAt`, `debug.debugAdvanceTimers`). 공지(`emitAnnounce/announceKingDefeat/announceKingFail`). 막타(`lastHitBy`, `grantKillRewards(r, by)`, `grantShardRewards`). 3페이즈(`startPhase3/startRoll/updateKingPhase3/kingDefeated`). 강화석 직접 드랍 블록 삭제·`exchangeShiny` 새 매핑. 사망(`applyDeathItemLoss/onPlayerDeath/updateDeath/doRevive`, `DEATH`, `debug.killPlayer/advanceDeath/applyDeathLoss/simulateDeathLoss`). 공유 월드(`publishSharedState/applyRemoteWorld/mapPlayerCount/spawnsSnapshot/bossSnapshot`).
+- `js/net.js`: `WORLD_PATH = rooms/slimeRpg_lobby/events/world`, world 구독·`publishWorld` outbox(로컬 폴백)·`Net.world()/worldOutbox()/worldWritable()/debugSimulateWorld()/debugClearOutbox()`.
+- `js/render.js`: 발판 렌더 삭제, `deathburst/revive` fx, 죽는 모션 회전 낙하·부활 하늘에서 내려오기, 3페이즈 킹 렌더.
+- `js/art.js`: 플랫폼 테마/`drawPlatform` 삭제, `drawKingFinal`(구르기 회전 공 / 헤롱헤롱 X자 눈·빙빙 도는 별·흔들림), `slime_shard` 아이콘.
+- `js/ui.js`: 토스트에서 `chatPush` 제거 · `chatPush` me/other/notice만 · `UI.chatNotice` 허용 2종 필터(+`📢`) · world 수신 연결 · HUD DEF 제거 · 보스 바 3페이즈 · 사망 오버레이/흑백 갱신 · 교환/방지권 문구 · 미니맵 발판 제거 · `LOOT_ORDER`에 `slime_shard`.
+- `index.html`: HUD DEF 삭제, `#death-overlay` 추가, `?v=20261228f`.
+- `css/style.css`: `.chat-line.notice`, `#stage.death-bw` 흑백 필터(오버레이 제외), 사망 오버레이 스타일(빨간 `사망하였습니다` 3.1em · 흰색 `리스폰까지 남은 시간` · `5.0 초` · 잃은 아이템).
+- 테스트: `tests/test_round6_20261228.py` **신규 87개** · `verify_formulas.py`(ALL PASS) · `test_full.py`(117/117) · `test_fix_20261227.py`(69/69 + 체크리스트 12/12) · `test_polish_20261228.py`(69/69) · `test_stone_unarmed_20261228.py`(51/51) · `test_round5_20261228.py`(36/36) · `test_red_balance_20261228.py`(18/18) · `test_quickslot_potion_20261228.py`(35/35) · `test_mobile.py`(13/13) 갱신.
+- 문서: `README.md` · `docs/GAME_DESIGN.md` · `docs/DEVELOPMENT_LOG.md` · `docs/TECHNICAL_ARCHITECTURE.md`.
+
+### 검증
+- `verify_formulas.py` ALL PASS
+- `test_round6_20261228.py` **87/87 PASS** — DEF 0건 · 발판 0건 · 스탯 4종 · 권장 레벨 0건 · 디스폰(즉시/60초/보스 5초→실패 공지·초기화/복귀 취소/5:00 유지/즉시 스폰) · 소통창 필터+조사 이/가 · 공유 월드 outbox·원격 스냅샷 반영 · 막타 귀속 · 3페이즈(발동→구르기 55→헤롱헤롱 3초→재돌진→격퇴→5:00·공지) · 강화석 직접 드랍 0·교환 매핑·분열체 보상 · 사망(15% 통계 0.1497·모션 1.5초·조작 잠금·흑백·빨간 제목·흰 부제·0.1초 감소·마을 부활 모션) · 방지권 `목표 단계 − 5장`.
+- `test_full.py` 117/117 · `test_fix_20261227.py` 69/69(+체크리스트 12/12) · `test_polish_20261228.py` 69/69 · `test_stone_unarmed_20261228.py` 51/51 · `test_round5_20261228.py` 36/36 · `test_red_balance_20261228.py` 18/18 · `test_quickslot_potion_20261228.py` 35/35 · `test_mobile.py` 13/13.
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `r6_meadow_no_platforms`, `r6_swamp_no_platforms`, `r6_hud_no_def`, `r6_no_stone_drop`, `r6_shard_reward`, `r6_chat_notice`, `r6_boss_p3_roll`, `r6_boss_p3_dizzy`, `r6_boss_countdown`, `r6_boss_no_recommend_ok`, `r6_death_motion`, `r6_death_bw_countdown`, `r6_revive_town`, `r6_mobile` — 직접 확인 완료.

@@ -1,5 +1,7 @@
 /* ============================================================
- * js/world.js : 지역(맵) 정의 — 바닥/발판/포탈/NPC/몬스터 고정 스폰
+ * js/world.js : 지역(맵) 정의 — 바닥/포탈/NPC/몬스터 고정 스폰
+ *  · 2026-12-28 6차: 공중 지형(플랫폼) 완전 제거 — 모든 맵이 바닥 평지
+ *  · 2026-12-28 6차: 레벨 안내 표지판 삭제
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -9,7 +11,7 @@
   /* NPC 6명 (기획서 9절) */
   const NPCS = {
     weapon_merchant: { id: 'weapon_merchant', name: '무기 상인', role: 'shop', x: 118, look: 'weapon', lines: ['COMMON ★1 막대기와 무기 파괴 방지권(500G)을 판매하고 있어요! 재고는 무제한이에요.', '막대기는 기본 공격력이 +5 올라가고, 방지권은 +6 이상 강화에서 무기가 파괴되는 걸 막아 줘요.'] },
-    blacksmith:      { id: 'blacksmith', name: '대장장이', role: 'smith', x: 246, look: 'smith', lines: ['무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.', '빛나는 전리품 1개만 가져오면 해당 계열 강화석 3개로 바꿔 줄게.'] },
+    blacksmith:      { id: 'blacksmith', name: '대장장이', role: 'smith', x: 246, look: 'smith', lines: ['무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.', '빛나는 전리품 1개만 가져오면 강화석으로 바꿔 줄게 — 녹색은 일반 1개, 황색은 일반 2개, 적색은 일반 3개, 칠흑은 정제 1개야!'] },
     loot_merchant:   { id: 'loot_merchant', name: '전리품 상인', role: 'loot', x: 382, look: 'loot', lines: ['점액은 내가 다 사줄게. 빛나는 전리품은 값이 10배야!', '칠흑빛 점액은 소중하니까 최소 1개는 남겨 둘게.'] },
     potion_merchant: { id: 'potion_merchant', name: '물약 상인', role: 'potion', x: 516, look: 'potion', lines: ['하위 HP 물약은 최대 HP의 10%를 회복해 줘요. 쿨타임은 5초!', '물약은 20골드! 필요한 만큼 얼마든 챙겨 가세요.'] },
     villager:        { id: 'villager', name: '마을 주민', role: 'quest', x: 668, look: 'villager', lines: ['요즘 초원 슬라임들이 평소와 다르게 공격적이래요…'] },
@@ -21,7 +23,6 @@
     town: {
       id: 'town',
       w: CFG.MAPS.town.w,
-      platforms: [],
       npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'villager', 'traveler'],
       portals: [
         { side: 'right', to: 'meadow', label: '1-1 초원 →' },
@@ -39,9 +40,6 @@
     meadow: {
       id: 'meadow',
       w: CFG.MAPS.meadow.w,
-      platforms: [
-        { x: 176, y: 176, w: 88 }, { x: 264, y: 160, w: 96 }, { x: 520, y: 176, w: 88 }, { x: 608, y: 160, w: 80 }, { x: 840, y: 176, w: 96 },
-      ],
       portals: [
         { side: 'left', to: 'town', label: '← 초록샘 마을' },
         { side: 'right', to: 'swamp', label: '1-2 습지 →' },
@@ -59,9 +57,6 @@
     swamp: {
       id: 'swamp',
       w: CFG.MAPS.swamp.w,
-      platforms: [
-        { x: 168, y: 176, w: 80 }, { x: 248, y: 160, w: 88 }, { x: 540, y: 176, w: 88 }, { x: 628, y: 160, w: 80 }, { x: 860, y: 176, w: 88 },
-      ],
       portals: [
         { side: 'left', to: 'meadow', label: '← 1-1 초원' },
         { side: 'right', to: 'nest', label: '1-3 붉은 둥지 →' },
@@ -77,16 +72,12 @@
     nest: {
       id: 'nest',
       w: CFG.MAPS.nest.w,
-      platforms: [
-        { x: 252, y: 176, w: 92 }, { x: 344, y: 160, w: 80 }, { x: 620, y: 176, w: 88 }, { x: 708, y: 160, w: 88 },
-      ],
       portals: [
         { side: 'left', to: 'swamp', label: '← 1-2 습지' },
         { side: 'right', to: 'boss', label: 'BOSS 왕의 영역 →' },
       ],
       signs: [
         { x: 420, y: GY - 76, text: '1-3 붉은 둥지' },
-        { x: 420, y: GY - 64, text: '보스 권장 Lv.10' },
       ],
       spawns: [
         { id: 'red_A', type: 'red', x: 372 }, { id: 'red_B', type: 'red', x: 868 },
@@ -95,13 +86,11 @@
     boss: {
       id: 'boss',
       w: CFG.MAPS.boss.w,
-      platforms: [],
       portals: [
         { side: 'left', to: 'nest', label: '← 1-3 붉은 둥지' },
       ],
       signs: [
         { x: 336, y: GY - 96, text: '왕의 영역' },
-        { x: 336, y: GY - 82, text: '권장 레벨 Lv.10' },
       ],
       spawns: [],
       sealedGateX: 628,

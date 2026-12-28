@@ -205,6 +205,7 @@
         auth: function (user) { applyUser(user); },
         status: function (st) { updateChatStatus(st); },
         chat: function (msgs) { onRemoteChat(msgs); },
+        world: function (w) { if (Engine.applyRemoteWorld) Engine.applyRemoteWorld(w); },
       });
     }
     applyUser(null);
@@ -358,8 +359,7 @@
     el.toastWrap.appendChild(d);
     while (el.toastWrap.children.length > 4) el.toastWrap.removeChild(el.toastWrap.firstChild);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3200);
-    // 상점 판매/구매·단순 안내성 토스트는 소통창 시스템 로그에 쌓지 않는다 (입장·퀘스트·레벨업 등만 기록)
-    if (!/판매 →|구매했어요|강화석이 부족해요|물약은 최대 3개|체력이 이미 가득|물약이 없어요/.test(msg)) chatPush('sys', null, msg);
+    // 2026-12-28 6차: 소통창에는 플레이어 채팅과 ‘킹 슬라임’ 공지 2종만 표시한다 — 토스트는 소통창에 넣지 않는다
   }
 
   /* ---------- 모달 ---------- */
@@ -442,7 +442,7 @@
         '<div class="m-note">우클릭 스킬 — <b>' + sk.name + '</b>: ' + sk.desc + ' · 쿨다운 ' + sk.cooldown + '초</div></div>'
       : '<div class="m-enhbox"><div class="m-note">맨손 상태입니다. 기본 공격력 ' + s.atkBase + '로 공격합니다.</div></div>';
     el.modalBody.innerHTML =
-      '<div class="m-statline"><span>Lv.<b>' + s.lv + '</b></span><span>기본 ATK <b>' + s.atkBase + '</b></span><span>무기 ATK <b>+' + f2(s.weaponAtk) + '</b></span><span>최종 ATK <b>' + f2(s.finalAtk) + '</b></span><span>DEF <b>' + s.def + '</b></span><span>공속 <b>' + f2(s.atkSpeed) + '/초</b></span><span>치명 <b>' + f2(s.critRate) + '%</b></span><span>화상 <b>' + f2(s.burnRate) + '%</b></span><span>관통 <b>' + f2(s.armorPen) + '%</b></span></div>' +
+      '<div class="m-statline"><span>Lv.<b>' + s.lv + '</b></span><span>기본 ATK <b>' + s.atkBase + '</b></span><span>무기 ATK <b>+' + f2(s.weaponAtk) + '</b></span><span>최종 ATK <b>' + f2(s.finalAtk) + '</b></span><span>공속 <b>' + f2(s.atkSpeed) + '/초</b></span><span>치명 <b>' + f2(s.critRate) + '%</b></span><span>화상 <b>' + f2(s.burnRate) + '%</b></span><span>관통 <b>' + f2(s.armorPen) + '%</b></span></div>' +
       eqInfo + '<div class="m-sec"><div class="m-h">보유 무기</div>' + rows + '</div>' +
       '<div class="m-note" style="margin-top:.5em">무기 등급: ' + CFG.GRADE_ORDER.map(function (g) { const G = CFG.GRADES[g]; return G.name + ' ' + '★'.repeat(G.stars); }).join(' / ') + '</div>';
     el.modalBody.querySelectorAll('[data-act="equip"]').forEach(function (b) { b.onclick = function () { Engine.setEquip(+b.dataset.uid); buildWeapon(); }; });
@@ -452,7 +452,7 @@
   /* ============================================================
    * 패널: 인벤토리 — 정사각형 슬롯 그리드 + 우클릭/길게 누르기 설명
    * ============================================================ */
-  const LOOT_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
+  const LOOT_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_shard', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
 
   function openInventory() {
     openModal('인벤토리');
@@ -582,7 +582,7 @@
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
         '<div class="tip-row"><span>보유</span><b>×' + (st.items.protect || 0) + '</b></div>' +
         '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' +
-        '<div class="tip-row"><span>필요 장수</span><b>+6~+8 1장 · +9~+11 2장 · +12~+14 3장 · +15~+19 4장 · +20 이상 5장</b></div>' +
+        '<div class="tip-row"><span>필요 장수</span><b>+6 1장 · +7 2장 · +8 3장 · +9 4장 · +10 5장 … (목표 레벨 − 5장)</b></div>' +
         '<div class="tip-row"><span>소모</span><b>파괴가 일어날 때만 차감</b></div>';
     }
     if (kind === 'stone') {
@@ -602,7 +602,10 @@
       '<div class="tip-row"><span>보유</span><b>×' + (st.items[key] || 0) + '</b></div>' +
       '<div class="tip-row"><span>판매가</span><b>' + it.price + ' G' + (it.shiny ? ' (일반 판매가 ×10)' : '') + '</b></div>';
     if (it.protectedMin != null) html += '<div class="tip-row"><span>보호</span><b>최소 ' + it.protectedMin + '개 판매 불가</b></div>';
-    if (it.shiny && it.stone) html += '<div class="tip-row"><span>대장장이 교환</span><b>1개 → ' + esc(CFG.STONES[it.stone].name) + ' ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개</b></div>';
+    if (it.shiny && CFG.PROVISIONAL.SHINY_EXCHANGE[key]) {
+      const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
+      html += '<div class="tip-row"><span>대장장이 교환</span><b>1개 → ' + esc(CFG.STONES[ex.stone].name) + ' ' + ex.qty + '개</b></div>';
+    }
     html += quickButtonsHTML(key);
     return html;
   }
@@ -649,7 +652,7 @@
     }
     if (i === 2) {
       const slain = !!(st.flags.kingSlain || (st.stats.killed && st.stats.killed.king > 0));
-      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유') + ' · 권장 Lv.10';
+      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유');
     }
     if (i === 3) {
       return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개';
@@ -839,15 +842,16 @@
       });
       html += '</div>';
     } else {
-      html += '<div class="m-h">빛나는 전리품 1개 → 해당 계열 강화석 ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개</div>';
+      html += '<div class="m-h">빛나는 전리품 1개 → 강화석 교환 (강화석은 이 교환으로만 얻을 수 있어요)</div>';
       ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
         const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;
-        const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;
-        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' ' + gain + '개 <span class="stars-inline">' + stoneStars(it.stone) + '</span></div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
+        const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[k];
+        const gain = ex.qty;
+        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[ex.stone].name + ' ' + gain + '개 <span class="stars-inline">' + stoneStars(ex.stone) + '</span></div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
       });
-      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 사냥하다 보면 가끔 얻을 수 있어요. 대장장이에게 주면 강화석 ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개로 바꿔 주고, 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요 — 둘 중 하나만 고를 수 있어요.</div>';
+      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 사냥하다 보면 가끔(5%) 얻을 수 있어요. 대장장이에게 주면 — 빛나는 녹색 1개→일반 강화석 1개 · 빛나는 황색 1개→일반 2개 · 빛나는 적색 1개→일반 3개 · 빛나는 칠흑 1개→정제 강화석 1개 — 로 바꿔 주고, 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요(둘 중 하나만). 몬스터를 잡을 때 강화석을 직접 주지는 않아요.</div>';
     }
     el.modalBody.innerHTML = html;
     el.modalBody.querySelectorAll('.m-tab').forEach(function (b) {
@@ -1020,7 +1024,7 @@
       const pr = CFG.ITEMS.protect, pprice = pr.price, phave = st.items.protect || 0;
       html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">기본 공격력 +5 (Lv.1 최종 15) · 강화 가능 · 고유 스킬 보유 · <b>재고 무제한</b></div></div>' +
         '<div class="m-act"><span class="m-price">' + price + ' G</span><button class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-row">' + ico('protect') + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">+6 이상 강화에서 무기 파괴를 1회 막아 줌 · 필요 장수: +6~+8 1장 / +9~+11 2장 / +12~+14 3장 / +15~+19 4장 / +20 이상 5장 · 파괴가 일어날 때만 차감 · <b>재고 무제한</b></div></div>' +
+        '<div class="m-row">' + ico('protect') + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">+6 이상 강화에서 무기 파괴를 1회 막아 줌 · 필요 장수: +6 1장 / +7 2장 / +8 3장 / +9 4장 / +10 5장 … (목표 레벨 − 5장) · 파괴가 일어날 때만 차감 · <b>재고 무제한</b></div></div>' +
         '<div class="m-act"><span class="m-price">' + pprice + ' G</span><button class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>' +
         '<div class="m-note">막대기와 방지권 모두 재고가 무제한이라 필요한 만큼 살 수 있어요.</div>';
     } else if (npcId === 'potion_merchant') {
@@ -1200,19 +1204,21 @@
     chat.input.addEventListener('focus', function () { clearMoveInput(); });
     chat.form.addEventListener('submit', function (e) { e.preventDefault(); sendChatInput(); });
     updateChatStatus(Net ? Net.status() : 'guest');
-    chatPush('sys', null, '초록샘 마을 소통창에 오신 걸 환영해요!');
   }
   function applyChatCollapsed() {
     if (!chat.panel) return;
     chat.panel.classList.toggle('collapsed', chatCollapsed);
     if (chat.toggle) chat.toggle.textContent = chatCollapsed ? '펼치기' : '접기';
   }
+  /* 소통창 표시 규칙 (2026-12-28 6차): 플레이어 채팅(me/other) + 특정 공지(notice)만.
+   * 기존 시스템 안내(sys)는 소통창에 남기지 않는다 (토스트로만). */
   function chatPush(kind, name, text) {
     if (!chat.log) return;
+    if (kind !== 'me' && kind !== 'other' && kind !== 'notice') return;
     const line = document.createElement('div');
     line.className = 'chat-line ' + kind;
-    if (kind === 'sys') {
-      line.textContent = '· ' + text;
+    if (kind === 'notice') {
+      line.textContent = '📢 ' + text;
     } else {
       const nm = document.createElement('b'); nm.className = 'chat-name'; nm.textContent = name + ': ';
       const tx = document.createElement('span'); tx.textContent = text;
@@ -1221,6 +1227,13 @@
     chat.log.appendChild(line);
     while (chat.log.children.length > 60) chat.log.removeChild(chat.log.firstChild);
     chat.log.scrollTop = chat.log.scrollHeight;
+  }
+  // 특정 공지 2종만 소통창에 올린다: 「(이름)이/가 “킹 슬라임” 격퇴!」 · 「“킹 슬라임” 격퇴 실패…」
+  function chatNotice(text) {
+    const t = String(text || '');
+    if (!/^(.+?이|.+?가) “킹 슬라임” 격퇴!$/.test(t) && t !== '“킹 슬라임” 격퇴 실패…') return false;
+    chatPush('notice', null, t);
+    return true;
   }
   function setBubble(text) {
     if (!text) return;
@@ -1274,7 +1287,6 @@
     const ent = map[st] || ['로컬', ''];
     chat.status.textContent = ent[0];
     chat.status.className = 'chat-status ' + st;
-    if (lastChatStatus !== null && lastChatStatus !== st && ent[1]) chatPush('sys', null, ent[1]);
     lastChatStatus = st;
   }
 
@@ -1304,8 +1316,21 @@
       $('hud-exp-text').textContent = 'EXP ' + st.player.exp + ' / ' + CFG.expNeed(s.lv);
     }
     $('hud-atk').textContent = f2(s.finalAtk);
-    $('hud-def').textContent = s.def;
     $('hud-gold').textContent = st.player.gold;
+    // 사망 · 리스폰 오버레이 (죽는 모션 뒤 화면 흑백 + 5.0 → 0.0 초 카운트다운)
+    const dd = Engine.rt.death;
+    const stageEl = el.stage, dov = $('death-overlay');
+    if (dd && dd.phase === 'countdown') {
+      if (!stageEl.classList.contains('death-bw')) stageEl.classList.add('death-bw');
+      if (dov.classList.contains('hidden')) dov.classList.remove('hidden');
+      const dtTxt = Math.max(0, dd.t).toFixed(1) + ' 초';
+      const dte = $('death-time'); if (dte.textContent !== dtTxt) dte.textContent = dtTxt;
+      const lt = dd.lostText || '';
+      const dlo = $('death-lost'); if (dlo.textContent !== lt) dlo.textContent = lt;
+    } else {
+      if (stageEl.classList.contains('death-bw')) stageEl.classList.remove('death-bw');
+      if (dov && !dov.classList.contains('hidden')) dov.classList.add('hidden');
+    }
     const dpn = $('dock-potion-n');
     if (dpn) dpn.textContent = st.player.potions;
     updateQuickSlots();
@@ -1319,10 +1344,12 @@
     }
     const qe = $('quest-text');
     if (qe.textContent !== qt) qe.textContent = qt;
-    // 보스 바 (1페이즈: 킹 슬라임 HP / 2페이즈: 블랙 3종 개별 HP + 블랙 레드 분열 진행)
+    // 보스 바 (1페이즈: 킹 슬라임 HP / 2페이즈: 블랙 3종 개별 HP + 블랙 레드 분열 진행 / 3페이즈: 최후의 발악 킹 슬라임 HP 200)
     const bossBar = $('boss-bar');
     const k = Engine.rt.king;
-    if (st.player.map === 'boss' && ((k.alive && k.phase === 1) || k.phase === 2)) {
+    bossBar.dataset.phase = String(k.phase);
+    bossBar.dataset.mode = k.mode || '';
+    if (st.player.map === 'boss' && ((k.alive && (k.phase === 1 || k.phase === 3)) || k.phase === 2)) {
       bossBar.classList.remove('hidden');
       if (k.phase === 2) {
         $('boss-name').textContent = '킹 슬라임 2페이즈';
@@ -1353,6 +1380,13 @@
             redSub.classList.add('hidden');
           }
         }
+      } else if (k.phase === 3) {
+        $('boss-name').textContent = CFG.KING_FINAL.name;   // 최후의 발악 킹 슬라임
+        $('boss-phase').textContent = '3페이즈 · ' + (k.mode === 'dizzy' ? '헤롱헤롱' : '구르기');
+        $('boss-track').classList.remove('hidden');
+        $('boss-phase2').classList.add('hidden');
+        $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
+        $('boss-hp-text').textContent = Math.ceil(Math.max(0, k.hp)) + ' / ' + k.maxHp;
       } else {
         $('boss-name').textContent = '킹 슬라임';
         $('boss-phase').textContent = '1페이즈';
@@ -1386,9 +1420,6 @@
     const sx = (w - 6) / mw;
     const gy = h - 8;
     x.fillStyle = '#4a3a6a'; x.fillRect(2, gy, w - 4, 2);
-    (Engine.mapData(mapId).platforms || []).forEach(function (pl) {
-      x.fillStyle = '#6a5a8a'; x.fillRect(3 + pl.x * sx, gy - Math.round((Engine.GY - pl.y) * 0.22) - 1, Math.max(2, pl.w * sx), 1);
-    });
     (Engine.mapData(mapId).portals || []).forEach(function (pt) {
       x.fillStyle = '#ffd94a';
       x.fillRect(pt.side === 'left' ? 3 : w - 6, gy - 5, 3, 5);
@@ -1434,6 +1465,7 @@
     openInventory: openInventory,
     hideItemTip: hideItemTip,
     chatPush: chatPush,
+    chatNotice: chatNotice,
     applyUser: applyUser,
     refreshAuthUI: refreshAuthUI,
   };

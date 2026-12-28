@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14101f">
 <title>슬라임 연대기 — 2D 횡스크롤 RPG</title>
-<link rel="stylesheet" href="css/style.css?v=20261228e">
+<link rel="stylesheet" href="css/style.css?v=20261228f">
 </head>
 <body>
 <div id="app">
@@ -55,7 +55,7 @@
         </div>
         <div class="bar hp"><i id="hud-hp-fill"></i><span id="hud-hp-text">100 / 100</span></div>
         <div class="bar exp"><i id="hud-exp-fill"></i><span id="hud-exp-text">EXP 0 / 150</span></div>
-        <div class="hud-stats">ATK <b id="hud-atk">10</b> · DEF <b id="hud-def">2</b> · <b id="hud-gold">0</b> G</div>
+        <div class="hud-stats">ATK <b id="hud-atk">10</b> · <b id="hud-gold">0</b> G</div>
         <div id="quest-chip">
           <span class="qc-label">메인</span>
           <span id="quest-text">—</span>
@@ -164,19 +164,27 @@
       </div>
     </div>
 
+    <!-- ================= 사망 · 리스폰 오버레이 ================= -->
+    <div id="death-overlay" class="hidden" aria-live="polite">
+      <div class="death-title">사망하였습니다</div>
+      <div class="death-sub">리스폰까지 남은 시간</div>
+      <div class="death-time" id="death-time">5.0 초</div>
+      <div class="death-lost" id="death-lost"></div>
+    </div>
+
     <!-- ================= 토스트 ================= -->
     <div id="toast-wrap"></div>
   </div>
 </div>
 
-<script src="js/config.js?v=20261228e"></script>
-<script src="js/world.js?v=20261228e"></script>
-<script src="js/audio.js?v=20261228e"></script>
-<script src="js/art.js?v=20261228e"></script>
-<script src="js/engine.js?v=20261228e"></script>
-<script src="js/render.js?v=20261228e"></script>
-<script src="js/net.js?v=20261228e"></script>
-<script src="js/ui.js?v=20261228e"></script>
-<script src="js/main.js?v=20261228e"></script>
+<script src="js/config.js?v=20261228f"></script>
+<script src="js/world.js?v=20261228f"></script>
+<script src="js/audio.js?v=20261228f"></script>
+<script src="js/art.js?v=20261228f"></script>
+<script src="js/engine.js?v=20261228f"></script>
+<script src="js/render.js?v=20261228f"></script>
+<script src="js/net.js?v=20261228f"></script>
+<script src="js/ui.js?v=20261228f"></script>
+<script src="js/main.js?v=20261228f"></script>
 </body>
 </html>
