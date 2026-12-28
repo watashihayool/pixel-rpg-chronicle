@@ -774,23 +774,42 @@
     }
   }
 
-  /* 무기(막대기) — 손 위치에서 각도대로 픽셀 선 */
+  /* 2026-12-29 라운드 13b: 막대기 공통 픽셀 아트 — 인벤/장비/강화/상점 아이콘과 실제 장착 모습이
+     완전히 같은 무기로 보이도록 「그냥 평범한 갈색 나무 막대기」 하나의 팔레트·굵기를 공유한다.
+     장식·옹이·발광 끝단 없이 일직선, 균일한 굵기, 3톤 갈색(외곽선 + 몸통 + 하이라이트). */
+  const STICK_ART = {
+    outline: '#33200f',   // 진한 갈색 외곽선 (1px)
+    body: '#a86a34',      // 몸통 갈색
+    hi: '#c98b4a',        // 밝은 갈색 하이라이트(위쪽 결)
+    iconFrom: [3, 12],    // 16×16 아이콘 기준 시작점(손잡이 쪽)
+    iconTo: [12, 3],
+  };
+  // (x0,y0)→(x1,y1) 직선 막대기 — 4×4 외곽선 + 2×2 몸통(몸통 1px + 하이라이트 1px) 스탬프를 같은 간격으로 찍는다.
+  // 아이콘(대각선 ↗)과 손에 든 막대기(각도대로 회전)가 이 한 함수를 함께 쓴다.
+  function drawStickLine(ctx, x0, y0, x1, y1, s) {
+    s = s || 1;
+    const dx = x1 - x0, dy = y1 - y0;
+    const n = Math.max(1, Math.round(Math.hypot(dx, dy) / s));
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, px = Math.round(x0 + dx * k), py = Math.round(y0 + dy * k);
+      ctx.fillStyle = STICK_ART.outline;
+      ctx.fillRect(px - 2 * s, py - 2 * s, 4 * s, 4 * s);
+    }
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, px = Math.round(x0 + dx * k), py = Math.round(y0 + dy * k);
+      ctx.fillStyle = STICK_ART.body;
+      ctx.fillRect(px - s, py - s, 2 * s, 2 * s);
+      ctx.fillStyle = STICK_ART.hi;
+      ctx.fillRect(px - s, py - s, s, s);
+    }
+  }
+
+  /* 무기(막대기) — 손 위치에서 각도대로 그리는 drawStickLine과 동일한 픽셀 규칙 */
   function drawWeapon(ctx, hx, hy, ang, len, f, swing, glow) {
     const dx = Math.cos(ang) * f, dy = Math.sin(ang);
-    for (let i = 0; i <= len; i++) {
-      const px = Math.round(hx + dx * i), py = Math.round(hy + dy * i);
-      const w = i >= len - 2 ? 4 : 3;
-      ctx.fillStyle = '#33200f';
-      ctx.fillRect(px - 2, py - 2, w + 1, w + 1);
-    }
-    for (let i = 0; i <= len; i++) {
-      const px = Math.round(hx + dx * i), py = Math.round(hy + dy * i);
-      const w = i >= len - 2 ? 3 : 2;
-      ctx.fillStyle = i >= len - 2 ? (glow ? '#fff2a8' : '#e2ad62') : i >= len - 4 ? '#c98b4a' : (swing ? '#d69a55' : '#a86a34');
-      ctx.fillRect(px - 1, py - 1, w, w);
-    }
-    ctx.fillStyle = '#5c3b22'; ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 3, 3);
-    return { tx: hx + dx * len, ty: hy + dy * len };
+    const tx = hx + dx * len, ty = hy + dy * len;
+    drawStickLine(ctx, hx, hy, tx, ty, 1);
+    return { tx: tx, ty: ty };
   }
 
   function drawFrontArm(ctx, sx, Y0, f, c, hc, hr) {
@@ -1278,10 +1297,8 @@
       px(4, 9, 8, 5, '#ff5a5a'); px(4, 9, 8, 1, '#ff8a8a'); px(5, 10, 2, 3, '#ffd0c8'); px(10, 11, 2, 3, '#d83a3a');
       px(6, 6, 4, 2, '#bfe6f8');
     } else if (key === 'stick') {
-      const d = [[3, 12], [4, 11], [5, 10], [6, 9], [7, 8], [8, 7], [9, 6], [10, 5], [11, 4], [12, 3]];
-      d.forEach(function (p) { px(p[0] - 1, p[1] - 1, 4, 4, '#33200f'); });
-      d.forEach(function (p, i) { px(p[0], p[1], 2, 2, i >= 8 ? '#e8b668' : (i >= 6 ? '#c98b4a' : '#a86a34')); });
-      px(12, 2, 2, 2, '#fff2a8'); px(2, 12, 2, 2, '#fff2a8');
+      // 2026-12-29 라운드 13b: 평범한 갈색 나무 막대기 — drawWeapon과 같은 STICK_ART 팔레트·굵기(drawStickLine)를 공유
+      drawStickLine(ctx, x + STICK_ART.iconFrom[0] * s, y + STICK_ART.iconFrom[1] * s, x + STICK_ART.iconTo[0] * s, y + STICK_ART.iconTo[1] * s, s);
     } else if (key.indexOf('shiny_') === 0) {
       const c = CFG.ITEMS[key];
       // 반짝이는 점액 방울 (둥글 계단형 + 별빛)
@@ -1440,6 +1457,6 @@
     R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawBossCutscene, drawPlayer, drawNpc, drawNpcProps, drawSnooze,
     drawSky, drawHills, drawGround, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
-    heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon,
+    heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon, STICK_ART, drawStickLine,
   };
 })(window);

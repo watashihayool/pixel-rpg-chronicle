@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 13 「모험의 숲 RPG 0.12v」 (?v=20261229a)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 13b 「모험의 숲 RPG 0.2v」 (?v=20261229b)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229a'
+VER = '?v=20261229b'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,14 +29,14 @@ with sync_playwright() as p:
 
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1500)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
-    check('타이틀 로고 「모험의 숲 RPG」 0.12v · 옛 이름 0건', page.is_visible('#title-screen') and '모험의 숲 RPG' in page.inner_text('.logo') and '0.12v' in page.inner_text('#title-screen') and '슬라임 연대기' not in page.inner_text('#title-screen'), page.inner_text('.logo'))
+    check('타이틀 로고 「모험의 숲 RPG」 0.2v · 옛 이름 0건', page.is_visible('#title-screen') and '모험의 숲 RPG' in page.inner_text('.logo') and '0.2v' in page.inner_text('#title-screen') and '0.12v' not in page.inner_text('#title-screen') and '슬라임 연대기' not in page.inner_text('#title-screen'), page.inner_text('.logo'))
     check('타이틀 로그인/게스트 UI', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229a · CSS+JS 10개 전부 · 옛 m 0개)', html.count(VER) == 10 and '?v=20261228m' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229b · CSS+JS 10개 전부 · 옛 a 0개)', html.count(VER) == 10 and '?v=20261229a' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
-    check('라이브 소스: 0.12v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.12v' in src and 'MYTHIC' not in src)
+    check('라이브 소스: 0.2v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.2v' in src and '0.12v' not in src and 'MYTHIC' not in src)
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(800)
     if page.is_visible('#confirm-new-yes'):
@@ -82,9 +82,16 @@ with sync_playwright() as p:
     for c in ['전리품', '회복 아이템', '강화 아이템', '이동 아이템']:
         page.click(f'[data-inv-cat="{c}"]'); page.wait_for_timeout(80)
     cols = page.locator('.inv-grid-9').first.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
-    ptxt = page.locator('.inv-card[data-key="potion"]').inner_text()
-    check('인벤토리: 4카테고리 ▼/▲ · 9열 그리드 · 물약 설명 「산딸기가 재료라서…」 · 단축키 1/2/3',
-          len(cats) == 4 and cols == 9 and '산딸기가 재료라서 상큼한 맛이 난다고 한다.' in ptxt and page.locator('.inv-card[data-key="potion"] .ic-qbtn').all_inner_texts() == ['1', '2', '3'])
+    slot = page.locator('.inv-slot[data-key="potion"]'); sb = slot.bounding_box(); qb = slot.locator('.inv-qty').bounding_box()
+    mbox = page.locator('.modal-box').bounding_box()
+    sq_ok = abs(sb['width'] - sb['height']) < 1 and qb['x'] > sb['x'] + sb['width'] * 0.5 and qb['y'] > sb['y'] + sb['height'] * 0.5
+    compact = mbox['width'] <= 520 and mbox['height'] <= 470
+    slot.click(); page.wait_for_timeout(200)
+    dtxt = page.inner_text('#inv-detail')
+    check('인벤토리: 4카테고리 ▼/▲ · 9열 정사각형 슬롯(우하단 개수) · 클릭 상세(물약 설명/1·2·3/사용) · 컴팩트 창',
+          len(cats) == 4 and cols == 9 and sq_ok and compact and '산딸기가 재료라서 상큼한 맛이 난다고 한다.' in dtxt
+          and page.locator('#inv-detail .ic-qbtn').all_inner_texts() == ['1', '2', '3'] and page.locator('#inv-detail [data-use="potion"]').count() == 1,
+          (cols, round(sb['width'], 1), round(mbox['width']), round(mbox['height'])))
     page.screenshot(path=f'{SHOTS}/live_03_inventory.png')
     ev("__SLIME__.UI.closeModal()")
     page.keyboard.press('z'); page.wait_for_timeout(250)

@@ -455,6 +455,7 @@
     clearEnhTimers(); enhBusy = false; enhAnim = null;
     modalOpen = true;
     activePanel = null;
+    invDetailKey = null;
     shopCtx = null;
     forgeScreen = 'root'; forgeTab = 'enhance'; forgeNearOverride = false;
     synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null };
@@ -466,6 +467,7 @@
   function closeModal() {
     modalOpen = false;
     activePanel = null;
+    invDetailKey = null;
     shopCtx = null;
     forgeScreen = 'root'; forgeNearOverride = false;
     synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null };
@@ -478,6 +480,7 @@
   /* 모달 ✕ · ESC · 배경 클릭 · 하단 닫기 — 상점·대장간은 화면 스택을 따라가고, 최상위에서 닫으면 인사 대사 → 월드 (12.28) */
   function onModalCloseRequest() {
     if (enhBusy) return;
+    if (activePanel === 'inventory' && invDetailKey) { invDetailKey = null; buildInventory(); return; }   // 인벤 세부 팝업이 열려 있으면 팝업부터 닫는다
     if (shopCtx && shopCtx.kind === 'forge') {
       if (synthSel && synthSel.result) { synthSel.result = null; resetSynthSel(); buildForge(); return; }
       if (synthSel && synthSel.picker) { synthSel.picker = null; buildForge(); return; }
@@ -892,14 +895,17 @@
   }
 
   /* ============================================================
-   * 패널: 인벤토리 — 9열 · 4카테고리(전리품/회복/강화/이동) · 카드형 상세 (라운드 13)
+   * 패널: 인벤토리 — 9열 정사각형 슬롯 · 4카테고리 · 클릭 세부 팝업 (라운드 13b)
    * ============================================================ */
   const INV_CATS = ['전리품', '회복 아이템', '강화 아이템', '이동 아이템'];
   let invFold = { '전리품': true, '회복 아이템': true, '강화 아이템': true, '이동 아이템': true };   // true = 접힘(▼)
+  let invDetailKey = null;    // 세부 팝업으로 열린 아이템 키
+  let invItemsByKey = {};     // 현재 목록 스냅샷 (세부 팝업 렌더용)
 
   function openInventory() {
     openModal('인벤토리');
     activePanel = 'inventory';
+    invDetailKey = null;
     if (el.modalBox) { el.modalBox.classList.add('modal-box-inv'); el.modalBox.dataset.panel = 'inventory'; }
     buildInventory();
   }
@@ -913,17 +919,26 @@
     }
     return h + '</div>';
   }
-  function invCardHTML(o) {
-    // o: { key, kind, name, icon, qty, desc, rows:[[label,value]], usable }
-    let h = '<div class="inv-card inv-' + o.kind + '" data-key="' + esc(o.key) + '" data-kind="' + o.kind + '">' +
-      '<div class="ic-head"><img class="ic-ico" src="' + Render.iconURL(o.icon || o.key) + '" alt="">' +
-      '<div class="ic-title"><span class="ic-name">' + esc(o.name) + '</span><span class="ic-qty">×' + f2(o.qty) + '</span></div></div>' +
-      '<div class="ic-desc">' + esc(o.desc || '') + '</div>' +
-      '<div class="ic-rows">' + (o.rows || []).map(function (r) {
+  // 정사각형 슬롯: 아이콘만 꽉 채우고 우측 하단에 보유 개수 배지 (이름·설명·버튼은 클릭 시 세부 팝업)
+  function invSlotHTML(o) {
+    return '<button type="button" class="inv-slot inv-' + o.kind + (o.shiny ? ' shiny' : '') + '" data-inv-slot="' + esc(o.key) + '" data-key="' + esc(o.key) + '" data-kind="' + o.kind + '" aria-label="' + esc(o.name) + ' 보유 ' + f2(o.qty) + '개">' +
+      '<img class="inv-img" src="' + Render.iconURL(o.icon || o.key) + '" alt="">' +
+      '<span class="inv-qty">×' + f2(o.qty) + '</span></button>';
+  }
+  // 클릭 시 세부 팝업: 아이콘 + 이름 + 간결한 설명 + 핵심 항목 + 사용 버튼(회복/이동) + 1/2/3 단축키 + 닫기(맨 아래 오른쪽)
+  function invDetailHTML(o) {
+    let h = '<div class="inv-detail" id="inv-detail" role="dialog" aria-label="' + esc(o.name) + ' 상세">' +
+      '<div class="inv-detail-card inv-' + o.kind + '">' +
+      '<div class="inv-detail-head"><img class="inv-detail-ico" src="' + Render.iconURL(o.icon || o.key) + '" alt="">' +
+      '<div class="inv-detail-name">' + esc(o.name) + '</div></div>' +
+      '<div class="inv-detail-desc">' + esc(o.desc || '') + '</div>' +
+      '<div class="inv-detail-rows">' + (o.rows || []).map(function (r) {
         return '<div class="ic-row"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
       }).join('') + '</div>';
     if (o.usable) h += '<button type="button" class="pix-btn small ic-use" data-use="' + esc(o.key) + '">사용</button>';
-    h += invQuickBtnsHTML(o.key) + '</div>';
+    h += invQuickBtnsHTML(o.key) +
+      '<div class="inv-detail-foot"><button type="button" class="pix-btn small" data-inv-detail-close>닫기</button></div>' +
+      '</div></div>';
     return h;
   }
   function buildInventory() {
@@ -939,7 +954,6 @@
       healList.push({ key: 'capsule_potion', kind: 'potion', name: CFG.ITEMS.capsule_potion.name, icon: 'capsule_potion', qty: st.items.capsule_potion || 0, desc: CFG.ITEMS.capsule_potion.desc, usable: true,
         rows: [['보유', '×' + f2(st.items.capsule_potion || 0)], ['회복', '최대 HP의 ' + f2(CFG.POTION_EXTRA.capsule.healPct * 100) + '%'], ['쿨타임', CFG.POTION_EXTRA.capsule.cooldown + '초']] });
     }
-    const starOfKey = function (k) { return CFG.STONES[k] ? CFG.STONES[k].stars : CFG.PROTECT.starsOf(k); };
     healList.sort(function (a, b) { return (CFG.ITEMS[b.key] ? CFG.ITEMS[b.key].rarity || 1 : CFG.POTION.rarity || 1) - (CFG.ITEMS[a.key] ? CFG.ITEMS[a.key].rarity || 1 : CFG.POTION.rarity || 1); });
 
     const enhList = [];
@@ -963,7 +977,7 @@
     CFG.LOOT_ORDER.forEach(function (k) {
       if ((st.items[k] || 0) > 0) {
         const it = CFG.ITEMS[k];
-        lootList.push({ key: k, kind: 'loot', name: it.name, icon: k, qty: st.items[k], desc: it.desc || '',
+        lootList.push({ key: k, kind: 'loot', shiny: !!it.shiny, name: it.name, icon: k, qty: st.items[k], desc: it.desc || '',
           rows: [['보유', '×' + f2(st.items[k])], ['판매가', f2(it.price) + ' G']] });
       }
     });
@@ -979,6 +993,9 @@
       }
     });
     const cats = { '전리품': lootList, '회복 아이템': healList, '강화 아이템': enhList, '이동 아이템': moveList };
+    invItemsByKey = {};
+    INV_CATS.forEach(function (cat) { (cats[cat] || []).forEach(function (o) { invItemsByKey[o.key] = o; }); });
+    if (invDetailKey && !invItemsByKey[invDetailKey]) invDetailKey = null;   // 보유 0이 되어 목록에서 사라지면 팝업도 닫는다
     let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b> · 물약 <b>' + f2(st.player.potions) + '개</b></div>';
     const totalItems = lootList.length + healList.length + enhList.length + moveList.length;
     if (!totalItems) html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
@@ -992,24 +1009,35 @@
       if (!folded) {
         if (!list.length) html += '<div class="inv-cat-empty m-note">해당하는 아이템이 없어요.</div>';
         else {
-          html += '<div class="inv-grid inv-grid-9">';
-          list.forEach(function (o) { html += invCardHTML(o); });
+          html += '<div class="inv-grid-9">';
+          list.forEach(function (o) { html += invSlotHTML(o); });
           html += '</div>';
         }
       }
       html += '</section>';
     });
-    el.modalBody.innerHTML = html + '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>';
+    html += '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>';
+    if (invDetailKey) html += invDetailHTML(invItemsByKey[invDetailKey]);
+    el.modalBody.innerHTML = html;
     // 이벤트
     el.modalBody.querySelectorAll('[data-inv-cat]').forEach(function (b) {
       b.onclick = function () { const c = b.dataset.invCat; invFold[c] = !invFold[c]; buildInventory(); };
     });
+    el.modalBody.querySelectorAll('[data-inv-slot]').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); invDetailKey = b.dataset.invSlot; buildInventory(); };
+    });
+    const dt = $('inv-detail');
+    if (dt) {
+      dt.onclick = function (e) { if (e.target === dt) { invDetailKey = null; buildInventory(); } };
+      const dc = dt.querySelector('[data-inv-detail-close]');
+      if (dc) dc.onclick = function (e) { e.stopPropagation(); invDetailKey = null; buildInventory(); };
+    }
     el.modalBody.querySelectorAll('[data-use]').forEach(function (b) {
       b.onclick = function (e) {
         e.stopPropagation();
         const k = b.dataset.use;
         Engine.useConsumable(k);
-        updateHud(); buildInventory();
+        updateHud(); updateQuickSlots(); buildInventory();
       };
     });
     el.modalBody.querySelectorAll('.ic-qbtn').forEach(function (b) {
@@ -1149,15 +1177,65 @@
     let out = '';
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + seed;
-      const dist = (kind === 'spark' ? 3.4 : kind === 'shard' ? 4.6 : kind === 'smoke' ? 2.4 : 2.6) + (i % 3) * 0.55;
-      const dx = (Math.cos(a) * dist).toFixed(2) + 'em';
-      const dy = (Math.sin(a) * dist - (kind === 'smoke' ? 1.8 : 0.7)).toFixed(2) + 'em';
-      const rot = (((i * 67) % 360) - 180) + 'deg';
-      const delay = ((i % 4) * 0.04).toFixed(2) + 's';
+      let dx, dy, rot, delay;
+      if (kind === 'star') {
+        // 성공: 위로 솟아오르는 반짝이 별
+        const dist = 0.8 + (i % 4) * 0.5;
+        dx = (Math.cos(a) * dist).toFixed(2) + 'em';
+        dy = (-1.5 - ((i * 37) % 10) / 10 * 2.0).toFixed(2) + 'em';
+        rot = (((i * 47) % 140) - 70) + 'deg';
+        delay = ((i % 5) * 0.05).toFixed(2) + 's';
+      } else if (kind === 'smoke') {
+        // 실패·파괴: 위로 피어오르는 연기 퍼프
+        const dist = 1.2 + (i % 3) * 0.8;
+        dx = (Math.cos(a) * dist).toFixed(2) + 'em';
+        dy = (-1.1 - ((i * 29) % 10) / 10 * 1.1).toFixed(2) + 'em';
+        rot = (((i * 67) % 360) - 180) + 'deg';
+        delay = ((i % 4) * 0.06).toFixed(2) + 's';
+      } else if (kind === 'shard') {
+        const dist = 3.2 + (i % 4) * 0.62;
+        dx = (Math.cos(a) * dist).toFixed(2) + 'em';
+        dy = (Math.sin(a) * dist * 0.82 - 0.5).toFixed(2) + 'em';
+        rot = (((i * 67) % 360) - 180) + 'deg';
+        delay = ((i % 5) * 0.035).toFixed(2) + 's';
+      } else {
+        // 불꽃 스파크
+        const dist = 2.4 + (i % 4) * 0.62;
+        dx = (Math.cos(a) * dist).toFixed(2) + 'em';
+        dy = (Math.sin(a) * dist * 0.82 - 0.5).toFixed(2) + 'em';
+        rot = (((i * 67) % 360) - 180) + 'deg';
+        delay = ((i % 5) * 0.035).toFixed(2) + 's';
+      }
       out += '<i style="--dx:' + dx + ';--dy:' + dy + ';--rot:' + rot + ';--d:' + delay + '"></i>';
     }
     return out;
   }
+  /* 라운드 13b: 강화 컷신 아트 — 모루 · 망치 · 균열 · 육각 보호막 (픽셀 DOM SVG) */
+  const ENH_ANVIL_SVG = '<svg viewBox="0 0 64 44" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+    '<rect x="6" y="6" width="52" height="2" fill="#1c1a24"/><rect x="2" y="8" width="60" height="12" fill="#1c1a24"/>' +
+    '<rect x="22" y="20" width="20" height="10" fill="#1c1a24"/><rect x="12" y="30" width="40" height="12" fill="#1c1a24"/>' +
+    '<rect x="8" y="8" width="48" height="4" fill="#9a9ab0"/><rect x="4" y="10" width="56" height="6" fill="#70708a"/>' +
+    '<rect x="6" y="14" width="50" height="4" fill="#55556c"/>' +
+    '<rect x="24" y="20" width="16" height="8" fill="#55556c"/><rect x="26" y="20" width="4" height="8" fill="#70708a"/>' +
+    '<rect x="14" y="32" width="36" height="3" fill="#70708a"/><rect x="16" y="35" width="32" height="5" fill="#4a4a5e"/></svg>';
+  const ENH_HAMMER_SVG = '<svg viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+    '<rect x="13" y="12" width="6" height="36" fill="#1c1a24"/>' +
+    '<rect x="14" y="13" width="4" height="33" fill="#8a5a2a"/><rect x="14" y="13" width="1" height="33" fill="#b07a40"/>' +
+    '<rect x="2" y="2" width="28" height="16" fill="#1c1a24"/>' +
+    '<rect x="4" y="4" width="24" height="5" fill="#e8eef4"/><rect x="4" y="9" width="24" height="5" fill="#aeb8c4"/><rect x="4" y="14" width="24" height="2" fill="#6f7a88"/>' +
+    '<rect x="0" y="9" width="4" height="6" fill="#c9961a"/><rect x="28" y="9" width="4" height="6" fill="#c9961a"/></svg>';
+  const ENH_CRACK_SVG = '<svg viewBox="0 0 64 32" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+    '<path d="M4 16 L14 12 L18 17 L26 11 L30 16 L36 10 L40 16 L48 12 L54 17 L60 14" fill="none" stroke="#1c1a24" stroke-width="2"/>' +
+    '<path d="M18 17 L20 24 L24 27" fill="none" stroke="#1c1a24" stroke-width="2"/>' +
+    '<path d="M36 10 L38 4 L43 2" fill="none" stroke="#1c1a24" stroke-width="2"/>' +
+    '<path d="M30 16 L33 21 L30 26" fill="none" stroke="#1c1a24" stroke-width="2"/>' +
+    '<path d="M5 15 L14 11 L18 16 L26 10 L30 15 L36 9 L40 15 L48 11 L54 16 L59 13" fill="none" stroke="#fff2a8" stroke-width="1" opacity=".65"/></svg>';
+  const ENH_SHIELD_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<polygon points="32,3 56,16 56,44 32,61 8,44 8,16" fill="rgba(70,150,255,0.22)" stroke="#6ab6ff" stroke-width="3"/>' +
+    '<polygon points="32,8 51,18.5 51,42 32,55 13,42 13,18.5" fill="none" stroke="#ffd94a" stroke-width="2"/>' +
+    '<polygon points="32,3 56,16 32,29 8,16" fill="rgba(255,217,74,0.16)"/>' +
+    '<line x1="32" y1="3" x2="32" y2="61" stroke="rgba(180,220,255,0.4)" stroke-width="1"/></svg>';
+  const ENH_POP_TEXT = { success: '강화 성공!', fail: '강화 실패...', destroy: '강화 실패...', protected: '파괴 방지!' };
   function equipPickHTML(kind, item) {
     const def = equipKindDef(kind, item);
     const on = enhSelKind === kind && enhSelUid === item.uid;
@@ -1239,12 +1317,20 @@
       '<span class="enh2-target" id="enh-title">' + esc(baseName) + '</span><span class="enh2-grade" id="enh-cur">현재 강화 : +' + enhBefore + '</span></div>';
     html += '<div class="enh2-stage' + (anim !== 'idle' ? ' anim-' + anim : '') + '" id="enh-stage" data-anim="' + anim + '">' +
       '<div class="enh2-fx" aria-hidden="true"></div>' +
+      '<div class="enh2-floor" aria-hidden="true"></div>' +
+      '<div class="enh2-anvil" aria-hidden="true">' + ENH_ANVIL_SVG + '</div>' +
       '<img class="enh2-weapon" src="' + Render.iconURL(kind === 'armor' ? (w ? w.defId : snap.defId) : 'stick') + '" alt="">' +
-      '<div class="enh2-hammer" aria-hidden="true"></div>' +
-      '<div class="enh2-sparks" aria-hidden="true">' + enhFxSpans('spark', 9, 0.3) + '</div>' +
-      '<div class="enh2-smoke" aria-hidden="true">' + enhFxSpans('smoke', 6, 0.9) + '</div>' +
-      '<div class="enh2-shards" aria-hidden="true">' + enhFxSpans('shard', 10, 0.5) + '</div>' +
-      '<div class="enh2-shield" aria-hidden="true"></div>' +
+      '<div class="enh2-hammer" aria-hidden="true">' + ENH_HAMMER_SVG + '</div>' +
+      '<div class="enh2-impact" aria-hidden="true"></div>' +
+      '<div class="enh2-ring" aria-hidden="true"></div>' +
+      '<div class="enh2-sparks" aria-hidden="true">' + enhFxSpans('spark', 16, 0.3) + '</div>' +
+      '<div class="enh2-stars" aria-hidden="true">' + enhFxSpans('star', 10, 0.8) + '</div>' +
+      '<div class="enh2-smoke" aria-hidden="true">' + enhFxSpans('smoke', 8, 0.9) + '</div>' +
+      '<div class="enh2-cracks" aria-hidden="true">' + ENH_CRACK_SVG + '</div>' +
+      '<div class="enh2-shards" aria-hidden="true">' + enhFxSpans('shard', 16, 0.5) + '</div>' +
+      '<div class="enh2-shield" aria-hidden="true">' + ENH_SHIELD_SVG + '</div>' +
+      '<div class="enh2-flash" aria-hidden="true"></div>' +
+      (anim !== 'idle' && ENH_POP_TEXT[anim] ? '<div class="enh2-pop" id="enh-pop" aria-hidden="true">' + ENH_POP_TEXT[anim] + '</div>' : '') +
       '</div>';
     if (enhLog && enhLog.lines && enhLog.lines.length) {
       html += '<div class="enh2-banner m-log ' + (enhLog.cls || '') + '" id="enh-banner">' + enhLog.lines.map(function (t, i) { return '<div class="enh-res-line' + (i === 0 ? ' head' : '') + '">' + esc(t) + '</div>'; }).join('') + '</div>';
@@ -1695,7 +1781,7 @@
     enhLog = { lines: [], cls: '' };
     buildForge();
     clearEnhTimers();
-    // 1단계: 강화 시도 연출 (약 0.8초)
+    // 1단계: 강화 시도 연출 — 모루 위 망치 3연타 임팩트 (0.85초)
     enhTimers.push(setTimeout(function () {
       if (!enhAnim || !enhAnim.res) return;
       const r2 = enhAnim.res;
@@ -1722,8 +1808,8 @@
         enhBusy = false; enhAnim = null;
         if (r2.result === 'destroy') { enhSelUid = null; forgeScreen = kind === 'armor' ? 'armorSelect' : 'weaponSelect'; }
         buildForge();
-      }, 1300));
-    }, 800));
+      }, 1400));
+    }, 850));
   }
 
 

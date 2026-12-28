@@ -1,0 +1,272 @@
+[
+ {
+  "name": "A1. index.html 캐시 버전 ?v=20261229b 10개 · 이전 a 0개",
+  "ok": true,
+  "extra": "10"
+ },
+ {
+  "name": "A2. <title> · 로고 = 「모험의 숲 RPG 0.2v」 + 부제 0.2v · 0.12v 0건 · 옛 이름 0건",
+  "ok": true,
+  "extra": "('모험의 숲 RPG', '0.2v — 초록샘의 왕 —')"
+ },
+ {
+  "name": "A3. CFG 버전 = 0.2v · GAME_FULL = 모험의 숲 RPG 0.2v",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A4. 앱 소스 전체에 0.12v 0건 · 0.2v 존재 · ?v=20261229a 0건",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A5. README 제목·설정표 0.2v 반영 (0.12v 0건)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A6. art.js: 막대기 아이콘·drawWeapon 모두 공용 drawStickLine/STICK_ART 사용 (구 발광 끝단 색 0건)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "B1. 인벤토리 창 컴팩트: 너비 440~520px · 높이 470px 이하 (화면 1280×720의 절반 미만)",
+  "ok": true,
+  "extra": "(483.8, 236.6)"
+ },
+ {
+  "name": "B2. 4카테고리 기본 접힘: 전리품 ▼ / 회복 아이템 ▼ / 강화 아이템 ▼ / 이동 아이템 ▼",
+  "ok": true,
+  "extra": "['전리품\\n4종\\n▼', '회복 아이템\\n2종\\n▼', '강화 아이템\\n4종\\n▼', '이동 아이템\\n2종\\n▼']"
+ },
+ {
+  "name": "B3. 카테고리 점선 구분선 (첫 카테고리 제외)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "B4. 카테고리 클릭 → ▲ 펼침",
+  "ok": true,
+  "extra": "['전리품\\n4종\\n▲', '회복 아이템\\n2종\\n▲', '강화 아이템\\n4종\\n▲', '이동 아이템\\n2종\\n▲']"
+ },
+ {
+  "name": "B5. 한 줄 9개 슬롯 (9열 그리드)",
+  "ok": true,
+  "extra": "9"
+ },
+ {
+  "name": "B6. 정사각형 슬롯 (가로=세로, 40~55px)",
+  "ok": true,
+  "extra": "(47.92, 47.92)"
+ },
+ {
+  "name": "B7. 아이콘이 정사각형 칸을 꽉 채움 (이미지 박스 ≥ 75% · contain · pixelated)",
+  "ok": true,
+  "extra": "0.792"
+ },
+ {
+  "name": "B8. 슬롯 안에는 개수 배지 텍스트만 (긴 이름·설명·버튼 없음)",
+  "ok": true,
+  "extra": "['×3', '×1', '×2', '×1', '×2', '×3']"
+ },
+ {
+  "name": "B9. 보유 개수 배지가 슬롯 우측 하단 (배지 중심이 슬롯 중심보다 오른쪽·아래 · 텍스트 ×3)",
+  "ok": true,
+  "extra": "(433.8, 262.6, 410.0, 234.8)"
+ },
+ {
+  "name": "B10. 창 너비가 9개 슬롯 + 좌우 패딩에 딱 맞음 (모달-그리드 여백 ≤ 34px)",
+  "ok": true,
+  "extra": "23.9"
+ },
+ {
+  "name": "B11. 전리품 정렬 = 획득 가능 순서 (녹색 → 빛나는 녹색 → 황색 → 빛나는 황색 → …)",
+  "ok": true,
+  "extra": "['slime_green', 'shiny_green', 'slime_yellow', 'shiny_black']"
+ },
+ {
+  "name": "B12. 강화 아이템 정렬 = 레어도 높은 순 (★★★ 방지권/희귀 → ★ 방지권/일반)",
+  "ok": true,
+  "extra": "['protect_3', 'rare', 'protect_1', 'common']"
+ },
+ {
+  "name": "C0. 세부 팝업은 기본 닫힘",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C1. 슬롯 클릭 → 세부 팝업: 아이콘 + 이름(하위 HP 물약) + 설명(산딸기…) + 보유/회복/쿨타임 + 사용 버튼",
+  "ok": true,
+  "extra": "하위 HP 물약 / 산딸기가 재료라서 상큼한 맛이 난다고 한다. / 보유 / ×3 / 회복 / 최대 HP의 10% / 쿨타임 / 5초 / 사용 / 1 / 2 / 3 / 닫기"
+ },
+ {
+  "name": "C2. 단축키 버튼은 모든 아이템 통일 「1」「2」「3」 숫자만",
+  "ok": true,
+  "extra": "['1', '2', '3']"
+ },
+ {
+  "name": "C3. 「1」 누르면 단축키 슬롯 1번에 등록 + 활성화 표시 (팝업 유지)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C4. 세부 팝업 「사용」 → 최대 HP의 10% 회복(floor 22) · 보유 3→2 · 쿨타임 5초 시작 · 팝업 유지·보유 ×2 갱신",
+  "ok": true,
+  "extra": "(61, 83, 22, 2, 4.85)"
+ },
+ {
+  "name": "C5. 팝업 뒤 슬롯 배지도 ×2 갱신",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C6. 세부 팝업 「닫기」 버튼이 팝업 맨 아래 오른쪽",
+  "ok": true,
+  "extra": "({'x': 728.359375, 'y': 450.859375, 'width': 46.28125, 'height': 24.296875}, {'x': 490.671875, 'y': 233.875, 'width': 298.65625, 'height': 252.234375})"
+ },
+ {
+  "name": "C7. 팝업 닫기 → 팝업만 닫히고 인벤토리 창 유지 · 카테고리 펼침 상태 유지",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C8. 인벤토리 「닫기」 버튼이 창 맨 아래 오른쪽",
+  "ok": true,
+  "extra": "{'x': 816.859375, 'y': 542.515625, 'width': 53.09375, 'height': 26.84375}"
+ },
+ {
+  "name": "C9. 단축키 슬롯과 쿨타임 공유 — 팝업 사용 직후 단축키 1 사용 불가",
+  "ok": true,
+  "extra": "{\"ok\":false,\"reason\":\"cd\"}"
+ },
+ {
+  "name": "C10. 강화석 팝업: 이름「일반 강화석」 · 설명「★ 무기 강화에 사용할 수 있다.」 · 보유/대상/사용(대장간에서 사용 가능) · 사용 버튼 없음",
+  "ok": true,
+  "extra": "일반 강화석 / ★ 무기 강화에 사용할 수 있다. / 보유 / ×12 / 대상 / ★ 장비 / 사용 / 대장간에서 사용 가능 / 1 / 2 / 3 / 닫기"
+ },
+ {
+  "name": "C11. Esc → 세부 팝업만 먼저 닫힘 (인벤토리 유지)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C12. 방지권 팝업: 이름「방지권 ★」 · 설명「★ 무기의 파괴를 방지해주는 유용한 도구.」 · 보유/대상만 (쿨타임 없음)",
+  "ok": true,
+  "extra": "방지권 ★ / ★ 무기의 파괴를 방지해주는 유용한 도구. / 보유 / ×2 / 대상 / ★ 장비 / 1 / 2 / 3 / 닫기"
+ },
+ {
+  "name": "C13. 이동 아이템 팝업: 초록샘 마을 귀환서 · 효과/주의(보스룸 사용 불가) · 사용 버튼 + 하위 신속 물약 슬롯 존재",
+  "ok": true,
+  "extra": "초록샘 마을 귀환서 / 사용하면 초록샘 마을로 즉시 이동한다. 보스룸에서는 사용할 수 없다. / 보유 / ×1 / 효과 / 초록샘 마을로 이동 / 주의 / 보스룸 사용 불가 / 사용 / 1 / 2 / 3 / 닫기"
+ },
+ {
+  "name": "C14. 팝업 바깥 어두운 배경 클릭 → 세부 팝업 닫힘 (인벤토리 유지)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "D1. 강화 무대 구성: 모루·망치 SVG · 바닥 · 스파크16/별10/연기8/파편16 · 균열·보호막·임팩트·링·플래시 (대기 시 팝업 없음)",
+  "ok": true,
+  "extra": "{'anim': 'idle', 'cls': 'enh2-stage', 'anvil': 1, 'hammer': 1, 'floor': 1, 'sparks': 16, 'stars': 10, 'smoke': 8, 'shards': 16, 'cracks': 1, 'shield': 1, 'impact': 1, 'ring': 1, 'flash': 1, 'pop': 0}"
+ },
+ {
+  "name": "D2. 시도 연출: anim-attempt · 무대 미세 흔들림(enhForgeRumble) · 망치 3연타(enhHammerStrike) · 임팩트 플래시/충격파 · 스파크 · 무기 기대 흔들림",
+  "ok": true,
+  "extra": "{'anim': 'attempt', 'cls': 'enh2-stage anim-attempt', 'stage': 'enhForgeRumble', 'hammer': 'enhHammerStrike', 'impact': 'enhImpactFlash', 'impAfter': 'enhImpactRing', 'weapon': 'enhWeaponAnticipate', 'spark': 'enhSparkFly', 'anims': 22, 'banner': '강화 중…'}"
+ },
+ {
+  "name": "D3. 망치 키프레임에 3연타 타격 지점(20%·42%·73%)과 임팩트 플래시 3회가 들어 있음",
+  "ok": true,
+  "extra": "@keyframes enhHammerStrike { \n  0% { opacity: 0; transform: translate(1.7em, -0."
+ },
+ {
+  "name": "D4. 성공 연출: anim-success · 황금빛 폭발 링(2겹) · 상승하는 별 · 스파크 · 밝은 플래시 · 무기 바운스 · 「강화 성공!」 팝인",
+  "ok": true,
+  "extra": "{'anim': 'success', 'pop': '강화 성공!', 'ring': 'enhRingExpand', 'stars': 'enhStarRise', 'flash': 'enhWhiteFlash', 'weapon': 'enhBounceUp'}"
+ },
+ {
+  "name": "D5. 성공 결과 안내 문구 유지: 「강화 성공!」 / 「막대기 ★ +9 → +10」 / 「추가 공격력 증가율 +9.5%」",
+  "ok": true,
+  "extra": "강화 성공! | 막대기 ★ +9 → +10 | 추가 공격력 증가율 +9.5%"
+ },
+ {
+  "name": "D6. 실패 연출: 회색·붉은 연기 퍼프 · 미세 균열 · 흔들림 · 「강화 실패...」 팝인 (보호막·파편 없음)",
+  "ok": true,
+  "extra": "{'anim': 'fail', 'pop': '강화 실패...', 'smoke': 'enhSmokeUp', 'cracks': 'enhCrackIn', 'stage': 'enhShakeSoft'}"
+ },
+ {
+  "name": "D7. 실패 결과 안내 문구 유지: 「강화 실패...」 / 「강화 단계가 유지됩니다.」 · 단계 +10 유지",
+  "ok": true,
+  "extra": "('강화 실패... | 강화 단계가 유지됩니다.', 10)"
+ },
+ {
+  "name": "D8. 파괴 연출: 균열 확산(enhCrackBurst) · 파편 산산조각(enhShardFly) · 어두운 플래시(enhDarkFlash) · 강한 흔들림 · 「강화 실패...」",
+  "ok": true,
+  "extra": "{'anim': 'destroy', 'pop': '강화 실패...', 'cracks': 'enhCrackBurst', 'shards': 'enhShardFly', 'flash': 'enhDarkFlash', 'stage': 'enhShakeHard'}"
+ },
+ {
+  "name": "D9. 파괴 결과 안내 문구 유지: 「강화 실패...」 / 「장비가 파괴되었습니다.」 · 무기 제거",
+  "ok": true,
+  "extra": "('강화 실패... | 장비가 파괴되었습니다.', 0)"
+ },
+ {
+  "name": "D10. 파괴 방지 연출: 파란·금빛 육각 보호막 돔(display flex · 확대 플래시) · 「파괴 방지!」 팝인 · 파편/균열 없음 · 링·플래시",
+  "ok": true,
+  "extra": "{'anim': 'protected', 'pop': '파괴 방지!', 'disp': 'flex', 'shield': 'enhShieldFlash', 'svg': 'enhShieldSvg', 'shards': 'none', 'cracks': '0'}"
+ },
+ {
+  "name": "D11. 방지권 보호 결과 문구 유지: 「강화 실패...」 / 「파괴 방지권이 사용되어 장비가 보존되었습니다.」 / 「강화 단계는 유지됩니다.」 · 방지권 4장 소모 · +20 유지",
+  "ok": true,
+  "extra": "('강화 실패... | 파괴 방지권이 사용되어 장비가 보존되었습니다. | 강화 단계는 유지됩니다.', {'uid': 2, 'defId': 'STICK', 'enh': 20}, 11, 15)"
+ },
+ {
+  "name": "E1. 막대기 공통 팔레트 STICK_ART: 진한 갈색 외곽선 + 몸통 갈색 + 밝은 갈색 (3톤)",
+  "ok": true,
+  "extra": "{'outline': '#33200f', 'body': '#a86a34', 'hi': '#c98b4a', 'iconFrom': [3, 12], 'iconTo': [12, 3]}"
+ },
+ {
+  "name": "E2. 막대기 아이콘(인벤/장비/강화/상점 공용)이 정확히 그 3톤만 사용 — 발광·장식·옹이 색 없음",
+  "ok": true,
+  "extra": "{'#33200f': 48, '#c98b4a': 10, '#a86a34': 21}"
+ },
+ {
+  "name": "E3. 실제 장착 막대기(캔버스 픽셀)가 아이콘과 똑같은 3톤 팔레트로 그려짐 (외곽선·몸통·하이라이트 모두 검출)",
+  "ok": true,
+  "extra": "({'#33200f': 48, '#a86a34': 24, '#c98b4a': 9}, 480, 270, 1)"
+ },
+ {
+  "name": "E4. 대표 비교 스크린샷 저장: r13b_stick_match.png (아이콘 ×10 ↔ 실제 장착 ×10 + 팔레트)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "F. 대표 스크린샷 존재: r13b_inventory_slots.png",
+  "ok": true,
+  "extra": "50140"
+ },
+ {
+  "name": "F. 대표 스크린샷 존재: r13b_inventory_detail.png",
+  "ok": true,
+  "extra": "54961"
+ },
+ {
+  "name": "F. 대표 스크린샷 존재: r13b_enhance_cutscene.png",
+  "ok": true,
+  "extra": "96411"
+ },
+ {
+  "name": "F. 대표 스크린샷 존재: r13b_stick_match.png",
+  "ok": true,
+  "extra": "42012"
+ },
+ {
+  "name": "G1. 콘솔 에러 0",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "G2. 실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0)",
+  "ok": true,
+  "extra": "[]"
+ }
+]
