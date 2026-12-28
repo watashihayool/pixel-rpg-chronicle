@@ -205,3 +205,4 @@
   - 옐로우 최대 HP 100 / 교환 1→3 / 합성 3→1(2개 이하면 비활성) / 분해 1→2 / 권장 Lv.10 표시
   - 물약: 하위 HP 물약 · 20G · 최대 HP 10%(50→60) · 쿨타임 5초(재사용 차단 토스트·슬롯 conic-gradient·남은 초·5초 뒤 재사용)
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `red_jump_telegraph*.png`, `red_shockwave*.png`, `yellow_hp_100.png`, `exchange_3_stones.png`, `synth3_decomp2_*.png`, `potion_cooldown_slot.png`, `boss_sign_recommend_lv10.png`, `quickslot_*.png`, `mobile_quick_slots*.png`.
+- `tests/test_live.py` (GitHub Pages): **39 / 39 PASS** — `?v=20261228d` 10개 · 레드 점프 충격파(웅크림→점프 45.6px→충격파, markFx/shockFx, HP 999→971) · 옐로우 HP 100 · 교환 1→3 · 합성 3→1 · 분해 1→2 · 하위 HP 물약 20G/10%/쿨타임 5초(슬롯 conic-gradient 4.8초) · dock 3버튼 · 단축키 1·2·3 · 맨손 빈 스킬 슬롯 · 강화석 별/선택 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `6667dd4`.
