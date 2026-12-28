@@ -116,11 +116,14 @@ with sync_playwright() as p:
     check('첫 구매 후 작별 대사: 「필요할 때 언제나 와.」 → 「당신의 모험에 행운이 있기를!」', dlg() == ['필요할 때 언제나 와.', '당신의 모험에 행운이 있기를!'], dlg())
     adv(); page.wait_for_timeout(100)
     ok_nest = ev("__SLIME__.Engine.debug.warp('nest', 100); 1"); page.wait_for_timeout(200)
+    n0 = ev("__SLIME__.Engine.getState().items.return_scroll")
     ok1 = ev("__SLIME__.Engine.useReturnScroll()")
-    ev("__SLIME__.Engine.debug.warp('boss', 100)"); page.wait_for_timeout(200)
+    n1 = ev("__SLIME__.Engine.getState().items.return_scroll")
+    map1 = st()['map']
+    ev("__SLIME__.Engine.debug.warp('boss', 100); __SLIME__.Engine.debug.grantItem('return_scroll', 1)"); page.wait_for_timeout(200)
     n_before = ev("__SLIME__.Engine.getState().items.return_scroll")
     ok2 = ev("__SLIME__.Engine.useReturnScroll()")
-    check('귀환서: 사냥터에서 사용 → 초록샘 마을 이동 · 보스룸에서는 사용 불가', ok1 is True and ok2 is False and st()['map'] == 'boss' and st()['items']['return_scroll'] == n_before - 1, (ok1, ok2, st()['map']))
+    check('귀환서: 사냥터에서 사용 → 초록샘 마을 이동(개수 -1) · 보스룸에서는 사용 불가(개수 유지)', ok1 is True and map1 == 'town' and n1 == n0 - 1 and ok2 is False and st()['map'] == 'boss' and st()['items']['return_scroll'] == n_before, (n0, ok1, n1, map1, ok2, n_before, st()['items']['return_scroll']))
     # 킹 슬라임 개편 · 컷신 3초
     check('킹 1P HP 1000 / 공격 70 · 2P 블랙 4종 수치 · 3P 500/45/205/1.8 · 컷신 3초',
           ev("(() => { const C = SL.CFG, M = C.MONSTERS; return M.king.hp === 1000 && M.king.atk === 70 && M.b_green.hp === 200 && M.b_green.atk === 40 && M.b_yellow.hp === 300 && M.b_yellow.atk === 60 && M.b_red.hp === 500 && M.b_red.atk === 80 && M.b_red.shockDmg === 60 && M.b_shard.hp === 1 && M.b_shard.atk === 20 && C.KING_FINAL.hp === 500 && C.KING_FINAL.rollDmg === 45 && C.KING_FINAL.rollSpeed === 205 && C.KING_FINAL.rollTime === 1.8 && C.KING_FINAL.w === 26 && C.CUTSCENE.p1to2 === 3.0 && C.CUTSCENE.p2to3 === 3.0 && M.shard.hp === 1; })()"))
