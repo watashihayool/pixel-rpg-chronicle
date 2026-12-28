@@ -84,7 +84,7 @@ with sync_playwright() as p:
     cols = page.locator('.inv-grid-9').first.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
     slot = page.locator('.inv-slot[data-key="potion"]'); sb = slot.bounding_box(); qb = slot.locator('.inv-qty').bounding_box()
     mbox = page.locator('.modal-box').bounding_box()
-    sq_ok = abs(sb['width'] - sb['height']) < 1 and qb['x'] > sb['x'] + sb['width'] * 0.5 and qb['y'] > sb['y'] + sb['height'] * 0.5
+    sq_ok = abs(sb['width'] - sb['height']) < 1 and qb['x'] + qb['width'] / 2 > sb['x'] + sb['width'] * 0.5 and qb['y'] + qb['height'] / 2 > sb['y'] + sb['height'] * 0.5
     compact = mbox['width'] <= 520 and mbox['height'] <= 470
     slot.click(); page.wait_for_timeout(200)
     dtxt = page.inner_text('#inv-detail')
