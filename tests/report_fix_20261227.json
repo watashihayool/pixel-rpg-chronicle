@@ -194,7 +194,7 @@
   [
    "⑤ 3페이즈 최후의 발악 격퇴 → 100 EXP · 칠흑빛 점액 · 5분 리스폰 · 보스 바 숨김",
    true,
-   "{'phase': 1, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 0, 'mode': 'idle', 'respawnAt': 1798458377575, 'x': 307.6, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.317, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 1, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 0, 'mode': 'idle', 'respawnAt': 1798460647561, 'x': 307.6, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.317, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "⑥ 레드 슬라임 정사각형 실루엣: 22px 폭 × 22줄이 꽉 찬 정사각형 (idle)",
@@ -244,12 +244,12 @@
   [
    "⑤ 빛나는 전리품 드롭 확률 5% 유지 (0.049 → 획득 / 0.051 → 미획득)",
    true,
-   "(1, 2, 2)"
+   "(0, 1, 1)"
   ],
   [
    "⑤ 대장장이 교환 UI(아코디언): 스테이지별 · 빛나는 전리품 1개 → 계열별 강화석 10개 안내 · 1개 보유 시 교환 버튼 활성",
    true,
-   "강화 강화석 ← 강화석 강화석 교환 스테이지 1 1-1 초원 전부 교환 ▲ 빛나는 녹색빛 점액 ×1 교환 시 일반 강화석 ★ 10개로 교환 교환 스테이지 2 1-2 습지 전부 교환 ▲ 빛나는 황색빛 점액 ×1 교환 시 정제 강화석 ★★ 10개로 교환 교환 스테이지 3 1-3 붉은 둥지 "
+   "강화 강화석 ← 강화석 강화석 교환 스테이지 1 전부 교환 ▲ 1-1 초원 빛나는 녹색빛 점액 ×1 일반 강화석 ★ 10개 교환 1-2 습지 빛나는 황색빛 점액 ×1 정제 강화석 ★★ 10개 교환 1-3 붉은 둥지 빛나는 적색빛 점액 ×1 희귀 강화석 ★★★ 10개 교환 BOSS 왕의 "
   ],
   [
    "⑤ 빛나는 전리품 1개 소모 → 강화석 지급 (녹색→일반 ★10 / 황색→정제 ★★10 / 적색→희귀 ★★★10 / 칠흑→영웅 ★★★★10)",
@@ -262,9 +262,9 @@
    ""
   ],
   [
-   "⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 80 / 200 / 1000 G)",
+   "⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 80 / 50 / 1000 G)",
    true,
-   "[('shiny_green', 30, 30), ('shiny_yellow', 80, 80), ('shiny_red', 200, 200), ('shiny_black', 1000, 1000)]"
+   "[('shiny_green', 30, 30), ('shiny_yellow', 80, 80), ('shiny_red', 50, 50), ('shiny_black', 1000, 1000)]"
   ],
   [
    "⑤ 교환·판매 중 하나만 선택 가능 (교환으로 0개가 되면 판매 불가 · 판매로 0개가 되면 교환 불가)",
@@ -282,14 +282,14 @@
    "(12, 3)"
   ],
   [
-   "⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +36(분열체 16 + 원본 20) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작",
+   "⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +21(분열체 16 + 원본 5) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작",
    true,
-   "(36, 4, 1, 1, 1, 14877)"
+   "(21, 4, 1, 1, 1, 14876)"
   ],
   [
-   "⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 20G)",
+   "⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 5G)",
    true,
-   "({'exp': 4, 'drop': 'slime_red', 'price': 20, 'name': '적색빛 점액', 'old': True}, 4)"
+   "({'exp': 4, 'drop': 'slime_red', 'price': 5, 'name': '적색빛 점액', 'old': True}, 4)"
   ],
   [
    "⑤ 블랙 레드 분열 시점: 보상 미지급 (적색빛 점액·빛나는 적색빛 변화 없음)",
@@ -309,7 +309,7 @@
   [
    "⑤ 옐로우 개체 리스폰(12초) · 원래 위치(590) 복귀 · HP 150",
    true,
-   "(11999, {'alive': True, 'hp': 150, 'maxHp': 150, 'ghost': 150, 'x': 590, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None})"
+   "(11997, {'alive': True, 'hp': 150, 'maxHp': 150, 'ghost': 150, 'x': 590, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None})"
   ],
   [
    "⑤ 레드 개체 리스폰(15초, 분열체 전멸 시점부터) · 원래 위치(372) 복귀 · HP 360",
@@ -319,7 +319,7 @@
   [
    "⑤ 킹 슬라임 5분(300초) 리스폰 · 보스방 중앙(336) 재등장 · HP 1200",
    true,
-   "(299844, {'phase': 1, 'alive': True, 'hp': 1200, 'maxHp': 1200, 'ghost': 1200, 'mode': 'idle', 'respawnAt': 0, 'x': 336, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.35, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0})"
+   "(299845, {'phase': 1, 'alive': True, 'hp': 1200, 'maxHp': 1200, 'ghost': 1200, 'mode': 'idle', 'respawnAt': 0, 'x': 336, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.333, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0})"
   ],
   [
    "새로고침 후 타이틀 · 「이어하기」 활성",
@@ -337,9 +337,9 @@
    "{'alive': False, 'hp': 0, 'maxHp': 360, 'ghost': 0, 'x': 372, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None, 'shards': [{'alive': False, 'hp': 0, 'ghost': 0, 'x': 348, 'lastHitBy': None}, {'alive': False, 'hp': 0, 'ghost': 0, 'x': 364, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 362, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 370, 'lastHitBy': None}]}"
   ],
   [
-   "이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 20 · 처치 통계 +1 · 리스폰 타이머)",
+   "이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 5 · 처치 통계 +1 · 리스폰 타이머)",
    true,
-   "(28, 2, 1)"
+   "(13, 2, 1)"
   ],
   [
    "③④ 1-1 → 1-2 → 1-3 → BOSS 자유 이동 (입장·해금 조건 없음 · 메인 2 진행 중에도 가능)",
@@ -362,5 +362,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 20:41:34"
+ "time": "2026-12-28 21:19:23"
 }

@@ -46,12 +46,16 @@
       shiny_red: { stone: 'rare', qty: 10 },
       shiny_black: { stone: 'epic', qty: 10 },
     },
-    // 강화석 교환 — 스테이지별 아코디언 구성 (C-6 제안 표: 드랍원 기준)
+    // 강화석 교환 — 12.28 최종: 「스테이지 1」 아코디언 하나 안에 지역 4행
+    //   (1-1 초원 → 빛나는 녹색 / 1-2 습지 → 빛나는 황색 / 1-3 붉은 둥지 → 빛나는 적색 / BOSS 왕의 영역 → 빛나는 칠흑). 스테이지 2·3은 아직 없음.
     SHINY_STAGES: [
-      { id: 'stage1', name: '스테이지 1', area: '1-1 초원', monster: '그린 슬라임', items: ['shiny_green'] },
-      { id: 'stage2', name: '스테이지 2', area: '1-2 습지', monster: '옐로우 슬라임', items: ['shiny_yellow'] },
-      { id: 'stage3', name: '스테이지 3', area: '1-3 붉은 둥지', monster: '레드 슬라임', items: ['shiny_red'] },
-      { id: 'stage4', name: '스테이지 4', area: 'BOSS 왕의 영역', monster: '킹 슬라임', items: ['shiny_black'] },
+      { id: 'stage1', name: '스테이지 1', items: ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'],
+        rows: [
+          { item: 'shiny_green', area: '1-1 초원' },
+          { item: 'shiny_yellow', area: '1-2 습지' },
+          { item: 'shiny_red', area: '1-3 붉은 둥지' },
+          { item: 'shiny_black', area: 'BOSS 왕의 영역' },
+        ] },
     ],
     DIALOGUE_TYPE_MS: 26,                 // 공통 대화 타이핑 효과 속도 (글자당 ms)
     TOWN_HEAL_INTERVAL: 1.0,              // 마을 체력 회복 주기(초)
@@ -88,10 +92,18 @@
     if (lv >= PLAYER.maxLevel) return Infinity;
     return 150 + 45 * (lv - 1) + 10 * (lv - 1) * (lv - 2);
   }
+  /* 2026-12-28 12.28 최종 (하율 님 요청): 레벨업 성장 규칙
+   *  - HP(lv)  = Math.round(100 * 1.1^(lv-1))  (매 레벨 ×1.1 반올림)
+   *      Lv1 100 · Lv2 110 · Lv3 121 · Lv4 133 · Lv5 146 · Lv6 161 · Lv7 177 · Lv8 195 …
+   *      (제시값 Lv6 160 은 수식 반올림 161 과 1 차이)
+   *  - ATK(lv) = Math.round((10 + 2*(lv-1) + 0.1*(lv-1)*(lv-2)) * 10) / 10
+   *      (레벨당 증가량 +2.0, +2.2, +2.4, +2.6, +2.8 … 즉 +0.2씩 커짐)
+   *      Lv1 10 · Lv2 12 · Lv3 14.2 · Lv4 16.6 · Lv5 19.2 · Lv6 22 … (부동소수점 오차 방지용 1자리 반올림) */
   function statsAt(lv) {
+    const L = lv - 1;
     return {
-      hp: PLAYER.baseHp + PLAYER.hpPerLv * (lv - 1),
-      atk: PLAYER.baseAtk + PLAYER.atkPerLv * (lv - 1),
+      hp: Math.round(PLAYER.baseHp * Math.pow(1.1, L)),
+      atk: Math.round((PLAYER.baseAtk + 2 * L + 0.1 * L * (L - 1)) * 10) / 10,
     };
   }
   // 표 검증용 (GDD 표와 일치해야 함)
@@ -185,25 +197,57 @@
     const k = GRADE_ORDER.find(function (g) { return GRADES[g].stars === stars; });
     return k ? GRADES[k] : null;
   }
-  /* ---------- 무기 파괴 방지권 (2026-12-28 12.28 업데이트: 단일 아이템 500G) ----------
-   *  - D-2 / C-15: 등급별 5종(protect_1~protect_5)을 단일 「무기 파괴 방지권」(protectTicket)으로 통일.
-   *  - 구 세이브의 protect_1~protect_5 · protect · protectTicket 수량은 모두 protectTicket으로 합산 마이그레이션.
-   *  - 파괴 확률이 있는 +6 이상 강화에서만 체크박스로 선택 가능, 실제 파괴 판정 1회당 1장 소모.
-   *    성공·실패 시에는 소모하지 않는다.
+  /* ---------- 무기 파괴 방지권 (2026-12-28 12.28 최종: 등급별 5종 + 구간별 필요 장수) ----------
+   *  ★ 방지권(protect_1)      → COMMON ★1
+   *  ★★ 방지권(protect_2)     → COMMON ★1 ~ UNCOMMON ★2
+   *  ★★★ 방지권(protect_3)    → COMMON ★1 ~ RARE ★3
+   *  ★★★★ 방지권(protect_4)   → COMMON ★1 ~ EPIC ★4
+   *  ★★★★★ 방지권(protect_5)  → COMMON ★1 ~ LEGEND ★5
+   *  - 상위 등급 방지권은 하위 등급 무기에도 사용할 수 있다 (ticket.stars >= weaponStars).
+   *  - 12.28 하율 님 추가 요청: "+(n+1) ~ +(n+5)로 강화시키는 강화에서 파괴 시 n개의 해당 무기 등급의 방지권이 필요"
+   *      need(target) = target <= 5 ? 0 : ceil((target - 5) / 5)
+   *      → +1~+5: 0장(파괴 없음) · +6~+10: 1장 · +11~+15: 2장 · +16~+20: 3장 · 이후 5단계마다 +1장
+   *  - 파괴 판정이 실제로 났을 때만 적용 가능한 가장 낮은 등급부터 정확히 need(target)장 소모 (성공·실패 시 미소모).
+   *  - 상점 판매: ★ 방지권(protect_1) 1장 = 500 G만 판매. ★★~★★★★★는 비매품(획득처·가격 추후 결정).
+   *  - 구 단일 방지권(protectTicket) 세이브는 ★ 방지권(protect_1)으로 합산 마이그레이션.
    */
-  const PROTECT_KEY = 'protectTicket';
-  const PROTECT_ORDER = [PROTECT_KEY];
+  const PROTECT_KEY = 'protect_1';
+  const PROTECT_ORDER = ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'];
   const PROTECT = {
     KEY: PROTECT_KEY,
     price: PROVISIONAL.PROTECT_PRICE,
     order: PROTECT_ORDER,
     minTarget: 6,                       // +6부터 파괴 판정 존재
-    applicable(ticketKey) { return ticketKey === PROTECT_KEY; },
-    applicableKeys() { return [PROTECT_KEY]; },
-    pick(items) { return ((items && items[PROTECT_KEY]) || 0) > 0 ? PROTECT_KEY : null; },
-    countApplicable(items) { return Math.max(0, (items && items[PROTECT_KEY]) || 0); },
-    /* 파괴 판정 1회당 1장 소모. +1~+5는 0장(파괴 없음). */
-    need(n) { return n <= 5 ? 0 : 1; },
+    starsOf(key) { const m = /^protect_(\d)$/.exec(String(key || '')); return m ? +m[1] : 0; },
+    applicable(ticketKey, weaponStars) { const s = PROTECT.starsOf(ticketKey); return s > 0 && weaponStars > 0 && s >= weaponStars; },
+    applicableKeys(weaponStars) { return PROTECT_ORDER.filter(function (k) { return PROTECT.applicable(k, weaponStars); }); },
+    /* 적용 가능한 방지권 중 가장 낮은 등급 1장 선택 (없으면 null) */
+    pick(items, weaponStars) {
+      for (let i = 0; i < PROTECT_ORDER.length; i++) {
+        const k = PROTECT_ORDER[i];
+        if (PROTECT.applicable(k, weaponStars) && ((items && items[k]) || 0) > 0) return k;
+      }
+      return null;
+    },
+    countApplicable(items, weaponStars) {
+      let n = 0;
+      PROTECT_ORDER.forEach(function (k) { if (PROTECT.applicable(k, weaponStars)) n += ((items && items[k]) || 0); });
+      return n;
+    },
+    /* 실제 파괴 판정 시 소모할 방지권 목록 — 적용 가능한 가장 낮은 등급부터 count장 (부족하면 null) */
+    take(items, weaponStars, count) {
+      if (count <= 0) return [];
+      const out = [];
+      for (let i = 0; i < PROTECT_ORDER.length && out.length < count; i++) {
+        const k = PROTECT_ORDER[i];
+        if (!PROTECT.applicable(k, weaponStars)) continue;
+        let q = Math.max(0, (items && items[k]) || 0);
+        while (q > 0 && out.length < count) { out.push(k); q -= 1; }
+      }
+      return out.length === count ? out : null;
+    },
+    /* 목표 강화 단계(target)에 필요한 방지권 장수: +1~+5 0장 · +6~+10 1장 · +11~+15 2장 · +16~+20 3장 */
+    need(target) { return target <= 5 ? 0 : Math.ceil((target - 5) / 5); },
   };
   // 강화석 합성·분해 규칙: 같은 단계 3개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
   // (3 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
@@ -233,8 +277,8 @@
   const MONSTERS = {
     green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' },
     yellow:   { name: '옐로우 슬라임', hp: 150, atk: 30, interval: 2.5, exp: 8,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
-    // 2026-12-28 12.28 추가 요청: 레드 슬라임 경험치 20 (원본 1회성 보상). 분열체 1마리당 EXP 4(총 16)는 유지 → 본체 포함 총 36.
-    red:      { name: '레드 슬라임',  hp: 360, atk: 45, interval: 2.4, exp: 20, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 40, shockRadius: 46 },
+    // 2026-12-28 12.28 최종 확정: 레드 슬라임 경험치 5 (원본 1회성 보상). 분열체 1마리당 EXP 4(4마리 16)는 유지 → 본체 포함 총 21 EXP.
+    red:      { name: '레드 슬라임',  hp: 360, atk: 45, interval: 2.4, exp: 5, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 40, shockRadius: 46 },
     // 2026-12-28 8차: 분열체 1마리 처치마다 경험치 4 + 적색빛 점액(판매가 4G) 1개. 4마리 = 적색빛 점액 4개(16G).
     // 원본(레드)의 1회성 보상(EXP 15 · 빛나는 적색빛 5% 판정 · 처치 통계 · 퀘스트 · 리스폰)은 4마리 전멸 시 1회.
     shard:    { name: '레드 슬라임 분열체', hp: 30, atk: 9, interval: 1.5, exp: 4, drop: 'slime_red', respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
@@ -267,21 +311,29 @@
       desc: '그린 슬라임을 쓰러뜨리면 얻는 싱그러운 점액. 전리품 상인에게 팔거나 마을 주민의 부탁에 쓸 수 있어요.' },
     slime_yellow:{ key: 'slime_yellow', name: '황색빛 점액', price: 8,  shinyDrop: 'shiny_yellow', color: '#ffd94a', dark: '#c99a1e', kind: '전리품',
       desc: '옐로우 슬라임에게서 얻는 노란 점액. 한 개에 8골드예요.' },
-    slime_red:   { key: 'slime_red',   name: '적색빛 점액', price: 20, shinyDrop: 'shiny_red',    color: '#e2533f', dark: '#9c2e24', kind: '전리품',
-      desc: '레드 슬라임이 분열체 4마리로 쪼개질 때 하나씩 떨어뜨리는 붉은 점액. 한 개에 20골드로, 분열체를 모두 쓰러뜨리면 4개(80골드)를 얻을 수 있어요.' },
+    slime_red:   { key: 'slime_red',   name: '적색빛 점액', price: 5, shinyDrop: 'shiny_red',    color: '#e2533f', dark: '#9c2e24', kind: '전리품',
+      desc: '레드 슬라임이 분열체 4마리로 쪼개질 때 하나씩 떨어뜨리는 붉은 점액. 한 개에 5골드로, 분열체를 모두 쓰러뜨리면 4개(20골드)를 얻을 수 있어요.' },
     slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', kind: '전리품',
       desc: '킹 슬라임을 쓰러뜨리면 얻는 칠흑빛 점액. 모험가의 증표로, 왕의 영역 끝 경호원에게 1개를 제출하면 다음 마을로 통하는 길이 열려요. 전리품 상인에게 1개·전부 판매할 수도 있어요.' },
     shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: 'common',  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
       desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 80,  shinyOf: 'slime_yellow', stone: 'uncommon', color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
       desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 200,  shinyOf: 'slime_red',    stone: 'rare',    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
+    shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 50,  shinyOf: 'slime_red',    stone: 'rare',    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
       desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: 'epic', color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
       desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    // 2026-12-28 12.28 업데이트: 단일 「무기 파괴 방지권」 500G (등급별 5종 → 단일 통일, D-2 / C-15)
-    protectTicket: { key: 'protectTicket', name: '무기 파괴 방지권', stars: 0, price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true, protect: true,
-      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 강화 상세 화면의 체크박스로 직접 사용을 선택하며, 실제 파괴 판정이 났을 때만 소모되고 성공·실패 시에는 소모되지 않아요.' },
+    // 2026-12-28 12.28 최종: 등급별 무기 파괴 방지권 5종 (★~★★★★★). ★ 방지권만 500G 판매, ★★~★★★★★는 비매품.
+    protect_1: { key: 'protect_1', name: '★ 방지권', stars: 1, price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1',
+      desc: '무기 파괴 방지권(★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 실제 파괴 판정이 났을 때만 소모되고, 성공·실패 시에는 소모되지 않아요.' },
+    protect_2: { key: 'protect_2', name: '★★ 방지권', stars: 2, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ UNCOMMON ★2',
+      desc: '무기 파괴 방지권(★★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ UNCOMMON ★2 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 획득처·가격은 추후 결정.' },
+    protect_3: { key: 'protect_3', name: '★★★ 방지권', stars: 3, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ RARE ★3',
+      desc: '무기 파괴 방지권(★★★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ RARE ★3 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 획득처·가격은 추후 결정.' },
+    protect_4: { key: 'protect_4', name: '★★★★ 방지권', stars: 4, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ EPIC ★4',
+      desc: '무기 파괴 방지권(★★★★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ EPIC ★4 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 획득처·가격은 추후 결정.' },
+    protect_5: { key: 'protect_5', name: '★★★★★ 방지권', stars: 5, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ LEGEND ★5',
+      desc: '무기 파괴 방지권(★★★★★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ LEGEND ★5 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 획득처·가격은 추후 결정.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
   const POTION = { key: 'potion', name: '하위 HP 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.10, cooldown: 5, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 10%를 회복해요. 쿨타임 5초. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };

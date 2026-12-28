@@ -52,7 +52,7 @@ with sync_playwright() as p:
       let c=0;
       for (let lv=1; lv<=14; lv++) { const n = CFG.expNeed(lv); c+=n; if (n!==expNeed[lv-1]) out.errs.push('expNeed '+lv+' '+n); if (c!==cum[lv-1]) out.errs.push('cum '+lv+' '+c); }
       if (CFG.expNeed(15)!==Infinity) out.errs.push('lv15 not max');
-      const stats = {1:[100,10],4:[130,16],7:[160,22],10:[190,28],13:[220,34],15:[240,38]};
+      const stats = {1:[100,10],2:[110,12],3:[121,14.2],4:[133,16.6],5:[146,19.2],6:[161,22],7:[177,25],8:[195,28.2],9:[214,31.6],10:[236,35.2],11:[259,39],12:[285,43],13:[314,47.2],14:[345,51.6],15:[380,56.2]};
       for (const lv in stats) { const s = CFG.statsAt(+lv); if (s.hp!==stats[lv][0]||s.atk!==stats[lv][1]||('def' in s)) out.errs.push('stats '+lv+' '+JSON.stringify(s)); }
       const success = {1:100,2:98.52,3:95.69,4:91.74,5:86.95,6:81.63,7:76.04,8:70.42,9:64.93,10:59.70,20:25.97};
       const fail = {1:0,2:1.47,3:4.30,4:8.25,5:13.04,6:16.82,7:20.99,8:25.31,9:29.58,10:33.70,20:60.04};
@@ -70,17 +70,17 @@ with sync_playwright() as p:
       for (const n in cost) { const got=['COMMON','UNCOMMON','RARE','EPIC','LEGEND'].map(k=>E.stoneCost(+n,C[k])); if (JSON.stringify(got)!==JSON.stringify(cost[n])) out.errs.push('cost '+n+' '+got); }
       // 몬스터 수치
       const M = CFG.MONSTERS;
-      const wantM = {green:[90,12,1.8,3,10],yellow:[150,30,2.5,8,12],red:[360,45,2.4,20,15],shard:[30,9,1.5,4],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
+      const wantM = {green:[90,12,1.8,3,10],yellow:[150,30,2.5,8,12],red:[360,45,2.4,5,15],shard:[30,9,1.5,4],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
       for (const k in wantM) { const w=wantM[k], m=M[k]; if (!m || m.hp!==w[0]||m.atk!==w[1]||m.interval!==w[2]||m.exp!==w[3]) out.errs.push('monster '+k+' '+JSON.stringify(m)); }
       if (M.king.landDmg!==52||M.king.shockDmg!==30) out.errs.push('king dmg');
       if (M.red.shockDmg!==40) out.errs.push('red shockDmg');
-      if (M.shard.drop!=='slime_red'||CFG.ITEMS.slime_red.price!==20||CFG.ITEMS.slime_shard!==undefined) out.errs.push('shard drop');
+      if (M.shard.drop!=='slime_red'||CFG.ITEMS.slime_red.price!==5||CFG.ITEMS.slime_shard!==undefined) out.errs.push('shard drop');
       if (M.green.stoneDrop||M.yellow.stoneDrop||M.red.stoneDrop||M.king.stoneDrop) out.errs.push('stoneDrop exists');
       if (CFG.KING_FINAL.hp!==200||CFG.KING_FINAL.rollDmg!==55) out.errs.push('final king');
       if (M.shard.respawn) out.errs.push('shard respawn');
       // 아이템 가격
       const I = CFG.ITEMS;
-      if (I.slime_green.price!==3||I.slime_yellow.price!==8||I.slime_red.price!==20||I.shiny_green.price!==30||I.shiny_yellow.price!==80||I.shiny_red.price!==200) out.errs.push('item price');
+      if (I.slime_green.price!==3||I.slime_yellow.price!==8||I.slime_red.price!==5||I.shiny_green.price!==30||I.shiny_yellow.price!==80||I.shiny_red.price!==50) out.errs.push('item price');
       if (CFG.SHINY_CHANCE!==0.05) out.errs.push('shiny 5%');
       if (CFG.PLAYER.potionHealPct!==0.1||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
       if (CFG.POTION.price!==20||CFG.POTION.name!=='하위 HP 물약'||CFG.POTION.healPct!==0.1||CFG.POTION.cooldown!==5) out.errs.push('potion spec');
@@ -264,7 +264,7 @@ with sync_playwright() as p:
     check('분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 보상/타이머 없음', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] - red_b == 3 and s['exp'] - exp_b == 12)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)")
     s = st()
-    check('④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 20 + 분열체 4×4 = 총 +36 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 36 and s['items']['slime_red'] - red_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
+    check('④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 5 + 분열체 4×4 = 총 +21 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 21 and s['items']['slime_red'] - red_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
     ev("__SLIME__.Engine.debug.hurt('red_B', 360)"); page.wait_for_timeout(120)
     s = st()
     nsh = sum(1 for x in s['monsters']['red_B']['shards'] if x['alive'])
@@ -422,7 +422,7 @@ with sync_playwright() as p:
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(140)
     nsh2 = st()['items']['shiny_green']; st0 = st()['stones']['common']
     ex1 = page.inner_text('#modal-body')
-    check('⑤ 교환 UI(12.28): 스테이지 1 · 빛나는 녹색빛 점액 「교환 시 일반 강화석 ★ 10개로 교환」 표시', '스테이지 1' in ex1 and '10개로 교환' in ex1 and '일반 강화석' in ex1, ex1.replace('\n', ' ')[:120])
+    check('⑤ 교환 UI(12.28 최종): 「스테이지 1」 · 1-1 초원 · 빛나는 녹색빛 점액 → 「일반 강화석 ★ 10개」 표시', '스테이지 1' in ex1 and '1-1 초원' in ex1 and '일반 강화석 ★ 10개' in ex1, ex1.replace('\n', ' ')[:140])
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(180)
     s = st()
     check('⑤ 빛나는 전리품 1개 → 일반 강화석 ★ 10개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 10, (nsh2, s['items']['shiny_green'], s['stones']))
@@ -517,8 +517,8 @@ with sync_playwright() as p:
     lvtable = ev("""(() => { const E=__SLIME__.Engine, CFG=__SLIME__.CFG; const out=[]; let ok=true;
       for (let lv=1; lv<=15; lv++){ E.debug.setLevel(lv); const s=E.playerStats(); out.push([lv, s.hpMax, s.atkBase, 'def' in s]); }
       return out; })()""")
-    want = [[1,100,10,False],[2,110,12,False],[3,120,14,False],[4,130,16,False],[5,140,18,False],[6,150,20,False],[7,160,22,False],[8,170,24,False],[9,180,26,False],[10,190,28,False],[11,200,30,False],[12,210,32,False],[13,220,34,False],[14,230,36,False],[15,240,38,False]]
-    check('레벨 1~15 스탯 표 일치 (HP +10 / ATK +2 / DEF 없음)', lvtable == want)
+    want = [[1,100,10,False],[2,110,12,False],[3,121,14.2,False],[4,133,16.6,False],[5,146,19.2,False],[6,161,22,False],[7,177,25,False],[8,195,28.2,False],[9,214,31.6,False],[10,236,35.2,False],[11,259,39,False],[12,285,43,False],[13,314,47.2,False],[14,345,51.6,False],[15,380,56.2,False]]
+    check('레벨 1~15 스탯 표 일치 (12.28 최종: HP ×1.1 반올림 / ATK 증가량 +2.0,+2.2,+2.4… / DEF 없음 · Lv6 HP 161)', lvtable == want, [lvtable[i] for i in range(15) if lvtable[i] != want[i]][:3])
     ev("__SLIME__.Engine.debug.setLevel(1)")
     ev("__SLIME__.Engine.debug.gainExp(150)"); page.wait_for_timeout(100)
     s = st()
@@ -526,7 +526,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.gainExp(195+260+345+450+575+720+885+1070+1275+1500+1745+2010+2295)")
     page.wait_for_timeout(150)
     s = st()
-    check('누적 EXP 13,475 → 최대 레벨 15 (HP240/ATK38, 추가 EXP 0)', s['lv'] == 15 and s['exp'] == 0 and s['stats']['hpMax'] == 240 and 'def' not in s['stats'], (s['lv'], s['stats']))
+    check('누적 EXP 13,475 → 최대 레벨 15 (HP380 / ATK 56.2, 추가 EXP 0)', s['lv'] == 15 and s['exp'] == 0 and s['stats']['hpMax'] == 380 and abs(s['stats']['atkBase'] - 56.2) < 1e-9 and 'def' not in s['stats'], (s['lv'], s['stats']))
     ev("__SLIME__.Engine.debug.gainExp(5000)"); page.wait_for_timeout(80)
     s = st()
     check('Lv.15 초과 경험치 무시 (최대 레벨 고정)', s['lv'] == 15 and s['exp'] == 0)

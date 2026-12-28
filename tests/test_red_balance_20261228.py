@@ -167,8 +167,8 @@ with sync_playwright() as p:
     ex0 = st()
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     ex1 = st()
-    check('③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「일반 강화석 ★ 10개로 교환」 표시',
-          '일반 강화석' in ex_txt and '10개로 교환' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
+    check('③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「1-1 초원 · 일반 강화석 ★ 10개」 표시',
+          '일반 강화석' in ex_txt and '10개' in ex_txt and '1-1 초원' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
           and ex1['stones']['common'] == ex0['stones']['common'] + 10, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
     shot('exchange_10_stones')
 

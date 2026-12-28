@@ -388,6 +388,7 @@
   }
   function confirmNewGame() {
     openModal('새 모험 시작');
+    if (el.modalBox) el.modalBox.classList.add('modal-box-confirm');
     el.modalBody.innerHTML =
       '<div class="dlg"><div class="dlg-main">' +
       '<div class="dlg-text">이미 저장된 모험이 있어요.<br><b>새 모험을 시작하면 기존 세이브가 덮어써져요.</b><br>정말 새로 시작할까요?</div>' +
@@ -694,7 +695,7 @@
         html += '<div class="m-sec"><div class="m-h">강화 보조 — 무기 파괴 방지권</div><div class="inv-grid">';
         protectKeys.forEach(function (k) {
           const it = CFG.ITEMS[k], n = st.items[k];
-          html += '<button type="button" class="inv-slot protect" data-key="' + k + '" data-kind="protect" data-stars="0" aria-label="' + esc(it.name) + ' ×' + n + '">' +
+          html += '<button type="button" class="inv-slot protect" data-key="' + k + '" data-kind="protect" data-stars="' + (it.stars || 0) + '" aria-label="' + esc(it.name) + ' ×' + n + '">' +
             '<span class="inv-qty">×' + n + '</span>' +
             '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
             '<span class="inv-name">' + esc(it.name) + '</span></button>';
@@ -770,16 +771,18 @@
         '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' + quickButtonsHTML(key);
     }
     if (kind === 'protect' || key === 'protectTicket' || String(key).indexOf('protect_') === 0 || key === 'protect') {
-      const pk = CFG.PROTECT_KEY || 'protectTicket';
+      const pk = (String(key).indexOf('protect_') === 0 && CFG.ITEMS[key]) ? key : CFG.PROTECT_KEY;
       const it = CFG.ITEMS[pk];
       if (it) {
-        return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(pk) + '" alt="">' +
-          '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + '</div></div></div>' +
+        const prStars = CFG.PROTECT.starsOf(pk);
+        const priceTxt = it.price != null ? (it.price + ' G (마커스의 무기 상점 · 판매 불가)') : '비매품 (획득처·가격 추후 결정)';
+        return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(pk) + '" alt=""><div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + ' · 무기 파괴 방지권 ' + '★'.repeat(prStars) + '</div></div></div>' +
           '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
           '<div class="tip-row"><span>보유</span><b>×' + (st.items[pk] || 0) + '</b></div>' +
-          '<div class="tip-row"><span>사용</span><b>+6 이상 강화 상세 화면의 체크박스로 선택</b></div>' +
-          '<div class="tip-row"><span>소모</span><b>실제 파괴 판정 1회당 1장 (성공·실패 시 미소모)</b></div>' +
-          '<div class="tip-row"><span>가격</span><b>' + it.price + ' G (마커스의 무기 상점 · 판매 불가)</b></div>';
+          '<div class="tip-row"><span>적용 가능 무기</span><b>' + esc(it.appliesText || '') + '</b></div>' +
+          '<div class="tip-row"><span>필요 장수</span><b>+6~+10 1장 · +11~+15 2장 · +16~+20 3장</b></div>' +
+          '<div class="tip-row"><span>소모</span><b>실제 파괴 판정 시에만 적용 가능한 가장 낮은 등급부터 필요 장수만큼 (성공·실패 시 미소모)</b></div>' +
+          '<div class="tip-row"><span>가격</span><b>' + priceTxt + '</b></div>';
       }
     }
     if (kind === 'stone') {
@@ -988,12 +991,13 @@
     const ownedRaw = selKey ? (st.stones[selKey] || 0) : 0;
     const owned = anim !== 'idle' ? ownedRaw + cost : ownedRaw;
     const ps = CFG.Enhance.successRate(n), pf = CFG.Enhance.failRate(n), pd = CFG.Enhance.destroyRate(n);
-    // 12.28: 단일 「무기 파괴 방지권」 — 파괴 판정(확률>0, +6 이상)일 때만 노출, 실제 파괴 판정 시에만 1장 소모
+    // 12.28 최종: 등급별 무기 파괴 방지권 — 파괴 판정(확률>0, +6 이상)일 때만 노출.
+    //   need = +6~+10 1장 · +11~+15 2장 · +16~+20 3장, 실제 파괴 판정 시에만 적용 가능한 가장 낮은 등급부터 need장 소모
     const canDestroy = pd > 0;
-    const resAdd = (anim !== 'idle' && enhAnim && enhAnim.res && enhAnim.res.protected) ? 1 : 0;
-    const protKey = CFG.PROTECT_KEY || 'protectTicket';
-    const protCount = (st.items[protKey] || 0) + resAdd;
-    const hasProtect = protCount > 0;
+    const protNeed = CFG.PROTECT.need(n);
+    const resAdd = (anim !== 'idle' && enhAnim && enhAnim.res && enhAnim.res.protected) ? (enhAnim.res.protectUsed || protNeed) : 0;
+    const protCount = CFG.PROTECT.countApplicable(st.items, m) + resAdd;
+    const hasProtect = protCount >= protNeed;
     const useProtect = canDestroy && enhProtect;
     const busy = enhBusy;
     const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || hasProtect);
@@ -1034,16 +1038,18 @@
     }
     if (canDestroy) {
       const lackCheck = useProtect && !hasProtect;
+      const protStatus = (useProtect && hasProtect) ? ('소모 예정: ' + protNeed + '장') : ('보유 ' + protCount + '장 · 필요 ' + protNeed + '장');
+      const lackMsg = protCount === 0 ? '사용할 수 있는 파괴 방지권이 없습니다.' : ('적용 가능한 방지권이 부족합니다. (보유 ' + protCount + '장 / 필요 ' + protNeed + '장)');
       html += '<div class="enh2-protect-box" id="enh2-protect-box">' +
-        '<div class="enh2-prot-head"><span class="enh2-p-label">무기 파괴 방지권</span><span class="enh2-prot-pick" id="enh2-prot-pick">' + ((useProtect && hasProtect) ? '소모 예정: 1장' : '보유 ' + protCount + '장 · 필요 1장') + '</span></div>' +
+        '<div class="enh2-prot-head"><span class="enh2-p-label">무기 파괴 방지권</span><span class="enh2-prot-pick" id="enh2-prot-pick">' + protStatus + '</span></div>' +
         '<label class="enh2-protect' + (lackCheck ? ' lack' : '') + (busy ? ' busy' : '') + '" id="enh2-protect"><input type="checkbox" id="enh-protect" ' + (useProtect ? 'checked' : '') + (busy ? ' disabled' : '') + '>' +
-        '<span class="enh2-p-label">파괴 방지권 사용</span><span class="enh2-protect-info">' + ((useProtect && hasProtect) ? '소모 예정: 1장' : '보유 ' + protCount + '장 · 필요 1장') + '</span></label>';
+        '<span class="enh2-p-label">파괴 방지권 사용</span><span class="enh2-protect-info">' + protStatus + '</span></label>';
       if (lackCheck) {
-        html += '<div class="enh2-prot-note lack" id="enh2-prot-note">사용할 수 있는 파괴 방지권이 없습니다. 체크를 해제하면 방지권 없이 강화할 수 있어요.</div>';
+        html += '<div class="enh2-prot-note lack" id="enh2-prot-note">' + lackMsg + ' 체크를 해제하면 방지권 없이 강화할 수 있어요.</div>';
       } else if (useProtect && hasProtect) {
-        html += '<div class="enh2-prot-note" id="enh2-prot-note">파괴 판정 시 무기 파괴 방지권 1장 소모 (성공·실패 시 미소모)</div>';
+        html += '<div class="enh2-prot-note" id="enh2-prot-note">파괴 판정 시 무기 파괴 방지권 ' + protNeed + '장 소모 (성공·실패 시 미소모)</div>';
       } else if (!hasProtect) {
-        html += '<div class="enh2-prot-note" id="enh2-prot-note">사용할 수 있는 파괴 방지권이 없습니다.</div>';
+        html += '<div class="enh2-prot-note" id="enh2-prot-note">' + lackMsg + '</div>';
       }
       html += '</div>';
     }
@@ -1057,9 +1063,9 @@
     return '<div class="m-h">강화석</div>' +
       '<div class="stone-menu">' +
       '<button type="button" class="stone-menu-btn" data-stone-menu="exchange" id="stone-menu-exchange">' + uiIco('exchange') +
-      '<b>교환</b><small>빛나는 전리품 1개 → 강화석 10개<br>스테이지별 아코디언 · 전부 교환</small></button>' +
+      '<b>교환</b></button>' +
       '<button type="button" class="stone-menu-btn" data-stone-menu="synth" id="stone-menu-synth">' + uiIco('synth') +
-      '<b>분해·합성</b><small>합성 3개 → 상위 1개 · 분해 1개 → 하위 2개<br>4칸 입력 화면</small></button>' +
+      '<b>분해·합성</b></button>' +
       '</div>';
   }
   function buildExchangeHTML(st) {
@@ -1071,23 +1077,23 @@
       const total = stage.items.reduce(function (s, k) { return s + (st.items[k] || 0); }, 0);
       html += '<div class="ex-stage' + (open ? ' open' : '') + '" data-stage="' + stage.id + '">' +
         '<div class="ex-head" data-stage-toggle="' + stage.id + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-        '<span class="ex-name">' + esc(stage.name) + ' <small>' + esc(stage.area) + '</small></span>' +
+        '<span class="ex-name">' + esc(stage.name) + '</span>' +
         '<button type="button" class="pix-btn small" data-stage-all="' + stage.id + '" ' + (total > 0 ? '' : 'disabled') + '>전부 교환</button>' +
         '<span class="ex-caret" aria-hidden="true">' + (open ? '▲' : '▼') + '</span></div>';
       if (open) {
         html += '<div class="ex-body">';
-        stage.items.forEach(function (k) {
-          const it = CFG.ITEMS[k], have = st.items[k] || 0, ex = CFG.PROVISIONAL.SHINY_EXCHANGE[k];
-          html += '<div class="ex-row" data-ex-row="' + k + '">' + ico(k) +
+        (stage.rows || []).forEach(function (row) {
+          const k = row.item, it = CFG.ITEMS[k], have = st.items[k] || 0, ex = CFG.PROVISIONAL.SHINY_EXCHANGE[k];
+          html += '<div class="ex-row" data-ex-row="' + k + '">' +
+            '<span class="ex-area">' + esc(row.area) + '</span>' + ico(k) +
             '<div class="ex-main"><div class="ex-item-name">' + esc(it.name) + ' <span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span></div>' +
-            '<div class="ex-sub">교환 시 ' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + ex.qty + '개로 교환</div></div>' +
+            '<div class="ex-sub">' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + ex.qty + '개</div></div>' +
             '<div class="ex-act"><button type="button" class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
         });
         html += '</div>';
       }
       html += '</div>';
     });
-    html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품 1개 → 강화석 10개 (녹색→일반 ★ · 황색→정제 ★★ · 적색→희귀 ★★★ · 칠흑→영웅 ★★★★). 전설 강화석 ★★★★★의 교환 재료는 아직 정해지지 않았어요.</div>';
     return html;
   }
   function synthToInfo(stone, op) {
@@ -1148,7 +1154,6 @@
       html += '<div class="synth-exec-row"><button type="button" class="pix-btn primary" id="synth-exec" ' + (valid ? '' : 'disabled') + '>' + opName + '</button>' +
         (why ? '<span class="synth-why" id="synth-why">' + esc(why) + '</span>' : '') + '</div>';
     }
-    html += '<div class="m-note" style="margin-top:.45em">합성: 같은 등급 3개 → 한 단계 위 1개 (3의 배수로 소모, 남는 개수 유지) · 분해: 같은 등급 1개 → 한 단계 아래 2개 · 일반 ★은 분해 불가, 전설 ★★★★★은 합성 불가.</div>';
     if (syn.picker === 'stone') {
       html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box"><div class="sp-title">강화석 선택</div><div class="sp-list">' +
         order.map(function (k) {
@@ -1198,7 +1203,7 @@
         '<button type="button" class="forge-type' + (forgeType === 'armor' ? ' on' : '') + '" data-forge-type="armor" aria-pressed="' + (forgeType === 'armor') + '">' + uiIco('armor') + '<span>방어구 강화</span></button>' +
         '</div>';
       if (forgeType === 'armor') {
-        html += '<div class="forge-soon" id="forge-armor-soon"><b>방어구 강화는 준비 중입니다.</b><br>방어구 시스템이 아직 준비되지 않았어요. 다음 업데이트를 기다려 주세요.</div>';
+        html += '<div class="forge-soon" id="forge-armor-soon"><b>방어구 강화는 준비 중입니다.</b></div>';
       } else {
         const near = nearBlacksmith();
         if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">브론에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 브론 곁)</div>';
@@ -1391,7 +1396,7 @@
     if (!res.ok) {
       if (res.reason === 'stones') enhLog = { text: '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)', cls: 'bad' };
       else if (res.reason === 'star') enhLog = { text: '이 무기와 같은 별 수의 강화석만 쓸 수 있어요.', cls: 'bad' };
-      else if (res.reason === 'protect') enhLog = { text: '사용할 수 있는 파괴 방지권이 없습니다.', cls: 'bad' };
+      else if (res.reason === 'protect') enhLog = { text: res.message || '사용할 수 있는 파괴 방지권이 부족합니다.', cls: 'bad' };
       else if (res.reason === 'weapon') enhLog = { text: '강화할 무기가 없어요.', cls: 'bad' };
       else enhLog = { text: '강화할 수 없어요.', cls: 'bad' };
       buildForge(); return;
@@ -1410,7 +1415,7 @@
         enhLog = { text: '강화에 성공했습니다! (+' + r2.n + ' · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'ok' };
         toast('강화에 성공했습니다! +' + r2.n);
       } else if (r2.result === 'protected') {
-        enhLog = { text: '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (무기 파괴 방지권 1장 소비 · +' + (r2.n - 1) + ' 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'protect' };
+        enhLog = { text: '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (무기 파괴 방지권 ' + r2.protectUsed + '장 소비 · +' + (r2.n - 1) + ' 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'protect' };
         toast('파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.');
       } else if (r2.result === 'destroy') {
         enhLog = { text: '무기가 파괴되었습니다… (' + nm + ' ' + r2.cost + '개 사용)', cls: 'bad' };
@@ -1691,29 +1696,26 @@
     let html = '<div class="m-gold">보유 골드 : <b>' + st.player.gold + ' G</b></div>';
     if (npcId === 'weapon_merchant') {
       const price = CFG.PROVISIONAL.STICK_PRICE;
-      const pk = CFG.PROTECT_KEY || 'protectTicket';
+      const pk = CFG.PROTECT_KEY;
       const pr = CFG.ITEMS[pk], pprice = pr.price, phave = st.items[pk] || 0;
-      html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">기본 무기 · 공격력 +5 · 강화 가능 · 고유 스킬 「메가 스매시」 · <b>재고 무제한</b></div></div>' +
+      html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">공격력 +5 · 고유 스킬 「메가 스매시」</div></div>' +
         '<div class="m-act"><span class="m-price">' + price + ' G</span><button type="button" class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">+6 이상 강화에서 파괴 판정 시 <b>1장 소모</b>해 무기를 지켜요 · 성공·실패 시 미소모 · <b>재고 무제한</b></div></div>' +
-        '<div class="m-act"><span class="m-price">' + pprice + ' G</span><button type="button" class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-note">막대기와 무기 파괴 방지권 모두 재고가 무제한이라 필요한 만큼 살 수 있어요. 막대기를 장착 중인 무기가 없으면 자동으로 장착해요.</div>';
+        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag">무기 파괴 방지권</span><span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">' + esc(pr.appliesText) + ' · +6~+10 1장 · +11~+15 2장 · +16~+20 3장</div></div>' +
+        '<div class="m-act"><span class="m-price">' + pprice + ' G</span><button type="button" class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>';
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
-      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '% 회복 (내림, 최소 1) · 쿨타임 ' + CFG.POTION.cooldown + '초 · 보유량 무제한 · 인벤토리에서 단축키 1·2·3에 등록해 사용</div></div>' +
-        '<div class="m-act"><span class="m-price">' + price + ' G</span><button type="button" class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>' +
-        '<div class="m-note">하위 HP 물약은 개수 제한 없이 필요한 만큼 살 수 있어요.</div>';
+      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초</div></div>' +
+        '<div class="m-act"><span class="m-price">' + price + ' G</span><button type="button" class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>';
     } else if (npcId === 'loot_merchant') {
       LOOT_ORDER.forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
         const sellable = Engine.itemSellable(k);
-        let sub = '개당 ' + it.price + ' G' + (it.shiny === true ? ' (일반 판매가 ×10)' : '');
+        let sub = '개당 ' + it.price + ' G' + (it.shiny === true ? ' (×10)' : '');
         html += '<div class="m-row" data-loot-row="' + k + '">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span></div><div class="m-sub">' + sub + '</div></div>' +
           '<div class="m-act"><button type="button" class="pix-btn" data-sell="' + k + '" data-qty="1" ' + (sellable > 0 ? '' : 'disabled') + '>1개</button>' +
           '<button type="button" class="pix-btn" data-sell="' + k + '" data-qty="all" ' + (sellable > 0 ? '' : 'disabled') + '>전부(' + sellable + ')</button></div></div>';
       });
-      html += '<div class="m-note">보유한 전리품은 [1개] 또는 [전부] 판매할 수 있어요. 칠흑빛 점액도 전부 판매할 수 있어요.</div>';
     }
     html += '<div class="m-foot"><button type="button" class="pix-btn" id="shop-close-btn">닫기</button></div>';
     el.modalBody.innerHTML = html;

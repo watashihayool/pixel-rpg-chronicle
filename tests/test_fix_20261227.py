@@ -91,15 +91,15 @@ with sync_playwright() as p:
       push(M.green.respawn === 10 && M.yellow.respawn === 12 && M.red.respawn === 15 && M.king.respawn === 300, 'respawn constants');
       push(M.green.hp === 90 && M.green.atk === 12 && M.green.interval === 1.8 && M.green.exp === 3, 'green stats');
       push(M.yellow.hp === 150 && M.yellow.atk === 30 && M.yellow.interval === 2.5 && M.yellow.exp === 8, 'yellow stats');
-      push(M.red.hp === 360 && M.red.atk === 45 && M.red.interval === 2.4 && M.red.exp === 20 && M.red.split === 4 && M.red.shockDmg === 40, 'red stats');
-      push(M.shard.hp === 30 && M.shard.atk === 9 && M.shard.interval === 1.5 && M.shard.exp === 4 && M.shard.drop === 'slime_red' && CFG.ITEMS.slime_red.price === 20 && CFG.ITEMS.slime_shard === undefined && CFG.ITEMS.slime_red.name === '적색빛 점액', 'shard stats');
+      push(M.red.hp === 360 && M.red.atk === 45 && M.red.interval === 2.4 && M.red.exp === 5 && M.red.split === 4 && M.red.shockDmg === 40, 'red stats');
+      push(M.shard.hp === 30 && M.shard.atk === 9 && M.shard.interval === 1.5 && M.shard.exp === 4 && M.shard.drop === 'slime_red' && CFG.ITEMS.slime_red.price === 5 && CFG.ITEMS.slime_shard === undefined && CFG.ITEMS.slime_red.name === '적색빛 점액', 'shard stats');
       push(M.king.hp === 1200 && M.king.atk === 52 && M.king.interval === 4.5 && M.king.exp === 100 && M.king.landDmg === 52 && M.king.shockDmg === 30, 'king stats');
       push(CFG.KING_FINAL.hp === 200 && CFG.KING_FINAL.rollDmg === 55 && CFG.KING_FINAL.dizzyTime === 3.0, 'final king stats');
       push(M.b_green.hp === 300 && M.b_green.atk === 22 && M.b_green.interval === 1.8 && M.b_yellow.hp === 250 && M.b_yellow.atk === 28 && M.b_yellow.interval === 2.3, 'black green/yellow');
       push(M.b_red.hp === 450 && M.b_red.atk === 40 && M.b_red.interval === 2.2 && M.b_red.split === 4 && M.b_shard.hp === 50 && M.b_shard.atk === 12 && M.b_shard.interval === 1.5, 'black red');
       // 공식 유지
       push(CFG.expNeed(1) === 150 && CFG.expNeed(14) === 2295 && CFG.expNeed(15) === Infinity, 'expNeed');
-      push(CFG.statsAt(1).hp === 100 && CFG.statsAt(15).atk === 38 && CFG.statsAt(15).hp === 240 && !('def' in CFG.statsAt(15)) && CFG.PLAYER.maxLevel === 15, 'stats table');
+      push(CFG.statsAt(1).hp === 100 && Math.abs(CFG.statsAt(15).atk - 56.2) < 1e-9 && CFG.statsAt(15).hp === 380 && !('def' in CFG.statsAt(15)) && CFG.PLAYER.maxLevel === 15, 'stats table');
       push(E.atkPct(1) === 10 && E.atkPct(10) === 550 && E.addPct(10) === 55 && E.destroyRate(5) === 0 && E.destroyRate(6) > 0 && Math.floor(E.successRate(10) * 100) / 100 === 59.7, 'enhance formulas');
       push(E.stoneCost(10, 1) === 17 && E.stoneCost(20, 8) === 490 && E.stoneCost(1, 1) === 1 && E.stoneCost(5, 1) === 5, 'stone cost');
       push(CFG.PLAYER.moveSpeed === 64 && Math.abs(CFG.PLAYER.jumpHeight - 40) < 1e-9 && CFG.PLAYER.atkSpeed === 1 && CFG.PLAYER.potionMax === Infinity && CFG.POTION.price === 20, 'player controls consts');
@@ -426,11 +426,10 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(120)
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(140)
     page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(140)
-    for _sid in ['stage1', 'stage2', 'stage3', 'stage4']:
-        page.click(f'[data-stage-toggle="{_sid}"]'); page.wait_for_timeout(80)
+    page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(120)
     exc_text = page.inner_text('#modal-body')
     check('⑤ 대장장이 교환 UI(아코디언): 스테이지별 · 빛나는 전리품 1개 → 계열별 강화석 10개 안내 · 1개 보유 시 교환 버튼 활성',
-          all(w in exc_text for w in ['스테이지 1', '스테이지 4', '전부 교환', '10개로 교환', '일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석'])
+          all(w in exc_text for w in ['스테이지 1', '1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역', '전부 교환', '일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '10개']) and '스테이지 2' not in exc_text
           and not page.is_disabled('#modal-body [data-exch="shiny_green"]'), exc_text.replace('\n', ' ')[:160])
     shot('fix_15_exchange_ui')
     ok_all = True; exc_detail = []
@@ -449,7 +448,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('town', 382)"); page.wait_for_timeout(200)
     ev("__SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(120)
     sell_ok = True; sell_detail = []
-    for k, price in [('shiny_green', 30), ('shiny_yellow', 80), ('shiny_red', 200)]:
+    for k, price in [('shiny_green', 30), ('shiny_yellow', 80), ('shiny_red', 50)]:
         g_before = st()['gold']
         page.click(f'#modal-body [data-sell="{k}"][data-qty="1"]'); page.wait_for_timeout(180)
         s2 = st()
@@ -460,7 +459,7 @@ with sync_playwright() as p:
     s2 = st()
     sell_ok = sell_ok and (s2['gold'] - g_before == 1000) and s2['items']['shiny_black'] == 1
     sell_detail.append(('shiny_black', s2['gold'] - g_before, 1000))
-    check('⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 80 / 200 / 1000 G)', sell_ok, sell_detail)
+    check('⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 80 / 50 / 1000 G)', sell_ok, sell_detail)
     check('⑤ 교환·판매 중 하나만 선택 가능 (교환으로 0개가 되면 판매 불가 · 판매로 0개가 되면 교환 불가)', ev("__SLIME__.Engine.itemSellable('shiny_green')") == 0 and ev("__SLIME__.Engine.exchangeShiny('shiny_green').ok") is False)
     ev("__SLIME__.UI.closeModal()")
 
@@ -486,15 +485,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
     b3 = st()
     now_ms = int(time.time() * 1000)
-    check('⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +36(분열체 16 + 원본 20) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작',
-          b3['exp'] - b0['exp'] == 36 and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['items']['shiny_red'] - b0['items']['shiny_red'] == 1
+    check('⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +21(분열체 16 + 원본 5) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작',
+          b3['exp'] - b0['exp'] == 21 and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['items']['shiny_red'] - b0['items']['shiny_red'] == 1
           and b3['killed']['red'] - b0['killed']['red'] == 1 and b3['quests']['subProg']['sq4'] == 1 and b3['quests']['subs']['sq4'] == 'ready'
           and 14500 <= b3['monsters']['red_B']['respawnAt'] - now_ms <= 15200,
           (b3['exp'] - b0['exp'], b3['items']['slime_red'] - b0['items']['slime_red'], b3['items']['shiny_red'] - b0['items']['shiny_red'], b3['killed']['red'] - b0['killed']['red'], b3['quests']['subProg']['sq4'], b3['monsters']['red_B']['respawnAt'] - now_ms))
-    # 분열체 1마리마다 EXP +4 · 적색빛 점액(20G) +1 (4마리 = +16 EXP · +4개 = 80G) — 원본 보상과 별개
+    # 분열체 1마리마다 EXP +4 · 적색빛 점액(5G) +1 (4마리 = +16 EXP · +4개 = 20G) — 원본 보상과 별개
     sh_def = ev("JSON.stringify({ exp: __SLIME__.CFG.MONSTERS.shard.exp, drop: __SLIME__.CFG.MONSTERS.shard.drop, price: __SLIME__.CFG.ITEMS.slime_red.price, name: __SLIME__.CFG.ITEMS.slime_red.name, old: __SLIME__.CFG.ITEMS.slime_shard === undefined })")
     sh_def = json.loads(sh_def)
-    check('⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 20G)', sh_def['exp'] == 4 and sh_def['drop'] == 'slime_red' and sh_def['price'] == 20 and sh_def['name'] == '적색빛 점액' and sh_def['old'] and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['exp'] - b0['exp'] == 36, (sh_def, b3['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 5G)', sh_def['exp'] == 4 and sh_def['drop'] == 'slime_red' and sh_def['price'] == 5 and sh_def['name'] == '적색빛 점액' and sh_def['old'] and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['exp'] - b0['exp'] == 21, (sh_def, b3['items']['slime_red'] - b0['items']['slime_red']))
 
     # 블랙 레드도 같은 규칙 (보스 2페이즈에서): 분열 시점 0 → 분열체 전멸 시 slime_red +1, shiny_red 5% 판정
     ev("__SLIME__.Engine.debug.setRespawn('king', 120)"); page.wait_for_timeout(450)
@@ -578,8 +577,8 @@ with sync_playwright() as p:
     exp_b = after['exp']; red_b = after['items']['slime_red']; k_b = after['killed']['red']
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(120)
     s = st()
-    check('이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 20 · 처치 통계 +1 · 리스폰 타이머)',
-          s['exp'] - exp_b == 28 and s['items']['slime_red'] - red_b == 2 and s['killed']['red'] - k_b == 1 and s['monsters']['red_A']['respawnAt'] > 0,
+    check('이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 5 · 처치 통계 +1 · 리스폰 타이머)',
+          s['exp'] - exp_b == 13 and s['items']['slime_red'] - red_b == 2 and s['killed']['red'] - k_b == 1 and s['monsters']['red_A']['respawnAt'] > 0,
           (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['killed']['red'] - k_b))
 
     # ============================================================

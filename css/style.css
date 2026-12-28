@@ -292,7 +292,7 @@ button { font-family: inherit; cursor: pointer; }
   display: flex; align-items: center; justify-content: center; z-index: 30;
 }
 .modal-box {
-  width: 33em; max-width: 94%; max-height: 88%; display: flex; flex-direction: column;
+  width: 33em; max-width: 94%; height: 33em; max-height: 88%; display: flex; flex-direction: column;
   background: #f2e2c0; color: #2a1c10; border: 0.22em solid #5c3b22;
   box-shadow: 0 0 0 0.2em #1c1a24, 0 0 0 0.36em #c9961a;
   font-size: 0.9em;
@@ -306,7 +306,8 @@ button { font-family: inherit; cursor: pointer; }
   background: #e2503c; color: #fff; font-weight: 900; border: 0.12em solid #1c1a24;
   width: 1.7em; height: 1.7em; line-height: 1; font-size: 0.85em;
 }
-#modal-body { padding: 0.7em 0.8em 0.9em; overflow-y: auto; }
+#modal-body { padding: 0.7em 0.8em 0.9em; overflow-y: auto; flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+.modal-box-confirm { height: auto; }
 .m-gold { text-align: right; font-weight: 900; color: #8a5a2a; margin-bottom: 0.45em; }
 .m-gold b { color: #c9961a; }
 .m-sec { margin-top: 0.7em; padding-top: 0.5em; border-top: 0.12em dashed #b89a6a; }
@@ -797,6 +798,7 @@ button { font-family: inherit; cursor: pointer; }
 .ex-caret { width: 1.2em; text-align: center; font-weight: 900; color: #8a5a2a; flex: none; }
 .ex-body { padding: 0.35em 0.5em 0.45em; display: flex; flex-direction: column; gap: 0.3em; }
 .ex-row { display: flex; align-items: center; gap: 0.45em; padding: 0.28em 0.35em; background: #fff8e6; border: 0.1em dashed #c9a878; }
+.ex-area { flex: none; min-width: 6.6em; font-weight: 900; font-size: 0.78em; color: #5c3b22; }
 .ex-row img.ico { width: 1.8em; height: 1.8em; image-rendering: pixelated; flex: none; }
 .ex-main { flex: 1; min-width: 0; }
 .ex-item-name { font-weight: 900; font-size: 0.9em; }
@@ -856,6 +858,8 @@ button { font-family: inherit; cursor: pointer; }
 
 /* 모바일 — 대화 레이어 · 새 화면 */
 @media (max-width: 760px) {
+  .modal-box { width: 94vw; max-width: 94vw; height: 78vh; max-height: 78vh; }
+  .modal-box.modal-box-confirm { height: auto; }
   #dialogue-box { left: 21.5%; right: 1.5%; bottom: 1em; min-height: 8.4em; padding: 0.4em 0.6em 0.4em; }
   #dialogue-portrait-wrap { left: 1%; bottom: 1em; width: 19%; height: 9.4em; }
   #dialogue-portrait { width: 6.2em; height: 8.8em; }
@@ -866,4 +870,11 @@ button { font-family: inherit; cursor: pointer; }
   .sp-box { font-size: 13px; }
   .synth-slot { min-height: 4.6em; }
   .ss-fill b { font-size: 0.66em; }
+}
+
+/* ---------- 한글 단어 단위 줄바꿈 (12.28 최종) ----------
+ *  "안녕하세요 저는 전\n하율 입니다" 처럼 단어가 중간에서 끊기지 않도록 전체 텍스트 UI에 keep-all 적용 */
+body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #item-tip, .dlg, .modal-box *, #dialogue-layer * {
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }

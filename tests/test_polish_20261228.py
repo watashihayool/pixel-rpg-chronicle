@@ -411,8 +411,7 @@ with sync_playwright() as p:
     texts.append(page.inner_text('#modal-body'))
     shot('polish_12_enhance_clean')
     ev("__SLIME__.UI.openEnhance('stone')"); page.wait_for_timeout(150); page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(140)
-    for _sid in ['stage1', 'stage2', 'stage3', 'stage4']:
-        page.click(f'[data-stage-toggle="{_sid}"]'); page.wait_for_timeout(80)
+    page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(120)
     texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.openShop('potion_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
@@ -425,7 +424,7 @@ with sync_playwright() as p:
     check('⑫ 플레이어 화면(무기·퀘스트·인벤·강화·교환·상점·NPC 대화·HUD)에 내부 개발 문구 0건', len(hits) == 0, hits)
     check('⑫ 강화 UI(2단계)에는 플레이어에게 필요한 정보만: 성공/실패/파괴 확률·강화석 필요 수·강화하기 버튼',
           all(w in texts[4] for w in ['성공 확률', '실패 확률', '파괴 확률', '필요', '강화하기']) and '확률' in texts[4], texts[4].replace('\n', ' ')[:130])
-    check('⑫ 교환 UI(12.28): 스테이지별 아코디언 · 빛나는 전리품 1개 → 계열별 강화석 10개 표시 · 전부 교환 버튼', all(w in texts[5] for w in ['스테이지 1', '스테이지 4', '전부 교환', '일반 강화석', '10개로 교환', '정제 강화석', '희귀 강화석', '영웅 강화석']), texts[5].replace('\n', ' ')[:160])
+    check('⑫ 교환 UI(12.28 최종): 「스테이지 1」 아코디언 하나 · 1-1 초원~BOSS 왕의 영역 4행 · 계열별 강화석 ★ 10개 표시 · 전부 교환 버튼 · 부가 안내문 0건', all(w in texts[5] for w in ['스테이지 1', '1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역', '전부 교환', '일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '10개']) and '스테이지 2' not in texts[5] and '아직 정해지지 않았어요' not in texts[5], texts[5].replace('\n', ' ')[:160])
 
     # ============================================================
     # I. 13. 마을 체력 자동 회복 (1초마다 최대 HP 5%)

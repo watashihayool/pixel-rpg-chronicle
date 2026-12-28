@@ -369,33 +369,20 @@
   }
 
   /* ---------- 세이브 ---------- */
-  /* 2026-12-28 12.28 업데이트: 방지권 단일 통일(D-2 / C-15).
-   *  구 세이브의 등급별 방지권 protect_1~protect_5 와 예전 단일 키(protect · protectTicket)를
-   *  모두 단일 「무기 파괴 방지권」(items.protectTicket)으로 합산한다. 원래 키는 지운다.
-   *  여러 번 호출해도 중복 증가 없음 (합산한 수량을 반환). */
+  /* 2026-12-28 12.28 최종: 등급별 5종 방지권(protect_1~protect_5) 복원.
+   *  - 9차 중간 세이브의 단일 키(protectTicket · protect · 최상위 protectTicket)는 ★ 방지권(protect_1)으로 합산 이전.
+   *  - protect_1~protect_5 수량은 그대로 보존한다. 키는 지운다. 여러 번 호출해도 중복 증가 없음. */
   function migrateProtectItems(st) {
     if (!st) return 0;
     st.items = st.items || {};
-    let legacy = 0, changed = 0;
-    ['protect', 'protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'].forEach(function (k) {
-      if (Object.prototype.hasOwnProperty.call(st.items, k)) {
-        legacy += Math.max(0, Number(st.items[k]) || 0);
-        delete st.items[k];
-        changed += 1;
-      }
-    });
-    if (st.protectTicket != null && typeof st.protectTicket !== 'object') {   // 구 7차 이전 최상위 키
-      legacy += Math.max(0, Number(st.protectTicket) || 0);
-      delete st.protectTicket;
-      changed += 1;
-    }
-    const have = Math.max(0, Number(st.items.protectTicket) || 0);
-    if (changed > 0) {
-      st.items.protectTicket = have + legacy;
-    } else if (st.items.protectTicket == null) {
-      st.items.protectTicket = 0;
-    }
-    if (legacy > 0) return legacy;
+    let moved = 0, changed = 0;
+    const addTo1 = function (v) { moved += Math.max(0, Number(v) || 0); };
+    if (Object.prototype.hasOwnProperty.call(st.items, 'protect')) { addTo1(st.items.protect); delete st.items.protect; changed += 1; }
+    if (Object.prototype.hasOwnProperty.call(st.items, 'protectTicket')) { addTo1(st.items.protectTicket); delete st.items.protectTicket; changed += 1; }
+    if (st.protectTicket != null && typeof st.protectTicket !== 'object') { addTo1(st.protectTicket); delete st.protectTicket; changed += 1; }
+    if (moved > 0) st.items.protect_1 = (st.items.protect_1 || 0) + moved;
+    ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'].forEach(function (k) { if (st.items[k] == null) st.items[k] = 0; });
+    if (moved > 0) return moved;
     return changed > 0 ? 1 : 0;
   }
   /* 2026-12-28 8차: 구 분열체 점액(slime_shard) → 적색빛 점액(slime_red) 통합 마이그레이션.
@@ -1652,8 +1639,8 @@
     const price = CFG.PROTECT.price;
     if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
     state.player.gold -= price;
-    state.items.protectTicket = (state.items.protectTicket || 0) + 1;
-    sfx('coin'); toast('무기 파괴 방지권을 구매했어요!'); save();
+    state.items[CFG.PROTECT_KEY] = (state.items[CFG.PROTECT_KEY] || 0) + 1;
+    sfx('coin'); toast(CFG.ITEMS[CFG.PROTECT_KEY].name + '을 구매했어요!'); save();
     return { ok: true, ticket: CFG.PROTECT_KEY };
   }
   function usePotion() {
@@ -1787,9 +1774,9 @@
     return pick || keys[0];
   }
   function protectNeed(n) { return CFG.PROTECT.need(n); }
-  /* 12.28: 단일 「무기 파괴 방지권」 1장 선택 (보유 0장이면 null) */
-  function pickProtectTicket() { return CFG.PROTECT.pick(state.items); }
-  function applicableProtectCount() { return CFG.PROTECT.countApplicable(state.items); }
+  /* 12.28 최종: 등급별 방지권 — 무기 별 수 이상인 적용 가능 방지권 기준 */
+  function pickProtectTicket(weaponStars) { return CFG.PROTECT.pick(state.items, weaponStars); }
+  function applicableProtectCount(weaponStars) { return CFG.PROTECT.countApplicable(state.items, weaponStars); }
   /* opts: { protect: boolean } — 방지권은 파괴 판정이 실제로 났을 때만 1장 차감한다.
    *  성공·실패 시에는 소모하지 않는다. 성공/실패/파괴 확률·강화석 소모·비용 공식은 기존과 동일(불변). */
   function enhanceWeapon(uid, stoneType, opts) {
@@ -1811,13 +1798,13 @@
     const pd = CFG.Enhance.destroyRate(n);
     const pf = CFG.Enhance.failRate(n);
     const canDestroy = pd > 0;                       // +6 이상에서만 파괴 판정이 있다
-    const need = CFG.PROTECT.need(n);                // +1~+5 0장 · +6 이상 1장
-    const useProtect = !!(opts.protect && canDestroy);
-    let ticketKey = null;
+    const need = CFG.PROTECT.need(n);                // +1~+5 0장 · +6~+10 1장 · +11~+15 2장 · +16~+20 3장
+    const useProtect = !!(opts.protect && canDestroy && need > 0);
+    let tickets = null;
     if (useProtect) {
-      ticketKey = pickProtectTicket();
-      if (!ticketKey) {
-        return { ok: false, reason: 'protect', need: 1, have: applicableProtectCount(), message: '사용할 수 있는 파괴 방지권이 없습니다.' };
+      tickets = CFG.PROTECT.take(state.items, weaponStar, need);   // 적용 가능한 가장 낮은 등급부터 need장
+      if (!tickets) {
+        return { ok: false, reason: 'protect', need: need, have: applicableProtectCount(weaponStar), message: '사용할 수 있는 파괴 방지권이 부족합니다. (보유 ' + applicableProtectCount(weaponStar) + '장 / 필요 ' + need + '장)' };
       }
     }
     state.stones[stone] -= cost;
@@ -1826,10 +1813,10 @@
     if (roll < ps) {
       w.enh = n; result = 'success'; message = '강화에 성공했습니다!';
     } else if (roll < ps + pd) {
-      if (useProtect && ticketKey) {
-        // 방지권 발동: 적용 가능한 방지권 정확히 1장만 소모, 무기 보존·강화 수치 유지, 실패 처리
-        state.items[ticketKey] = Math.max(0, (state.items[ticketKey] || 0) - 1);
-        protectUsed = 1;
+      if (useProtect && tickets) {
+        // 방지권 발동: 적용 가능한 가장 낮은 등급부터 정확히 need장 소모, 무기 보존·강화 수치 유지, 실패 처리
+        tickets.forEach(function (tk) { state.items[tk] = Math.max(0, (state.items[tk] || 0) - 1); });
+        protectUsed = need;
         result = 'protected';
         message = '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.';
       } else {
@@ -1842,7 +1829,7 @@
     sfx(result === 'success' ? 'enhanceOk' : (result === 'destroy' || result === 'protected') ? 'destroy' : 'enhanceFail');
     save();
     return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll,
-      protectKey: result === 'protected' ? ticketKey : null, protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message };
+      protectKey: result === 'protected' ? tickets[0] : null, protectKeys: result === 'protected' ? tickets.slice() : [], protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message };
   }
   // 강화석 합성: 같은 단계 3개 → 바로 위 단계 1개 (12.28: count개 입력 지원 — 3의 배수로 내림해 소비)
   //   synthesizeStone('common')          → 3개 소비 → 정제 1개 (기존 호출 호환)
@@ -2123,17 +2110,17 @@
     fxOwners: function () { return rt.fx.map(function (f) { return { type: f.type, owner: f.owner || null, x: Math.round(f.x), t: Math.round(f.t * 1000) / 1000, life: f.life, radius: f.radius || 0 }; }); },
     grantGold: function (n) { state.player.gold += n; save(); },
     grantItem: function (k, n) {
-      // 구 키 호환: protect · protect_1~5 · protectTicket → 단일 protectTicket
-      if (k === 'protect' || k === 'protectTicket' || /^protect_\d$/.test(String(k))) k = CFG.PROTECT_KEY;
+      // 구 키 호환: protect · protectTicket → ★ 방지권(protect_1). protect_1~5 는 그대로.
+      if (k === 'protect' || k === 'protectTicket') k = CFG.PROTECT_KEY;
       state.items[k] = (state.items[k] || 0) + (n == null ? 1 : n);
       refreshSubReady(); save();
     },
-    // 12.28: 방지권 적용 정보 (테스트·검증용) — 단일 무기 파괴 방지권
+    // 12.28 최종: 방지권 적용 정보 (테스트·검증용) — 등급별 5종 · 구간별 필요 장수
     protectFor: function (uid) {
       const w = state.weapons.find(function (x) { return x.uid === uid; });
       if (!w) return null;
       const stars = CFG.weaponStars(CFG.WEAPONS[w.defId]);
-      return { stars: stars, pick: CFG.PROTECT.pick(state.items), count: CFG.PROTECT.countApplicable(state.items), applicable: CFG.PROTECT.applicableKeys() };
+      return { stars: stars, pick: CFG.PROTECT.pick(state.items, stars), count: CFG.PROTECT.countApplicable(state.items, stars), applicable: CFG.PROTECT.applicableKeys(stars), needNext: CFG.PROTECT.need(w.enh + 1) };
     },
     grantStone: function (type, n) { state.stones[type] = (state.stones[type] || 0) + (n == null ? 1 : n); save(); },
     setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },

@@ -10,7 +10,7 @@
   [
    "① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)",
    true,
-   "({'name': '레드 슬라임', 'hp': 360, 'atk': 45, 'interval': 2.4, 'exp': 20, 'drop': 'slime_red', 'respawn': 15, 'speed': 28, 'aggro': 180, 'kind': 'charge', 'split': 4, 'shockDmg': 40, 'shockRadius': 46}, {'name': '블랙 레드', 'hp': 450, 'atk': 40, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 30, 'shockRadius': 50})"
+   "({'name': '레드 슬라임', 'hp': 360, 'atk': 45, 'interval': 2.4, 'exp': 5, 'drop': 'slime_red', 'respawn': 15, 'speed': 28, 'aggro': 180, 'kind': 'charge', 'split': 4, 'shockDmg': 40, 'shockRadius': 46}, {'name': '블랙 레드', 'hp': 450, 'atk': 40, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 30, 'shockRadius': 50})"
   ],
   [
    "③④ 강화 경제 상수(12.28 D-1): 빛나는 전리품 교환(녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10) · 합성 3→1 · 분해 1→2",
@@ -20,22 +20,22 @@
   [
    "① 레드 점프→충격파 패턴이 실제로 발동: 웅크림 예고(jwindup) → 점프(jump, 최고 높이 ≥ 15px) → 착지 충격파(shock)",
    true,
-   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.51022900000002}"
+   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.460027000000004}"
   ],
   [
    "① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시",
    true,
-   "{'markFx': 19, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
+   "{'markFx': 18, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
   ],
   [
    "① 착지 충격파 피해(40 · DEF 없음) + 넉백: HP 999→959 · 플레이어가 밀려남 ≥ 5px",
    true,
-   "(959, 24.0120000000004)"
+   "(959, 24)"
   ],
   [
    "① 패턴 번갈아 발동: 충격파 뒤 pattern 0 → 다음엔 기존 돌진(windup → attack)",
    true,
-   "(0, {'windup': 9, 'attack': 10, 'jwindup': 0, 'jump': 0, 'recover': 6, 'idle': 1})"
+   "(0, {'windup': 9, 'attack': 9, 'jwindup': 0, 'jump': 0, 'recover': 6, 'idle': 2})"
   ],
   [
    "① 돌진 뒤에는 pattern 1 로 바뀌어 다음 공격이 점프 충격파 예약",
@@ -53,7 +53,7 @@
    "{'hp': 150, 'maxHp': 150}"
   ],
   [
-   "③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「일반 강화석 ★ 10개로 교환」 표시",
+   "③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「1-1 초원 · 일반 강화석 ★ 10개」 표시",
    true,
    "('강화', {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 10, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
   ],
@@ -88,5 +88,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 20:38:59"
+ "time": "2026-12-28 21:17:35"
 }
