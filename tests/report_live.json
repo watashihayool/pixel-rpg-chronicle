@@ -5,19 +5,19 @@
   "extra": "200"
  },
  {
-  "name": "타이틀 로고 「모험의 숲 RPG」 0.2v · 옛 이름 0건",
+  "name": "타이틀 로고 「모험의 숲 RPG」 0.3v · 옛 이름 0건",
   "ok": true,
   "extra": "모험의 숲 RPG"
  },
  {
-  "name": "타이틀 로그인/게스트 UI",
+  "name": "타이틀 로그인/게스트 UI · [외형 변경] 버튼",
   "ok": true,
   "extra": ""
  },
  {
-  "name": "캐시 무효화 쿼리 갱신 (?v=20261229b · CSS+JS 10개 전부 · 옛 a 0개)",
+  "name": "캐시 무효화 쿼리 갱신 (?v=20261229c · CSS+JS 12개 전부 · 옛 b/a 0개)",
   "ok": true,
-  "extra": "10"
+  "extra": "12"
  },
  {
   "name": "라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건",
@@ -25,9 +25,19 @@
   "extra": ""
  },
  {
-  "name": "라이브 소스: 0.2v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거",
+  "name": "라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거",
   "ok": true,
   "extra": ""
+ },
+ {
+  "name": "라이브 0.3v 에셋 로드 (스프라이트 71개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)",
+  "ok": true,
+  "extra": "(71, 71)"
+ },
+ {
+  "name": "새 모험 시작 → 외형 설정 화면(눈8·코8·입8·머리16·색8×4) → 저장 후 게임 시작 · 커마 저장",
+  "ok": true,
+  "extra": "(True, {'eyes': 4, 'nose': 1, 'mouth': 2, 'hair': 5, 'eyeColor': 3, 'browColor': 2, 'lipColor': 1, 'hairColor': 6})"
  },
  {
   "name": "새 게임: 무기 0개 · 메인 0 · HUD 「[메인] 마커스에게 말을 걸어보자!」 · HP/ATK 100/10",
@@ -43,6 +53,16 @@
   "name": "원거리 NPC 상호작용 불가",
   "ok": true,
   "extra": ""
+ },
+ {
+  "name": "라이브 마을: 중도트 배경(village) + 저도트 스프라이트 렌더 · BGM 마을 재생",
+  "ok": true,
+  "extra": "{\"t\":\"village\",\"p\":true}"
+ },
+ {
+  "name": "라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain",
+  "ok": true,
+  "extra": "{'tag': 'IMG', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'fit': 'contain'}"
  },
  {
   "name": "마커스 첫 대사 5줄",
@@ -87,7 +107,7 @@
  {
   "name": "소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:",
   "ok": true,
-  "extra": "{'time': '04:19', 'ok': True, 'name': '[모험가] 게스트: '}"
+  "extra": "{'time': '05:19', 'ok': True, 'name': '[모험가] 게스트: '}"
  },
  {
   "name": "스누즈(첫 사망 후): 일어서서 막고 첫 대사 4줄 → 구매창(초록샘 마을 귀환서 10G)",
@@ -115,6 +135,11 @@
   "extra": ""
  },
  {
+  "name": "라이브 보스: 중도트 동굴 배경(cave) + 킹 BGM 전환(king_slime_boss)",
+  "ok": true,
+  "extra": "boss"
+ },
+ {
   "name": "킹 1→2 컷신 3초: 플레이어 이동·물약 재정비 가능 · 킹 무적 · 끝나면 블랙 3종+분열체(HP 1)",
   "ok": true,
   "extra": "({'cut': {'kind': 'p1to2', 't': 0.1, 'total': 3}, 'phase': 2}, 25.6, True, True, {'cut': None, 'bg': [200, 300, 500], 'sh': [1, 1, 1, 1]})"
@@ -127,7 +152,7 @@
  {
   "name": "화면 이탈 무적 보호막 → 복귀 후 3초 유지",
   "ok": true,
-  "extra": "({'active': True, 'away': True, 'until': 1798571971242}, 2874)"
+  "extra": "({'active': True, 'away': True, 'until': 1798575559204}, 2875)"
  },
  {
   "name": "강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장",
