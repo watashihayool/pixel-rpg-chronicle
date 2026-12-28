@@ -336,6 +336,7 @@
 - `test_round8_20261228.py` **25 / 25 PASS** — 설정·가격·드랍·플로팅·막타 귀속·4마리 16G·원본 중복 없음·인벤토리/툴팁/상점/판매 토스트·마이그레이션(합산·키 삭제·단축키 치환·멱등·0개 키)·앱 소스 잔재 0·`?v=20261228h` 10개·콘솔 에러 0·실패 요청 0.
 - `test_full.py` **117/117** · `test_fix_20261227.py` **69/69**(체크리스트 12/12) · `test_polish_20261228.py` **69/69** · `test_stone_unarmed_20261228.py` **51/51** · `test_round5_20261228.py` **36/36** · `test_round6_20261228.py` **87/87** · `test_round7_20261228.py` **66/66** · `test_red_balance_20261228.py` **18/18** · `test_quickslot_potion_20261228.py` **35/35** · `test_mobile.py` **13/13**.
 - 스크린샷(`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인): `r8_shard_drop.png`(분열체 처치 `+4 EXP` `+적색빛 점액`), `r8_inventory_red_slime.png`(적색빛 점액 ×4 · 툴팁 판매가 4 G · 4개(16골드)), `r8_loot_shop_4g.png`(전리품 상인 적색빛 점액 ×4 개당 4 G · 빛나는 적색빛 점액 개당 40 G), `r8_migrated_inventory.png`(마이그레이션 후 적색빛 점액 ×5 · 단축키 슬롯 2칸 치환 확인).
+- 라이브 `test_live.py` (GitHub Pages): **51 / 51 PASS** — HTTP 200 · `?v=20261228h` 10개 · 라이브 분열체 3마리 시점 EXP +12 · 적색빛 점액 +3 · 4마리 전멸 시 총 EXP +31 · 적색빛 점액 +4(16G, 원본 중복 없음) · 15초 타이머 · 콘솔 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0. 배포 커밋 `8d340f8` (`main`·`gh-pages` 동기화, Pages `built`).
 ### 남은 문제·확인 메모
 - 빛나는 적색빛 점액 판매가는 요청에 직접 수치가 없어 기획서 8-2의 “일반 판매가 ×10” 규칙에 따라 150 G → 40 G로 함께 조정했다. 150 G 유지가 원하는 방향이면 `ITEMS.shiny_red.price` 한 줄만 되돌리면 된다.
 - 원본 레드 슬라임 사이클 완료 시 적색빛 점액을 추가 지급하지 않도록 했다(요청 “총 4개 = 16G” 기준). 원본에서도 1개를 더 주길 원하면 `grantKillRewards()`의 `dropViaShards` 분기만 제거하면 된다.
