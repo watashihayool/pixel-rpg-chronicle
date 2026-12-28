@@ -364,4 +364,4 @@
 ### 테스트 결과 (모두 PASS)
 - `verify_formulas.py` ALL PASS · `test_round11_bron_ui_20261228.py` **45/45** · `test_round9_spec_20261228.py` **113/113** · `test_round5_20261228.py` 36/36 · `test_round6_20261228.py` 88/88 · `test_round7_20261228.py` 66/66 · `test_round8_20261228.py` 25/25 · `test_red_balance_20261228.py` 17/17 · `test_quickslot_potion_20261228.py` 35/35 · `test_polish_20261228.py` 69/69 · `test_fix_20261227.py` 69/69 · `test_full.py` 118/118 · `test_stone_unarmed_20261228.py` 57/57 · `test_mobile.py` 13/13
 - 스크린샷(`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인): `r11_bron_enhance_tab.png`, `r11_bron_enhance_select.png`, `r11_bron_step2_effect.png`, `r11_bron_stone_tab.png`, `r11_bron_exchange_fold.png`, `r11_bron_exchange_open.png`, `r11_bron_synth_4slot.png`, `r11_bron_synth_result.png`, 모바일 `r11_mobile_*.png`
-- 라이브 `test_live.py` (GitHub Pages) 결과는 최종 검증 기록 참조.
+- 라이브 `test_live.py` (GitHub Pages, 커밋 `4a8a6c8` · `?v=20261228l`): **51 / 51 PASS** — HTTP 200 · 콘솔 에러 0 · 실패 요청 0.
