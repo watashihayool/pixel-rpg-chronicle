@@ -8,7 +8,7 @@
   "4": true,
   "5": true,
   "6": true,
-  "7": true,
+  "7": false,
   "8": true,
   "9": true,
   "10": true,
@@ -144,7 +144,7 @@
   [
    "⑤ 킹 슬라임 5분 리스폰 타이머 유지 · 재등장 시 1페이즈 HP 1200",
    true,
-   "{'phase': 1, 'alive': True, 'hp': 1200, 'maxHp': 1200, 'ghost': 1200, 'mode': 'idle', 'respawnAt': 0, 'x': 336, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.35, 'rollVx': 0, 'facing': 1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 1, 'alive': True, 'hp': 1200, 'maxHp': 1200, 'ghost': 1200, 'mode': 'idle', 'respawnAt': 0, 'x': 336, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.333, 'rollVx': 0, 'facing': 1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "⑤ 1페이즈 체력바: HP 1200 / 1200 · 너비 100%",
@@ -194,7 +194,7 @@
   [
    "⑤ 3페이즈 최후의 발악 격퇴 → 100 EXP · 칠흑빛 점액 · 5분 리스폰 · 보스 바 숨김",
    true,
-   "{'phase': 1, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 0, 'mode': 'idle', 'respawnAt': 1798450580128, 'x': 307.6, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.317, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 1, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 0, 'mode': 'idle', 'respawnAt': 1798453326498, 'x': 307.6, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.317, 'rollVx': 0, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "⑥ 레드 슬라임 정사각형 실루엣: 22px 폭 × 22줄이 꽉 찬 정사각형 (idle)",
@@ -262,9 +262,9 @@
    ""
   ],
   [
-   "⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 60 / 150 / 1000 G)",
+   "⑤ 전리품 상인 판매: 빛나는 전리품 = 일반 판매가 ×10 (30 / 60 / 40 / 1000 G)",
    true,
-   "[('shiny_green', 30, 30), ('shiny_yellow', 60, 60), ('shiny_red', 150, 150), ('shiny_black', 1000, 1000)]"
+   "[('shiny_green', 30, 30), ('shiny_yellow', 60, 60), ('shiny_red', 40, 40), ('shiny_black', 1000, 1000)]"
   ],
   [
    "⑤ 교환·판매 중 하나만 선택 가능 (교환으로 0개가 되면 판매 불가 · 판매로 0개가 되면 교환 불가)",
@@ -277,19 +277,19 @@
    "(2, 0)"
   ],
   [
-   "⑤ 분열체 3마리 처치까지: 분열체 보상만 (EXP +12 · 분열체 점액 +3) · 원본 통계/카운트 0 · 원본 리스폰 타이머 없음",
+   "⑤ 분열체 3마리 처치까지: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 통계/카운트 0 · 원본 리스폰 타이머 없음",
    true,
    "(12, 3)"
   ],
   [
-   "⑤ 분열체 4마리 모두 처치 시점에 원본 보상 1회 지급: 원본 EXP +15 · 적색빛 점액 +1 · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작 (분열체 몫 EXP +16 합산 총 +31)",
+   "⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +31(분열체 16 + 원본 15) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작",
    true,
-   "(31, 1, 1, 1, 1, 14877)"
+   "(31, 4, 1, 1, 1, 14878)"
   ],
   [
-   "⑤ 분열체 1마리마다 EXP +4 · 분열체 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 4G)",
+   "⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 4G)",
    true,
-   "({'exp': 4, 'drop': 'slime_shard', 'price': 4, 'name': '분열체 점액'}, 4)"
+   "({'exp': 4, 'drop': 'slime_red', 'price': 4, 'name': '적색빛 점액', 'old': True}, 4)"
   ],
   [
    "⑤ 블랙 레드 분열 시점: 보상 미지급 (적색빛 점액·빛나는 적색빛 변화 없음)",
@@ -304,7 +304,7 @@
   [
    "⑤ 그린 개체별 독립 리스폰(10초) · 원래 고정 위치 복귀 (A 214 → 100ms 후 복귀 · D 748은 400ms 뒤 복귀, 서로 독립)",
    true,
-   "(9996, 9997, 214, 748)"
+   "(9996, 9996, 214, 748)"
   ],
   [
    "⑤ 옐로우 개체 리스폰(12초) · 원래 위치(590) 복귀 · HP 150",
@@ -314,7 +314,7 @@
   [
    "⑤ 레드 개체 리스폰(15초, 분열체 전멸 시점부터) · 원래 위치(372) 복귀 · HP 360",
    true,
-   "(14895, {'alive': True, 'hp': 360, 'maxHp': 360, 'ghost': 360, 'x': 372, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None, 'shards': [{'alive': False, 'hp': 30, 'ghost': 30, 'x': 348, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 364, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 380, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 396, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}]})"
+   "(14897, {'alive': True, 'hp': 360, 'maxHp': 360, 'ghost': 360, 'x': 372, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None, 'shards': [{'alive': False, 'hp': 30, 'ghost': 30, 'x': 348, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 364, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 380, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 30, 'ghost': 30, 'x': 396, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}]})"
   ],
   [
    "⑤ 킹 슬라임 5분(300초) 리스폰 · 보스방 중앙(336) 재등장 · HP 1200",
@@ -334,12 +334,12 @@
   [
    "분열 도중 새로고침·이어하기: 원본 사망·분열체 2마리 생존 상태 그대로 유지",
    true,
-   "{'alive': False, 'hp': 0, 'maxHp': 360, 'ghost': 0, 'x': 372, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None, 'shards': [{'alive': False, 'hp': 0, 'ghost': 0, 'x': 348, 'lastHitBy': None}, {'alive': False, 'hp': 0, 'ghost': 0, 'x': 364, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 362, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 369, 'lastHitBy': None}]}"
+   "{'alive': False, 'hp': 0, 'maxHp': 360, 'ghost': 0, 'x': 372, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None, 'shards': [{'alive': False, 'hp': 0, 'ghost': 0, 'x': 348, 'lastHitBy': None}, {'alive': False, 'hp': 0, 'ghost': 0, 'x': 364, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 362, 'lastHitBy': None}, {'alive': True, 'hp': 30, 'ghost': 30, 'x': 370, 'lastHitBy': None}]}"
   ],
   [
-   "이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 분열체 점액 +2 + 원본 보상 1회 (EXP 15 · 적색빛 점액 +1 · 처치 통계 +1 · 리스폰 타이머)",
+   "이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 15 · 처치 통계 +1 · 리스폰 타이머)",
    true,
-   "(23, 1, 2, 1)"
+   "(23, 2, 1)"
   ],
   [
    "③④ 1-1 → 1-2 → 1-3 → BOSS 자유 이동 (입장·해금 조건 없음 · 메인 2 진행 중에도 가능)",
@@ -362,5 +362,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 18:31:35"
+ "time": "2026-12-28 19:17:21"
 }

@@ -74,13 +74,13 @@ with sync_playwright() as p:
       for (const k in wantM) { const w=wantM[k], m=M[k]; if (!m || m.hp!==w[0]||m.atk!==w[1]||m.interval!==w[2]||m.exp!==w[3]) out.errs.push('monster '+k+' '+JSON.stringify(m)); }
       if (M.king.landDmg!==52||M.king.shockDmg!==30) out.errs.push('king dmg');
       if (M.red.shockDmg!==40) out.errs.push('red shockDmg');
-      if (M.shard.drop!=='slime_shard'||CFG.ITEMS.slime_shard.price!==4) out.errs.push('shard drop');
+      if (M.shard.drop!=='slime_red'||CFG.ITEMS.slime_red.price!==4||CFG.ITEMS.slime_shard!==undefined) out.errs.push('shard drop');
       if (M.green.stoneDrop||M.yellow.stoneDrop||M.red.stoneDrop||M.king.stoneDrop) out.errs.push('stoneDrop exists');
       if (CFG.KING_FINAL.hp!==200||CFG.KING_FINAL.rollDmg!==55) out.errs.push('final king');
       if (M.shard.respawn) out.errs.push('shard respawn');
       // 아이템 가격
       const I = CFG.ITEMS;
-      if (I.slime_green.price!==3||I.slime_yellow.price!==6||I.slime_red.price!==15||I.shiny_green.price!==30||I.shiny_yellow.price!==60||I.shiny_red.price!==150) out.errs.push('item price');
+      if (I.slime_green.price!==3||I.slime_yellow.price!==6||I.slime_red.price!==4||I.shiny_green.price!==30||I.shiny_yellow.price!==60||I.shiny_red.price!==40) out.errs.push('item price');
       if (CFG.SHINY_CHANCE!==0.05) out.errs.push('shiny 5%');
       if (CFG.PLAYER.potionHealPct!==0.1||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
       if (CFG.POTION.price!==20||CFG.POTION.name!=='하위 HP 물약'||CFG.POTION.healPct!==0.1||CFG.POTION.cooldown!==5) out.errs.push('potion spec');
@@ -250,7 +250,7 @@ with sync_playwright() as p:
     # ============ 8. 레드 분열 ============
     ev("__SLIME__.Engine.debug.warp('nest', 320)"); page.wait_for_timeout(200)
     s_b = st()
-    exp_b = s_b['exp']; red_b = s_b['items']['slime_red']; sh_b = s_b['items']['slime_shard']
+    exp_b = s_b['exp']; red_b = s_b['items']['slime_red']
     ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(150)
     s = st()
     sh = s['monsters']['red_A']['shards']
@@ -259,10 +259,10 @@ with sync_playwright() as p:
     shot('03_nest_split')
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30); __SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30)")
     s = st()
-    check('분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 분열체 점액 +3) · 원본 보상/타이머 없음', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] == red_b and s['exp'] - exp_b == 12 and s['items']['slime_shard'] - sh_b == 3)
+    check('분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 보상/타이머 없음', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] - red_b == 3 and s['exp'] - exp_b == 12)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)")
     s = st()
-    check('④분열체 전멸 → 원본 보상 1회 지급 (원본 EXP 15 + 분열체 4×4 = 총 +31 · 적색빛 점액 +1 · 분열체 점액 +4) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 31 and s['items']['slime_red'] - red_b == 1 and s['items']['slime_shard'] - sh_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['items']['slime_shard'], s['monsters']['red_A']['respawnAt']))
+    check('④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 15 + 분열체 4×4 = 총 +31 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 31 and s['items']['slime_red'] - red_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
     ev("__SLIME__.Engine.debug.hurt('red_B', 360)"); page.wait_for_timeout(120)
     s = st()
     nsh = sum(1 for x in s['monsters']['red_B']['shards'] if x['alive'])

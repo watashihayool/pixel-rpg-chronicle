@@ -1085,14 +1085,6 @@
       px(10, 9, 2, 3, c.dark); px(8, 11, 3, 1, c.dark);
       px(1, 2, 2, 2, '#fff2a8'); px(13, 1, 2, 2, '#fff2a8'); px(12, 12, 2, 2, '#fff2a8'); px(2, 11, 1, 1, '#fff2a8');
       px(1, 6, 1, 1, '#fff2a8'); px(14, 7, 1, 1, '#fff2a8');
-    } else if (key === 'slime_shard') {
-      // 분열체 점액 — 쪼개진 작은 빨간 사각 조각 두 개 (레드 분열체와 같은 사각 도트)
-      const c = CFG.ITEMS.slime_shard;
-      px(2, 5, 7, 1, OL); px(1, 6, 9, 7, OL); px(2, 13, 7, 1, OL);
-      px(2, 6, 7, 7, c.color); px(3, 7, 3, 2, '#ffffff'); px(7, 10, 2, 3, c.dark); px(2, 11, 5, 2, c.dark);
-      px(10, 9, 5, 1, OL); px(9, 10, 7, 5, OL); px(10, 15, 5, 1, OL);
-      px(10, 10, 5, 5, c.color); px(11, 11, 2, 1, '#ffffff'); px(13, 13, 2, 2, c.dark);
-      px(8, 3, 2, 2, '#ffd94a'); px(11, 6, 1, 1, '#ffd94a');
     } else if (key.indexOf('slime_') === 0) {
       const c = CFG.ITEMS[key];
       // 통통한 점액 방울

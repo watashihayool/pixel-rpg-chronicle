@@ -73,7 +73,7 @@
    ""
   ],
   [
-   "③ 분열체 HP 30 · 공격력 9 (EXP 4 · 분열체 점액)",
+   "③ 분열체 HP 30 · 공격력 9 (EXP 4 · 적색빛 점액)",
    true,
    ""
   ],
@@ -120,7 +120,7 @@
   [
    "⑤ 이탈 시: HP가 깎인 green_B(80/90)는 60초 타이머로 유지 · 안 깎인 green_C는 즉시 디스폰",
    true,
-   "({'alive': True, 'hp': 80, 'maxHp': 90, 'ghost': 80, 'x': 388, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 1798450597639, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 572, 'respawnAt': 0, 'dispawned': True, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None})"
+   "({'alive': True, 'hp': 80, 'maxHp': 90, 'ghost': 80, 'x': 388, 'respawnAt': 0, 'dispawned': False, 'dispawnAt': 1798453254215, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': {'uid': 'local', 'name': '게스트'}}, {'alive': False, 'hp': 90, 'maxHp': 90, 'ghost': 90, 'x': 572, 'respawnAt': 0, 'dispawned': True, 'dispawnAt': 0, 'state': 'idle', 'knockT': 0, 'pattern': 0, 'shockR': 0, 'lastHitBy': None})"
   ],
   [
    "⑤ 30초 경과: HP가 깎인 green_B 여전히 유지",
@@ -150,7 +150,7 @@
   [
    "⑤ 보스방 이탈: 보스가 활성(1페이즈)이면 5초 디스폰 타이머 시작",
    true,
-   "1798450545089"
+   "1798453201648"
   ],
   [
    "⑤ 4초 경과: 아직 보스 활성 유지 · 격퇴 실패 공지 없음",
@@ -170,7 +170,7 @@
   [
    "⑤ 보스 격퇴 후 5:00 리스폰 카운트다운은 이탈해도 유지 (bossDispawnAt 0 · respawnAt 그대로 · 실패 공지 추가 없음)",
    true,
-   "(1798450841662, 1798450841662, False, 0, 1, 1)"
+   "(1798453498211, 1798453498211, False, 0, 1, 1)"
   ],
   [
    "⑥ 조사 이/가 자동 판별: 전하율→이 · 하율→이 · 민수→가 · 지우→가 · 영→이 · 서연→이 (한글 받침 기준)",
@@ -230,12 +230,12 @@
   [
    "⑦ 마지막 보스 공유 상태에 lastAnnounce.text = 「하율이 “킹 슬라임” 격퇴!」 · respawnAt > 0",
    true,
-   "{'text': '하율이 “킹 슬라임” 격퇴!', 'ts': 1798450547329, 'by': 'local'}"
+   "{'text': '하율이 “킹 슬라임” 격퇴!', 'ts': 1798453203786, 'by': 'local'}"
   ],
   [
    "⑦ 원격 공유 월드 스냅샷 반영: 다른 플레이어의 보스 리스폰 타이머(respawnAt)와 격퇴 공지가 로컬에 동기화",
    true,
-   "(1798450782346, 1798450782346, '📢 하율이 “킹 슬라임” 격퇴! | 📢 친구가 “킹 슬라임” 격퇴!')"
+   "(1798453438800, 1798453438800, '📢 하율이 “킹 슬라임” 격퇴! | 📢 친구가 “킹 슬라임” 격퇴!')"
   ],
   [
    "⑦ 공유 월드 쓰기 권한/미로그인 상태: 로컬 폴백(realtime=false outbox)으로 안전 동작 · 상태 error 아님",
@@ -270,7 +270,7 @@
   [
    "⑧ 3페이즈 구르기: 동그랗게 굴러 이동(왼쪽으로 돌진) · 회전각 증가 · 먼지 이펙트 · 플레이어 피해 55 (DEF 없음)",
    true,
-   "{'x0': 399.32300000000004, 'x1': 185, 'rot0': 9.818630000000006, 'rot1': 50.55387000000008, 'sawDust': True, 'dmg': 55, 'mode': 'dizzy', 'minX': 188}"
+   "{'x0': 401.91149999999993, 'x1': 188, 'rot0': 9.323869999999998, 'rot1': 50.06205500000007, 'sawDust': True, 'dmg': 55, 'mode': 'dizzy', 'minX': 190}"
   ],
   [
    "⑧ 구르고 멈추면 헤롱헤롱(dizzy) 상태 — 남은 3.0초 타이머",
@@ -290,12 +290,12 @@
   [
    "⑧ 헤롱헤롱 3초 뒤 다시 둥글게 변해 돌진 (roll 재진입)",
    true,
-   "2.91"
+   "2.89"
   ],
   [
    "⑧ 3페이즈 HP 200 → 0 최종 격퇴: 100 EXP · 칠흑빛 점액 +1 · 5분(300초) 리스폰 카운트다운 · 보스 바 숨김",
    true,
-   "(299776, 100)"
+   "(299775, 100)"
   ],
   [
    "⑧ 최종 격퇴 공지: 「전하율이 “킹 슬라임” 격퇴!」",
@@ -305,7 +305,7 @@
   [
    "⑧ 보스방 중앙 5:00 리스폰 카운트다운 표시 (권장 레벨 문구 없음)",
    true,
-   "{'text': '5:00', 'lines': ['리스폰까지', '남은 시간', '5:00'], 'leftMs': 299766, 'cx': 331, 'y': 86, 'bw': 112, 'bh': 66}"
+   "{'text': '5:00', 'lines': ['리스폰까지', '남은 시간', '5:00'], 'leftMs': 299773, 'cx': 336, 'y': 86, 'bw': 112, 'bh': 66}"
   ],
   [
    "⑨ 그린 5마리 처치 → 강화석 직접 드랍 0개 (EXP 15 · 녹색빛 점액 5개)",
@@ -318,9 +318,9 @@
    "{'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
   ],
   [
-   "⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 분열체 점액 +1 (강화석 0)",
+   "⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 적색빛 점액 +1 (강화석 0)",
    true,
-   "(4, 1, '[\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"레드 슬라임 분열!\",\"+4 EXP\",\"+분열체 점액\"]')"
+   "(4, 1, '[\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+3 EXP\",\"+녹색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"+6 EXP\",\"+황색빛 점액\",\"레드 슬라임 분열!\",\"+4 EXP\",\"+적색빛 점액\"]')"
   ],
   [
    "⑨ 분열체 막타 귀속: 방금 처치한 분열체 lastHitBy 기록",
@@ -328,9 +328,9 @@
    "{\"uid\":\"local\",\"name\":\"게스트\"}"
   ],
   [
-   "⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 · 분열체 점액 +4 + 원본 보상 1회 (EXP 15 · 적색빛 점액 +1) · 강화석 0",
+   "⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 + 원본 1회성 보상 (EXP 15) = 총 +31 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0",
    true,
-   "(31, 4, 1, {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
+   "(31, 4, {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
   ],
   [
    "⑨ 킹 슬라임 격퇴 → 강화석 직접 드랍 0개 (메인 퀘스트 완료 처리 상태라 보상 없음 · 100 EXP · 칠흑빛 점액 +1)",
@@ -343,9 +343,9 @@
    "{'out': {'shiny_green': {'ok': True, 'stone': 'common', 'qty': 1}, 'shiny_yellow': {'ok': True, 'stone': 'common', 'qty': 2}, 'shiny_red': {'ok': True, 'stone': 'common', 'qty': 3}, 'shiny_black': {'ok': True, 'stone': 'uncommon', 'qty': 1}}, 'stones': {'common': 6, 'uncommon': 1, 'rare': 0, 'epic': 0, 'legend': 0}, 'items': {'g': 0, 'b': 0}}"
   ],
   [
-   "⑨ 전리품 상인: 「분열체 점액」 판매가 4G (1개 판매 → +4 G)",
+   "⑨ 전리품 상인: 「적색빛 점액」 판매가 4G (1개 판매 → +4 G · 분열체 점액 항목 없음)",
    true,
-   "(0, 4)"
+   "(0, 4, 4)"
   ],
   [
    "⑨ 칠흑빛 점액은 교환 대상이 아님 (exchangeShiny(\"slime_black\") 거부)",
@@ -380,7 +380,7 @@
   [
    "⑩ HP 0 → 1.5초 죽는 모션 시작 (death.phase=motion · 아직 흑백/오버레이 없음 · 잃은 아이템 기록)",
    true,
-   "('motion', {'slime_green': 0, 'slime_yellow': 0, 'slime_red': 0, 'slime_shard': 0, 'slime_black': 1, 'shiny_green': 0, 'shiny_yellow': 0, 'shiny_red': 0, 'shiny_black': 0, 'protect_1': 0, 'protect_2': 0, 'protect_3': 0, 'protect_4': 0, 'protect_5': 0})"
+   "('motion', {'slime_green': 0, 'slime_yellow': 0, 'slime_red': 0, 'slime_black': 1, 'shiny_green': 0, 'shiny_yellow': 0, 'shiny_red': 0, 'shiny_black': 0, 'protect_1': 0, 'protect_2': 0, 'protect_3': 0, 'protect_4': 0, 'protect_5': 0})"
   ],
   [
    "⑩ 죽는 모션 동안 조작 잠금 (오른쪽 입력해도 X 변화 0)",
@@ -390,7 +390,7 @@
   [
    "⑩ 죽는 모션 1.5초 경과 → 흑백 카운트다운 단계 진입 (phase=countdown · 5.0초)",
    true,
-   "{'phase': 'countdown', 't': 4.733, 'total': 5, 'lost': [{'key': 'slime_green', 'name': '녹색빛 점액', 'n': 10}, {'key': 'common', 'name': '일반 강화석', 'n': 5}, {'key': 'potion', 'name': '하위 HP 물약', 'n': 3}], 'lostText': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
+   "{'phase': 'countdown', 't': 4.767, 'total': 5, 'lost': [{'key': 'slime_green', 'name': '녹색빛 점액', 'n': 10}, {'key': 'common', 'name': '일반 강화석', 'n': 5}, {'key': 'potion', 'name': '하위 HP 물약', 'n': 3}], 'lostText': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
   ],
   [
    "⑩ 흑백 화면(filter: grayscale(1) — 오버레이 텍스트는 컬러 유지)",
@@ -400,17 +400,17 @@
   [
    "⑩ 사망 오버레이: 크게 빨간색 「사망하였습니다」 · 아래 작게 흰색 「리스폰까지 남은 시간」 · 「5.0 초」 · 잃은 아이템 요약",
    true,
-   "{'visible': True, 'bw': True, 'gameFilter': 'grayscale(1)', 'overlayFilter': 'none', 'title': '사망하였습니다', 'titleColor': 'rgb(255, 47, 36)', 'sub': '리스폰까지 남은 시간', 'subColor': 'rgb(255, 255, 255)', 'time': '4.7 초', 'lost': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
+   "{'visible': True, 'bw': True, 'gameFilter': 'grayscale(1)', 'overlayFilter': 'none', 'title': '사망하였습니다', 'titleColor': 'rgb(255, 47, 36)', 'sub': '리스폰까지 남은 시간', 'subColor': 'rgb(255, 255, 255)', 'time': '4.8 초', 'lost': '잃은 아이템: 녹색빛 점액 -10, 일반 강화석 -5, 하위 HP 물약 -3'}"
   ],
   [
    "⑩ 카운트다운이 0.1초 단위로 실시간 감소 (「N.N 초」 형식 · 0.6초 뒤 값 감소)",
    true,
-   "('4.6 초', '4.0 초')"
+   "('4.7 초', '4.1 초')"
   ],
   [
    "⑩ 0.0초 → 초록샘 마을 스폰 지점(x=70) 부활 · HP 100% 회복 · 흑백 해제 · 부활 모션(reviveT>0 · revive 빛기둥 fx)",
    true,
-   "('town', 70, 100, 0.8501000000000002, ['revive', 'dust', 'dust', 'dust', 'dust', 'dust'])"
+   "('town', 70, 100, 0.8499999999999999, ['revive', 'dust', 'dust', 'dust', 'dust', 'dust'])"
   ],
   [
    "⑩ 부활 모션 종료 후 정상 조작 (reviveT 0)",
@@ -438,5 +438,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 18:36:07"
+ "time": "2026-12-28 19:20:23"
 }

@@ -570,7 +570,7 @@
   /* ============================================================
    * 패널: 인벤토리 — 정사각형 슬롯 그리드 + 우클릭/길게 누르기 설명
    * ============================================================ */
-  const LOOT_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_shard', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
+  const LOOT_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
 
   function openInventory() {
     openModal('인벤토리');

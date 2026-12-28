@@ -120,7 +120,7 @@
   [
    "⑤ 강화 시도 연출(약 0.8초): anim-attempt · 망치 표시 · 버튼 비활성 「강화 중…」",
    true,
-   "{'anim': 'attempt', 'cls': 'enh2-stage anim-attempt', 'btnDis': True, 'btnTxt': '강화 중…', 'banner': '강화 중…', 'hammerOpacity': '0.806835', 'stonesNow': 2}"
+   "{'anim': 'attempt', 'cls': 'enh2-stage anim-attempt', 'btnDis': True, 'btnTxt': '강화 중…', 'banner': '강화 중…', 'hammerOpacity': '0.806856', 'stonesNow': 2}"
   ],
   [
    "⑤ 성공 연출: anim-success · 황금 섬광(fx) · 별/반짝임 파티클 · 상승 바운스 · 「강화에 성공했습니다! (+1…)」",
@@ -258,5 +258,5 @@
    "([], [])"
   ]
  ],
- "time": "2026-12-28 18:26:23"
+ "time": "2026-12-28 19:22:47"
 }

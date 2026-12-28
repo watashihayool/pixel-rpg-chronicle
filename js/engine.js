@@ -381,10 +381,32 @@
     if (legacy > 0) st.items.protect_1 = (st.items.protect_1 || 0) + legacy;
     return legacy;
   }
+  /* 2026-12-28 8차: 구 분열체 점액(slime_shard) → 적색빛 점액(slime_red) 통합 마이그레이션.
+   *  slime_shard 수량을 slime_red에 합산하고 원래 키를 지운다. 단축키 슬롯의 slime_shard도 slime_red로 치환.
+   *  한 번만 옮기므로 여러 번 호출해도 중복 증가 없음. 바뀐 항목 수를 반환한다. */
+  function migrateShardItems(st) {
+    if (!st) return 0;
+    st.items = st.items || {};
+    let changed = 0;
+    if (Object.prototype.hasOwnProperty.call(st.items, 'slime_shard')) {
+      const moved = Math.max(0, Number(st.items.slime_shard) || 0);
+      delete st.items.slime_shard;
+      if (moved > 0) st.items.slime_red = (st.items.slime_red || 0) + moved;
+      changed += 1;
+    }
+    if (Array.isArray(st.quickSlots)) {
+      st.quickSlots = st.quickSlots.map(function (id) {
+        if (id === 'slime_shard') { changed += 1; return 'slime_red'; }
+        return id;
+      });
+    }
+    return changed;
+  }
   function save() {
     if (!state) return;
     syncRuntimeToState();
     migrateProtectItems(state);
+    migrateShardItems(state);
     try { localStorage.setItem(profile.saveKey || CFG.SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   function hasSave() { try { return !!localStorage.getItem(profile.saveKey || CFG.SAVE_KEY); } catch (e) { return false; } }
@@ -402,6 +424,8 @@
     Object.keys(CFG.ITEMS).forEach(function (k) { if (state.items[k] == null) state.items[k] = 0; });
     // 7차: 예전 세이브의 단일 방지권(protect · protectTicket)을 ★ 방지권(protect_1)으로 옮긴다
     const legacyProtect = migrateProtectItems(state);
+    // 8차: 예전 세이브의 분열체 점액(slime_shard)을 적색빛 점액(slime_red)으로 합치고 단축키 슬롯도 치환
+    const legacyShard = migrateShardItems(state);
     state.stones = Object.assign({ common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }, state.stones);
     // 단축키 슬롯(1·2·3) — 모르는 아이디는 NULL 로 정리
     state.quickSlots = [0, 1, 2].map(function (i) {
@@ -437,7 +461,7 @@
     enterMap(mapId, state.player.x || 70, { silent: true, keepFacing: true });
     Audio.setMuted(!!state.settings.mute);
     autoAdvanceMain();
-    if (legacyProtect > 0) save();   // 마이그레이션 결과를 즉시 저장 (이후 새로고침에도 유지)
+    if (legacyProtect > 0 || legacyShard > 0) save();   // 마이그레이션 결과를 즉시 저장 (이후 새로고침에도 유지)
     return true;
   }
 
@@ -939,7 +963,10 @@
     if (!isLocalHit(by)) return;
     if (def.exp > 0) gainExp(def.exp);
     if (def.drop) {
-      addItem(def.drop, 1);
+      // 2026-12-28 8차: 레드 슬라임(분열형)의 적색빛 점액은 분열체 4마리가 1개씩 떨어뜨린다.
+      // 원본 사이클 완료 시 중복 지급하지 않고, 빛나는 전리품 5% 판정만 원본 개체당 1회 그대로 수행한다.
+      const dropViaShards = def.split && !def.black && shardDefForType(r.type).drop === def.drop;
+      if (!dropViaShards) addItem(def.drop, 1);
       if (Math.random() < CFG.SHINY_CHANCE) addItem(CFG.ITEMS[def.drop].shinyDrop, 1);
     }
     // 2026-12-28 6차: 몬스터 처치 시 강화석 직접 드랍 없음 — 강화석은 빛나는 전리품 교환·합성·분해로만 얻는다.
@@ -967,8 +994,9 @@
     r.alive = false; r.respawnAt = 0; r.burn = null;
     clearFx(r.id);
     if (def.split) {
-      // 분열체는 개별 보상 없음. 원본의 보상(EXP·점액·5% 빛나는 판정·처치 통계·퀘스트 카운트·리스폰 타이머)은
+      // 분열체는 개별 보상 없음. 원본의 1회성 보상(EXP·5% 빛나는 판정·처치 통계·퀘스트 카운트·리스폰 타이머)은
       // 분열체 4마리를 모두 처치한 시점에 ‘마지막 분열체 막타 플레이어’에게 원본 개체당 1회만 지급한다.
+      // 레드 슬라임의 적색빛 점액은 분열체 1마리마다 1개씩(4마리 = 4개 = 16G) 떨어진다.
       r.rewarded = false;
       const shDef = shardDefForType(r.type);
       r.shards.forEach(function (sh, i) {
@@ -986,7 +1014,7 @@
     save();
   }
 
-  // 분열체 1마리 처치 보상 (2026-12-28 6차 추가): 막타 플레이어에게 EXP +4 · 분열체 점액(4G) 1개.
+  // 분열체 1마리 처치 보상: 막타 플레이어에게 EXP +4 · 적색빛 점액(4G) 1개 (2026-12-28 8차 통합).
   // 블랙 레드 분열체(b_shard)는 보스 2페이즈 구성이라 exp 0 · drop null → 아무 것도 지급하지 않는다.
   function grantShardRewards(r, sh) {
     const def = shardDefForType(r.type);
@@ -1005,8 +1033,8 @@
     sfx('hit');
     const allDead = r.shards.every(function (s) { return !s.alive; });
     if (allDead) {
-      // 분열체 4마리 전멸 = 원본 처치 사이클 완료 → 마지막 분열체 막타 플레이어에게 원본 보상 1회 지급
-      // (원본 보상은 분열체 보상과 별개로 그대로 유지: EXP 15 · 레드 점액 · 일반 강화석 3 · 빛나는 5% · 15초 리스폰)
+      // 분열체 4마리 전멸 = 원본 처치 사이클 완료 → 마지막 분열체 막타 플레이어에게 원본 1회성 보상 지급
+      // (EXP 15 · 빛나는 전리품 5% 판정 · 처치 통계 · 퀘스트 카운트 · 15초 리스폰. 레드 적색빛 점액은 분열체 4마리가 각 1개씩 지급)
       r.lastHitBy = hitBy;
       if (!r.rewarded) { r.rewarded = true; grantKillRewards(r, hitBy); }
       if (r.def.respawn > 0) {
@@ -2071,7 +2099,7 @@
     buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
     setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
     enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
-    protectNeed: protectNeed, pickProtectTicket: pickProtectTicket, applicableProtectCount: applicableProtectCount, migrateProtectItems: migrateProtectItems,
+    protectNeed: protectNeed, pickProtectTicket: pickProtectTicket, applicableProtectCount: applicableProtectCount, migrateProtectItems: migrateProtectItems, migrateShardItems: migrateShardItems,
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,
     acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,

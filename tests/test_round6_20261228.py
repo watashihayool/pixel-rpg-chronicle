@@ -9,7 +9,7 @@
 ⑥ 소통창 필터: 플레이어 채팅 + 「(이름)이/가 “킹 슬라임” 격퇴!」 · 「“킹 슬라임” 격퇴 실패…」만 + 조사 이/가 판별
 ⑦ 공유 월드 상태 발행/수신(로컬 폴백 outbox + 원격 스냅샷 주입) · 막타(last hit) 귀속
 ⑧ 킹 슬라임 3페이즈 「최후의 발악 킹 슬라임」: HP 200 · 구르기(대미지 55) → 헤롱헤롱 3초 → 반복 → 격퇴 시 5:00 카운트다운·공지
-⑨ 강화석 직접 드랍 0 · 빛나는 전리품 교환으로만 획득(녹색→일반1 · 황색→일반2 · 적색→일반3 · 칠흑→정제1) · 분열체 1마리 EXP+4·분열체 점액(4G)+1
+⑨ 강화석 직접 드랍 0 · 빛나는 전리품 교환으로만 획득(녹색→일반1 · 황색→일반2 · 적색→일반3 · 칠흑→정제1) · 분열체 1마리 EXP+4·적색빛 점액(4G)+1 (4마리=4개=16G)
 ⑩ 사망: 아이템 1개당 15% 소실(무기 제외·칠흑빛 1개 보호) → 죽는 모션 1.5초 → 흑백 + 「사망하였습니다」 빨간색 + 「리스폰까지 남은 시간」 + 5.0→0.0 초 → 초록샘 마을 부활 모션
 ⑪ 방지권 (2026-12-28 7차 등급별 5종 · 파괴 시 1장 소모) — 필요 장수 +1~+5 0장 · +6 이상 1장
 스크린샷: /workspace/work/slime-rpg-shots/r6_*.png
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     check('③ 그린 HP 90 · 공격력 12', mc['green']['hp'] == 90 and mc['green']['atk'] == 12)
     check('③ 옐로우 HP 150 · 공격력 30', mc['yellow']['hp'] == 150 and mc['yellow']['atk'] == 30)
     check('③ 레드 HP 360 · 돌진 45 · 충격파 40 (범위 46)', mc['red']['hp'] == 360 and mc['red']['atk'] == 45 and mc['red']['shockDmg'] == 40 and mc['red']['shockRadius'] == 46)
-    check('③ 분열체 HP 30 · 공격력 9 (EXP 4 · 분열체 점액)', mc['shard']['hp'] == 30 and mc['shard']['atk'] == 9 and mc['shard']['exp'] == 4 and mc['shard']['drop'] == 'slime_shard')
+    check('③ 분열체 HP 30 · 공격력 9 (EXP 4 · 적색빛 점액)', mc['shard']['hp'] == 30 and mc['shard']['atk'] == 9 and mc['shard']['exp'] == 4 and mc['shard']['drop'] == 'slime_red')
     check('⑧ 최후의 발악 킹 슬라임 HP 200 · 구르기 대미지 55 · 헤롱헤롱 3.0초', mc['kf']['hp'] == 200 and mc['kf']['rollDmg'] == 55 and mc['kf']['dizzyTime'] == 3.0)
     check('③ 킹 1페이즈 기존 값 유지 (HP 1200 · 낙하 52 · 충격파 30)', mc['king']['hp'] == 1200 and mc['king']['landDmg'] == 52 and mc['king']['shockDmg'] == 30)
     rt_m = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; E.debug.warp('swamp', 300); E.debug.warp('nest', 300); return { y: E.rt.monsters['yellow_A'].maxHp, r: E.rt.monsters['red_A'].maxHp, sh: E.rt.monsters['red_A'].shards[0].hp, g: E.rt.monsters['green_A'].maxHp }; })())"))
@@ -382,17 +382,17 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30)"); page.wait_for_timeout(120)
     r1 = st()
     float1 = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
-    check('⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 분열체 점액 +1 (강화석 0)',
-          r1['exp'] - r_sp['exp'] == 4 and r1['items']['slime_shard'] - r_sp['items']['slime_shard'] == 1 and r1['stones'] == r_sp['stones']
-          and any('+4 EXP' in t for t in json.loads(float1)) and any('분열체 점액' in t for t in json.loads(float1)), (r1['exp'] - r_sp['exp'], r1['items']['slime_shard'] - r_sp['items']['slime_shard'], float1))
+    check('⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 적색빛 점액 +1 (강화석 0)',
+          r1['exp'] - r_sp['exp'] == 4 and r1['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and r1['stones'] == r_sp['stones']
+          and any('+4 EXP' in t for t in json.loads(float1)) and any('적색빛 점액' in t for t in json.loads(float1)), (r1['exp'] - r_sp['exp'], r1['items']['slime_red'] - r_sp['items']['slime_red'], float1))
     shot('r6_shard_reward')
     sh_hit = ev("JSON.stringify(__SLIME__.Engine.rt.monsters['red_A'].shards[0].lastHitBy)")
     check('⑨ 분열체 막타 귀속: 방금 처치한 분열체 lastHitBy 기록', sh_hit and json.loads(sh_hit).get('uid') == 'local', sh_hit)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(150)
     r4 = st()
-    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 · 분열체 점액 +4 + 원본 보상 1회 (EXP 15 · 적색빛 점액 +1) · 강화석 0',
-          r4['exp'] - r_sp['exp'] == 31 and r4['items']['slime_shard'] - r_sp['items']['slime_shard'] == 4 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and sum(r4['stones'].values()) == 0,
-          (r4['exp'] - r_sp['exp'], r4['items']['slime_shard'] - r_sp['items']['slime_shard'], r4['items']['slime_red'] - r_sp['items']['slime_red'], r4['stones']))
+    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 + 원본 1회성 보상 (EXP 15) = 총 +31 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0',
+          r4['exp'] - r_sp['exp'] == 31 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 4 and sum(r4['stones'].values()) == 0,
+          (r4['exp'] - r_sp['exp'], r4['items']['slime_red'] - r_sp['items']['slime_red'], r4['stones']))
     # 킹 슬라임 격퇴도 강화석 직접 드랍 없음
     ev("__SLIME__.Engine.debug.warp('boss', 220); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(200)
     ev("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(150)
@@ -414,14 +414,14 @@ with sync_playwright() as p:
           ex['out']['shiny_green'] == {'ok': True, 'stone': 'common', 'qty': 1} and ex['out']['shiny_yellow'] == {'ok': True, 'stone': 'common', 'qty': 2}
           and ex['out']['shiny_red'] == {'ok': True, 'stone': 'common', 'qty': 3} and ex['out']['shiny_black'] == {'ok': True, 'stone': 'uncommon', 'qty': 1}
           and ex['stones']['common'] == 6 and ex['stones']['uncommon'] == 1 and ex['items']['g'] == 0 and ex['items']['b'] == 0, ex)
-    # 전리품 상인 분열체 점액 판매가 4G
+    # 전리품 상인 적색빛 점액 판매가 4G
     ev("__SLIME__.Engine.debug.warp('town', 382); __SLIME__.UI.openNpc('loot_merchant')"); page.wait_for_timeout(120)
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
     loot_txt = page.inner_text('#modal-body')
-    g0 = st()['gold']; n0 = st()['items']['slime_shard']
-    page.click('#modal-body [data-sell="slime_shard"][data-qty="1"]'); page.wait_for_timeout(160)
+    g0 = st()['gold']; n0 = st()['items']['slime_red']
+    page.click('#modal-body [data-sell="slime_red"][data-qty="1"]'); page.wait_for_timeout(160)
     s = st()
-    check('⑨ 전리품 상인: 「분열체 점액」 판매가 4G (1개 판매 → +4 G)', '분열체 점액' in loot_txt and '개당 4 G' in loot_txt and s['gold'] - g0 == 4 and s['items']['slime_shard'] == n0 - 1, (g0, s['gold']))
+    check('⑨ 전리품 상인: 「적색빛 점액」 판매가 4G (1개 판매 → +4 G · 분열체 점액 항목 없음)', '적색빛 점액' in loot_txt and '개당 4 G' in loot_txt and '분열체 점액' not in loot_txt and '[data-sell="slime_shard"]' not in page.inner_html('#modal-body') and s['gold'] - g0 == 4 and s['items']['slime_red'] == n0 - 1, (g0, s['gold'], n0))
     ev("__SLIME__.UI.closeModal()")
     check('⑨ 칠흑빛 점액은 교환 대상이 아님 (exchangeShiny("slime_black") 거부)', ev("__SLIME__.Engine.exchangeShiny('slime_black').ok") is False)
 

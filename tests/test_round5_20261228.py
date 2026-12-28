@@ -108,7 +108,7 @@ with sync_playwright() as p:
     check('⑦ 옐로우 슬라임 처치 → 강화석 드랍 0개 (기존 EXP 6 · 황색빛 점액 +1 유지)',
           y1['stones']['common'] - y0['stones']['common'] == 0 and y1['exp'] - y0['exp'] == 6 and y1['items']['slime_yellow'] - y0['items']['slime_yellow'] == 1,
           (y0['stones']['common'], y1['stones']['common'], y1['exp'] - y0['exp']))
-    # 레드: 원본·분열체 모두 강화석 드랍 0 · 분열체 1마리마다 EXP +4 · 분열체 점액(4G) +1 · 원본 보상은 전멸 시 1회
+    # 레드: 원본·분열체 모두 강화석 드랍 0 · 분열체 1마리마다 EXP +4 · 적색빛 점액(4G) +1 (4마리=4개=16G) · 원본 1회성 보상은 전멸 시 1회
     ev("(() => { const E = __SLIME__.Engine; E.debug.warp('nest', 340); E.debug.setPos(340); const r = E.rt.monsters['red_A']; r.x = 372; r.state='idle'; r.cd = 99; })()"); page.wait_for_timeout(200)
     r0 = st()
     ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(140)
@@ -120,11 +120,11 @@ with sync_playwright() as p:
     check('⑦ 레드 슬라임: 분열·분열체·전멸 모두 강화석 드랍 0개',
           r_sp['stones']['common'] == r0['stones']['common'] and r_3['stones']['common'] == r0['stones']['common'] and r_4['stones']['common'] == r0['stones']['common'],
           (r_sp['stones']['common'] - r0['stones']['common'], r_3['stones']['common'] - r0['stones']['common'], r_4['stones']['common'] - r0['stones']['common']))
-    check('⑦ 분열체 1마리마다 EXP +4 · 분열체 점액(4G) +1 + 전멸 시 원본 보상 1회 (EXP 15 · 적색빛 점액 +1)',
-          r_3['exp'] - r0['exp'] == 12 and r_3['items']['slime_shard'] - r0['items']['slime_shard'] == 3
-          and r_4['exp'] - r0['exp'] == 31 and r_4['items']['slime_shard'] - r0['items']['slime_shard'] == 4 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 1,
-          (r_3['exp'] - r0['exp'], r_3['items']['slime_shard'] - r0['items']['slime_shard'], r_4['exp'] - r0['exp'], r_4['items']['slime_red'] - r0['items']['slime_red']))
-    check('⑦ 분열체 점액 아이템: 이름 「분열체 점액」 · 판매가 4G', ev("__SLIME__.CFG.ITEMS.slime_shard.name") == '분열체 점액' and ev("__SLIME__.CFG.ITEMS.slime_shard.price") == 4)
+    check('⑦ 분열체 1마리마다 EXP +4 · 적색빛 점액(4G) +1 (4마리=4개) + 전멸 시 원본 1회성 보상 (EXP 15)',
+          r_3['exp'] - r0['exp'] == 12 and r_3['items']['slime_red'] - r0['items']['slime_red'] == 3
+          and r_4['exp'] - r0['exp'] == 31 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 4,
+          (r_3['exp'] - r0['exp'], r_3['items']['slime_red'] - r0['items']['slime_red'], r_4['exp'] - r0['exp'], r_4['items']['slime_red'] - r0['items']['slime_red']))
+    check('⑦ 적색빛 점액 아이템: 이름 「적색빛 점액」 · 판매가 4G · 구 slime_shard 없음', ev("__SLIME__.CFG.ITEMS.slime_red.name") == '적색빛 점액' and ev("__SLIME__.CFG.ITEMS.slime_red.price") == 4 and ev("__SLIME__.CFG.ITEMS.slime_shard === undefined"))
     # 킹 슬라임 · 블랙 3종 · 3페이즈 모두 강화석 직접 드랍 없음
     ev("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(250)
     ev("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(250)
@@ -414,8 +414,8 @@ with sync_playwright() as p:
         texts_r.update(o['f'])
         if o['a']: alive_r = True
     bad_red = [t for t in texts_r if any(w in t for w in bad_words)]
-    check('③ 레드 슬라임(분열체 전멸 → 리스폰)에도 리스폰/재생성/등장 텍스트 0건 · 분열체 점액/적색빛 점액 안내만 · 리스폰은 정상 동작',
-          len(bad_red) == 0 and alive_r and any('적색빛 점액' in t or '분열체 점액' in t for t in texts_r), (bad_red, sorted(texts_r), alive_r))
+    check('③ 레드 슬라임(분열체 전멸 → 리스폰)에도 리스폰/재생성/등장 텍스트 0건 · 적색빛 점액 안내만 · 리스폰은 정상 동작',
+          len(bad_red) == 0 and alive_r and any('적색빛 점액' in t for t in texts_r) and not any('분열체 점액' in t for t in texts_r), (bad_red, sorted(texts_r), alive_r))
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])
     check('데스크톱 실패 네트워크 요청 0건', len(fails) == 0, fails[:5])

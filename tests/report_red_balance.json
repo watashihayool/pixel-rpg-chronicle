@@ -20,17 +20,17 @@
   [
    "① 레드 점프→충격파 패턴이 실제로 발동: 웅크림 예고(jwindup) → 점프(jump, 최고 높이 ≥ 15px) → 착지 충격파(shock)",
    true,
-   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.46001800000002}"
+   "{'jwindup': 8, 'jump': 12, 'shock': 8, 'jyMin': -45.61032700000001}"
   ],
   [
    "① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시",
    true,
-   "{'markFx': 18, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
+   "{'markFx': 19, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
   ],
   [
    "① 착지 충격파 피해(40 · DEF 없음) + 넉백: HP 999→959 · 플레이어가 밀려남 ≥ 5px",
    true,
-   "(959, 24)"
+   "(959, 24.000000000000114)"
   ],
   [
    "① 패턴 번갈아 발동: 충격파 뒤 pattern 0 → 다음엔 기존 돌진(windup → attack)",
@@ -93,5 +93,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 18:36:19"
+ "time": "2026-12-28 19:22:58"
 }

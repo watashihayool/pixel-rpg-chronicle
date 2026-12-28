@@ -313,3 +313,29 @@
 - 기본 무기(막대기)가 COMMON ★1뿐이라 `protect_2~5`의 "하위 등급 무기 적용"은 COMMON ★1 무기로, 적용 불가 경계는 `CFG.PROTECT.applicable/pick` 단위 검증으로 확인(상위 등급 무기는 아직 미구현).
 - 모달이 열린 상태의 `Tab`은 소통창을 건드리지 않도록 처리(모달 뒤 토글 방지). 요청이 "모달에서도 토글"이면 한 줄 수정 가능.
 - 브라우저 테스트 환경에서 `[` / `]` 는 Playwright `keyboard.press('[')`/`(']')`로 실제 keydown(BracketLeft/Right) 검증.
+
+
+## 2026-12-28 (8차) — 분열체 점액 → 적색빛 점액 통합 · 4G · 4마리 = 4개 = 16G · 세이브 마이그레이션
+요청 원문 (`꼬룸` 문서 `12월 > 28일` 탭, 2026-12-28 19:10): "오해한게 있어. 분열체의 점액이 적색빛 점액이야 / 너가 적색이랑 분열체의 점액이랑 다른게 아니야! / 적색빛 점액이 4G / 레드 슬라임이 분열체 4개가 되고 점액 1개씩 총 4개 떨어뜨리니까 총 16G"
+### 수정한 파일
+- `js/config.js`: `MONSTERS.shard.drop` `slime_shard` → `slime_red`(EXP 4 유지) · `ITEMS.slime_shard` 삭제 · `ITEMS.slime_red.price` 15 → **4**, 설명을 “분열체 4마리가 하나씩 · 4개(16골드)”로 갱신 · `ITEMS.shiny_red.price` 150 → **40** (기획서 8-2 빛나는 전리품 = 일반 판매가 ×10 규칙 유지).
+- `js/engine.js`: `migrateShardItems(st)` 추가 — 구 `items.slime_shard` 수량을 `items.slime_red`에 합산·키 삭제, `quickSlots`의 `slime_shard` → `slime_red` 치환(멱등 · `save()`/`loadGame()` 호출 · 변경 시 즉시 저장 · `Engine.migrateShardItems` 노출). `grantKillRewards()` — 분열형 레드(블랙 아님)의 원본 사이클 완료 시 `def.drop`(적색빛 점액)을 중복 지급하지 않고 EXP 15·5% 빛나는 적색빛 판정·처치 통계·퀘스트·리스폰만 1회 지급. `grantShardRewards()` 주석 갱신(분열체 1마리 = EXP +4 · 적색빛 점액 1개).
+- `js/art.js`: `slime_shard`(쪼개진 빨간 조각) 아이콘 분기 삭제 — 적색빛 점액은 기존 `slime_` 점액 방울 아이콘 사용.
+- `js/ui.js`: `LOOT_ORDER`에서 `slime_shard` 제거(적색빛 점액은 기존 `slime_red` 자리 그대로).
+- `index.html`: 캐시 버전 `?v=20261228g` → **`?v=20261228h`** (CSS+JS 10개).
+- `README.md` · `docs/GAME_DESIGN.md` · `docs/TECHNICAL_ARCHITECTURE.md`: 적색빛 점액 4G·분열체 드랍·4마리 16G·빛나는 적색빛 40G·`migrateShardItems` 반영.
+- 테스트: `tests/test_round8_20261228.py` **신규 25항목** · `verify_formulas.py` · `test_full.py` · `test_fix_20261227.py` · `test_round5_20261228.py` · `test_round6_20261228.py` · `test_live.py` 갱신.
+### 수정 사항
+1. **아이템 통합**: `slime_shard`(분열체 점액) 삭제, 레드 슬라임 분열체 드랍 = `slime_red`(적색빛 점액). 앱 소스(config·art·ui·engine 마이그레이션 제외)에 `slime_shard`/「분열체 점액」 잔재 0건.
+2. **가격**: 적색빛 점액 판매가 4 G. 빛나는 적색빛 점액은 일반가 ×10 규칙에 따라 40 G(전리품 상인 표시 `개당 40 G (일반 판매가 ×10)`).
+3. **드랍**: 레드 분열체 1마리 = 막타 플레이어 EXP +4 · 적색빛 점액 1개. 3마리 시점 EXP +12 · 적색빛 점액 +3. 4마리 전멸 시 EXP +31(분열체 16 + 원본 15) · 적색빛 점액 +4(원본 중복 없음) = 16 G · 빛나는 적색빛 5% 1회 · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰. 블랙 레드(보스 2페이즈)는 기존대로 분열체 보상 없음·원본 1회 보상.
+4. **UI**: 인벤토리 「적색빛 점액 ×4」 툴팁 `판매가 4 G` · 전리품 상인 「적색빛 점액 개당 4 G」 `전부(4)` 판매 시 토스트 `적색빛 점액 4개 판매 → +16 G` · 「분열체 점액」 항목/`data-sell="slime_shard"` 0.
+5. **마이그레이션**: `slime_shard 3 + slime_red 2` → `slime_red 5`, 저장 키 `slime_shard` 삭제, `quickSlots` `['slime_shard','slime_red',null]` → `['slime_red','slime_red',null]`. 재로드해도 5 유지(중복 합산 0), 0개 키도 삭제.
+### 테스트 결과 (모두 실행·통과)
+- `verify_formulas.py` ALL PASS (점액 3/6/4 G · 빛나는 30/60/40 G)
+- `test_round8_20261228.py` **25 / 25 PASS** — 설정·가격·드랍·플로팅·막타 귀속·4마리 16G·원본 중복 없음·인벤토리/툴팁/상점/판매 토스트·마이그레이션(합산·키 삭제·단축키 치환·멱등·0개 키)·앱 소스 잔재 0·`?v=20261228h` 10개·콘솔 에러 0·실패 요청 0.
+- `test_full.py` **117/117** · `test_fix_20261227.py` **69/69**(체크리스트 12/12) · `test_polish_20261228.py` **69/69** · `test_stone_unarmed_20261228.py` **51/51** · `test_round5_20261228.py` **36/36** · `test_round6_20261228.py` **87/87** · `test_round7_20261228.py` **66/66** · `test_red_balance_20261228.py` **18/18** · `test_quickslot_potion_20261228.py` **35/35** · `test_mobile.py` **13/13**.
+- 스크린샷(`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인): `r8_shard_drop.png`(분열체 처치 `+4 EXP` `+적색빛 점액`), `r8_inventory_red_slime.png`(적색빛 점액 ×4 · 툴팁 판매가 4 G · 4개(16골드)), `r8_loot_shop_4g.png`(전리품 상인 적색빛 점액 ×4 개당 4 G · 빛나는 적색빛 점액 개당 40 G), `r8_migrated_inventory.png`(마이그레이션 후 적색빛 점액 ×5 · 단축키 슬롯 2칸 치환 확인).
+### 남은 문제·확인 메모
+- 빛나는 적색빛 점액 판매가는 요청에 직접 수치가 없어 기획서 8-2의 “일반 판매가 ×10” 규칙에 따라 150 G → 40 G로 함께 조정했다. 150 G 유지가 원하는 방향이면 `ITEMS.shiny_red.price` 한 줄만 되돌리면 된다.
+- 원본 레드 슬라임 사이클 완료 시 적색빛 점액을 추가 지급하지 않도록 했다(요청 “총 4개 = 16G” 기준). 원본에서도 1개를 더 주길 원하면 `grantKillRewards()`의 `dropViaShards` 분기만 제거하면 된다.
