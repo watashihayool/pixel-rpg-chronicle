@@ -644,7 +644,9 @@
           const m = CFG.weaponStars(def);
           const n = w.enh + 1;
           const cost = Engine.enhanceCostFor(w);
-          if (!enhSelStone || !CFG.STONES[enhSelStone] || CFG.STONES[enhSelStone].stars < m) enhSelStone = Engine.defaultEnhanceStone(w);
+          if (!enhSelStone || !CFG.STONES[enhSelStone] || CFG.STONES[enhSelStone].stars < m || (st.stones[enhSelStone] || 0) < cost) {
+            enhSelStone = Engine.defaultEnhanceStone(w) || enhSelStone;
+          }
           const selKey = enhSelStone;
           const sel = CFG.STONES[selKey];
           const owned = st.stones[selKey] || 0;

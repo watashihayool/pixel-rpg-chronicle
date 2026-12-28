@@ -1,6 +1,6 @@
 {
- "passed": 44,
- "total": 44,
+ "passed": 45,
+ "total": 45,
  "results": [
   [
    "① 강화석 5종 정의: 일반·정제·희귀·영웅·전설 / 별 1~5",
@@ -50,7 +50,7 @@
   [
    "② 재장착 후 무기 스킬 슬롯 클릭 → 스킬 발동 + 시계형 쿨타임(conic-gradient · 남은 초 · cooling)",
    true,
-   "{'cd': 3.3333000000000004, 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 17.1deg, rgba(10, 8, 18, 0.86) 17.1deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '3.3', 'td': 'flex', 'cooling': True}"
+   "{'cd': 3.3334000000000006, 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 17.1deg, rgba(10, 8, 18, 0.86) 17.1deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '3.3', 'td': 'flex', 'cooling': True}"
   ],
   [
    "③ 인벤토리 강화석 5종 슬롯: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★ 표시",
@@ -103,19 +103,24 @@
    "(2, {'common': 10, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 8, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}, 6.5)"
   ],
   [
+   "③ 선택 강화석을 다 쓴 뒤 다시 열면: 보유 중인 사용 가능한 가장 낮은 별(정제) 자동 선택 · 강화 버튼 활성",
+   true,
+   "{'key': 'uncommon', 'btnDis': False}"
+  ],
+  [
    "③ ★2 무기(UNCOMMON, m=2): ★1 일반 강화석은 비활성 + \"별 부족\" 표시 · ★2 정제 이상만 선택 가능",
    true,
-   "({'key': 'common', 'on': False, 'disabled': True, 'have': '별 부족'}, {'key': 'uncommon', 'on': True, 'disabled': False, 'have': '×7'})"
+   "({'key': 'common', 'on': False, 'disabled': True, 'have': '별 부족'}, {'key': 'uncommon', 'on': True, 'disabled': False, 'have': '×8'})"
   ],
   [
    "③ ★2 무기에 ★1 강화석 엔진 직접 호출 → 거부(star) · 강화석 차감 0 · 단계 유지",
    true,
-   "({'ok': False, 'reason': 'star', 'stone': 'common', 'stoneStar': 1, 'needStar': 2}, {'common': 18, 'uncommon': 7, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 18, 'uncommon': 7, 'rare': 0, 'epic': 0, 'legend': 0})"
+   "({'ok': False, 'reason': 'star', 'stone': 'common', 'stoneStar': 1, 'needStar': 2}, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0})"
   ],
   [
    "③ ★2 무기(m=2) + ★2 정제 강화석(n=2, m=n) 강화 성공: +1 · 정제 5→3 (계수 2 → 필요 2개) · 공격력 12→13.2",
    true,
-   "(1, {'common': 18, 'uncommon': 7, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 18, 'uncommon': 5, 'rare': 0, 'epic': 0, 'legend': 0}, 13.200000000000001)"
+   "(1, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 10, 'uncommon': 6, 'rare': 0, 'epic': 0, 'legend': 0}, 13.200000000000001)"
   ],
   [
    "④ 강화석 합성·분해 탭: 5종 행 + 별 표시 · 일반은 합성만 / 전설은 분해만 / 중간 3종은 둘 다",
@@ -223,5 +228,5 @@
    "([], [])"
   ]
  ],
- "time": "2026-12-28 14:06:48"
+ "time": "2026-12-28 14:10:17"
 }

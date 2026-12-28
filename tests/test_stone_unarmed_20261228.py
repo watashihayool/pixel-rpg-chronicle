@@ -258,6 +258,13 @@ with sync_playwright() as p:
           and abs(after['stats']['weaponAtk'] - 6.5) < 1e-9, (w2['enh'], before['stones'], after['stones'], after['stats']['weaponAtk']))
     ev("Math.random = window.__origRandom || Math.random")
 
+    # 선택한 강화석이 부족해지면(다 쓴 뒤) 보유 중인 사용 가능한 강화석으로 자동 전환
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 3, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
+    page.wait_for_timeout(180)
+    auto = json.loads(ev("""JSON.stringify((() => { const on = document.querySelector('.enh-stone.on'); return { key: on ? on.dataset.stone : null, btnDis: document.getElementById('btn-do-enhance').disabled }; })())"""))
+    check('③ 선택 강화석을 다 쓴 뒤 다시 열면: 보유 중인 사용 가능한 가장 낮은 별(정제) 자동 선택 · 강화 버튼 활성',
+          auto['key'] == 'uncommon' and auto['btnDis'] is False, auto)
+
     # m > n 검증: ★2 무기(UNCOMMON)에 ★1 일반 강화석 → 비활성(별 부족) + 엔진 거부
     if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
     mm = json.loads(ev("""JSON.stringify((() => {
