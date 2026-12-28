@@ -41,7 +41,9 @@
   const iconCache = {};
 
   function $(id) { return document.getElementById(id); }
-  function f2(v) { return String(CFG.Enhance.fixed2(v)); }
+  // 2026-12-28 라운드 12: 숫자 표시 공통 규칙 — 일반 수치 1자리 내림(+k/m 축약), 강화 확률만 2자리 내림
+  function f2(v) { return CFG.Fmt.num(v); }
+  function fprob(v) { return CFG.Fmt.prob(v); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function ico(key) {
     if (!iconCache[key]) iconCache[key] = Render.iconURL(key);
@@ -568,7 +570,7 @@
     const isMax = s.lv >= CFG.PLAYER.maxLevel;
     const expNeed = isMax ? null : CFG.expNeed(s.lv);
     const expPct = isMax ? 100 : Math.min(100, (st.player.exp / expNeed) * 100);
-    const expTxt = isMax ? 'EXP MAX LEVEL' : ('EXP ' + st.player.exp + ' / ' + expNeed);
+    const expTxt = isMax ? 'EXP MAX LEVEL' : ('EXP ' + f2(st.player.exp) + ' / ' + f2(expNeed));
     const killed = st.stats.killed || {};
     const totalKills = Object.keys(killed).reduce(function (n, k) { return n + (killed[k] || 0); }, 0);
     let eqHTML;
@@ -581,21 +583,21 @@
         (sk ? '<div class="se-sub">우클릭 스킬 — ' + esc(sk.name) + ' (쿨다운 ' + sk.cooldown + '초)</div>' : '') +
         '</div></div>';
     } else {
-      eqHTML = '<div class="m-note">맨손 상태입니다. 기본 공격력 ' + s.atkBase + '로 공격해요.</div>';
+      eqHTML = '<div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(s.atkBase) + '로 공격해요.</div>';
     }
     el.modalBody.innerHTML = '<div class="status-panel" id="status-panel">' +
       '<div class="status-hero">' +
         '<div class="status-avatar" aria-hidden="true">' + personSilhouetteSVG() + '</div>' +
         '<div class="status-id"><div class="status-name" id="status-name">' + esc(Engine.playerName()) + '</div>' +
           '<div class="status-lv" id="status-lv">Lv.' + s.lv + ' · ' + esc(CFG.MAPS[st.player.map].name) + '</div>' +
-          '<div class="status-bar hp" id="status-hp"><i style="width:' + hpPct + '%"></i><span>HP ' + Math.ceil(hp) + ' / ' + hpMax + '</span></div>' +
+          '<div class="status-bar hp" id="status-hp"><i style="width:' + hpPct + '%"></i><span>HP ' + f2(hp) + ' / ' + f2(hpMax) + '</span></div>' +
           '<div class="status-bar exp" id="status-exp"><i style="width:' + expPct + '%"></i><span>' + expTxt + '</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="status-grid" id="status-grid">' +
         '<div class="status-cell"><small>최종 ATK</small><b id="status-atk">' + f2(s.finalAtk) + '</b></div>' +
-        '<div class="status-cell"><small>골드</small><b id="status-gold">' + st.player.gold + ' G</b></div>' +
-        '<div class="status-cell"><small>기본 ATK / 무기 ATK</small><b>' + s.atkBase + ' / +' + f2(s.weaponAtk) + '</b></div>' +
+        '<div class="status-cell"><small>골드</small><b id="status-gold">' + f2(st.player.gold) + ' G</b></div>' +
+        '<div class="status-cell"><small>기본 ATK / 무기 ATK</small><b>' + f2(s.atkBase) + ' / +' + f2(s.weaponAtk) + '</b></div>' +
         '<div class="status-cell"><small>공격 속도</small><b>' + f2(s.atkSpeed) + '/초</b></div>' +
         '<div class="status-cell"><small>치명타</small><b>' + f2(s.critRate) + '%</b></div>' +
         '<div class="status-cell"><small>화상 / 관통</small><b>' + f2(s.burnRate) + '% / ' + f2(s.armorPen) + '%</b></div>' +
@@ -603,7 +605,7 @@
       '<div class="m-sec"><div class="m-h">장착 무기</div>' + eqHTML + '</div>' +
       '<div class="m-sec"><div class="m-h">통계</div><div class="status-stats" id="status-stats">' +
         '처치 합계 <b>' + totalKills + '</b> 마리 (그린 ' + (killed.green || 0) + ' · 옐로우 ' + (killed.yellow || 0) + ' · 레드 ' + (killed.red || 0) + ' · 분열체 ' + (killed.shard || 0) + ' · 킹 ' + (killed.king || 0) + ')<br>' +
-        '사망 <b>' + (st.stats.deaths || 0) + '</b>회 · 보유 무기 <b>' + st.weapons.length + '</b>개 · 보유 물약 <b>' + (st.player.potions || 0) + '</b>개 · 골드 <b>' + st.player.gold + ' G</b>' +
+        '사망 <b>' + (st.stats.deaths || 0) + '</b>회 · 보유 무기 <b>' + st.weapons.length + '</b>개 · 보유 물약 <b>' + f2(st.player.potions || 0) + '</b>개 · 골드 <b>' + f2(st.player.gold) + ' G</b>' +
       '</div></div>' +
     '</div>';
   }
@@ -629,9 +631,9 @@
     const eqInfo = eq
       ? '<div class="m-enhbox"><div class="m-statline"><span>장착: <b>' + Engine.weaponDisplay(eq) + '</b></span><span>무기 공격력 <b>+' + Engine.weaponAtkDisplay(eq) + '</b></span><span>최종 공격력 <b>' + f2(s.finalAtk) + '</b></span></div>' +
         '<div class="m-note">우클릭 스킬 — <b>' + sk.name + '</b>: ' + sk.desc + ' · 쿨다운 ' + sk.cooldown + '초</div></div>'
-      : '<div class="m-enhbox"><div class="m-note">맨손 상태입니다. 기본 공격력 ' + s.atkBase + '로 공격합니다.</div></div>';
+      : '<div class="m-enhbox"><div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(s.atkBase) + '로 공격합니다.</div></div>';
     el.modalBody.innerHTML =
-      '<div class="m-statline"><span>Lv.<b>' + s.lv + '</b></span><span>기본 ATK <b>' + s.atkBase + '</b></span><span>무기 ATK <b>+' + f2(s.weaponAtk) + '</b></span><span>최종 ATK <b>' + f2(s.finalAtk) + '</b></span><span>공속 <b>' + f2(s.atkSpeed) + '/초</b></span><span>치명 <b>' + f2(s.critRate) + '%</b></span><span>화상 <b>' + f2(s.burnRate) + '%</b></span><span>관통 <b>' + f2(s.armorPen) + '%</b></span></div>' +
+      '<div class="m-statline"><span>Lv.<b>' + s.lv + '</b></span><span>기본 ATK <b>' + f2(s.atkBase) + '</b></span><span>무기 ATK <b>+' + f2(s.weaponAtk) + '</b></span><span>최종 ATK <b>' + f2(s.finalAtk) + '</b></span><span>공속 <b>' + f2(s.atkSpeed) + '/초</b></span><span>치명 <b>' + f2(s.critRate) + '%</b></span><span>화상 <b>' + f2(s.burnRate) + '%</b></span><span>관통 <b>' + f2(s.armorPen) + '%</b></span></div>' +
       eqInfo + '<div class="m-sec"><div class="m-h">보유 무기</div>' + rows + '</div>' +
       '<div class="m-note" style="margin-top:.5em">무기 등급: ' + CFG.GRADE_ORDER.map(function (g) { const G = CFG.GRADES[g]; return G.name + ' ' + '★'.repeat(G.stars); }).join(' / ') + '</div>';
     el.modalBody.querySelectorAll('[data-act="equip"]').forEach(function (b) { b.onclick = function () { Engine.setEquip(+b.dataset.uid); buildWeapon(); }; });
@@ -656,7 +658,7 @@
     const stoneKeys = Object.keys(CFG.STONES).filter(function (k) { return (st.stones[k] || 0) > 0; });
     const hasPotion = (st.player.potions || 0) > 0 || (st.quickSlots || []).indexOf('potion') >= 0;
     const protectKeys = CFG.PROTECT.order.filter(function (k) { return (st.items[k] || 0) > 0; });
-    let html = '<div class="m-gold">보유 골드 : <b>' + st.player.gold + ' G</b> · 물약 <b>' + st.player.potions + '개</b></div>';
+    let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b> · 물약 <b>' + f2(st.player.potions) + '개</b></div>';
     if (!hasPotion && !lootKeys.length && !stoneKeys.length && !protectKeys.length) {
       html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
     } else {
@@ -765,20 +767,20 @@
       return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL('potion') + '" alt="">' +
         '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '소비 아이템') + '</div></div></div>' +
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-        '<div class="tip-row"><span>보유</span><b>×' + (st.player.potions || 0) + '</b></div>' +
-        '<div class="tip-row"><span>회복</span><b>최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '%</b></div>' +
+        '<div class="tip-row"><span>보유</span><b>×' + f2(st.player.potions || 0) + '</b></div>' +
+        '<div class="tip-row"><span>회복</span><b>최대 HP의 ' + f2(CFG.POTION.healPct * 100) + '%</b></div>' +
         '<div class="tip-row"><span>쿨타임</span><b>' + CFG.POTION.cooldown + '초</b></div>' +
-        '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' + quickButtonsHTML(key);
+        '<div class="tip-row"><span>가격</span><b>' + f2(it.price) + ' G</b></div>' + quickButtonsHTML(key);
     }
     if (kind === 'protect' || key === 'protectTicket' || String(key).indexOf('protect_') === 0 || key === 'protect') {
       const pk = (String(key).indexOf('protect_') === 0 && CFG.ITEMS[key]) ? key : CFG.PROTECT_KEY;
       const it = CFG.ITEMS[pk];
       if (it) {
         const prStars = CFG.PROTECT.starsOf(pk);
-        const priceTxt = it.price != null ? (it.price + ' G (마커스의 무기 상점 · 판매 불가)') : '비매품 (획득처·가격 추후 결정)';
+        const priceTxt = it.price != null ? (f2(it.price) + ' G (마커스의 무기 상점 · 판매 불가)') : '비매품 (획득처·가격 추후 결정)';
         return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(pk) + '" alt=""><div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + ' · 무기 파괴 방지권 ' + '★'.repeat(prStars) + '</div></div></div>' +
           '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-          '<div class="tip-row"><span>보유</span><b>×' + (st.items[pk] || 0) + '</b></div>' +
+          '<div class="tip-row"><span>보유</span><b>×' + f2(st.items[pk] || 0) + '</b></div>' +
           '<div class="tip-row"><span>적용 가능 무기</span><b>' + esc(it.appliesText || '') + '</b></div>' +
           '<div class="tip-row"><span>필요 장수</span><b>+6~+10 1장 · +11~+15 2장 · +16~+20 3장</b></div>' +
           '<div class="tip-row"><span>소모</span><b>실제 파괴 판정 시에만 적용 가능한 가장 낮은 등급부터 필요 장수만큼 (성공·실패 시 미소모)</b></div>' +
@@ -791,7 +793,7 @@
       return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
         '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화석') + ' <span class="tip-stars">' + stoneStars(key) + '</span></div></div></div>' +
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-        '<div class="tip-row"><span>보유</span><b>×' + (st.stones[key] || 0) + '</b></div>' +
+        '<div class="tip-row"><span>보유</span><b>×' + f2(st.stones[key] || 0) + '</b></div>' +
         '<div class="tip-row"><span>사용 가능</span><b>' + (g ? g.name + ' ' + '★'.repeat(it.stars) : '★' + it.stars) + ' 무기 전용</b></div>' +
         '<div class="tip-row"><span>용도</span><b>브론의 대장간에서 무기 강화 재료로 사용</b></div>' + quickButtonsHTML(key);
     }
@@ -799,11 +801,11 @@
     let html = '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
       '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '전리품') + '</div></div></div>' +
       '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-      '<div class="tip-row"><span>보유</span><b>×' + (st.items[key] || 0) + '</b></div>' +
-      '<div class="tip-row"><span>판매가</span><b>' + it.price + ' G' + (it.shiny ? ' (일반 판매가 ×10)' : '') + '</b></div>';
+      '<div class="tip-row"><span>보유</span><b>×' + f2(st.items[key] || 0) + '</b></div>' +
+      '<div class="tip-row"><span>판매가</span><b>' + f2(it.price) + ' G' + (it.shiny ? ' (일반 판매가 ×10)' : '') + '</b></div>';
     if (it.shiny && CFG.PROVISIONAL.SHINY_EXCHANGE[key]) {
       const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
-      html += '<div class="tip-row"><span>브론의 대장간 교환</span><b>1개 → ' + esc(CFG.STONES[ex.stone].name) + ' ' + ex.qty + '개</b></div>';
+      html += '<div class="tip-row"><span>브론의 대장간 교환</span><b>1개 → ' + esc(CFG.STONES[ex.stone].name) + ' ' + f2(ex.qty) + '개</b></div>';
     }
     html += quickButtonsHTML(key);
     return html;
@@ -851,17 +853,17 @@
     }
     if (i === 2) {
       const slain = !!(st.flags.kingSlain || (st.stats.killed && st.stats.killed.king > 0));
-      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유');
+      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + f2(st.items.slime_black || 0) + '개 보유');
     }
     if (i === 3) {
-      return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개';
+      return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + f2(st.items.slime_black || 0) + '개';
     }
     return '';
   }
   function subProgressText(q, st) {
     const status = st.quests.subs[q.id];
     if (status === 'ready') return '목표 달성! NPC에게 보고하세요.';
-    if (status === 'done') return '완료 · 보상 ' + q.reward + 'G 수령';
+    if (status === 'done') return '완료 · 보상 ' + f2(q.reward) + 'G 수령';
     if (status === 'available') return '수령 대기 — ' + W.NPCS[q.npc].name + '에게 말을 거세요';
     if (q.type === 'kill') return '진행 ' + Math.min(q.count, st.quests.subProg[q.id] || 0) + ' / ' + q.count + ' 처치';
     if (q.type === 'collect') return '보유 ' + (st.items[q.item] || 0) + ' / ' + q.count + ' (' + CFG.ITEMS[q.item].name + ')';
@@ -1023,13 +1025,13 @@
       '</div>';
     const bannerTxt = busy && anim === 'attempt' ? '강화 중…' : (enhLog.text || '');
     if (bannerTxt) html += '<div class="enh2-banner m-log ' + (enhLog.cls || '') + '" id="enh-banner">' + esc(bannerTxt) + '</div>';
-    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 확률</small><b>' + f2(ps) + '%</b></div>' +
-      '<div class="m-enhcell fail"><small>실패 확률</small><b>' + f2(pf) + '%</b></div>' +
-      '<div class="m-enhcell dest"><small>파괴 확률</small><b>' + f2(pd) + '%</b></div></div>';
-    // 현재 효과 → 강화 효과 (ATK +5 → ATK +6 (+1)) — 기존 강화 공식 그대로
-    const curAtk = CFG.Enhance.fixed2(CFG.Enhance.weaponAtk(def.atk, enhBefore));
-    const nextAtk = CFG.Enhance.fixed2(CFG.Enhance.weaponAtk(def.atk, n));
-    const diffAtk = CFG.Enhance.fixed2(def.atk * (CFG.Enhance.atkPct(n) - CFG.Enhance.atkPct(enhBefore)) / 100);
+    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 확률</small><b>' + fprob(ps) + '%</b></div>' +
+      '<div class="m-enhcell fail"><small>실패 확률</small><b>' + fprob(pf) + '%</b></div>' +
+      '<div class="m-enhcell dest"><small>파괴 확률</small><b>' + fprob(pd) + '%</b></div></div>';
+    // 현재 효과 → 강화 효과 (ATK +5 → ATK +6 (+1)) — 기존 강화 공식 그대로 · 라운드 12: 표시 1자리 내림
+    const curAtk = CFG.Fmt.num(CFG.Enhance.weaponAtk(def.atk, enhBefore));
+    const nextAtk = CFG.Fmt.num(CFG.Enhance.weaponAtk(def.atk, n));
+    const diffAtk = CFG.Fmt.num(def.atk * (CFG.Enhance.atkPct(n) - CFG.Enhance.atkPct(enhBefore)) / 100);
     html += '<div class="enh2-ecmp" id="enh2-effect">' +
       '<div class="enh2-ecell cur"><small>현재 효과</small><b>ATK +' + curAtk + '</b></div>' +
       '<div class="enh2-ecell next"><small>강화 효과</small><b>ATK +' + nextAtk + ' <span class="enh2-ediff">(+' + diffAtk + ')</span></b></div>' +
@@ -1103,8 +1105,8 @@
           const k = row.item, it = CFG.ITEMS[k], have = st.items[k] || 0, ex = CFG.PROVISIONAL.SHINY_EXCHANGE[k];
           html += '<div class="ex-row" data-ex-row="' + k + '">' +
             '<span class="ex-branch" aria-hidden="true">└</span>' + ico(k) +
-            '<div class="ex-main"><div class="ex-top"><span class="ex-item-name">' + esc(it.name) + '</span> <span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span><span class="ex-area">' + esc(row.area) + '</span></div>' +
-            '<div class="ex-sub">교환 시 ' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + ex.qty + '개로 교환</div></div>' +
+            '<div class="ex-main"><div class="ex-top"><span class="ex-item-name">' + esc(it.name) + '</span> <span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + f2(have) + '</span><span class="ex-area">' + esc(row.area) + '</span></div>' +
+            '<div class="ex-sub">교환 시 ' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + f2(ex.qty) + '개로 교환</div></div>' +
             '<div class="ex-act"><button type="button" class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
         });
         html += '</div>';
@@ -1120,19 +1122,34 @@
     if (op === 'decomp') { if (i <= 0) return null; return { to: order[i - 1], per: CFG.STONE_RULES.decompSame, out: CFG.STONE_RULES.decompOut }; }
     return null;
   }
+  // 2026-12-28 라운드 12: 분해 목표 등급 선택지 — ★1 ~ ★(원본-1) · 결과 배수 2^(원본-목표)
+  function decompOptions(stone) { return stone ? Engine.decompTargets(stone) : []; }
+  function resultValidFor(stone, op, to) {
+    if (!stone || !op || !to) return false;
+    const inf = synthToInfo(stone, op);
+    if (!inf) return false;
+    if (op === 'synth') return to === inf.to;
+    return decompOptions(stone).some(function (o) { return o.key === to; });
+  }
   function synthPreview(syn) {
     if (!syn.stone || !syn.count || !syn.op) return null;
     const info = synthToInfo(syn.stone, syn.op);
     if (!info) return null;
-    let got, need;
+    let got, need, to;
     if (syn.op === 'synth') {
       need = Math.floor(syn.count / CFG.STONE_RULES.synthSame) * CFG.STONE_RULES.synthSame;
       got = need > 0 ? (need / CFG.STONE_RULES.synthSame) * CFG.STONE_RULES.synthOut : 0;
+      to = info.to;
     } else {
+      // 분해: 목표 등급(syn.to) 미선택 시 결과 칸 비어 있음 → 실제 개수는 목표 선택 후 확정
+      const opts = decompOptions(syn.stone);
+      const pick = syn.to ? opts.find(function (o) { return o.key === syn.to; }) : null;
+      if (!pick) return { to: null, need: syn.count * CFG.STONE_RULES.decompSame, got: 0, options: opts };
       need = syn.count * CFG.STONE_RULES.decompSame;
-      got = syn.count * CFG.STONE_RULES.decompOut;
+      got = syn.count * pick.mult;
+      to = pick.key;
     }
-    return { to: info.to, need: need, got: got };
+    return { to: to, need: need, got: got };
   }
   function buildSynthHTML(st) {
     const syn = synthSel;
@@ -1141,13 +1158,13 @@
     const prev = synthPreview(syn);
     const have = syn.stone ? (st.stones[syn.stone] || 0) : 0;
     const infoTo = (syn.stone && syn.op) ? synthToInfo(syn.stone, syn.op) : null;
-    const resOk = !!(syn.to && infoTo && syn.to === infoTo.to);
+    const resOk = !!(syn.to && syn.stone && syn.op && resultValidFor(syn.stone, syn.op, syn.to));
     let html = '<div class="forge-subhead"><button type="button" class="pix-btn small" id="forge-back">← 강화석</button><span class="m-h">분해 합성</span></div>';
     html += '<div class="synth-slots" id="synth-slots">';
     html += '<button type="button" class="synth-slot' + (syn.stone ? ' filled' : '') + '" data-slot="stone" id="synth-slot-stone"><small>강화석</small>' +
       (syn.stone ? '<span class="ss-fill"><img src="' + Render.iconURL(syn.stone) + '" alt=""><b>' + esc(CFG.STONES[syn.stone].name) + '</b><em class="stars-inline">' + stoneStars(syn.stone) + '</em></span>' : '<span class="ss-empty">선택</span>') + '</button>';
     html += '<button type="button" class="synth-slot' + (syn.count ? ' filled' : '') + '" data-slot="count" id="synth-slot-count"><small>개수</small>' +
-      (syn.count ? '<span class="ss-fill"><b>' + syn.count + '개</b></span>' : '<span class="ss-empty">선택</span>') + '</button>';
+      (syn.count ? '<span class="ss-fill"><b>' + f2(syn.count) + '개</b></span>' : '<span class="ss-empty">선택</span>') + '</button>';
     const opLabel = syn.op === 'synth' ? '합성' : syn.op === 'decomp' ? '분해' : null;
     html += '<button type="button" class="synth-slot' + (syn.op ? ' filled' : '') + '" data-slot="op" id="synth-slot-op"><small>분해/합성</small>' +
       (syn.op ? '<span class="ss-fill">' + uiIco(syn.op === 'synth' ? 'synth' : 'decomp') + '<b>' + opLabel + '</b></span>' : '<span class="ss-empty">선택</span>') + '</button>';
@@ -1155,7 +1172,7 @@
     let resHtml = '<span class="ss-empty">선택</span>';
     if (resOk) {
       const got = (prev && prev.need > 0) ? prev.got : 0;
-      resHtml = '<span class="ss-fill"><img src="' + Render.iconURL(syn.to) + '" alt=""><b>' + esc(CFG.STONES[syn.to].name) + '</b><em class="stars-inline">' + stoneStars(syn.to) + '</em>' + (got ? '<i class="ss-got">×' + got + '</i>' : '') + '</span>';
+      resHtml = '<span class="ss-fill"><img src="' + Render.iconURL(syn.to) + '" alt=""><b>' + esc(CFG.STONES[syn.to].name) + '</b><em class="stars-inline">' + stoneStars(syn.to) + '</em>' + (got ? '<i class="ss-got">×' + f2(got) + '</i>' : '') + '</span>';
     }
     html += '<button type="button" class="synth-slot result' + (resOk ? ' filled' : '') + '" data-slot="result" id="synth-slot-result"><small>결과</small>' + resHtml + '</button>';
     html += '</div>';
@@ -1167,7 +1184,8 @@
       let why = '';
       if (!infoTo) why = '이 강화석으로는 선택한 작업을 할 수 없어요.';
       else if (syn.op === 'synth' && prev && prev.need <= 0) why = '합성하려면 같은 강화석이 3개 이상 필요해요.';
-      else if (prev && prev.need > have) why = '보유량이 부족해요 (' + CFG.STONES[syn.stone].name + ' ' + prev.need + '개 필요 / 보유 ' + have + '개).';
+      else if (!resOk) why = '결과 등급을 선택해 주세요.';
+      else if (prev && prev.need > have) why = '보유량이 부족해요 (' + CFG.STONES[syn.stone].name + ' ' + f2(prev.need) + '개 필요 / 보유 ' + f2(have) + '개).';
       html += '<div class="synth-exec-row"><button type="button" class="pix-btn primary" id="synth-exec" ' + (valid ? '' : 'disabled') + '>' + opName + '</button>' +
         (why ? '<span class="synth-why" id="synth-why">' + esc(why) + '</span>' : '') + '</div>';
     }
@@ -1177,7 +1195,7 @@
           const it = CFG.STONES[k], n = st.stones[k] || 0, on = syn.stone === k;
           return '<button type="button" class="sp-row' + (on ? ' on' : '') + '" data-spick-stone="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
             '<span class="sp-check" aria-hidden="true">' + (on ? '■' : '□') + '</span><img src="' + Render.iconURL(k) + '" alt="">' +
-            '<span class="sp-name">' + esc(it.name) + ' <span class="stars-inline">' + stoneStars(k) + '</span></span><span class="sp-have">(x' + n + ')</span></button>';
+            '<span class="sp-name">' + esc(it.name) + ' <span class="stars-inline">' + stoneStars(k) + '</span></span><span class="sp-have">(x' + f2(n) + ')</span></button>';
         }).join('') +
         '</div><div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
     } else if (syn.picker === 'count') {
@@ -1188,15 +1206,14 @@
       html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box sp-count"><div class="sp-title">개수 선택</div>' +
         (noStone ? '<div class="sp-empty-note">강화석을 먼저 선택해 주세요.</div>' : noHave ? '<div class="sp-empty-note">보유량이 0개라 개수를 정할 수 없어요.</div>' :
           '<div class="sp-count-view"><button type="button" class="pix-btn small" data-cnt="inc" ' + (cur >= max ? 'disabled' : '') + '>▲</button>' +
-          '<b id="sp-count-val">' + cur + '개</b>' +
+          '<b id="sp-count-val">' + f2(cur) + '개</b>' +
           '<button type="button" class="pix-btn small" data-cnt="dec" ' + (cur <= 1 ? 'disabled' : '') + '>▼</button></div>' +
+          // 2026-12-28 23:34 요청: [+10] [+100] [Max] 버튼만 (누르면 현재 값에 추가·1~최대 클램프, 불가능하면 최대)
           '<div class="sp-count-quick">' +
-          '<button type="button" class="pix-btn small" data-cnt="-100" ' + (cur <= 1 ? 'disabled' : '') + '>-100</button>' +
-          '<button type="button" class="pix-btn small" data-cnt="-10" ' + (cur <= 1 ? 'disabled' : '') + '>-10</button>' +
           '<button type="button" class="pix-btn small" data-cnt="10" ' + (cur >= max ? 'disabled' : '') + '>+10</button>' +
           '<button type="button" class="pix-btn small" data-cnt="100" ' + (cur >= max ? 'disabled' : '') + '>+100</button>' +
           '<button type="button" class="pix-btn small" data-cnt="max">Max</button></div>' +
-          '<div class="sp-hint">보유 ' + max + '개 · 최소 1개 ~ 최대 ' + max + '개</div>') +
+          '<div class="sp-hint">보유 ' + f2(max) + '개 · 최소 1개 ~ 최대 ' + f2(max) + '개</div>') +
         '<div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
     } else if (syn.picker === 'op') {
       const dOk = !syn.stone || !!synthToInfo(syn.stone, 'decomp');
@@ -1211,18 +1228,27 @@
           '<div class="sp-empty-note">강화석과 분해/합성을 먼저 선택해 주세요.</div>' +
           '<div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
       } else {
-        const rk = infoTo.to, rit = CFG.STONES[rk], rn = st.stones[rk] || 0, ron = syn.to === rk;
+        // 합성: 바로 위 등급 1개 · 분해: ★1 ~ ★(원본-1) 등급을 골라 분해 (라운드 12)
+        const rows = syn.op === 'decomp'
+          ? decompOptions(syn.stone).map(function (o) { return { key: o.key, mult: o.mult }; })
+          : [{ key: infoTo.to, mult: CFG.STONE_RULES.synthOut }];
         html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box"><div class="sp-title">결과 선택</div><div class="sp-list">' +
-          '<button type="button" class="sp-row' + (ron ? ' on' : '') + '" data-spick-result="' + rk + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' +
-          '<span class="sp-check" aria-hidden="true">' + (ron ? '■' : '□') + '</span><img src="' + Render.iconURL(rk) + '" alt="">' +
-          '<span class="sp-name">' + esc(rit.name) + ' <span class="stars-inline">' + stoneStars(rk) + '</span></span><span class="sp-have">(x' + rn + ')</span></button>' +
+          rows.map(function (o) {
+            const rk = o.key, rit = CFG.STONES[rk], rn = st.stones[rk] || 0, ron = syn.to === rk;
+            const gain = syn.op === 'decomp' ? ('×' + f2((syn.count || 1) * o.mult)) : '';
+            return '<button type="button" class="sp-row' + (ron ? ' on' : '') + '" data-spick-result="' + rk + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' +
+              '<span class="sp-check" aria-hidden="true">' + (ron ? '■' : '□') + '</span><img src="' + Render.iconURL(rk) + '" alt="">' +
+              '<span class="sp-name">' + esc(rit.name) + ' <span class="stars-inline">' + stoneStars(rk) + '</span></span>' +
+              (gain ? '<span class="sp-gain">' + gain + '</span>' : '') +
+              '<span class="sp-have">(x' + f2(rn) + ')</span></button>';
+          }).join('') +
           '</div><div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
       }
     }
     if (syn.result) {
       const r = syn.result;
       html += '<div class="sp-overlay" id="synth-result"><div class="sp-box sp-result-box">' +
-        '<div class="sp-result-text" id="synth-result-text"><img src="' + Render.iconURL(r.to) + '" alt=""><b>' + esc(CFG.STONES[r.to].name) + ' ' + stoneStars(r.to) + ' (x' + r.got + ') 획득!</b></div>' +
+        '<div class="sp-result-text" id="synth-result-text"><img src="' + Render.iconURL(r.to) + '" alt=""><b>' + esc(CFG.STONES[r.to].name) + ' ' + stoneStars(r.to) + ' (x' + f2(r.got) + ') 획득!</b></div>' +
         '<div class="sp-foot"><button type="button" class="pix-btn primary" id="synth-result-close">닫기</button></div></div></div>';
     }
     return html;
@@ -1374,7 +1400,7 @@
         const hv = st.stones[k] || 0;
         if (synthSel.count && synthSel.count > hv) synthSel.count = hv > 0 ? hv : null;
         if (synthSel.op && !synthToInfo(k, synthSel.op)) synthSel.op = null;
-        if (synthSel.to) { const inf = synthSel.op ? synthToInfo(k, synthSel.op) : null; if (!inf || inf.to !== synthSel.to) synthSel.to = null; }
+        if (synthSel.to && !resultValidFor(k, synthSel.op, synthSel.to)) synthSel.to = null;
         buildForge();
       };
     });
@@ -1385,10 +1411,11 @@
         if (max <= 0) return;
         let cur = synthSel.count || 1;
         const act = b.dataset.cnt;
+        // 2026-12-28 23:34: [+10] [+100] [Max] — 누르면 현재 값에 추가(1~최대 클램프, 넘치면 최대)
         if (act === 'inc') cur = Math.min(max, cur + 1);
         else if (act === 'dec') cur = Math.max(1, cur - 1);
         else if (act === 'max') cur = max;
-        else cur = Math.min(max, Math.max(1, cur + (+act || 0)));   // 2026-12-28 추가 요청: [-100][-10][+10][+100] 는 현재 값에 더하기/빼기 (1~max 클램프)
+        else cur = Math.min(max, Math.max(1, cur + (+act || 0)));
         synthSel.count = cur;
         buildForge();
       };
@@ -1397,7 +1424,7 @@
       b.onclick = function () {
         if (b.disabled) return;
         synthSel.op = b.dataset.spickOp;
-        if (synthSel.to) { const inf = synthToInfo(synthSel.stone, synthSel.op); if (!inf || inf.to !== synthSel.to) synthSel.to = null; }
+        if (synthSel.to && !resultValidFor(synthSel.stone, synthSel.op, synthSel.to)) synthSel.to = null;
         synthSel.picker = null;
         buildForge();
       };
@@ -1416,9 +1443,8 @@
     withLock(function () {
       const syn = synthSel;
       if (!syn.stone || !syn.count || !syn.op || !syn.to) return;
-      const inf = synthToInfo(syn.stone, syn.op);
-      if (!inf || inf.to !== syn.to) return;
-      const r = syn.op === 'synth' ? Engine.synthesizeStone(syn.stone, syn.count) : Engine.decomposeStone(syn.stone, syn.count);
+      if (!resultValidFor(syn.stone, syn.op, syn.to)) return;
+      const r = syn.op === 'synth' ? Engine.synthesizeStone(syn.stone, syn.count) : Engine.decomposeStone(syn.stone, syn.count, syn.to);
       if (!r.ok) {
         toast(r.reason === 'stones' ? '보유량이 부족해요.' : r.reason === 'count' ? '개수가 부족해요.' : '실행할 수 없어요.');
         Audio.play('deny'); buildForge(); return;
@@ -1705,13 +1731,13 @@
       } else {
         const status = st.quests.subs[q.id];
         if (status === 'available') {
-          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br>“' + q.desc + '”<br>보상: <b>' + q.reward + ' G</b></div>' +
+          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br>“' + q.desc + '”<br>보상: <b>' + f2(q.reward) + ' G</b></div>' +
             '<div class="dlg-btns"><button class="pix-btn primary" data-act="accept" data-q="' + q.id + '">퀘스트 수령</button><button class="pix-btn" data-act="close">닫기</button></div>';
         } else if (status === 'active') {
           body = '<div class="dlg-text">진행 중인 부탁이 있어요.<br><b>' + q.title + '</b> — ' + q.desc + '<br>▶ ' + subProgressText(q, st) + '</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
         } else if (status === 'ready') {
-          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br><b>' + q.title + '</b> — 목표를 달성했네요! 보고해 주세요.<br>보상: <b>' + q.reward + ' G</b></div>' +
-            '<div class="dlg-btns"><button class="pix-btn primary" data-act="report" data-q="' + q.id + '">보고하기 (+' + q.reward + 'G)</button><button class="pix-btn" data-act="close">닫기</button></div>';
+          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br><b>' + q.title + '</b> — 목표를 달성했네요! 보고해 주세요.<br>보상: <b>' + f2(q.reward) + ' G</b></div>' +
+            '<div class="dlg-btns"><button class="pix-btn primary" data-act="report" data-q="' + q.id + '">보고하기 (+' + f2(q.reward) + 'G)</button><button class="pix-btn" data-act="close">닫기</button></div>';
         } else {
           body = '<div class="dlg-text">' + npc.lines[0] + '</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
         }
@@ -1735,28 +1761,28 @@
   }
   function buildShop(npcId) {
     const st = Engine.getState();
-    let html = '<div class="m-gold">보유 골드 : <b>' + st.player.gold + ' G</b></div>';
+    let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b></div>';
     if (npcId === 'weapon_merchant') {
       const price = CFG.PROVISIONAL.STICK_PRICE;
       const pk = CFG.PROTECT_KEY;
       const pr = CFG.ITEMS[pk], pprice = pr.price, phave = st.items[pk] || 0;
       html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">공격력 +5 · 고유 스킬 「메가 스매시」</div></div>' +
-        '<div class="m-act"><span class="m-price">' + price + ' G</span><button type="button" class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag">무기 파괴 방지권</span><span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">' + esc(pr.appliesText) + ' · +6~+10 1장 · +11~+15 2장 · +16~+20 3장</div></div>' +
-        '<div class="m-act"><span class="m-price">' + pprice + ' G</span><button type="button" class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>';
+        '<div class="m-act"><span class="m-price">' + f2(price) + ' G</span><button type="button" class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
+        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag">무기 파괴 방지권</span><span class="m-tag on">보유 ' + f2(phave) + '개</span></div><div class="m-sub">' + esc(pr.appliesText) + ' · +6~+10 1장 · +11~+15 2장 · +16~+20 3장</div></div>' +
+        '<div class="m-act"><span class="m-price">' + f2(pprice) + ' G</span><button type="button" class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>';
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
-      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초</div></div>' +
-        '<div class="m-act"><span class="m-price">' + price + ' G</span><button type="button" class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>';
+      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + f2(st.player.potions) + '개</span></div><div class="m-sub">최대 HP의 ' + f2(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초</div></div>' +
+        '<div class="m-act"><span class="m-price">' + f2(price) + ' G</span><button type="button" class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>';
     } else if (npcId === 'loot_merchant') {
       LOOT_ORDER.forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
         const sellable = Engine.itemSellable(k);
-        let sub = '개당 ' + it.price + ' G' + (it.shiny === true ? ' (×10)' : '');
-        html += '<div class="m-row" data-loot-row="' + k + '">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span></div><div class="m-sub">' + sub + '</div></div>' +
+        let sub = '개당 ' + f2(it.price) + ' G' + (it.shiny === true ? ' (×10)' : '');
+        html += '<div class="m-row" data-loot-row="' + k + '">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + f2(have) + '</span></div><div class="m-sub">' + sub + '</div></div>' +
           '<div class="m-act"><button type="button" class="pix-btn" data-sell="' + k + '" data-qty="1" ' + (sellable > 0 ? '' : 'disabled') + '>1개</button>' +
-          '<button type="button" class="pix-btn" data-sell="' + k + '" data-qty="all" ' + (sellable > 0 ? '' : 'disabled') + '>전부(' + sellable + ')</button></div></div>';
+          '<button type="button" class="pix-btn" data-sell="' + k + '" data-qty="all" ' + (sellable > 0 ? '' : 'disabled') + '>전부(' + f2(sellable) + ')</button></div></div>';
       });
     }
     html += '<div class="m-foot"><button type="button" class="pix-btn" id="shop-close-btn">닫기</button></div>';
@@ -1770,7 +1796,7 @@
           else if (b.dataset.buy === 'protect') r = Engine.buyProtect();
           else r = Engine.buyPotion();
           if (!r.ok) {
-            if (r.reason === 'gold') toast('골드가 부족해요. (' + r.need + ' G 필요)');
+            if (r.reason === 'gold') toast('골드가 부족해요. (' + f2(r.need) + ' G 필요)');
             Audio.play('deny');
           }
           buildShop(npcId);
@@ -1784,7 +1810,7 @@
           const k = b.dataset.sell;
           const qty = b.dataset.qty === 'all' ? null : 1;
           const r = Engine.sellItem(k, qty);
-          if (r.ok) toast(CFG.ITEMS[k].name + ' ' + r.qty + '개 판매 → +' + r.gold + ' G');
+          if (r.ok) toast(CFG.ITEMS[k].name + ' ' + f2(r.qty) + '개 판매 → +' + f2(r.gold) + ' G');
           else { toast('판매할 아이템이 없어요.'); Audio.play('deny'); }
           buildShop(npcId);
         });
@@ -2032,16 +2058,16 @@
     if (hn && hn.textContent !== Engine.playerName()) hn.textContent = Engine.playerName();
     const hpMax = s.hpMax, hp = Math.max(0, Math.min(hpMax, st.player.hp));
     $('hud-hp-fill').style.width = (hp / hpMax * 100) + '%';
-    $('hud-hp-text').textContent = Math.ceil(hp) + ' / ' + hpMax;
+    $('hud-hp-text').textContent = f2(hp) + ' / ' + f2(hpMax);
     if (s.lv >= CFG.PLAYER.maxLevel) {
       $('hud-exp-fill').style.width = '100%';
       $('hud-exp-text').textContent = 'MAX LEVEL';
     } else {
       $('hud-exp-fill').style.width = Math.min(100, st.player.exp / CFG.expNeed(s.lv) * 100) + '%';
-      $('hud-exp-text').textContent = 'EXP ' + st.player.exp + ' / ' + CFG.expNeed(s.lv);
+      $('hud-exp-text').textContent = 'EXP ' + f2(st.player.exp) + ' / ' + f2(CFG.expNeed(s.lv));
     }
     $('hud-atk').textContent = f2(s.finalAtk);
-    $('hud-gold').textContent = st.player.gold;
+    $('hud-gold').textContent = f2(st.player.gold);
     // 사망 · 리스폰 오버레이 (죽는 모션 뒤 화면 흑백 + 5.0 → 0.0 초 카운트다운)
     const dd = Engine.rt.death;
     const stageEl = el.stage, dov = $('death-overlay');
@@ -2057,7 +2083,7 @@
       if (dov && !dov.classList.contains('hidden')) dov.classList.add('hidden');
     }
     const dpn = $('dock-potion-n');
-    if (dpn) dpn.textContent = st.player.potions;
+    if (dpn) dpn.textContent = f2(st.player.potions);
     updateQuickSlots();
     // 메인 퀘스트 한 줄
     let qt = '';
@@ -2086,7 +2112,7 @@
           if (!r) return;
           const hp2 = Math.max(0, r.hp), mx = r.maxHp;
           $('bps-' + id).style.width = (hp2 / mx * 100) + '%';
-          $('bpn-' + id).textContent = Math.ceil(hp2) + ' / ' + mx;
+          $('bpn-' + id).textContent = f2(hp2) + ' / ' + f2(mx);
           const subAlive = !!(r.shards && r.shards.some(function (s) { return s.alive; }));
           const row = $('bpr-' + id);
           if (row) row.classList.toggle('dead', !r.alive && !subAlive && hp2 <= 0);
@@ -2111,14 +2137,14 @@
         $('boss-track').classList.remove('hidden');
         $('boss-phase2').classList.add('hidden');
         $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
-        $('boss-hp-text').textContent = Math.ceil(Math.max(0, k.hp)) + ' / ' + k.maxHp;
+        $('boss-hp-text').textContent = f2(Math.max(0, k.hp)) + ' / ' + f2(k.maxHp);
       } else {
         $('boss-name').textContent = '킹 슬라임';
         $('boss-phase').textContent = '1페이즈';
         $('boss-track').classList.remove('hidden');
         $('boss-phase2').classList.add('hidden');
         $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
-        $('boss-hp-text').textContent = Math.ceil(Math.max(0, k.hp)) + ' / ' + k.maxHp;
+        $('boss-hp-text').textContent = f2(Math.max(0, k.hp)) + ' / ' + f2(k.maxHp);
       }
     } else {
       bossBar.classList.add('hidden');

@@ -352,7 +352,7 @@ with sync_playwright() as p:
     check('⑤ 보스 2페이즈 「블랙 옐로우」가 두 줄로 쪼개지지 않고 한 줄로 표시 (3종 이름 모두 1줄)',
           boss_lines['b_yellow']['text'] == '블랙 옐로우' and boss_lines['b_yellow']['lines'] == 1 and boss_lines['b_green']['lines'] == 1 and boss_lines['b_red']['lines'] == 1,
           boss_lines)
-    check('⑤ 데스크톱 보스 바가 좌상단 HUD와 겹치지 않음 · 블랙 3종 HP 숫자 표시', (not boss_lines['overlapHud']) and '250 / 250' in boss_lines['nameHp'], boss_lines)
+    check('⑤ 데스크톱 보스 바가 좌상단 HUD와 겹치지 않음 · 블랙 3종 HP 숫자 표시(라운드 12: 옐로우 225 / 225)', (not boss_lines['overlapHud']) and '225 / 225' in boss_lines['nameHp'], boss_lines)
     shot('polish_10_boss_p2_desktop')
 
     # ============================================================

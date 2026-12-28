@@ -65,6 +65,50 @@
   /* ---------- 화면 / 렌더 ---------- */
   const VIEW = { W: 480, H: 270, TILE: 16, GROUND_Y: 208 };
 
+  /* ---------- 숫자 표시 공통 규칙 (2026-12-28 라운드 12 · 표시만 내림, 실제 값은 그대로) ----------
+   *  · 일반 수치: 소수점 1자리까지 내림(floor) — 4.567 → 4.5
+   *  · 강화 확률: 소수점 2자리까지 내림 — 86.9565 → 86.95
+   *  · 단위 축약: >= 1,000 → k, >= 1,000,000 → m (소수점 1자리 내림) — 4,567 → 4.5k · 4,567,890 → 4.5m
+   *  · 부동소수점 오차 보정: 142/10(=14.199999…) 같은 값이 14.1로 내려가지 않도록 상대 엡실론을 더한 뒤 내림
+   */
+  const Fmt = {
+    K: 1000, M: 1000000,
+    floorTo(v, d) {
+      if (typeof v !== 'number' || !isFinite(v)) return v;
+      const p = Math.pow(10, d);
+      const sign = v < 0 ? -1 : 1;
+      const a = Math.abs(v);
+      const scaled = a * p + a * p * Number.EPSILON * 8 + 1e-12;
+      return sign * Math.floor(scaled) / p;
+    },
+    num(v) {
+      if (typeof v !== 'number' || !isFinite(v)) return String(v);
+      const sign = v < 0 ? '-' : '';
+      const a = Math.abs(v);
+      if (a >= Fmt.M) return sign + String(Fmt.floorTo(a / Fmt.M, 1)) + 'm';
+      if (a >= Fmt.K) return sign + String(Fmt.floorTo(a / Fmt.K, 1)) + 'k';
+      return sign + String(Fmt.floorTo(a, 1));
+    },
+    prob(v) {
+      if (typeof v !== 'number' || !isFinite(v)) return String(v);
+      return String(Fmt.floorTo(v, 2));
+    },
+  };
+
+  /* ---------- 점프 충격파 판정 영역 (2026-12-28 라운드 12) ----------
+   *  실제 대미지 판정과 빨간 경고가 같은 돔(반타원) 모양·같은 반지름을 쓴다.
+   *  · 가로 반지름 = rx, 세로 높이 = rx × HEIGHT_RATIO (drawShockFx 돔과 동일한 0.55)
+   *  · 플레이어의 발 위치(P.x, P.y)가 이 돔 안쪽이면 피격
+   *  · 범위는 기존 대비 1.25배 (SCALE)
+   */
+  const SHOCK = { SCALE: 1.25, HEIGHT_RATIO: 0.55 };
+  function shockZoneHit(dx, dy, rx) {
+    if (!(rx > 0) || !(dy >= 0)) return false;
+    const ry = rx * SHOCK.HEIGHT_RATIO;
+    const nx = dx / rx, ny = dy / ry;
+    return nx * nx + ny * ny <= 1;
+  }
+
   /* ---------- 플레이어 기본 (기획서 5절) ----------
    * 2026-12-28 6차: 방어력 수치를 완전히 없앴다. 몬스터 공격력이 그대로 HP에서 깎인다.
    */
@@ -92,18 +136,22 @@
     if (lv >= PLAYER.maxLevel) return Infinity;
     return 150 + 45 * (lv - 1) + 10 * (lv - 1) * (lv - 2);
   }
-  /* 2026-12-28 12.28 최종 (하율 님 요청): 레벨업 성장 규칙
-   *  - HP(lv)  = Math.round(100 * 1.1^(lv-1))  (매 레벨 ×1.1 반올림)
-   *      Lv1 100 · Lv2 110 · Lv3 121 · Lv4 133 · Lv5 146 · Lv6 161 · Lv7 177 · Lv8 195 …
-   *      (제시값 Lv6 160 은 수식 반올림 161 과 1 차이)
-   *  - ATK(lv) = Math.round((10 + 2*(lv-1) + 0.1*(lv-1)*(lv-2)) * 10) / 10
-   *      (레벨당 증가량 +2.0, +2.2, +2.4, +2.6, +2.8 … 즉 +0.2씩 커짐)
-   *      Lv1 10 · Lv2 12 · Lv3 14.2 · Lv4 16.6 · Lv5 19.2 · Lv6 22 … (부동소수점 오차 방지용 1자리 반올림) */
+  /* 2026-12-28 23:34 요청 + 하율 님 최종 확정(19n) (라운드 12): 레벨업 HP / ATK 공식 변경 (n = lv - 1)
+   *  - HP  = (n^2)/2 + (19*n)/2 + 100 = (n^2 + 19n + 200) / 2  → n(n+19)이 항상 짝수라 정수
+   *      Lv1 100 · Lv2 110 · Lv3 121 · Lv4 133 · Lv5 146 · Lv6 160 · Lv7 175 · Lv8 191
+   *      · Lv9 208 · Lv10 226 · Lv11 245 · Lv12 265 · Lv13 286 · Lv14 308 · Lv15 331
+   *  - ATK = (n^2 + 19*n + 100) / 10  (기존 공식과 동일)
+   *      Lv1 10.0 · Lv2 12.0 · Lv3 14.2 · Lv4 16.6 · Lv5 19.2 · Lv6 22.0 … Lv15 56.2
+   *  ※ 사용자가 함께 적어 준 표(Lv6 161 · Lv7 177 … Lv15 380)는 기존 100×1.1^(lv-1)
+   *    반올림 값이라 새 공식은 Lv6 160부터 달라진다. 확정된 새 공식(19n)을 그대로 적용했다.
+   *  ※ ATK는 정수 나눗셈(num/10)을 1자리 반올림해 부동소수점 오차 없이 저장하고, 표시는 Fmt(내림) 사용. */
   function statsAt(lv) {
-    const L = lv - 1;
+    const n = lv - 1;
+    const hpNum = n * n + 19 * n + 200;          // 항상 짝수
+    const atkNum = n * n + 19 * n + 100;         // 정수 (÷10)
     return {
-      hp: Math.round(PLAYER.baseHp * Math.pow(1.1, L)),
-      atk: Math.round((PLAYER.baseAtk + 2 * L + 0.1 * L * (L - 1)) * 10) / 10,
+      hp: hpNum / 2,
+      atk: Math.round(atkNum) / 10,
     };
   }
   // 표 검증용 (GDD 표와 일치해야 함)
@@ -141,8 +189,8 @@
     atkPct(n) { return 5 * n * (n + 1); },
     // 추가 능력 누적 증가율(%) : +1 1%, +2 3%, +3 6% … (+10 → 55%)
     addPct(n) { return 0.5 * n * (n + 1); },
-    // 표시 규칙: 소수점 둘째 자리까지, 셋째 자리 이하 버림
-    fixed2(x) { return Math.floor(x * 100) / 100; },
+    // 표시 규칙: 소수점 둘째 자리까지, 셋째 자리 이하 버림 (라운드 12: 부동소수점 보정 Fmt.floorTo 사용)
+    fixed2(x) { return Fmt.floorTo(x, 2); },
     // 성공 확률(%) : 100 / (1 + 0.0075 * n * (n - 1))  (n = 목표 강화 단계)
     successRate(n) { return 100 / (1 + 0.0075 * n * (n - 1)); },
     // 파괴 확률(%) : n <= 5 → 0, n > 5 → 20 * (1 - e^(-0.08 (n-5)))
@@ -270,23 +318,31 @@
     STICK_SKILL: PROVISIONAL.STICK_SKILL,
   };
 
-  /* ---------- 몬스터 (기획서 4절 · 2026-12-28 6차 수치 조정) ----------
+  /* ---------- 몬스터 (기획서 4절 · 2026-12-28 라운드 12 수치) ----------
    * 2026-12-28 6차: 방어력 제거와 함께 몬스터 공격력이 그대로 플레이어 HP에서 깎인다.
    *  그린 HP 90·공격력 12 / 옐로우 HP 150·공격력 30 / 레드 HP 360·돌진 45·충격파 40 / 분열체 HP 30·공격력 9
+   * 2026-12-28 라운드 12:
+   *  · 레드·킹 슬라임 점프 충격파 범위 1.25배 — 레드 shockRadius 46 → 57.5, 킹 92 → 115
+   *  · 레드 슬라임 경험치·전리품 5 고정: 원본 exp 5 · 분열체 exp 4 → 5 · 적색빛 점액 판매가 5G (4가 뜨던 원인 = 분열체 exp 4)
+   *  · 킹 슬라임 2페이즈 분열체(블랙 그린·옐로우·레드) 전투 수치 = 원본 그린·옐로우·레드의 1.5배 (BLACK_STAT_SCALE)
+   *    대상: HP · 공격력(접촉/근접/돌진/가시) · 충격파 피해 · 충격파 범위. (공격 간격·이동 속도·인식 범위·경험치 0·드랍은 기존 유지)
    */
+  const BLACK_STAT_SCALE = 1.5;
+  const M_GREEN  = { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' };
+  const M_YELLOW = { name: '옐로우 슬라임', hp: 150, atk: 30, interval: 2.5, exp: 8,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' };
+  const M_RED    = { name: '레드 슬라임',  hp: 360, atk: 45, interval: 2.4, exp: 5,  drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 40, shockRadius: 46 * SHOCK.SCALE };
   const MONSTERS = {
-    green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' },
-    yellow:   { name: '옐로우 슬라임', hp: 150, atk: 30, interval: 2.5, exp: 8,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
-    // 2026-12-28 12.28 최종 확정: 레드 슬라임 경험치 5 (원본 1회성 보상). 분열체 1마리당 EXP 4(4마리 16)는 유지 → 본체 포함 총 21 EXP.
-    red:      { name: '레드 슬라임',  hp: 360, atk: 45, interval: 2.4, exp: 5, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 40, shockRadius: 46 },
-    // 2026-12-28 8차: 분열체 1마리 처치마다 경험치 4 + 적색빛 점액(판매가 4G) 1개. 4마리 = 적색빛 점액 4개(16G).
-    // 원본(레드)의 1회성 보상(EXP 15 · 빛나는 적색빛 5% 판정 · 처치 통계 · 퀘스트 · 리스폰)은 4마리 전멸 시 1회.
-    shard:    { name: '레드 슬라임 분열체', hp: 30, atk: 9, interval: 1.5, exp: 4, drop: 'slime_red', respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
-    king:     { name: '킹 슬라임',    hp: 1200, atk: 52, interval: 4.5, exp: 100, drop: 'slime_black', respawn: 300, isBoss: true,
-                landDmg: 52, shockDmg: 30, shockRadius: 92 },
-    b_green:  { name: '블랙 그린',    hp: 300, atk: 22, interval: 1.8, exp: 0,  drop: 'slime_green',  speed: 28, aggro: 320, kind: 'melee', black: true },
-    b_yellow: { name: '블랙 옐로우',  hp: 250, atk: 28, interval: 2.3, exp: 0,  drop: 'slime_yellow', speed: 24, aggro: 360, kind: 'ranged', black: true },
-    b_red:    { name: '블랙 레드',    hp: 450, atk: 40, interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true, shockDmg: 30, shockRadius: 50 },
+    green: M_GREEN,
+    yellow: M_YELLOW,
+    red: M_RED,
+    // 2026-12-28 라운드 12: 분열체 1마리 경험치 4 → 5 ("자주 4로 뜬다"의 원인). 적색빛 점액(5G) 1개씩 → 4마리 = 4개(20G).
+    // 원본(레드)의 1회성 보상(EXP 5 · 빛나는 적색빛 5% 판정 · 처치 통계 · 퀘스트 · 리스폰)은 4마리 전멸 시 1회.
+    shard: { name: '레드 슬라임 분열체', hp: 30, atk: 9, interval: 1.5, exp: 5, drop: 'slime_red', respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
+    king: { name: '킹 슬라임', hp: 1200, atk: 52, interval: 4.5, exp: 100, drop: 'slime_black', respawn: 300, isBoss: true,
+                landDmg: 52, shockDmg: 30, shockRadius: 92 * SHOCK.SCALE },
+    b_green:  { name: '블랙 그린',    hp: M_GREEN.hp * BLACK_STAT_SCALE,  atk: M_GREEN.atk * BLACK_STAT_SCALE,  interval: 1.8, exp: 0,  drop: 'slime_green',  speed: 28, aggro: 320, kind: 'melee', black: true },
+    b_yellow: { name: '블랙 옐로우',  hp: M_YELLOW.hp * BLACK_STAT_SCALE, atk: M_YELLOW.atk * BLACK_STAT_SCALE, interval: 2.3, exp: 0,  drop: 'slime_yellow', speed: 24, aggro: 360, kind: 'ranged', black: true },
+    b_red:    { name: '블랙 레드',    hp: M_RED.hp * BLACK_STAT_SCALE,     atk: M_RED.atk * BLACK_STAT_SCALE,     interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true, shockDmg: M_RED.shockDmg * BLACK_STAT_SCALE, shockRadius: M_RED.shockRadius * BLACK_STAT_SCALE },
     b_shard:  { name: '블랙 레드 분열체', hp: 50, atk: 12, interval: 1.5, exp: 0, drop: null, speed: 68, aggro: 300, kind: 'melee', square: true, isShard: true, black: true },
   };
 
@@ -303,7 +359,12 @@
     rollSpeed: 155,
     rollTime: 1.5,
     dizzyTime: 3.0,
+    // 2026-12-28 라운드 12: 3페이즈 크기 축소 — 플레이어 점프 높이(40px)로 뛰어넘을 수 있는 크기.
+    //  구르기(원) 26×26 · 헤롱헤롱 26×22. 히트박스도 이 크기와 정확히 일치한다.
+    w: 26, h: 26, dizzyH: 22,
   };
+  // 킹 슬라임 페이즈 전환 컷신 길이(초) — 2026-12-28 라운드 12
+  const CUTSCENE = { p1to2: 1.9, p2to3: 2.0 };
 
   /* ---------- 아이템 / 전리품 (기획서 8절) ---------- */
   const ITEMS = {
@@ -376,10 +437,10 @@
   function rewardText(rw) {
     if (!rw) return '';
     const parts = [];
-    if (rw.gold) parts.push(rw.gold + ' G');
-    if (rw.exp) parts.push(rw.exp + ' EXP');
-    if (rw.potions) parts.push('물약 ' + rw.potions + '개');
-    if (rw.stones) Object.keys(rw.stones).forEach(function (k) { if (rw.stones[k]) parts.push(STONES[k].name + ' ' + rw.stones[k] + '개'); });
+    if (rw.gold) parts.push(Fmt.num(rw.gold) + ' G');
+    if (rw.exp) parts.push(Fmt.num(rw.exp) + ' EXP');
+    if (rw.potions) parts.push('물약 ' + Fmt.num(rw.potions) + '개');
+    if (rw.stones) Object.keys(rw.stones).forEach(function (k) { if (rw.stones[k]) parts.push(STONES[k].name + ' ' + Fmt.num(rw.stones[k]) + '개'); });
     return parts.join(' · ');
   }
 
@@ -392,7 +453,8 @@
     PROVISIONAL, VIEW, PLAYER,
     expNeed, statsAt, LEVEL_TABLE,
     Enhance, GRADES, GRADE_ORDER, gradeForStars, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES, PROTECT, PROTECT_ORDER,
-    MONSTERS, KING_FINAL, ITEMS, SHINY_CHANCE, POTION, PROTECT_KEY,
+    MONSTERS, KING_FINAL, CUTSCENE, BLACK_STAT_SCALE, ITEMS, SHINY_CHANCE, POTION, PROTECT_KEY,
+    Fmt, SHOCK, shockZoneHit,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText, josaIGa,
   };
 })(window);

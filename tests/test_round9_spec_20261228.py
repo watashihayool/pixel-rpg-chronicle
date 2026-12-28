@@ -81,7 +81,7 @@ with sync_playwright() as p:
     # ============================================================
     srcs = json.loads(ev("""(async () => { const out = {}; for (const f of ['index.html','js/config.js','js/art.js','js/ui.js','js/world.js','js/render.js','js/net.js','js/main.js','css/style.css','js/engine.js']) { out[f] = await (await fetch(f)).text(); } return JSON.stringify(out); })()"""))
     html = srcs['index.html']
-    check('A1. index.html 캐시 버전 ?v=20261228l 10개 · 이전 k·j·i 0개', html.count('?v=20261228l') == 10 and '?v=20261228k' not in html and '?v=20261228j' not in html and '?v=20261228i' not in html, (html.count('?v=20261228l'), html.count('?v=20261228k')))
+    check('A1. index.html 캐시 버전 ?v=20261228m 10개 · 이전 l·k·j·i 0개', html.count('?v=20261228m') == 10 and '?v=20261228l' not in html and '?v=20261228k' not in html and '?v=20261228j' not in html and '?v=20261228i' not in html, (html.count('?v=20261228m'), html.count('?v=20261228k')))
     app = srcs['js/ui.js'] + srcs['js/config.js'] + srcs['js/world.js'] + srcs['js/engine.js']
     check('K1. 용어 통일: 「하위 HP 물약」「보유 골드」「분해 합성」(메뉴·제목) · 「분해/합성」(4칸 슬롯) · 「합성하기」「분해하기」「대화 로그」 사용',
           all(t in app for t in ['하위 HP 물약', '보유 골드', '분해 합성', '분해/합성', '합성하기', '분해하기', '대화 로그']))
@@ -333,7 +333,7 @@ with sync_playwright() as p:
           ld is not None and ld['lines'] == ['슬라임의 전리품… 나한테 팔아!'] and lt['title'] == '알데릭의 전리품 상점' and '보유 골드' in lt['gold'], (ld, lt['title']))
     check('I3. 전리품 8종 순서(녹색·황색·적색·칠흑 → 빛나는 녹색·황색·적색·칠흑) · 가격 3/8/5/100/30/80/50/1000 G (12.28 최종: 황색 8G·적색 5G) · 보호 표시 0건',
           [r['k'] for r in lt['rows']] == ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']
-          and [re.search(r'개당 (\d+) G', r['sub']).group(1) for r in lt['rows']] == ['3', '8', '5', '100', '30', '80', '50', '1000']
+          and [re.search(r'개당 ([\d.]+k?) G', r['sub']).group(1) for r in lt['rows']] == ['3', '8', '5', '100', '30', '80', '50', '1k']
           and '보호' not in lt['txt'] and '🔒' not in lt['txt'], [r['sub'] for r in lt['rows']])
     page.screenshot(path=f'{SHOTS}/r9_alderic_shop.png')
     g0 = st()['gold']
@@ -361,8 +361,8 @@ with sync_playwright() as p:
     # ============================================================
     fresh()
     y_cfg = json.loads(ev("JSON.stringify({ yExp: __SLIME__.CFG.MONSTERS.yellow.exp, rExp: __SLIME__.CFG.MONSTERS.red.exp, shExp: __SLIME__.CFG.MONSTERS.shard.exp, gExp: __SLIME__.CFG.MONSTERS.green.exp, yPrice: __SLIME__.CFG.ITEMS.slime_yellow.price, rPrice: __SLIME__.CFG.ITEMS.slime_red.price, syPrice: __SLIME__.CFG.ITEMS.shiny_yellow.price, srPrice: __SLIME__.CFG.ITEMS.shiny_red.price, sPrice: __SLIME__.CFG.ITEMS.sling ? 0 : __SLIME__.CFG.ITEMS.shiny_green.price, gPrice: __SLIME__.CFG.ITEMS.slime_green.price })"))
-    check('I7. 12.28 최종 수치: 옐로우 EXP 8 · 황색빛 점액 8G(빛나는 80G=×10) · 레드 EXP 5 · 적색빛 점액 5G(빛나는 50G=×10) · 분열체 EXP 4 유지 · 그린 3/3/30 불변',
-          y_cfg == {'yExp': 8, 'rExp': 5, 'shExp': 4, 'gExp': 3, 'yPrice': 8, 'rPrice': 5, 'syPrice': 80, 'srPrice': 50, 'sPrice': 30, 'gPrice': 3}, y_cfg)
+    check('I7. 라운드 12 수치: 옐로우 EXP 8 · 황색빛 점액 8G(빛나는 80G=×10) · 레드 EXP 5 · 적색빛 점액 5G(빛나는 50G=×10) · 분열체 EXP 5(4→5) · 그린 3/3/30 불변',
+          y_cfg == {'yExp': 8, 'rExp': 5, 'shExp': 5, 'gExp': 3, 'yPrice': 8, 'rPrice': 5, 'syPrice': 80, 'srPrice': 50, 'sPrice': 30, 'gPrice': 3}, y_cfg)
     ev("__SLIME__.Engine.debug.warp('swamp', 60)"); page.wait_for_timeout(160)
     yb = st()
     ev("__SLIME__.Engine.debug.hurt('yellow_A', 150)"); page.wait_for_timeout(160)
@@ -376,9 +376,9 @@ with sync_playwright() as p:
     r_3 = st()
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(180)
     r_4 = st()
-    check('I7c. 레드 분열체: 1마리 EXP +4 유지 · 3마리 시점 EXP +12 · 적색빛 점액 +3 · 전멸 시 총 EXP +21(분열체 16 + 본체 5) · 적색빛 점액 +4',
-          r_sp['exp'] == rb['exp'] and r_3['exp'] - rb['exp'] == 12 and r_3['items']['slime_red'] - rb['items']['slime_red'] == 3
-          and r_4['exp'] - rb['exp'] == 21 and r_4['items']['slime_red'] - rb['items']['slime_red'] == 4, (r_sp['exp'] - rb['exp'], r_3['exp'] - rb['exp'], r_4['exp'] - rb['exp'], r_4['items']['slime_red'] - rb['items']['slime_red']))
+    check('I7c. 레드 분열체(라운드 12): 1마리 EXP +5 · 3마리 시점 EXP +15 · 적색빛 점액 +3 · 전멸 시 총 EXP +25(분열체 20 + 본체 5) · 적색빛 점액 +4',
+          r_sp['exp'] == rb['exp'] and r_3['exp'] - rb['exp'] == 15 and r_3['items']['slime_red'] - rb['items']['slime_red'] == 3
+          and r_4['exp'] - rb['exp'] == 25 and r_4['items']['slime_red'] - rb['items']['slime_red'] == 4, (r_sp['exp'] - rb['exp'], r_3['exp'] - rb['exp'], r_4['exp'] - rb['exp'], r_4['items']['slime_red'] - rb['items']['slime_red']))
     ev("__SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(130)
     g_r = st()['gold']
     ev("(() => { const b = document.querySelector('#modal-body [data-sell=\"slime_yellow\"][data-qty=\"all\"]'); if (b) b.click(); })()"); page.wait_for_timeout(200)
@@ -598,9 +598,9 @@ with sync_playwright() as p:
     page.click('[data-spick-stone="common"]'); page.wait_for_timeout(100)
     page.click('#synth-picker-close'); page.wait_for_timeout(120)
     check('G2c. [닫기] → 분해·합성 화면으로 (선택 유지)', ev("document.getElementById('synth-slot-stone').innerText.replace(/\\n/g, ' ')").find('일반 강화석') >= 0)
-    # 개수 선택 창 — 2026-12-28 추가 요청: [-100][-10][+10][+100][Max] 상대 가감
+    # 개수 선택 창 — 라운드 12: [+10][+100][Max] 3버튼만 (누르면 현재 값에 추가·1~13 클램프)
     page.click('#synth-slot-count'); page.wait_for_timeout(120)
-    c0 = json.loads(ev("""JSON.stringify((() => ({ val: document.getElementById('sp-count-val').innerText, quick: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.innerText), quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled), incDis: document.querySelector('[data-cnt=\\"inc\\"]').disabled, decDis: document.querySelector('[data-cnt=\\"dec\\"]').disabled }))())"""))
+    c0 = json.loads(ev("JSON.stringify((() => ({ val: document.getElementById('sp-count-val').innerText, quick: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.innerText), quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled), incDis: document.querySelector('[data-cnt=inc]').disabled, decDis: document.querySelector('[data-cnt=dec]').disabled }))())"))
     page.click('[data-cnt="inc"]'); page.wait_for_timeout(90)
     c_inc = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="dec"]'); page.wait_for_timeout(90)
@@ -609,21 +609,15 @@ with sync_playwright() as p:
     c_p10 = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="100"]'); page.wait_for_timeout(90)
     c_p100 = ev("document.getElementById('sp-count-val').innerText")
-    c_at_max = json.loads(ev("JSON.stringify({ incDis: document.querySelector('[data-cnt=\\\"inc\\\"]').disabled, quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
-    page.click('[data-cnt="-10"]'); page.wait_for_timeout(90)
-    c_m10 = ev("document.getElementById('sp-count-val').innerText")
-    page.click('[data-cnt="-100"]'); page.wait_for_timeout(90)
-    c_m100 = ev("document.getElementById('sp-count-val').innerText")
-    c_at_min = json.loads(ev("JSON.stringify({ quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
+    c_at_max = json.loads(ev("JSON.stringify({ incDis: document.querySelector('[data-cnt=inc]').disabled, quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
     page.click('[data-cnt="max"]'); page.wait_for_timeout(90)
     c_max = ev("document.getElementById('sp-count-val').innerText")
-    check('G3. 개수 선택 창: ▲ +1 / ▼ -1 · [-100][-10][+10][+100][Max] 현재 값에 가감(1~13 클램프) · 1에서 음수 버튼 비활성 · 최대에서 ▲·[+10][+100] 비활성 · Max 는 항상 동작',
-          c0['val'] == '1개' and c0['quick'] == ['-100', '-10', '+10', '+100', 'Max'] and c0['quickDis'] == [True, True, False, False, False]
+    check('G3. 개수 선택 창(라운드 12): ▲ +1 / ▼ -1 · [+10][+100][Max] 3버튼만 · 현재 값에 추가(1~13 클램프) · 최대에서 ▲·[+10][+100] 비활성 · Max=13',
+          c0['val'] == '1개' and c0['quick'] == ['+10', '+100', 'Max'] and c0['quickDis'] == [False, False, False]
           and c0['decDis'] is True and c0['incDis'] is False
           and c_inc == '2개' and c_dec == '1개' and c_p10 == '11개' and c_p100 == '13개'
-          and c_at_max == {'incDis': True, 'quickDis': [False, False, True, True, False]}
-          and c_m10 == '3개' and c_m100 == '1개' and c_at_min['quickDis'] == [True, True, False, False, False] and c_max == '13개',
-          (c0, c_inc, c_dec, c_p10, c_p100, c_at_max, c_m10, c_m100, c_at_min, c_max))
+          and c_at_max == {'incDis': True, 'quickDis': [True, True, False]} and c_max == '13개',
+          (c0, c_inc, c_dec, c_p10, c_p100, c_at_max, c_max))
     shot('r9_bron_synth_count_picker')
     page.click('#synth-picker-close'); page.wait_for_timeout(110)
     # 분해/합성 선택 창: 일반 강화석 ★ → 합성만 활성
@@ -665,7 +659,7 @@ with sync_playwright() as p:
     page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(110)
     page.click('#synth-slot-result'); page.wait_for_timeout(110)
     dr0 = json.loads(ev("JSON.stringify([...document.querySelectorAll('#synth-picker .sp-row')].map(r => ({ k: r.dataset.spickResult, txt: r.innerText.replace(/\\n/g, ' ') })))"))
-    check('G8b. 결과 선택 창(분해): 등급이 더 낮은 강화석 목록(희귀 강화석 ★★★) — 합성과 반대로 낮은 등급', len(dr0) == 1 and dr0[0]['k'] == 'rare' and '희귀 강화석' in dr0[0]['txt'], dr0)
+    check('G8b. 결과 선택 창(분해): 라운드 12 목표 등급 선택 — 영웅(★4) → 희귀 ★3(×2)·정제 ★2(×4)·일반 ★1(×8) 3종 목록(바로 아래 등급이 맨 위)', [x['k'] for x in dr0] == ['rare', 'uncommon', 'common'] and '희귀 강화석' in dr0[0]['txt'] and '×2' in dr0[0]['txt'] and '×8' in dr0[2]['txt'], dr0)
     page.click('[data-spick-result="rare"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     ex0 = st()

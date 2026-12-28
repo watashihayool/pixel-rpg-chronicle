@@ -327,15 +327,17 @@
     });
 
     // 몬스터
+    const cut = rt.cutscene;
+    const cutHideB = !!(cut && cut.kind === 'p1to2' && cut.t < 0.34 * cut.total + 0.28);   // 라운드 12: 터지기 전까지 검은 분열체는 숨김
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map !== mapId) return;
-      if (r.alive) Art.drawSlime(g, r.type, r.x - camX, GY, r.jy, r.facing, t, r.hitFlash, r.state, r.t, r.burn);
+      if (r.alive && !(cutHideB && r.def.black)) Art.drawSlime(g, r.type, r.x - camX, GY, r.jy, r.facing, t, r.hitFlash, r.state, r.t, r.burn);
       if (r.shards) r.shards.forEach(function (shd) {
         if (shd.alive) Art.drawShard(g, shd.x - camX, shd.jy, t, !!r.def.black, shd.hitFlash);
       });
     });
-    // 킹 슬라임 (1페이즈 · 3페이즈 「최후의 발악 킹 슬라임」)
-    if (mapId === 'boss' && (rt.king.phase === 1 || rt.king.phase === 3) && rt.king.alive) {
+    // 킹 슬라임 (1페이즈 · 3페이즈 「최후의 발악 킹 슬라임」) — 페이즈 전환 컷신 중에는 컷신 연출이 대신 그린다
+    if (mapId === 'boss' && !cut && (rt.king.phase === 1 || rt.king.phase === 3) && rt.king.alive) {
       const k = Object.assign({}, rt.king, { x: rt.king.x - camX, targetX: (rt.king.targetX || rt.king.x) - camX });
       Art.drawKing(g, k, t);
     }
@@ -394,6 +396,8 @@
     }
     // 이펙트
     rt.fx.forEach(function (fx) { drawFx(g, fx, camX); });
+    // 보스 페이즈 전환 컷신 (라운드 12) — 1→2 터지며 분열 · 2→3 검은 점액 합체
+    if (cut && mapId === 'boss') Art.drawBossCutscene(g, cut, camX, t, { center: CFG.MAPS.boss.w / 2, spots: [240, 336, 432] });
     g.restore();
 
     /* ---------- 텍스트 레이어 ---------- */
@@ -430,14 +434,14 @@
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map !== mapId) return;
       const sz = E.SIZES[r.type] || { w: 16, h: 12 };
-      if (r.alive) {
+      if (r.alive && !(cutHideB && r.def.black)) {
         const mcx = r.x - camX;
         if (mcx < -20 || mcx > V.W + 20) return;
         const topY = GY + r.jy - sz.h - 9;
         const mx = r.maxHp || r.def.hp;
         const hp = Math.max(0, r.hp);
         drawHpBar(mcx, topY, 26, hp / mx, (r.hpGhost != null ? r.hpGhost : hp) / mx, monsterBarColor(r.type));
-        textOut(Math.ceil(hp) + '/' + mx, mcx, topY - 6.5, 5.6, '#ffffff', 'center', true);
+        textOut(CFG.Fmt.num(hp) + '/' + CFG.Fmt.num(mx), mcx, topY - 6.5, 5.6, '#ffffff', 'center', true);
       }
       if (r.shards) r.shards.forEach(function (shd, i) {
         if (!shd.alive) return;
@@ -448,7 +452,7 @@
         const topY = GY + shd.jy - 10 - 8;
         drawHpBar(mcx, topY, 13, hp / mx, (shd.hpGhost != null ? shd.hpGhost : hp) / mx, r.def.black ? '#ff8a9a' : '#ffb37a');
         // 분열체는 간격이 좁아 남은 HP 숫자만 표시
-        textOut(String(Math.ceil(hp)), mcx, topY - 5.4, 4.8, '#fff2e8', 'center', true);
+        textOut(CFG.Fmt.num(hp), mcx, topY - 5.4, 4.8, '#fff2e8', 'center', true);
       });
     });
     // 포탈 라벨 (화면 가장자리에 왔을 때)
@@ -490,6 +494,11 @@
       tg.strokeStyle = pulse ? '#ffd94a' : '#c9961a'; tg.lineWidth = 0.8;
       tg.strokeRect(Math.round(px - tw / 2) + 0.5, Math.round(py - 4.5), Math.round(tw) - 1, 9);
       textOut(label, px, py, 5.6, '#fff6d8', 'center', true);
+    }
+    // 보스 페이즈 전환 컷신 자막 (라운드 12)
+    if (cut && mapId === 'boss') {
+      const cLabel = cut.kind === 'p1to2' ? '킹 슬라임 — 분열!' : '작은 검은 점액 — 합체!';
+      textOut(cLabel, V.W / 2, 62, 11, '#ffd94a', 'center', true);
     }
     // 떠다니는 숫자/텍스트
     rt.floats.forEach(function (f) {

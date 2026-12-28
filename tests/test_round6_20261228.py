@@ -70,8 +70,8 @@ with sync_playwright() as p:
     fresh()
     st0 = st()
     check('① 플레이어 스탯(playerStats)에 def 필드 없음 (HP·ATK만)', 'def' not in st0['stats'] and set(['hpMax', 'atkBase', 'finalAtk']).issubset(set(st0['stats'].keys())), sorted(st0['stats'].keys()))
-    check('① CFG.statsAt(1)/statsAt(15)에 def 없음 (12.28 최종: Lv1 HP100/ATK10 · Lv15 HP380/ATK56.2)',
-          ev("(() => { const a=SL.CFG.statsAt(1), b=SL.CFG.statsAt(15); return a.hp===100 && a.atk===10 && !('def' in a) && b.hp===380 && b.atk===56.2 && !('def' in b); })()"))
+    check('① CFG.statsAt(1)/statsAt(15)에 def 없음 (라운드 12 19n: Lv1 HP100/ATK10 · Lv6 HP160 · Lv15 HP331/ATK56.2)',
+          ev("(() => { const a=SL.CFG.statsAt(1), b=SL.CFG.statsAt(15), c=SL.CFG.statsAt(6); return a.hp===100 && a.atk===10 && !('def' in a) && b.hp===331 && b.atk===56.2 && c.hp===160 && !('def' in b); })()"))
     hud_txt = page.inner_text('#hud-left')
     check('① HUD에 ATK·골드만 표시 (DEF 문구 없음)', 'DEF' not in hud_txt and 'ATK 15' in hud_txt, hud_txt.replace('\n', ' ')[:80])
     ev("__SLIME__.UI.openWeapon()"); page.wait_for_timeout(150)
@@ -112,8 +112,8 @@ with sync_playwright() as p:
     mc = json.loads(ev("JSON.stringify({ green: SL.CFG.MONSTERS.green, yellow: SL.CFG.MONSTERS.yellow, red: SL.CFG.MONSTERS.red, shard: SL.CFG.MONSTERS.shard, king: SL.CFG.MONSTERS.king, kf: SL.CFG.KING_FINAL })"))
     check('③ 그린 HP 90 · 공격력 12', mc['green']['hp'] == 90 and mc['green']['atk'] == 12)
     check('③ 옐로우 HP 150 · 공격력 30', mc['yellow']['hp'] == 150 and mc['yellow']['atk'] == 30)
-    check('③ 레드 HP 360 · 돌진 45 · 충격파 40 (범위 46)', mc['red']['hp'] == 360 and mc['red']['atk'] == 45 and mc['red']['shockDmg'] == 40 and mc['red']['shockRadius'] == 46)
-    check('③ 분열체 HP 30 · 공격력 9 (EXP 4 · 적색빛 점액)', mc['shard']['hp'] == 30 and mc['shard']['atk'] == 9 and mc['shard']['exp'] == 4 and mc['shard']['drop'] == 'slime_red')
+    check('③ 레드 HP 360 · 돌진 45 · 충격파 40 (범위 57.5 = 46×1.25)', mc['red']['hp'] == 360 and mc['red']['atk'] == 45 and mc['red']['shockDmg'] == 40 and mc['red']['shockRadius'] == 57.5)
+    check('③ 분열체 HP 30 · 공격력 9 (EXP 5 · 적색빛 점액)', mc['shard']['hp'] == 30 and mc['shard']['atk'] == 9 and mc['shard']['exp'] == 5 and mc['shard']['drop'] == 'slime_red')
     check('⑧ 최후의 발악 킹 슬라임 HP 200 · 구르기 대미지 55 · 헤롱헤롱 3.0초', mc['kf']['hp'] == 200 and mc['kf']['rollDmg'] == 55 and mc['kf']['dizzyTime'] == 3.0)
     check('③ 킹 1페이즈 기존 값 유지 (HP 1200 · 낙하 52 · 충격파 30)', mc['king']['hp'] == 1200 and mc['king']['landDmg'] == 52 and mc['king']['shockDmg'] == 30)
     rt_m = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; E.debug.warp('swamp', 300); E.debug.warp('nest', 300); return { y: E.rt.monsters['yellow_A'].maxHp, r: E.rt.monsters['red_A'].maxHp, sh: E.rt.monsters['red_A'].shards[0].hp, g: E.rt.monsters['green_A'].maxHp }; })())"))
@@ -302,12 +302,14 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(220)
     s = st()
     check('⑧ 킹 1페이즈 HP 0 → 2페이즈 블랙 3종 (phase 2)', s['king']['phase'] == 2 and s['monsters']['b_green']['alive'] and s['monsters']['b_yellow']['alive'] and s['monsters']['b_red']['alive'])
-    ev("__SLIME__.Engine.debug.hurt('b_green', 300); __SLIME__.Engine.debug.hurt('b_yellow', 250); __SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(150)
+    ev("__SLIME__.Engine.debug.hurt('b_green', 135); __SLIME__.Engine.debug.hurt('b_yellow', 225); __SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(150)
     check('⑧ 블랙 레드 분열체 등장 · 아직 3페이즈 아님', st()['king']['phase'] == 2)
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50)"); page.wait_for_timeout(120)
     check('⑧ 분열체 3마리 처치 시점에는 아직 2페이즈', st()['king']['phase'] == 2)
     ev("__SLIME__.rt = __SLIME__.Engine.rt; __SLIME__.Engine.rt.monsters['b_red'].shards.forEach(s => { s.cd = 99; s.vx = 0; s.state='idle'; })")
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 3, 50)"); page.wait_for_timeout(200)
+    # 라운드 12: 2→3 합체 컷신(2.0초) 종료 후 구르기 시작 — 검증용으로 컷신을 건너뛴다
+    if st()['cutscene']: ev("__SLIME__.Engine.debug.skipCutscene()"); page.wait_for_timeout(220)
     s = st()
     k = s['king']
     check('⑧ 블랙 3종 모두 격퇴 → 3페이즈 「최후의 발악 킹 슬라임」 발동 (phase 3 · alive · HP 200/200 · 구르기 시작)',
@@ -382,16 +384,16 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 30)"); page.wait_for_timeout(120)
     r1 = st()
     float1 = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
-    check('⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +4 · 적색빛 점액 +1 (강화석 0)',
-          r1['exp'] - r_sp['exp'] == 4 and r1['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and r1['stones'] == r_sp['stones']
-          and any('+4 EXP' in t for t in json.loads(float1)) and any('적색빛 점액' in t for t in json.loads(float1)), (r1['exp'] - r_sp['exp'], r1['items']['slime_red'] - r_sp['items']['slime_red'], float1))
+    check('⑨ 분열체 1마리 처치 → 막타 플레이어에게 EXP +5 · 적색빛 점액 +1 (강화석 0)',
+          r1['exp'] - r_sp['exp'] == 5 and r1['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and r1['stones'] == r_sp['stones']
+          and any('+5 EXP' in t for t in json.loads(float1)) and any('적색빛 점액' in t for t in json.loads(float1)), (r1['exp'] - r_sp['exp'], r1['items']['slime_red'] - r_sp['items']['slime_red'], float1))
     shot('r6_shard_reward')
     sh_hit = ev("JSON.stringify(__SLIME__.Engine.rt.monsters['red_A'].shards[0].lastHitBy)")
     check('⑨ 분열체 막타 귀속: 방금 처치한 분열체 lastHitBy 기록', sh_hit and json.loads(sh_hit).get('uid') == 'local', sh_hit)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(150)
     r4 = st()
-    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 + 원본 1회성 보상 (EXP 5) = 총 +21 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0',
-          r4['exp'] - r_sp['exp'] == 21 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 4 and sum(r4['stones'].values()) == 0,
+    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +20 + 원본 1회성 보상 (EXP 5) = 총 +25 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0',
+          r4['exp'] - r_sp['exp'] == 25 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 4 and sum(r4['stones'].values()) == 0,
           (r4['exp'] - r_sp['exp'], r4['items']['slime_red'] - r_sp['items']['slime_red'], r4['stones']))
     # 킹 슬라임 격퇴도 강화석 직접 드랍 없음
     ev("__SLIME__.Engine.debug.warp('boss', 220); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(200)

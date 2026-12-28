@@ -50,7 +50,7 @@
   [
    "D 키 이동 (약 4타일/초 = 64px/s)",
    true,
-   "33.1"
+   "32.0"
   ],
   [
    "← 방향키 이동",
@@ -183,14 +183,14 @@
    "(0, 0)"
   ],
   [
-   "분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 보상/타이머 없음",
+   "분열체 3마리 처치 시점: 분열체 보상만 (EXP +15 · 적색빛 점액 +3) · 원본 보상/타이머 없음",
    true,
    ""
   ],
   [
-   "④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 5 + 분열체 4×4 = 총 +21 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작",
+   "④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 5 + 분열체 4×5 = 총 +25 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작",
    true,
-   "(21, 4, 1798465633841)"
+   "(25, 4, 1798471460390)"
   ],
   [
    "레드 2마리 동시 분열 시 분열체 최대 8마리",
@@ -243,22 +243,22 @@
    "{'dmg': 52, 'placed': True}"
   ],
   [
-   "주변 충격파 피해 = 30 (DEF 없음)",
+   "주변 충격파 피해 = 30 (DEF 없음 · 낙하 때 밖 → 충격파 때 안)",
    true,
-   "{'dmg': 30, 'placed': True}"
+   "{'dmg': 30, 'placed': True, 'moved': True}"
   ],
   [
-   "본체 처치 → 2페이즈: 검은 슬라임 3종 분열 (블랙그린300/블랙옐로우250/블랙레드450)",
+   "본체 처치 → 2페이즈: 검은 슬라임 3종 분열 (원본 1.5배 — 블랙그린135/블랙옐로우225/블랙레드540)",
    true,
-   "{'phase': 2, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 360, 'mode': 'idle', 'respawnAt': 0, 'x': 270, 'yOff': 0, 'targetX': 270, 'markTotal': 0, 'landHalfW': 46, 't': 0, 'rollVx': 0, 'facing': -1, 'lastHitBy': {'uid': 'local', 'name': '게스트'}, 'bossDispawnAt': 0}"
+   "{'phase': 2, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 1200, 'mode': 'idle', 'respawnAt': 0, 'x': 272, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 115, 't': 0, 'rollVx': 0, 'facing': 1, 'lastHitBy': {'uid': 'local', 'name': '게스트'}, 'bossDispawnAt': 0}"
   ],
   [
-   "② 2페이즈 보스 UI: 3종 개별 HP 바 표시 (300/300 · 250/250 · 450/450)",
+   "② 2페이즈 보스 UI: 3종 개별 HP 바 표시 (135/135 · 225/225 · 540/540)",
    true,
    ""
   ],
   [
-   "② 2페이즈 HP 바 즉시 업데이트 (블랙 그린 250/300)",
+   "② 2페이즈 HP 바 즉시 업데이트 (블랙 그린 85/135)",
    true,
    ""
   ],
@@ -285,7 +285,7 @@
   [
    "② 마지막 분열체 처치 → 2페이즈 종료 후 3페이즈 「최후의 발악 킹 슬라임」 발동 (HP 200 · 보스 바 표시)",
    true,
-   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 305, 'yOff': 0, 'targetX': 270, 'markTotal': 0, 'landHalfW': 46, 't': 1.3, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'gather', 'respawnAt': 0, 'x': 336, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 115, 't': 0, 'rollVx': 0, 'facing': 1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "② 3페이즈 최후의 발악 격퇴 → 보스 바 숨김 · 5분(300초) 리스폰 타이머",
@@ -418,7 +418,7 @@
    "5.312"
   ],
   [
-   "레벨 1~15 스탯 표 일치 (12.28 최종: HP ×1.1 반올림 / ATK 증가량 +2.0,+2.2,+2.4… / DEF 없음 · Lv6 HP 161)",
+   "레벨 1~15 스탯 표 일치 (라운드 12: HP = (n²+19n)/2+100 · ATK = (n²+19n+100)/10 · DEF 없음 · Lv6 HP 160)",
    true,
    "[]"
   ],
@@ -428,9 +428,9 @@
    ""
   ],
   [
-   "누적 EXP 13,475 → 최대 레벨 15 (HP380 / ATK 56.2, 추가 EXP 0)",
+   "누적 EXP 13,475 → 최대 레벨 15 (HP331 / ATK 56.2, 추가 EXP 0)",
    true,
-   "(15, {'lv': 15, 'hpMax': 380, 'atkBase': 56.2, 'weaponAtk': 32.5, 'finalAtk': 88.7, 'atkSpeed': 1, 'critRate': 0, 'burnRate': 0, 'armorPen': 0, 'expNeed': None})"
+   "(15, {'lv': 15, 'hpMax': 331, 'atkBase': 56.2, 'weaponAtk': 32.5, 'finalAtk': 88.7, 'atkSpeed': 1, 'critRate': 0, 'burnRate': 0, 'armorPen': 0, 'expNeed': None})"
   ],
   [
    "Lv.15 초과 경험치 무시 (최대 레벨 고정)",

@@ -557,10 +557,10 @@ with sync_playwright() as p:
         exp: document.querySelector('#status-exp span') ? document.querySelector('#status-exp span').textContent : '',
         stats: document.getElementById('status-stats') ? document.getElementById('status-stats').innerText : '',
         avatar: !!document.querySelector('.status-avatar svg rect') }; })())"""))
-    # 12.28 최종: Lv.7 HP=177 · ATK base 25 + weapon (+6 → 5*(1+5*6*7/100)=5*(3.1)=15.5) = 40.5
-    check('⑪ 상태 창 내용: Lv.7 · 이름 · HP 177 / 177 · EXP 30 / 720 · 최종 ATK 40.5 · 1234 G · 장착 무기(+6 막대기 COMMON ★ · 메가 스매시) · 통계',
+    # 라운드 12: Lv.7 HP=175((n²+19n)/2+100) · ATK base 25 + weapon (+6 → 15.5) = 40.5 · 표시 규칙으로 골드 1234 → 1.2k G
+    check('⑪ 상태 창 내용: Lv.7 · 이름 · HP 175 / 175 · EXP 30 / 720 · 최종 ATK 40.5 · 1.2k G(k 축약) · 장착 무기(+6 막대기 COMMON ★ · 메가 스매시) · 통계',
           status['title'] == '상태' and status['exists'] and status['name'] == '게스트' and 'Lv.7' in status['lv'] and '초록샘 마을' in status['lv']
-          and status['hp'] == 'HP 177 / 177' and status['exp'] == 'EXP 30 / 720' and status['atk'] == '40.5' and status['gold'] == '1234 G'
+          and status['hp'] == 'HP 175 / 175' and status['exp'] == 'EXP 30 / 720' and status['atk'] == '40.5' and status['gold'] == '1.2k G'
           and '장착 무기' in status['txt'] and '+6 막대기' in status['txt'] and 'COMMON ★' in status['txt'] and '메가 스매시' in status['txt']
           and '통계' in status['txt'] and '처치 합계' in status['txt'] and '사망' in status['txt'] and status['avatar'],
           status)

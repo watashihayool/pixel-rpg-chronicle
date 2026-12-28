@@ -76,7 +76,7 @@ with sync_playwright() as p:
     wjs = srcs['js/world.js']
     check('A1. 브론 시작 대사 정확히 「나는 초록샘 마을의 최고 대장간 브론일세!」 · 인사 대사 「다음에 또 오라고! 크하하!」',
           "greet: ['나는 초록샘 마을의 최고 대장간 브론일세!']" in wjs and "bye: '다음에 또 오라고! 크하하!'" in wjs and '최고의 대장장이' not in wjs, [l for l in wjs.splitlines() if '브론일세' in l][:2])
-    check('A2. index.html 캐시 버전 ?v=20261228l 10개 (k 이전 버전 0개)', srcs['index.html'].count('?v=20261228l') == 10 and '?v=20261228k' not in srcs['index.html'], srcs['index.html'].count('?v=20261228l'))
+    check('A2. index.html 캐시 버전 ?v=20261228m 10개 (l 이전 버전 0개)', srcs['index.html'].count('?v=20261228m') == 10 and '?v=20261228l' not in srcs['index.html'], srcs['index.html'].count('?v=20261228m'))
 
     fresh()
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(180)
@@ -266,14 +266,14 @@ with sync_playwright() as p:
     page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90)
     page.click('#synth-picker-close'); page.wait_for_timeout(120)
     check('F4. 선택 창 [닫기] → 4칸 화면 복귀 (선택 유지)', '일반 강화석' in ev("document.getElementById('synth-slot-stone').innerText.replace(/\\n/g, ' ')"))
-    # 개수 선택 창 — [-100][-10][+10][+100][Max] 상대 가감 (2026-12-28 추가 요청)
+    # 개수 선택 창 — 라운드 12: [+10] [+100] [Max] 3버튼만 (누르면 현재 값에 추가, 1~최대 클램프)
     page.click('#synth-slot-count'); page.wait_for_timeout(130)
     cnt = json.loads(ev("""JSON.stringify((() => { const inc = document.querySelector('[data-cnt=\\"inc\\"]'), dec = document.querySelector('[data-cnt=\\"dec\\"]');
       const rg = (el) => { const r = el.getBoundingClientRect(); return { y: Math.round(r.y), x: Math.round(r.x) }; };
       const qs = [...document.querySelectorAll('.sp-count-quick button')];
       return { val: document.getElementById('sp-count-val').innerText, quick: qs.map(b => b.innerText), quickDis: qs.map(b => b.disabled), decDis: dec.disabled, incDis: inc.disabled, incPos: rg(inc), decPos: rg(dec), valPos: rg(document.getElementById('sp-count-val')) }; })())"""))
-    check('F5. 개수 선택 창: ▲(증가)/▼(감소) 세로 배치 · 1에서 ▼·[-100][-10] 비활성(회색) · [-100][-10][+10][+100][Max]',
-          cnt['val'] == '1개' and cnt['quick'] == ['-100', '-10', '+10', '+100', 'Max'] and cnt['quickDis'] == [True, True, False, False, False]
+    check('F5. 개수 선택 창: ▲(증가)/▼(감소) 세로 배치 · 1에서 ▼ 비활성 · [+10][+100][Max] 3버튼만 (-100·-10 제거)',
+          cnt['val'] == '1개' and cnt['quick'] == ['+10', '+100', 'Max'] and cnt['quickDis'] == [False, False, False]
           and cnt['decDis'] is True and cnt['incDis'] is False and cnt['incPos']['y'] < cnt['valPos']['y'] < cnt['decPos']['y'], cnt)
     page.click('[data-cnt="inc"]'); page.wait_for_timeout(90)
     v_inc = ev("document.getElementById('sp-count-val').innerText")
@@ -284,17 +284,13 @@ with sync_playwright() as p:
     page.click('[data-cnt="100"]'); page.wait_for_timeout(90)
     v_p100 = ev("document.getElementById('sp-count-val').innerText")
     at_max = json.loads(ev("JSON.stringify({ incDis: document.querySelector('[data-cnt=\\\"inc\\\"]').disabled, quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
-    page.click('[data-cnt="-10"]'); page.wait_for_timeout(90)
-    v_m10 = ev("document.getElementById('sp-count-val').innerText")
-    page.click('[data-cnt="-100"]'); page.wait_for_timeout(90)
-    v_m100 = ev("document.getElementById('sp-count-val').innerText")
-    at_min = json.loads(ev("JSON.stringify([...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled))"))
+    v_max_stay = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="max"]'); page.wait_for_timeout(90)
     v_max = ev("document.getElementById('sp-count-val').innerText")
-    check('F6. 현재 값에 가감: ▲+1/▼-1 · +10 → 11 · +100 → max 13으로 보정 · 최대에서 ▲·[+10][+100] 비활성 · -10 → 3 · -100 → 1로 보정 · 1에서 음수 비활성 · Max=13',
-          v_inc == '2개' and v_dec == '1개' and v_p10 == '11개' and v_p100 == '13개' and at_max == {'incDis': True, 'quickDis': [False, False, True, True, False]}
-          and v_m10 == '3개' and v_m100 == '1개' and at_min == [True, True, False, False, False] and v_max == '13개',
-          (v_inc, v_dec, v_p10, v_p100, at_max, v_m10, v_m100, at_min, v_max))
+    check('F6. 현재 값에 추가: ▲+1/▼-1 · +10 → 11 · +100 → max 13으로 보정 · 최대에서 ▲·[+10][+100] 비활성(값 13 유지) · Max=13',
+          v_inc == '2개' and v_dec == '1개' and v_p10 == '11개' and v_p100 == '13개' and at_max == {'incDis': True, 'quickDis': [True, True, False]}
+          and v_max_stay == '13개' and v_max == '13개',
+          (v_inc, v_dec, v_p10, v_p100, at_max, v_max_stay, v_max))
     page.click('#synth-picker-close'); page.wait_for_timeout(110)
     # 분해/합성 선택 창 (정사각형 아이콘)
     page.click('#synth-slot-op'); page.wait_for_timeout(130)
@@ -339,7 +335,7 @@ with sync_playwright() as p:
     page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(120)
     page.click('#synth-slot-result'); page.wait_for_timeout(120)
     dr = json.loads(ev("JSON.stringify([...document.querySelectorAll('#synth-picker .sp-row')].map(r => ({ k: r.dataset.spickResult, txt: r.innerText.replace(/\\n/g, ' ') })))"))
-    check('F13. 결과 선택 창(분해): 등급이 더 낮은 강화석(희귀 ★★★) 목록 — 합성과 반대', len(dr) == 1 and dr[0]['k'] == 'rare' and '희귀 강화석' in dr[0]['txt'], dr)
+    check('F13. 결과 선택 창(분해): 라운드 12 목표 등급 선택 — 영웅(★4) 분해 시 희귀(★3)·정제(★2)·일반(★1) 3개 목록(바로 아래 등급이 맨 위)', len(dr) == 3 and [x['k'] for x in dr] == ['rare', 'uncommon', 'common'] and '희귀 강화석' in dr[0]['txt'], dr)
     page.click('[data-spick-result="rare"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     ex0 = st()

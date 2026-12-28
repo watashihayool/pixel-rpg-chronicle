@@ -892,3 +892,6 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+/* 2026-12-28 라운드 12: 분해 결과 선택 창 — 목표 등급별 획득 개수 표시 */
+.sp-gain { margin-left: auto; font-weight: 900; color: #c9472f; font-size: 0.92em; white-space: nowrap; }
+.sp-row .sp-have { margin-left: 0.25em; }

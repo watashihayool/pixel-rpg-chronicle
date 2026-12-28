@@ -370,3 +370,32 @@
 - **레드 슬라임 돌진 사용 트리거**: `js/engine.js` charge 분기에 `const dashRange = 210; const dashTrigger = dashRange * 0.7;` 를 정의하고 돌진(pattern 0)은 `adx <= dashTrigger`(147px)일 때만 시작. 점프→충격파(pattern 1)는 기존 `adx < dashRange`. 같은 `charge` 분기를 쓰는 블랙 레드도 함께 적용.
 - **분해 합성 개수 팝업 버튼**: `[1][10][100][Max]` → **`[-100]` `[-10]` `[+10]` `[+100]` `[Max]`**(현재 값에 더하기/빼기, 1~max 클램프). `1`에서 `[-100]`·`[-10]`·`▼` 비활성, `max`에서 `[+10]`·`[+100]`·`▲` 비활성, `Max`는 항상 동작.
 - 새 테스트 `tests/test_round11_skill_dash_20261228.py`(14항목) · 카운트 팝업 테스트 3종(라운드9 G3 · stone_unarmed ⑥ · 라운드11 F5/F6) 새 버튼 기준으로 갱신 · 쿨타임 기대값 테스트(polish ⑮⑰ · round7 ⑬) 갱신.
+
+---
+
+## 2026-12-28 라운드 12 — 23:00(미실행) + 23:34 요청 통합 업데이트 (`?v=20261228m`)
+
+### 수정 파일
+- `js/config.js`: `Fmt`(`floorTo`·`num`·`prob`), `SHOCK { SCALE: 1.25, HEIGHT_RATIO: 0.55 }` · `shockZoneHit(dx, dy, r)`, `statsAt` 19n 공식, `BLACK_STAT_SCALE = 1.5` + 블랙 3종 원본 분리(`M_GREEN/M_YELLOW/M_RED` → `b_*` = 원본×1.5), `red.shockRadius = 46×1.25 = 57.5`, `king.shockRadius = 92×1.25 = 115`, `shard.exp = 5`, `KING_FINAL { w: 26, h: 26, dizzyH: 22 }`, `CUTSCENE { p1to2: 1.9, p2to3: 2.0 }`, `Enhance.fixed2 → Fmt.floorTo(2)`, 문구 5G 정리.
+- `js/engine.js`: `fmt2 = Fmt.num`, `fmtProb`, `shockHitPlayer(rx, x)`(돔 판정), 레드 충격파·킹 낙하/충격파 판정을 돔으로 교체, 킹 낙하 예고에 `shockmark` fx(반지름 115) 추가, `kingRect()` 3페이즈 26×26(헤롱헤롱 26×22), `rt.cutscene` + `beginCutscene/updateCutscene/endCutscene`, `startPhase2`/`startPhase3` 컷신 연동, 입력·피해 가드, `decomposeStone(key, count, targetKey)` / `decompTargets(key)`, `debug.cutscene`·`debug.kingHit`·`debug.skipCutscene()`.
+- `js/art.js`: `drawShockMark` 반타원 돔 경고(진행률 채움·테두리·화살표), `drawShockFx` 높이 비율 0.55, `drawKingFinal` 26×26, `drawBossCutscene`(p1to2 부풀기→폭발 플래시·링·스파크·파편 / p2to3 검은 점액 소용돌이 합체), `drawPixelRing` 헬퍼.
+- `js/render.js`: 컷신 중 b_* 초기 숨김·HP바 숨김, `Art.drawBossCutscene` 호출, 컷신 자막, 몬스터 HP 텍스트 `Fmt.num`.
+- `js/ui.js`: `f2 = Fmt.num`, `fprob = Fmt.prob` 전역 적용(HUD·상태·가방·상점·툴팁·교환·퀘스트·보상·보스바·강화 창), 분해 결과 선택 창 `★1~★(원본−1)` 목록(획득 개수 `.sp-gain` ×N 표시) + 결과 칸 `resOk` 처리, 개수 팝업 `[+10][+100][Max]` 3버튼만.
+- `index.html`: `?v=20261228m` (10곳).
+- `css/style.css`: `.sp-gain` 스타일.
+
+### 항목별 수정 내용
+1. 충격파 경고 = 실제 판정 돔(반타원) · 범위 1.25배(레드 57.5 · 킹 115 · 블랙 레드 86.25) · 높이 0.55×반지름.
+2. 킹 3페이즈 크기 26×26(점프 40px로 회피) · 히트박스 일치.
+3. 페이즈 전환 컷신(1→2 1.9초 분열 · 2→3 2.0초 합체) · 무적·입력 잠금 · 정상 복귀 · 재접속 호환.
+4. 블랙 3종 = 원본 1.5배(135/18 · 225/45 · 540/67.5 · 충격파 60/86.25) · 간격·속도·드랍·분열체 유지.
+5. 강화석 목표 등급 선택 분해 `입력 × 2^(원본−목표)` (★5 1개 = ★4 2 · ★3 4 · ★2 8 · ★1 16).
+6. 개수 팝업 `[+10][+100][Max]` 만(현재 값에 추가·클램프).
+7. 숫자 표시 전역 규칙(1자리 내림 · 확률만 2자리 내림 · k/m 축약 · 실제 값 유지).
+8. 레드 슬라임 EXP·전리품 5 고정 — 원인 `MONSTERS.shard.exp = 4`(분열체 4마리 각 +4) → `5`로 수정(총 25 EXP).
+9. 레벨업 공식 19n 확정(HP `(n²+19n)/2+100` · ATK `(n²+19n+100)/10`, Lv6 160부터 기존 ×1.1 표와 다름) · `+1e-9` EPS 보정.
+
+### 테스트 결과 (모두 PASS)
+- 신규 `tests/test_round12_20261228.py` **54/54** · `verify_formulas.py` ALL PASS.
+- 회귀: `test_full` 118/118 · `test_fix_20261227` 69/69 · `test_round9_spec_20261228` 113/113 · `test_round6_20261228` 88/88 · `test_round7_20261228` 66/66 · `test_polish_20261228` 69/69 · `test_stone_unarmed_20261228` 57/57 · `test_round5_20261228` 36/36 · `test_round8_20261228` 25/25 · `test_red_balance_20261228` 17/17 · `test_quickslot_potion_20261228` 35/35 · `test_round11_bron_ui_20261228` 45/45 · `test_round11_skill_dash_20261228` 14/14 · `test_mobile` 13/13.
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `r12_red_warning_dome.png`, `r12_red_shock_dome.png`, `r12_king_warning_dome.png`, `r12_king_shock_dome.png`, `r12_cutscene_p1to2_*.png`, `r12_cutscene_p2to3_*.png`, `r12_king_p3_small.png`, `r12_decomp_picker.png`, `r12_decomp_4slot.png`, `r12_decomp_result.png`, `r12_count_popup.png`, `r12_level_hud.png`, `r12_status_lv15.png`, `r12_enhance_probs.png`.

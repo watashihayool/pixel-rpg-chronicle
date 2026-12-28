@@ -92,14 +92,14 @@ with sync_playwright() as p:
       push(M.green.hp === 90 && M.green.atk === 12 && M.green.interval === 1.8 && M.green.exp === 3, 'green stats');
       push(M.yellow.hp === 150 && M.yellow.atk === 30 && M.yellow.interval === 2.5 && M.yellow.exp === 8, 'yellow stats');
       push(M.red.hp === 360 && M.red.atk === 45 && M.red.interval === 2.4 && M.red.exp === 5 && M.red.split === 4 && M.red.shockDmg === 40, 'red stats');
-      push(M.shard.hp === 30 && M.shard.atk === 9 && M.shard.interval === 1.5 && M.shard.exp === 4 && M.shard.drop === 'slime_red' && CFG.ITEMS.slime_red.price === 5 && CFG.ITEMS.slime_shard === undefined && CFG.ITEMS.slime_red.name === '적색빛 점액', 'shard stats');
+      push(M.shard.hp === 30 && M.shard.atk === 9 && M.shard.interval === 1.5 && M.shard.exp === 5 && M.shard.drop === 'slime_red' && CFG.ITEMS.slime_red.price === 5 && CFG.ITEMS.slime_shard === undefined && CFG.ITEMS.slime_red.name === '적색빛 점액', 'shard stats');
       push(M.king.hp === 1200 && M.king.atk === 52 && M.king.interval === 4.5 && M.king.exp === 100 && M.king.landDmg === 52 && M.king.shockDmg === 30, 'king stats');
       push(CFG.KING_FINAL.hp === 200 && CFG.KING_FINAL.rollDmg === 55 && CFG.KING_FINAL.dizzyTime === 3.0, 'final king stats');
-      push(M.b_green.hp === 300 && M.b_green.atk === 22 && M.b_green.interval === 1.8 && M.b_yellow.hp === 250 && M.b_yellow.atk === 28 && M.b_yellow.interval === 2.3, 'black green/yellow');
-      push(M.b_red.hp === 450 && M.b_red.atk === 40 && M.b_red.interval === 2.2 && M.b_red.split === 4 && M.b_shard.hp === 50 && M.b_shard.atk === 12 && M.b_shard.interval === 1.5, 'black red');
+      push(M.b_green.hp === 135 && M.b_green.atk === 18 && M.b_green.interval === 1.8 && M.b_yellow.hp === 225 && M.b_yellow.atk === 45 && M.b_yellow.interval === 2.3, 'black green/yellow');
+      push(M.b_red.hp === 540 && M.b_red.atk === 67.5 && M.b_red.interval === 2.2 && M.b_red.split === 4 && M.b_shard.hp === 50 && M.b_shard.atk === 12 && M.b_shard.interval === 1.5, 'black red');
       // 공식 유지
       push(CFG.expNeed(1) === 150 && CFG.expNeed(14) === 2295 && CFG.expNeed(15) === Infinity, 'expNeed');
-      push(CFG.statsAt(1).hp === 100 && Math.abs(CFG.statsAt(15).atk - 56.2) < 1e-9 && CFG.statsAt(15).hp === 380 && !('def' in CFG.statsAt(15)) && CFG.PLAYER.maxLevel === 15, 'stats table');
+      push(CFG.statsAt(1).hp === 100 && Math.abs(CFG.statsAt(15).atk - 56.2) < 1e-9 && CFG.statsAt(15).hp === 331 && CFG.statsAt(6).hp === 160 && !('def' in CFG.statsAt(15)) && CFG.PLAYER.maxLevel === 15, 'stats table');
       push(E.atkPct(1) === 10 && E.atkPct(10) === 550 && E.addPct(10) === 55 && E.destroyRate(5) === 0 && E.destroyRate(6) > 0 && Math.floor(E.successRate(10) * 100) / 100 === 59.7, 'enhance formulas');
       push(E.stoneCost(10, 1) === 17 && E.stoneCost(20, 8) === 490 && E.stoneCost(1, 1) === 1 && E.stoneCost(5, 1) === 5, 'stone cost');
       push(CFG.PLAYER.moveSpeed === 64 && Math.abs(CFG.PLAYER.jumpHeight - 40) < 1e-9 && CFG.PLAYER.atkSpeed === 1 && CFG.PLAYER.potionMax === Infinity && CFG.POTION.price === 20, 'player controls consts');
@@ -220,7 +220,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('boss', 200)"); page.wait_for_timeout(200)
     ev("__SLIME__.Engine.debug.setHp(999)")
     ev("__SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(250)
-    ev("__SLIME__.Engine.debug.hurt('b_green', 300); __SLIME__.Engine.debug.hurt('b_yellow', 250); __SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(150)
+    ev("__SLIME__.Engine.debug.hurt('b_green', 135); __SLIME__.Engine.debug.hurt('b_yellow', 225); __SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50)")
     page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.finishPhase3()")
@@ -261,7 +261,7 @@ with sync_playwright() as p:
     sq3 = st()['quests']['main']
     ev("__SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(150)
     sq4 = st()['quests']['main']
-    ev("__SLIME__.Engine.debug.hurt('b_green', 300); __SLIME__.Engine.debug.hurt('b_yellow', 250); __SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.hurt('b_green', 135); __SLIME__.Engine.debug.hurt('b_yellow', 225); __SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(120)
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(200)
     sq5 = st()['quests']
@@ -281,27 +281,27 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('boss', 240)"); page.wait_for_timeout(200)
     ev("(() => { const k = __SLIME__.Engine.rt.king; k.cd = 99; k.hp = 1200; __SLIME__.Engine.save(); })()")
     page.wait_for_timeout(150)
-    check('⑤ 1페이즈 체력바: HP 1200 / 1200 · 너비 100%',
-          page.is_visible('#boss-track') and page.inner_text('#boss-hp-text') == '1200 / 1200' and abs(ev("parseFloat(document.getElementById('boss-fill').style.width)") - 100) < 0.01,
+    check('⑤ 1페이즈 체력바: HP 1.2k / 1.2k(1200 · k 축약) · 너비 100%',
+          page.is_visible('#boss-track') and page.inner_text('#boss-hp-text') == '1.2k / 1.2k' and abs(ev("parseFloat(document.getElementById('boss-fill').style.width)") - 100) < 0.01,
           page.inner_text('#boss-bar').replace('\n', ' | '))
     ev("__SLIME__.Engine.debug.hurt('king', 600)"); page.wait_for_timeout(150)
-    check('⑤ 1페이즈 체력바 즉시 갱신: 600 / 1200 · 너비 50%', page.inner_text('#boss-hp-text') == '600 / 1200' and abs(ev("parseFloat(document.getElementById('boss-fill').style.width)") - 50) < 0.01)
+    check('⑤ 1페이즈 체력바 즉시 갱신: 600 / 1.2k · 너비 50%', page.inner_text('#boss-hp-text') == '600 / 1.2k' and abs(ev("parseFloat(document.getElementById('boss-fill').style.width)") - 50) < 0.01)
     shot('fix_07_boss_p1_bar')
     ev("__SLIME__.Engine.debug.hurt('king', 600)"); page.wait_for_timeout(300)
-    check('⑤ 2페이즈 진입 → 단일 0% 바 대신 블랙 3종 개별 HP 바 표시 (블랙 그린 300/300 · 블랙 옐로우 250/250 · 블랙 레드 450/450)',
-          page.is_visible('#boss-phase2') and not page.is_visible('#boss-track') and page.inner_text('#bpn-b_green') == '300 / 300' and page.inner_text('#bpn-b_yellow') == '250 / 250' and page.inner_text('#bpn-b_red') == '450 / 450'
+    check('⑤ 2페이즈 진입 → 단일 0% 바 대신 블랙 3종 개별 HP 바 표시 (원본 1.5배: 그린 135 · 옐로우 225 · 레드 540)',
+          page.is_visible('#boss-phase2') and not page.is_visible('#boss-track') and page.inner_text('#bpn-b_green') == '135 / 135' and page.inner_text('#bpn-b_yellow') == '225 / 225' and page.inner_text('#bpn-b_red') == '540 / 540'
           and abs(ev("parseFloat(document.getElementById('bps-b_green').style.width)") - 100) < 0.01, page.inner_text('#boss-bar').replace('\n', ' | '))
     ev("(() => { ['b_green','b_yellow','b_red'].forEach(id => { const r = __SLIME__.Engine.rt.monsters[id]; r.cd = 99; r.vx = 0; r.state='idle'; r.x = r.homeX; }); __SLIME__.Engine.debug.setHp(999); })()")
     page.wait_for_timeout(120)
     shot('fix_08_boss_p2_bars')
-    ev("__SLIME__.Engine.debug.hurt('b_yellow', 125); __SLIME__.Engine.debug.hurt('b_green', 300)"); page.wait_for_timeout(150)
-    check('⑤ 2페이즈 HP 바 즉시 갱신 (블랙 옐로우 125 / 250 · 50% · 블랙 그린 0 / 300 · 완료 표시)',
-          page.inner_text('#bpn-b_yellow') == '125 / 250' and abs(ev("parseFloat(document.getElementById('bps-b_yellow').style.width)") - 50) < 0.01
-          and page.inner_text('#bpn-b_green') == '0 / 300' and ev("document.getElementById('bpr-b_green').classList.contains('dead')") is True,
+    ev("__SLIME__.Engine.debug.hurt('b_yellow', 112.5); __SLIME__.Engine.debug.hurt('b_green', 135)"); page.wait_for_timeout(150)
+    check('⑤ 2페이즈 HP 바 즉시 갱신 (블랙 옐로우 112.5 / 225 · 50% · 블랙 그린 0 / 135 · 완료 표시)',
+          page.inner_text('#bpn-b_yellow') == '112.5 / 225' and abs(ev("parseFloat(document.getElementById('bps-b_yellow').style.width)") - 50) < 0.01
+          and page.inner_text('#bpn-b_green') == '0 / 135' and ev("document.getElementById('bpr-b_green').classList.contains('dead')") is True,
           page.inner_text('#boss-bar').replace('\n', ' | '))
-    ev("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(180)
-    check('⑤ 블랙 레드 분열 → 남은 분열체 수·처치 진행 표시 (처치 0 / 4 · 남은 4마리) · 블랙 레드 0 / 450',
-          page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4' and page.inner_text('#bpn-b_red') == '0 / 450',
+    ev("__SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(180)
+    check('⑤ 블랙 레드 분열 → 남은 분열체 수·처치 진행 표시 (처치 0 / 4 · 남은 4마리) · 블랙 레드 0 / 540',
+          page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4' and page.inner_text('#bpn-b_red') == '0 / 540',
           page.inner_text('#boss-red-sub'))
     ev("(() => { __SLIME__.Engine.rt.monsters['b_red'].shards.forEach(s => { s.cd = 99; s.vx = 0; s.state='idle'; }); })()")
     page.wait_for_timeout(100)
@@ -313,7 +313,8 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 3, 50)"); page.wait_for_timeout(150)
     check('⑤ 분열체 전멸 반영 (처치 4 / 4 · 남은 0마리) · 다른 블랙 슬라임 생존 시 2페이즈 계속', page.inner_text('#boss-red-killed') == '4' and page.inner_text('#boss-red-left') == '0' and ev("document.getElementById('bpr-b_red').classList.contains('dead')") is True and st()['king']['phase'] == 2, page.inner_text('#boss-red-sub'))
     shot('fix_10_boss_p2_split_done')
-    ev("__SLIME__.Engine.debug.hurt('b_yellow', 125)"); page.wait_for_timeout(200)
+    ev("__SLIME__.Engine.debug.hurt('b_yellow', 112.5)"); page.wait_for_timeout(200)
+    if st()['cutscene']: ev("__SLIME__.Engine.debug.skipCutscene()"); page.wait_for_timeout(220)
     s = st()
     check('⑤ 마지막 블랙 슬라임 처치 → 3페이즈 「최후의 발악 킹 슬라임」 발동 (HP 200 · 보스 바 표시)', s['king']['phase'] == 3 and s['king']['alive'] is True and s['king']['hp'] == 200 and page.is_visible('#boss-bar') and '최후의 발악 킹 슬라임' in page.inner_text('#boss-name'), s['king'])
     ev("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(200)
@@ -477,23 +478,23 @@ with sync_playwright() as p:
           (b1['killed']['red'], b1['quests']['subProg']['sq4']))
     ev("__SLIME__.Engine.debug.hurtShard('red_B', 0, 30); __SLIME__.Engine.debug.hurtShard('red_B', 1, 30); __SLIME__.Engine.debug.hurtShard('red_B', 2, 30)"); page.wait_for_timeout(100)
     b2 = st()
-    check('⑤ 분열체 3마리 처치까지: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 통계/카운트 0 · 원본 리스폰 타이머 없음',
-          b2['exp'] - b0['exp'] == 12 and b2['items']['slime_red'] - b0['items']['slime_red'] == 3
+    check('⑤ 분열체 3마리 처치까지: 분열체 보상만 (EXP +15 · 적색빛 점액 +3) · 원본 통계/카운트 0 · 원본 리스폰 타이머 없음',
+          b2['exp'] - b0['exp'] == 15 and b2['items']['slime_red'] - b0['items']['slime_red'] == 3
           and b2['killed']['red'] == b0['killed']['red'] and b2['quests']['subProg']['sq4'] == 0 and b2['monsters']['red_B']['respawnAt'] == 0,
           (b2['exp'] - b0['exp'], b2['items']['slime_red'] - b0['items']['slime_red']))
     ev("(() => { const orig = Math.random; Math.random = () => 0.0; __SLIME__.Engine.debug.hurtShard('red_B', 3, 30); Math.random = orig; })()")
     page.wait_for_timeout(120)
     b3 = st()
     now_ms = int(time.time() * 1000)
-    check('⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +21(분열체 16 + 원본 5) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작',
-          b3['exp'] - b0['exp'] == 21 and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['items']['shiny_red'] - b0['items']['shiny_red'] == 1
+    check('⑤ 분열체 4마리 모두 처치 시점에 원본 1회성 보상 지급: 총 EXP +25(분열체 20 + 원본 5) · 적색빛 점액 +4(분열체 4마리×1, 원본 중복 없음) · 빛나는 적색빛 +1(5% 판정) · 처치 통계 +1 · 퀘스트 카운트 +1 · 15초 리스폰 시작',
+          b3['exp'] - b0['exp'] == 25 and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['items']['shiny_red'] - b0['items']['shiny_red'] == 1
           and b3['killed']['red'] - b0['killed']['red'] == 1 and b3['quests']['subProg']['sq4'] == 1 and b3['quests']['subs']['sq4'] == 'ready'
           and 14500 <= b3['monsters']['red_B']['respawnAt'] - now_ms <= 15200,
           (b3['exp'] - b0['exp'], b3['items']['slime_red'] - b0['items']['slime_red'], b3['items']['shiny_red'] - b0['items']['shiny_red'], b3['killed']['red'] - b0['killed']['red'], b3['quests']['subProg']['sq4'], b3['monsters']['red_B']['respawnAt'] - now_ms))
-    # 분열체 1마리마다 EXP +4 · 적색빛 점액(5G) +1 (4마리 = +16 EXP · +4개 = 20G) — 원본 보상과 별개
+    # 분열체 1마리마다 EXP +5 · 적색빛 점액(5G) +1 (4마리 = +20 EXP · +4개 = 20G) — 원본 보상과 별개 (라운드 12)
     sh_def = ev("JSON.stringify({ exp: __SLIME__.CFG.MONSTERS.shard.exp, drop: __SLIME__.CFG.MONSTERS.shard.drop, price: __SLIME__.CFG.ITEMS.slime_red.price, name: __SLIME__.CFG.ITEMS.slime_red.name, old: __SLIME__.CFG.ITEMS.slime_shard === undefined })")
     sh_def = json.loads(sh_def)
-    check('⑤ 분열체 1마리마다 EXP +4 · 적색빛 점액 +1 (4마리 = EXP +16 · 점액 +4 · 판매가 5G)', sh_def['exp'] == 4 and sh_def['drop'] == 'slime_red' and sh_def['price'] == 5 and sh_def['name'] == '적색빛 점액' and sh_def['old'] and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['exp'] - b0['exp'] == 21, (sh_def, b3['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑤ 분열체 1마리마다 EXP +5 · 적색빛 점액 +1 (4마리 = EXP +20 · 점액 +4 · 판매가 5G)', sh_def['exp'] == 5 and sh_def['drop'] == 'slime_red' and sh_def['price'] == 5 and sh_def['name'] == '적색빛 점액' and sh_def['old'] and b3['items']['slime_red'] - b0['items']['slime_red'] == 4 and b3['exp'] - b0['exp'] == 25, (sh_def, b3['items']['slime_red'] - b0['items']['slime_red']))
 
     # 블랙 레드도 같은 규칙 (보스 2페이즈에서): 분열 시점 0 → 분열체 전멸 시 slime_red +1, shiny_red 5% 판정
     ev("__SLIME__.Engine.debug.setRespawn('king', 120)"); page.wait_for_timeout(450)
@@ -503,7 +504,7 @@ with sync_playwright() as p:
     ev("(() => { ['b_green','b_yellow','b_red'].forEach(id => { const r = __SLIME__.Engine.rt.monsters[id]; r.cd = 99; r.vx = 0; r.state='idle'; }); __SLIME__.Engine.debug.setHp(999); })()")
     page.wait_for_timeout(80)
     c0 = st()
-    ev("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(100)
+    ev("__SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(100)
     c1 = st()
     check('⑤ 블랙 레드 분열 시점: 보상 미지급 (적색빛 점액·빛나는 적색빛 변화 없음)', c1['items']['slime_red'] == c0['items']['slime_red'] and c1['items']['shiny_red'] == c0['items']['shiny_red'] and all(x['alive'] for x in c1['monsters']['b_red']['shards']))
     ev("(() => { const orig = Math.random; Math.random = () => 0.0; __SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50); Math.random = orig; })()")
@@ -544,7 +545,7 @@ with sync_playwright() as p:
     # 킹 슬라임 5분 리스폰
     ev("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(150)
-    ev("__SLIME__.Engine.debug.hurt('b_green', 300); __SLIME__.Engine.debug.hurt('b_yellow', 250); __SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(100)
+    ev("__SLIME__.Engine.debug.hurt('b_green', 135); __SLIME__.Engine.debug.hurt('b_yellow', 225); __SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(100)
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(150)
     kt = st()['king']['respawnAt'] - int(time.time() * 1000)
@@ -577,8 +578,8 @@ with sync_playwright() as p:
     exp_b = after['exp']; red_b = after['items']['slime_red']; k_b = after['killed']['red']
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(120)
     s = st()
-    check('이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +8 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 5 · 처치 통계 +1 · 리스폰 타이머)',
-          s['exp'] - exp_b == 13 and s['items']['slime_red'] - red_b == 2 and s['killed']['red'] - k_b == 1 and s['monsters']['red_A']['respawnAt'] > 0,
+    check('이어하기 후 남은 분열체 2마리 처치 → 분열체 몫 EXP +10 · 적색빛 점액 +2 + 원본 1회성 보상 (EXP 5 · 처치 통계 +1 · 리스폰 타이머)',
+          s['exp'] - exp_b == 15 and s['items']['slime_red'] - red_b == 2 and s['killed']['red'] - k_b == 1 and s['monsters']['red_A']['respawnAt'] > 0,
           (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['killed']['red'] - k_b))
 
     # ============================================================

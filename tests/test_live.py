@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228l'
+VER = '?v=20261228m'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228l · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228m · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
@@ -103,8 +103,8 @@ with sync_playwright() as p:
     bmid = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(150)
     b2 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('⑦ 라이브 분열체 1마리당 EXP +4 · 적색빛 점액(20G) +1 (3마리 시점 EXP +12 · 적색빛 점액 +3 · 강화석 0)', bmid['exp'] - b0['exp'] == 12 and bmid['items']['slime_red'] - b0['items']['slime_red'] == 3 and bmid['stones'] == b0['stones'], (bmid['exp'] - b0['exp'], bmid['items']['slime_red'] - b0['items']['slime_red']))
-    check('⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +21(4×4 + 본체 5) · 적색빛 점액 +4 = 20G, 원본 중복 없음 · 15초 타이머 · 강화석 0)', b2['exp'] - b0['exp'] == 21 and b2['items']['slime_red'] - b0['items']['slime_red'] == 4 and b2['stones'] == b0['stones'] and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000, (b2['exp'] - b0['exp'], b2['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑦ 라이브 분열체 1마리당 EXP +5(라운드 12) · 적색빛 점액(5G·20G) +1 (3마리 시점 EXP +15 · 적색빛 점액 +3 · 강화석 0)', bmid['exp'] - b0['exp'] == 15 and bmid['items']['slime_red'] - b0['items']['slime_red'] == 3 and bmid['stones'] == b0['stones'], (bmid['exp'] - b0['exp'], bmid['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +25(4×5 + 본체 5) · 적색빛 점액 +4 = 20G, 원본 중복 없음 · 15초 타이머 · 강화석 0)', b2['exp'] - b0['exp'] == 25 and b2['items']['slime_red'] - b0['items']['slime_red'] == 4 and b2['stones'] == b0['stones'] and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000, (b2['exp'] - b0['exp'], b2['items']['slime_red'] - b0['items']['slime_red']))
     # ---------- 2026-12-28 4차: 옐로우 HP 100 · 레드 2번째 패턴(점프→충격파) ----------
     cfg4 = json.loads(page.evaluate("JSON.stringify({ yhp: __SLIME__.CFG.MONSTERS.yellow.hp, shockDmg: __SLIME__.CFG.MONSTERS.red.shockDmg, shockRadius: __SLIME__.CFG.MONSTERS.red.shockRadius, bRed: __SLIME__.CFG.MONSTERS.b_red.shockRadius })"))
     page.evaluate("""(() => { __SLIME__.Engine.debug.warp('nest', 860); __SLIME__.Engine.debug.setPos(860); const r = __SLIME__.Engine.rt.monsters['red_B']; r.x = 930; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0; })()""")
@@ -123,8 +123,8 @@ with sync_playwright() as p:
             page.screenshot(path=f'{SHOTS}/live_12_red_jump_telegraph.png'); shot_mid = True
         if o['state'] == 'shock' and '_shot2' not in seen:
             page.screenshot(path=f'{SHOTS}/live_13_red_shockwave.png'); seen['_shot2'] = 1
-    check('② 라이브: 옐로우 HP 150/ATK 30 · 레드 HP 360/돌진 45/충격파 40 · 레드 점프→착지 충격파 발동',
-          cfg4['yhp'] == 150 and cfg4['shockDmg'] == 40 and cfg4['shockRadius'] == 46 and cfg4['bRed'] == 50
+    check('② 라이브: 옐로우 HP 150/ATK 30 · 레드 HP 360/돌진 45/충격파 40 · 범위 57.5(×1.25) · 블랙 레드 범위 86.25(×1.5) · 레드 점프→착지 충격파 발동',
+          cfg4['yhp'] == 150 and cfg4['shockDmg'] == 40 and cfg4['shockRadius'] == 57.5 and cfg4['bRed'] == 86.25
           and seen.get('jwindup', 0) >= 1 and seen.get('jump', 0) >= 1 and seen.get('shock', 0) >= 1
           and seen['markFx'] >= 1 and seen['shockFx'] >= 1 and seen['jyMin'] < -15 and seen['hpAfter'] < hp_before,
           (cfg4, {k: v for k, v in seen.items()}))
@@ -133,12 +133,12 @@ with sync_playwright() as p:
     page.evaluate("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(300)
     page.evaluate("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(400)
     bar = page.inner_text('#boss-bar')
-    check('⑤ 라이브 킹 2페이즈 개별 HP 바 (블랙 그린 300/300 · 블랙 옐로우 250/250 · 블랙 레드 450/450 · 단일 바 숨김)',
-          page.is_visible('#boss-phase2') and not page.is_visible('#boss-track') and '300 / 300' in bar and '250 / 250' in bar and '450 / 450' in bar, bar.replace('\n', ' | '))
+    check('⑤ 라운드 12 라이브 킹 2페이즈 개별 HP 바 (원본 1.5배: 그린 135/135 · 옐로우 225/225 · 레드 540/540 · 단일 바 숨김)',
+          page.is_visible('#boss-phase2') and not page.is_visible('#boss-track') and '135 / 135' in bar and '225 / 225' in bar and '540 / 540' in bar, bar.replace('\n', ' | '))
     bs_lines = page.evaluate("""(() => { const el = document.querySelector('#bpr-b_yellow .bs-name'); const rg = document.createRange(); rg.selectNodeContents(el); return { lines: rg.getClientRects().length, text: el.textContent }; })()""")
     check('⑤ 라이브 「블랙 옐로우」 한 줄 표시', bs_lines['text'] == '블랙 옐로우' and bs_lines['lines'] == 1, bs_lines)
     page.screenshot(path=f'{SHOTS}/live_06_boss_p2.png')
-    page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(200)
+    page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(200)
     check('⑤ 라이브 블랙 레드 4분열 진행 표시 (처치 0 / 4 · 남은 4마리)', page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4', page.inner_text('#boss-red-sub'))
     page.screenshot(path=f'{SHOTS}/live_07_boss_p2_split.png')
     # ---------- 2026-12-28 6차: 3페이즈 최후의 발악 · 보스 중앙 카운트다운 · 강화석 직접 드랍 0 ----------
@@ -315,6 +315,29 @@ with sync_playwright() as p:
     page.keyboard.press(']'); page.wait_for_timeout(120)
     k_skl = page.evaluate("({ cd: __SLIME__.Engine.P.skillCd, fx: __SLIME__.Engine.rt.fx.map(f => f.type) })")
     check('⑬ 라이브: [ 키 평타 발동(attackCd>0 · slash) · ] 키 무기 스킬 발동(skillCd>0 · skill)', k_atk['cd'] > 0 and 'slash' in k_atk['fx'] and k_skl['cd'] > 0 and 'skill' in k_skl['fx'], (k_atk, k_skl))
+    # ---------- 2026-12-28 라운드 12 라이브 스팟 확인 (?v=20261228m) ----------
+    r12 = json.loads(page.evaluate("""JSON.stringify((() => { const C = __SLIME__.CFG, E = __SLIME__.Engine;
+      return { ver: [...document.querySelectorAll('script[src],link[href]')].filter(e => ((e.src || e.href) || '').includes('20261228m')).length,
+        fmt: [C.Fmt.num(4.567), C.Fmt.num(1000), C.Fmt.num(4567), C.Fmt.num(1234567)], prob: C.Fmt.prob(86.95652173913044),
+        hp6: C.statsAt(6).hp, hp15: C.statsAt(15).hp, atk3: C.statsAt(3).atk, shardExp: C.MONSTERS.shard.exp, redExp: C.MONSTERS.red.exp, price: C.ITEMS.slime_red.price,
+        bg: [C.MONSTERS.b_green.hp, C.MONSTERS.b_green.atk], by: [C.MONSTERS.b_yellow.hp, C.MONSTERS.b_yellow.atk], br: [C.MONSTERS.b_red.hp, C.MONSTERS.b_red.atk, C.MONSTERS.b_red.shockDmg, C.MONSTERS.b_red.shockRadius],
+        kingShock: C.MONSTERS.king.shockRadius, kf: [C.KING_FINAL.w, C.KING_FINAL.h], cut: C.CUTSCENE,
+        targets: E.decompTargets ? E.decompTargets('legend').map(t => [t.key, t.mult]) : null }; })())"""))
+    check('R12 라이브: 표시 규칙 Fmt(4.567→4.5 · 1000→1k · 4567→4.5k · 1234567→1.2m · 확률 86.95) · 스탯 19n(Lv6 160 · Lv15 331 · Lv3 ATK 14.2)',
+          r12['ver'] == 10 and r12['fmt'] == ['4.5', '1k', '4.5k', '1.2m'] and r12['prob'] == '86.95' and r12['hp6'] == 160 and r12['hp15'] == 331 and r12['atk3'] == 14.2, r12)
+    check('R12 라이브: 분열체 1.5배(135/18 · 225/45 · 540/67.5/60/86.25) · 레드 EXP 5·점액 5G·분열체 EXP 5 · 킹 충격파 115 · 3페이즈 26×26 · 컷신 1.9/2.0 · 분해 목표 등급 4종',
+          r12['shardExp'] == 5 and r12['redExp'] == 5 and r12['price'] == 5 and r12['bg'] == [135, 18] and r12['by'] == [225, 45] and r12['br'] == [540, 67.5, 60, 86.25]
+          and r12['kingShock'] == 115 and r12['kf'] == [26, 26] and r12['cut'] == {'p1to2': 1.9, 'p2to3': 2.0} and r12['targets'] == [['epic', 2], ['rare', 4], ['uncommon', 8], ['common', 16]], r12)
+    page.evaluate("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(260)
+    page.evaluate("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(160)
+    cut_l = json.loads(page.evaluate("JSON.stringify({ c: __SLIME__.Engine.rt.cutscene ? __SLIME__.Engine.rt.cutscene.kind : null, atk: __SLIME__.Engine.attack(), phase: __SLIME__.Engine.debug.state().king.phase })"))
+    page.evaluate("__SLIME__.Engine.debug.skipCutscene()"); page.wait_for_timeout(120)
+    cut_after = page.evaluate("__SLIME__.Engine.rt.cutscene !== null")
+    check('R12 라이브: 킹 1→2 컷신 발동(p1to2 · 입력 잠금) → 건너뛰면 정상 복귀(phase 2)', cut_l['c'] == 'p1to2' and cut_l['atk'] is False and cut_l['phase'] == 2 and cut_after is False, (cut_l, cut_after))
+    page.evaluate("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(120)
+    cut2 = page.evaluate("__SLIME__.Engine.rt.cutscene ? __SLIME__.Engine.rt.cutscene.kind : null")
+    page.evaluate("__SLIME__.Engine.debug.finishPhase3()"); page.wait_for_timeout(150)
+    check('R12 라이브: 킹 2→3 합체 컷신(p2to3) 발동 → 3페이즈 격퇴 정상 처리', cut2 == 'p2to3' and page.evaluate("__SLIME__.Engine.debug.state().king.respawnAt") > 0, cut2)
     # 오류/요청
     bad = [x for x in statuses if x[0] >= 400]
     check('라이브 콘솔 에러 0건', len(errs) == 0, errs[:3])

@@ -68,8 +68,8 @@ with sync_playwright() as p:
       descs: ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].map(k => __SLIME__.CFG.ITEMS[k].desc)
     })"""))
     check('② 옐로우 슬라임 최대 HP 150 · 공격력 30 (그린 90·12 · 레드 360·45) — 6차 수치', cfg['yellow']['hp'] == 150 and cfg['yellow']['atk'] == 30 and cfg['green']['hp'] == 90 and cfg['red']['hp'] == 360 and cfg['red']['atk'] == 45, cfg['yellow'])
-    check('① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)',
-          cfg['red']['shockDmg'] == 40 and cfg['red']['shockRadius'] == 46 and cfg['b_red']['shockDmg'] == 30 and cfg['b_red']['shockRadius'] == 50
+    check('① 레드 충격파 설정(라운드 12: 범위 1.25배 · 블랙 레드는 원본 1.5배): 피해 40 · 범위 57.5 · 블랙 레드 60/86.25 (둘 다 charge 패턴 공유)',
+          cfg['red']['shockDmg'] == 40 and cfg['red']['shockRadius'] == 57.5 and cfg['b_red']['shockDmg'] == 60 and cfg['b_red']['shockRadius'] == 86.25
           and cfg['red']['kind'] == 'charge' and cfg['b_red']['kind'] == 'charge', (cfg['red'], cfg['b_red']))
     check('③④ 강화 경제 상수(12.28 최종): 빛나는 전리품 교환(녹색→일반 ★ 1 · 황색→일반 ★ 2 · 적색→일반 ★ 3 · 칠흑→정제 ★★ 2) · 합성 3→1 · 분해 1→2',
           cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 1}, 'shiny_yellow': {'stone': 'common', 'qty': 2}, 'shiny_red': {'stone': 'common', 'qty': 3}, 'shiny_black': {'stone': 'uncommon', 'qty': 2}}
@@ -108,8 +108,8 @@ with sync_playwright() as p:
     check('① 레드 점프→충격파 패턴이 실제로 발동: 웅크림 예고(jwindup) → 점프(jump, 최고 높이 ≥ 15px) → 착지 충격파(shock)',
           seen.get('jwindup', 0) >= 1 and seen.get('jump', 0) >= 1 and seen.get('shock', 0) >= 1 and seen['jyMin'] < -15,
           {k: seen[k] for k in ('jwindup', 'jump', 'shock', 'jyMin')})
-    check('① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시',
-          seen['markFx'] >= 1 and seen['shockFx'] >= 1 and seen['fxRed'] is True and seen['markRadius'] == 46 and seen['shockRadius'] == 46,
+    check('① 바닥 붉은 충격파 예고 돔(shockmark fx, 반지름 57.5) · 착지 붉은 충격파 fx(shock·red·반지름 57.5) 표시',
+          seen['markFx'] >= 1 and seen['shockFx'] >= 1 and seen['fxRed'] is True and seen['markRadius'] == 57.5 and seen['shockRadius'] == 57.5,
           {k: seen[k] for k in ('markFx', 'shockFx', 'fxRed', 'markRadius', 'shockRadius')})
     check('① 착지 충격파 피해(40 · DEF 없음) + 넉백: HP 999→959 · 플레이어가 밀려남 ≥ 5px',
           abs(seen['hpAfter'] - (hp0 - 40)) < 0.01 and seen['xDev'] >= 5, (seen['hpAfter'], seen['xDev']))

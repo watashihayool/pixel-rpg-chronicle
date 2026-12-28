@@ -8,9 +8,9 @@
    "{'name': '옐로우 슬라임', 'hp': 150, 'atk': 30, 'interval': 2.5, 'exp': 8, 'drop': 'slime_yellow', 'respawn': 12, 'speed': 22, 'aggro': 210, 'kind': 'ranged'}"
   ],
   [
-   "① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)",
+   "① 레드 충격파 설정(라운드 12: 범위 1.25배 · 블랙 레드는 원본 1.5배): 피해 40 · 범위 57.5 · 블랙 레드 60/86.25 (둘 다 charge 패턴 공유)",
    true,
-   "({'name': '레드 슬라임', 'hp': 360, 'atk': 45, 'interval': 2.4, 'exp': 5, 'drop': 'slime_red', 'respawn': 15, 'speed': 28, 'aggro': 180, 'kind': 'charge', 'split': 4, 'shockDmg': 40, 'shockRadius': 46}, {'name': '블랙 레드', 'hp': 450, 'atk': 40, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 30, 'shockRadius': 50})"
+   "({'name': '레드 슬라임', 'hp': 360, 'atk': 45, 'interval': 2.4, 'exp': 5, 'drop': 'slime_red', 'respawn': 15, 'speed': 28, 'aggro': 180, 'kind': 'charge', 'split': 4, 'shockDmg': 40, 'shockRadius': 57.5}, {'name': '블랙 레드', 'hp': 540, 'atk': 67.5, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 60, 'shockRadius': 86.25})"
   ],
   [
    "③④ 강화 경제 상수(12.28 최종): 빛나는 전리품 교환(녹색→일반 ★ 1 · 황색→일반 ★ 2 · 적색→일반 ★ 3 · 칠흑→정제 ★★ 2) · 합성 3→1 · 분해 1→2",
@@ -20,12 +20,12 @@
   [
    "① 레드 점프→충격파 패턴이 실제로 발동: 웅크림 예고(jwindup) → 점프(jump, 최고 높이 ≥ 15px) → 착지 충격파(shock)",
    true,
-   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.460027000000025}"
+   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.51022000000002}"
   ],
   [
-   "① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시",
+   "① 바닥 붉은 충격파 예고 돔(shockmark fx, 반지름 57.5) · 착지 붉은 충격파 fx(shock·red·반지름 57.5) 표시",
    true,
-   "{'markFx': 18, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
+   "{'markFx': 18, 'shockFx': 8, 'fxRed': True, 'markRadius': 57.5, 'shockRadius': 57.5}"
   ],
   [
    "① 착지 충격파 피해(40 · DEF 없음) + 넉백: HP 999→959 · 플레이어가 밀려남 ≥ 5px",
@@ -88,5 +88,5 @@
    "[]"
   ]
  ],
- "time": "2026-12-28 22:44:32"
+ "time": "2026-12-29 00:31:03"
 }

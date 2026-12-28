@@ -119,9 +119,9 @@ with sync_playwright() as p:
     check('⑦ 레드 슬라임: 분열·분열체·전멸 모두 강화석 드랍 0개',
           r_sp['stones']['common'] == r0['stones']['common'] and r_3['stones']['common'] == r0['stones']['common'] and r_4['stones']['common'] == r0['stones']['common'],
           (r_sp['stones']['common'] - r0['stones']['common'], r_3['stones']['common'] - r0['stones']['common'], r_4['stones']['common'] - r0['stones']['common']))
-    check('⑦ 분열체 1마리마다 EXP +4 · 적색빛 점액(4G) +1 (4마리=4개) + 전멸 시 원본 1회성 보상 (EXP 5) — 총 21',
-          r_3['exp'] - r0['exp'] == 12 and r_3['items']['slime_red'] - r0['items']['slime_red'] == 3
-          and r_4['exp'] - r0['exp'] == 21 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 4,
+    check('⑦ 분열체 1마리마다 EXP +5(라운드 12) · 적색빛 점액(5G) +1 (4마리=4개) + 전멸 시 원본 1회성 보상 (EXP 5) — 총 25',
+          r_3['exp'] - r0['exp'] == 15 and r_3['items']['slime_red'] - r0['items']['slime_red'] == 3
+          and r_4['exp'] - r0['exp'] == 25 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 4,
           (r_3['exp'] - r0['exp'], r_3['items']['slime_red'] - r0['items']['slime_red'], r_4['exp'] - r0['exp'], r_4['items']['slime_red'] - r0['items']['slime_red']))
     check('⑦ 적색빛 점액 아이템: 이름 「적색빛 점액」 · 판매가 5G · 구 slime_shard 없음', ev("__SLIME__.CFG.ITEMS.slime_red.name") == '적색빛 점액' and ev("__SLIME__.CFG.ITEMS.slime_red.price") == 5 and ev("__SLIME__.CFG.ITEMS.slime_shard === undefined"))
     # 킹 슬라임 · 블랙 3종 · 3페이즈 모두 강화석 직접 드랍 없음
@@ -142,8 +142,9 @@ with sync_playwright() as p:
           (k1['stones'], k2['stones'], k2['exp'] - k1['exp']))
     toast_txt = ev("document.getElementById('toast-wrap').innerText")
     fl2 = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
+    toast_lines = [ln for ln in toast_txt.split('\n') if ln.strip() and not ln.startswith('메인 퀘스트 완료')]
     check('⑦ 킹 격퇴 시 강화석 드랍 안내(플로팅/「정제 강화석 1개」 토스트) 없음 · 100 EXP · 칠흑빛 점액 안내 유지',
-          '정제 강화석 1개' not in toast_txt and '강화석 +' not in fl2 and '칠흑빛 점액' in toast_txt, (toast_txt.replace('\n', ' | ')[:120], fl2))
+          not any('정제 강화석 1개' in ln or '강화석 +' in ln for ln in toast_lines) and '강화석 +' not in fl2 and '칠흑빛 점액' in toast_txt, (toast_lines, fl2))
     # 강화석은 빛나는 전리품 교환으로만: 12.28(D-1) 1개 → 계열별 강화석 10개
     fresh()
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
@@ -244,11 +245,11 @@ with sync_playwright() as p:
               const cv = document.getElementById('game'), cx = cv.getContext('2d');
               const camX = Math.round(__SLIME__.Engine.rt.cam.x);
               const tx = Math.round(__SLIME__.Engine.rt.king.targetX - camX);
-              const d = cx.getImageData(0, 170, 480, 38).data;
+              const d = cx.getImageData(0, 130, 480, 78).data;
               let cnt = 0, minx = 999, maxx = -1, miny = 999;
-              for (let y = 0; y < 38; y++) for (let x = 0; x < 480; x++) {
+              for (let y = 0; y < 78; y++) for (let x = 0; x < 480; x++) {
                 const i = (y * 480 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (170 + y < miny) miny = 170 + y; }
+                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (130 + y < miny) miny = 130 + y; }
               }
               return { cnt, minx, maxx, miny, tx, camX, halfW: __SLIME__.Engine.rt.king.landHalfW };
             })())"""))
@@ -265,13 +266,13 @@ with sync_playwright() as p:
           seq[:6] == ['compress', 'leap', 'mark', 'fall', 'shock'] or seq[:5] == ['compress', 'leap', 'mark', 'fall', 'shock'], seq)
     check('⑤ 높이 뛰어 화면 위쪽 밖으로 완전히 사라짐 (yOff ≤ -260 → 킹 머리 꼭대기 GY+yOff-57 < 0 화면 밖)',
           'leap' in frames and frames['leap']['yOff'] <= -260 and (208 + frames['leap']['yOff'] - 57) < 0, frames.get('leap'))
-    check('⑤ 예고 순간 플레이어 위치(300)에 빨간 사정 범위 바운더리: 뚜렷한 빨간 테두리(좌우 폭 ≈ landHalfW×2) · 대상 고정',
-          'mark' in frames and frames['mark']['targetX'] == 300 and frames['mark']['halfW'] == 46 and frames['mark']['x'] == 300, frames.get('mark'))
+    check('⑤ 예고 순간 플레이어 위치(300)에 빨간 경고 돔(반지름 landHalfW 115 = 실제 낙하·충격파 판정과 동일) · 대상 고정',
+          'mark' in frames and frames['mark']['targetX'] == 300 and frames['mark']['halfW'] == 115 and frames['mark']['x'] == 300, frames.get('mark'))
     # mark 시점의 바운더리 픽셀 (red 변수는 루프에서 마지막 mark 프레임 값)
     check('⑤ 낙하 후 바운더리 안에 있던 플레이어 피해: HP 999 → 947 (낙하 52 · DEF 없음)',
           hp_land is not None and (hp0 - hp_land) == 52, (hp0, hp_land))
-    check('⑤ 낙하 충격파 fx: 반경 92 · owner king · 착지 위치(x=300)에서 발생',
-          'shock' in frames and any(f['type'] == 'shock' and f['owner'] == 'king' and f['radius'] == 92 and abs(f['x'] - 300) <= 1 for f in frames['shock']['fx']),
+    check('⑤ 낙하 충격파 fx: 반경 115(92×1.25) · owner king · 착지 위치(x=300)에서 발생',
+          'shock' in frames and any(f['type'] == 'shock' and f['owner'] == 'king' and f['radius'] == 115 and abs(f['x'] - 300) <= 1 for f in frames['shock']['fx']),
           frames.get('shock', {}).get('fx'))
 
     # 바운더리 픽셀 상세 (별도 2회차로 정확히 재측정)
@@ -287,20 +288,20 @@ with sync_playwright() as p:
               const cv = document.getElementById('game'), cx = cv.getContext('2d');
               const camX = Math.round(__SLIME__.Engine.rt.cam.x);
               const tx = Math.round(__SLIME__.Engine.rt.king.targetX - camX);
-              const d = cx.getImageData(0, 170, 480, 38).data;
-              let cnt = 0, minx = 999, maxx = -1, miny = 999, topEdge = 0;
-              for (let y = 0; y < 38; y++) for (let x = 0; x < 480; x++) {
+              const d = cx.getImageData(0, 130, 480, 78).data;
+              let cnt = 0, minx = 999, maxx = -1, miny = 999, topEdge = 0, botEdge = 0;
+              for (let y = 0; y < 78; y++) for (let x = 0; x < 480; x++) {
                 const i = (y * 480 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (170 + y < miny) miny = 170 + y; if (170 + y === 172) topEdge++; }
+                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (130 + y < miny) miny = 130 + y; if (130 + y === 145) topEdge++; if (130 + y >= 206) botEdge++; }
               }
-              return { cnt, minx, maxx, miny, tx, camX, halfW: __SLIME__.Engine.rt.king.landHalfW, topEdge, px: Math.round(__SLIME__.Engine.P.x) };
+              return { cnt, minx, maxx, miny, tx, camX, halfW: __SLIME__.Engine.rt.king.landHalfW, topEdge, botEdge, px: Math.round(__SLIME__.Engine.P.x) };
             })())"""))
             break
     ok_red = (red2 and red2['cnt'] > 300
               and abs((red2['minx'] + red2['maxx']) / 2 - red2['tx']) <= 3
-              and (red2['maxx'] - red2['minx']) >= red2['halfW'] * 2
-              and red2['miny'] <= 175 and red2['topEdge'] > 60)
-    check('⑤ 빨간 바운더리 픽셀: 대상 위치(420) 중심 좌우 대칭 · 폭 ≥ 92(2×landHalfW) · 위쪽 테두리(y≈172) 뚜렷 · 붉은 픽셀 300+',
+              and (red2['maxx'] - red2['minx']) >= red2['halfW'] * 2 - 4
+              and red2['miny'] <= 148 and red2['topEdge'] > 1 and red2['botEdge'] > 120)
+    check('⑤ 빨간 경고 돔 픽셀(라운드 12): 대상 위치(420) 중심 좌우 대칭 · 폭 ≈ 2×115 · 꼭대기 y≈145(높이 0.55×115) · 아래변은 넓고 꼭대기는 좁은 돔 · 붉은 픽셀 300+',
           bool(ok_red), red2)
     shot('r5_boss_red_boundary_420')
 
@@ -348,9 +349,9 @@ with sync_playwright() as p:
             page.wait_for_timeout(70); shot('r5_red_shock_f2')
             page.wait_for_timeout(70); shot('r5_red_shock_f3')
             break
-    check('⑥ 레드 점프: 빨간 바운더리 예고(shockmark, 반지름 46, owner red_B) 후 착지 충격파(shock·red·반지름 46·owner red_B)',
-          mark_x is not None and mark_x['owner'] == 'red_B' and mark_x['radius'] == 46
-          and shocked is not None and shocked['shock'] and shocked['shock'][0]['red'] is True and shocked['shock'][0]['owner'] == 'red_B' and shocked['shock'][0]['radius'] == 46,
+    check('⑥ 레드 점프: 빨간 경고 돔 예고(shockmark, 반지름 57.5 = 46×1.25, owner red_B) 후 착지 충격파(shock·red·반지름 57.5·owner red_B)',
+          mark_x is not None and mark_x['owner'] == 'red_B' and mark_x['radius'] == 57.5
+          and shocked is not None and shocked['shock'] and shocked['shock'][0]['red'] is True and shocked['shock'][0]['owner'] == 'red_B' and shocked['shock'][0]['radius'] == 57.5,
           (mark_x, shocked and shocked['shock']))
     check('⑥ 점프 중 넉백을 맞아도 예고한 위치(targetX=860)에 정확히 착지 · 충격파도 같은 위치에서 발생 (엉뚱한 위치 0)',
           mark_x is not None and shocked is not None and mark_x['x'] == 860 and shocked['targetX'] == 860 and shocked['x'] == 860 and shocked['shock'][0]['x'] == 860,

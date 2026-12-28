@@ -1,0 +1,277 @@
+{
+ "passed": 54,
+ "total": 54,
+ "results": [
+  [
+   "A0. index.html 캐시 버전 ?v=20261228m 10개 · 이전 l 0개",
+   true,
+   "(10, 0)"
+  ],
+  [
+   "A1. 숫자 표시 규칙: 일반 1자리 내림(4.567→4.5 · 14.2→14.2 EPS 보정) · 1,000+ k(1000→1k · 4567→4.5k) · 1,000,000+ m(1234567→1.2m)",
+   true,
+   "[[4.567, '4.5'], [14.2, '14.2'], [15, '15'], [999, '999'], [1000, '1k'], [4567, '4.5k'], [999999, '999.9k'], [1000000, '1m'], [1234567, '1.2m'], [19.2, '19.2'], [16.6, '16.6'], [31.6, '31.6'], [0.1, '0.1']]"
+  ],
+  [
+   "A2. 강화 확률은 2자리까지 내림: 86.9565→86.95 · 98.522→98.52 · 91.743→91.74 · 81.632→81.63 · 100→100 · 0→0",
+   true,
+   "[[86.95652173913044, '86.95'], [100, '100'], [98.52216748768473, '98.52'], [91.74311926605505, '91.74'], [81.63265306122449, '81.63'], [0, '0']]"
+  ],
+  [
+   "A3. 내부 계산값 유지: floorTo(4.567,2)=4.56 · floorTo(14.2,1)=14.2 · statsAt(3).atk === 14.2 (14.1으로 내려가지 않음)",
+   true,
+   "[4.5, 14.2, 14.2, 4.56]"
+  ],
+  [
+   "A4. 레벨업 공식(19n 확정): HP=(n²+19n)/2+100 · ATK=(n²+19n+100)/10 → Lv1 100/10 … Lv6 160/22 … Lv15 331/56.2",
+   true,
+   "[[1, 100, 10], [2, 110, 12], [3, 121, 14.2], [4, 133, 16.6], [5, 146, 19.2], [6, 160, 22]]"
+  ],
+  [
+   "A5. 레드·킹 충격파 1.25배: 레드 46→57.5 · 킹 92→115 · SHOCK.SCALE 1.25 · 높이 비율 0.55",
+   true,
+   "(57.5, 115, {'SCALE': 1.25, 'HEIGHT_RATIO': 0.55})"
+  ],
+  [
+   "A6. 돔 판정식: (dx/r)²+(dy/0.55r)² ≤ 1 — 경계 57.5 피격·57.6 밖 / 높이 31 피격·32 밖(r 57.5) · 킹 115 안쪽·116 밖 · 정점 40px에서 중심은 피격(0,40)·가장자리 95는 회피·85는 피격",
+   true,
+   "[True, True, False, True, False, True, False, True, False, True]"
+  ],
+  [
+   "A7. 킹 2페이즈 분열체 = 원본 1.5배: 그린 135/18 · 옐로우 225/45 · 레드 540/67.5 · 충격파 60/86.25 (BLACK_STAT_SCALE 1.5)",
+   true,
+   "({'name': '블랙 그린', 'hp': 135, 'atk': 18, 'interval': 1.8, 'exp': 0, 'drop': 'slime_green', 'speed': 28, 'aggro': 320, 'kind': 'melee', 'black': True}, {'name': '블랙 옐로우', 'hp': 225, 'atk': 45, 'interval': 2.3, 'exp': 0, 'drop': 'slime_yellow', 'speed': 24, 'aggro': 360, 'kind': 'ranged', 'black': True}, {'name': '블랙 레드', 'hp': 540, 'atk': 67.5, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 60, 'shockRadius': 86.25})"
+  ],
+  [
+   "A8. 레드 슬라임 전리품·경험치 5 고정: red.exp 5 · shard.exp 5(4→5) · slime_red.price 5 · 설명에 5골드·20골드",
+   true,
+   "(5, 5, 5)"
+  ],
+  [
+   "A9. 3페이즈 크기 26×26(헤롱헤롱 22) < 점프 높이 40 · 컷신 길이 p1to2 1.9초 · p2to3 2.0초",
+   true,
+   "({'name': '최후의 발악 킹 슬라임', 'hp': 200, 'rollDmg': 55, 'rollSpeed': 155, 'rollTime': 1.5, 'dizzyTime': 3, 'w': 26, 'h': 26, 'dizzyH': 22}, {'p1to2': 1.9, 'p2to3': 2})"
+  ],
+  [
+   "B1. 레드 점프 충격파 경고 돔: shockmark fx 반지름 57.5(46×1.25) · owner red_B · 빨간 원형(위 176=208−0.55×57.5)",
+   true,
+   "({'type': 'shockmark', 'x': 860, 'radius': 57.5, 'red': False, 'owner': 'red_B'}, {'cnt': 1930, 'minx': 182, 'maxx': 300, 'miny': 175, 'apexHalf': 32, 'botHalf': 60, 'botW': 575, 'tx': 240, 'camX': 620})"
+  ],
+  [
+   "B2. 경고 픽셀은 사각형이 아닌 돔: 폭 ≈ 115(2×57.5) · 좌우 대칭 · 꼭대기 부근(175~180) 좌우 반폭이 바닥(204+)보다 훨씬 좁음(반타원)",
+   true,
+   "{'cnt': 1930, 'minx': 182, 'maxx': 300, 'miny': 175, 'apexHalf': 32, 'botHalf': 60, 'botW': 575, 'tx': 240, 'camX': 620}"
+  ],
+  [
+   "B3. 착지 충격파 fx: 반지름 57.5 · red=true · owner red_B — 경고 돔과 같은 반지름",
+   true,
+   "[{'type': 'shock', 'x': 860, 'radius': 57.5, 'red': True, 'owner': 'red_B'}]"
+  ],
+  [
+   "B4. 경고 돔 안(중심)에 있던 플레이어 피해: HP 999 → 959 (충격파 40)",
+   true,
+   "959"
+  ],
+  [
+   "B5. 경고 돔 밖(예고 중심에서 70px > 57.5)에 있으면 피해 0 (돔 판정 · 기존 46 보다 넓어진 1.25배 범위 밖)",
+   true,
+   "(True, True, 999)"
+  ],
+  [
+   "C1. 킹 낙하 경고 돔: shockmark fx 반지름 115(92×1.25) · owner king · landHalfW 115 (예전 ±46 사각형 제거)",
+   true,
+   "{'targetX': 300, 'halfW': 115, 'mark': [{'type': 'shockmark', 'owner': 'king', 'x': 300, 'radius': 115}]}"
+  ],
+  [
+   "C2. 킹 경고 픽셀 돔: 폭 ≈ 231(2×115·1.25배) · 좌우 대칭 · 꼭대기 y≈145(208−0.55×115) · 위는 좁고 아래는 넓은 반타원",
+   true,
+   "{'cnt': 1657, 'minx': 124, 'maxx': 356, 'miny': 144, 'topW': 293, 'botW': 717, 'tx': 240, 'camX': 60}"
+  ],
+  [
+   "C3. 낙하 충격파 fx: 반지름 115 · owner king · 경고 돔과 같은 반지름",
+   true,
+   "[{'type': 'shock', 'owner': 'king', 'x': 300, 'radius': 115}]"
+  ],
+  [
+   "C4. 경고 돔 안(중심)에서 낙하 피해 52: HP 999 → 947",
+   true,
+   "947"
+  ],
+  [
+   "C5. 경고 돔 밖(예고 중심에서 125px > 115)에 있으면 낙하·충격파 피해 0",
+   true,
+   "(True, True, 999)"
+  ],
+  [
+   "C6. 충격파 확장 돔 안으로 들어오면 30 피해 (돔 판정 = 경고와 동일)",
+   true,
+   "{'dmg': 30, 'placed': True, 'moved': True}"
+  ],
+  [
+   "D1. 3페이즈 구르기 히트박스 = 26×26 (바닥 y 182~208) · 이전 56×44 에서 축소",
+   true,
+   "('roll', {'x': 297.16, 'y': 182, 'w': 26, 'h': 26})"
+  ],
+  [
+   "D2. 3페이즈 헤롱헤롱 히트박스 = 26×22 (시각 크기와 동일)",
+   true,
+   "{'x': 297.16, 'y': 186, 'w': 26, 'h': 22}"
+  ],
+  [
+   "D3. 3페이즈 시각 크기: 구르기 공 바운딩(속도선 포함) 폭 ≤38·높이 26~30(지면 208까지) · 헤롱헤롱 폭 ≈ 26(별·왕관 제외한 몸통 폭)",
+   true,
+   "{'roll': {'w': 36, 'h': 29, 'miny': 181, 'maxy': 209}, 'dizzy': {'w': 28, 'h': 38, 'miny': 171, 'maxy': 208}}"
+  ],
+  [
+   "D4. 점프 정점(40px)에서 발 높이 168 < 공 윗면 182 → 뛰어서 넘을 수 있음 (여유 14px)",
+   true,
+   "{'jumpH': 40, 'kingTop': 186, 'playerBottomAtApex': 168, 'clear': True, 'margin': 18}"
+  ],
+  [
+   "D5. 점프 정점에서 공과 수평으로 겹쳐도 피해 없음 (히트박스 26px < 점프 40px)",
+   true,
+   "({'overlapAtApex': False, 'hp0': 999}, 999)"
+  ],
+  [
+   "D6. 땅에 서 있으면 구르기 피해 55 (히트박스 축소 후에도 정상 타격)",
+   true,
+   "944"
+  ],
+  [
+   "E1. 1→2 컷신 시작: cutscene { kind: p1to2 · total 1.9 } · phase 2 · 블랙 3종 스폰(135/225/540)",
+   true,
+   "{'kind': 'p1to2', 't': 0.117, 'total': 1.9}"
+  ],
+  [
+   "E2. 컷신 중 입력 잠금: 이동 0 · 점프 0 · attack/skill/usePotion 모두 false · 몬스터 정지 (b_green x 고정)",
+   true,
+   "{'x': 300, 'y': 208, 'atk': False, 'sk': False, 'pt': False, 'bgx': 240, 'cut': 'p1to2'}"
+  ],
+  [
+   "E3. 컷신 중 무적: P.invulnUntil 이 컷신 종료 후까지 연장 (남은 ≥ 1000ms) · HP 999 유지",
+   true,
+   "{'inv': 1861, 'hp': 999}"
+  ],
+  [
+   "E4. 1.9초 뒤 컷신 종료 → 정상 복귀: cutscene null · 「분열했다! (2페이즈)」 토스트 · 이동 가능",
+   true,
+   "(None, '메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 ', 317.06880000000007)"
+  ],
+  [
+   "E5. 2→3 컷신 시작: cutscene { kind: p2to3 · total 2.0 } · phase 3 · alive · HP 200/200",
+   true,
+   "{'kind': 'p2to3', 't': 0.133, 'total': 2}"
+  ],
+  [
+   "E6. 2→3 컷신 중에도 입력 잠금 (attack false)",
+   true,
+   "False"
+  ],
+  [
+   "E7. 2.0초 뒤 합체 컷신 종료 → 3페이즈 정상 복귀: cutscene null · mode roll · rollVx≠0 · 「최후의 발악」 토스트",
+   true,
+   "('roll', -155, '킹 슬라임이 검은 슬라임 3종으로 분열했다! (2페이즈) | 최후의 발악! 킹 슬라임이 둥글게 변해 굴러온다! (3페이즈 · HP 200)')"
+  ],
+  [
+   "E8. 1→2 컷신 도중 새로고침 → 이어하기: 컷신 없이 2페이즈(블랙 3종 전투 가능)에서 정상 시작",
+   true,
+   "(None, 2)"
+  ],
+  [
+   "F1. ★5(전설) 1개 분해: ★4 2개 = ★3 4개 = ★2 8개 = ★1 16개 (입력 × 2^(원본−목표))",
+   true,
+   "{'legendToEpic': {'r': True, 'got': 2, 'stones': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 2, 'legend': 0}}, 'legendToRare': {'r': True, 'got': 4}, 'legendToUnc': {'r': True, 'got': 8}, 'legendToCommon': {'r': True, 'got': 16, 'stones': {'common': 16, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}}, 'legend2ToCommon': {'r': True, 'got': 32}, 'epic3ToCommon': {'r': True, 'got': 24}, 'defaultLower': {'r': True, 'got': 2, 'to': 'common'}, 'invalidCommon': False, 'invalidUp': False, 'invalidSame': False, 'invalidNone': False, 'targets': [{'key': 'epic', 'stars': 4, 'mult': 2}, {'key': 'rare', 'stars': 3, 'mult': 4}, {'key': 'uncommon', 'stars': 2, 'mult': 8}, {'key': 'common', 'stars': 1, 'mult': 16}]}"
+  ],
+  [
+   "F2. 개수 반영: ★5 2개 → ★1 32개 · ★4 3개 → ★1 24개 (2^(4−1)=8배)",
+   true,
+   "({'r': True, 'got': 32}, {'r': True, 'got': 24})"
+  ],
+  [
+   "F3. 기존 호환·검증: target 생략 시 바로 아래 등급(2개) · 일반 분해 불가 · 상위/같은 등급/목록 외 대상 거부",
+   true,
+   "{'legendToEpic': {'r': True, 'got': 2, 'stones': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 2, 'legend': 0}}, 'legendToRare': {'r': True, 'got': 4}, 'legendToUnc': {'r': True, 'got': 8}, 'legendToCommon': {'r': True, 'got': 16, 'stones': {'common': 16, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}}, 'legend2ToCommon': {'r': True, 'got': 32}, 'epic3ToCommon': {'r': True, 'got': 24}, 'defaultLower': {'r': True, 'got': 2, 'to': 'common'}, 'invalidCommon': False, 'invalidUp': False, 'invalidSame': False, 'invalidNone': False, 'targets': [{'key': 'epic', 'stars': 4, 'mult': 2}, {'key': 'rare', 'stars': 3, 'mult': 4}, {'key': 'uncommon', 'stars': 2, 'mult': 8}, {'key': 'common', 'stars': 1, 'mult': 16}]}"
+  ],
+  [
+   "F4. decompTargets(legend): 바로 아래 등급부터 [epic ×2, rare ×4, uncommon ×8, common ×16]",
+   true,
+   "[{'key': 'epic', 'stars': 4, 'mult': 2}, {'key': 'rare', 'stars': 3, 'mult': 4}, {'key': 'uncommon', 'stars': 2, 'mult': 8}, {'key': 'common', 'stars': 1, 'mult': 16}]"
+  ],
+  [
+   "F5. 분해 결과 선택 창: ★1~★4 4개 등급(전설의 원본−1까지) · □ · 등급별 획득 개수 표시 (★4 ×4 · ★3 ×8 · ★2 ×16 · ★1 ×32, 입력 2개 기준)",
+   true,
+   "[{'k': 'epic', 'txt': '□ 영웅 강화석 ★★★★ ×4 (x0)', 'chk': '□', 'gain': '×4'}, {'k': 'rare', 'txt': '□ 희귀 강화석 ★★★ ×8 (x0)', 'chk': '□', 'gain': '×8'}, {'k': 'uncommon', 'txt': '□ 정제 강화석 ★★ ×16 (x0)', 'chk': '□', 'gain': '×16'}, {'k': 'common', 'txt': '□ 일반 강화석 ★ ×32 (x0)', 'chk': '□', 'gain': '×32'}]"
+  ],
+  [
+   "F6. ★1(일반) 선택 → 결과 칸 「일반 강화석 ★ ×32」 · [분해하기] 활성 · 빨간 경고 사라짐",
+   true,
+   "{'res': '결과 일반 강화석 ★ ×32', 'btn': '분해하기', 'dis': False}"
+  ],
+  [
+   "F7. 분해 실행: 전설 ★5 2개 소모 → 일반 ★1 32개 획득 · 결과 창 「일반 강화석 ★ (x32) 획득!」",
+   true,
+   "({'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 2}, {'common': 32, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, '일반 강화석 ★ (x32) 획득!')"
+  ],
+  [
+   "G1. 개수 팝업: [+10] [+100] [Max] 3버튼만 · -10·-100 버튼 0개 · 1개에서 +10/+100 활성",
+   true,
+   "{'quick': ['+10', '+100', 'Max'], 'dis': [False, False, False], 'val': '1개', 'neg': 0}"
+  ],
+  [
+   "G2. 동작: 1 → +10 → 11 → +100 → 13(최대 클램프) · 최대에서 +10/+100 비활성 · ▼▼ → 11 · Max → 13",
+   true,
+   "('11개', '13개', {'val': '13개', 'dis': [True, True, False], 'inc': True, 'dec': False}, '11개', '13개')"
+  ],
+  [
+   "H1. HUD: Lv15 HP 「331 / 331」 · ATK 61.2(=56.2+막대기 5) · 골드 1234567 → 「1.2m」",
+   true,
+   "{'hp': '331 / 331', 'atk': '61.2', 'gold': '1.2m'}"
+  ],
+  [
+   "H2. 상태 창: HP 331 / 331 · 최종 ATK 61.2 · 골드 1.2m G · 기본/무기 ATK 56.2 / +5",
+   true,
+   "{'hp': 'HP 331 / 331', 'atk': '61.2', 'gold': '1.2m G', 'txt': '게스트 | Lv.15 · 초록샘 마을 | HP 331 / 331 | EXP MAX LEVEL | 최종 ATK | 61.2 | 골드 | 1.2m G | 기본 ATK / 무기 ATK | 56.2 / +5 | 공격 속도 | 1/초 | 치명타 | 0% | 화상 / 관통 | 0% / 0% | 장착 무기 | 막대기 COMMON ★ | 무기 공격력 +5 · 등급 COMMON ★ | 우클릭 스킬 — 메가 스매시 (쿨다운 3초) | 통계 | 처치 합계 0 마리 (그린 0 · 옐로우 0 · 레드 0 · 분열체 0 · 킹 0) | 사망 0회 · 보유 무기 1개 · 보유 물약 0개 · 골드 1.2m G'}"
+  ],
+  [
+   "H3. 상점·강화석 등 핵심 UI 금액에도 규칙 적용: 상점 상단 「보유 골드 : 1.2m G」",
+   true,
+   "보유 골드 : 1.2m G 막대기COMMON ★ 공격력 +5 · 고유 스킬 「메가 스매시」 50 G 구매 ★ 방지권무기 파괴 방지권보유 0개 COMMON ★1 ·"
+  ],
+  [
+   "H4. 강화 화면(+4 → +5): 확률 2자리 내림 86.95% · 13.04% · 0% · 효과 ATK +10 → +12.5 (+2.5) 1자리 표시",
+   true,
+   "{'grid': ['86.95%', '13.04%', '0%'], 'eff': '현재 효과 ATK +10 강화 효과 ATK +12.5 (+2.5)'}"
+  ],
+  [
+   "H5. 데미지 플로팅 1자리 표시: Lv15 ATK 56.2 + 막대기+1 5.5 = 61.7 → 「61.7」 (둘째 자리는 표시하지 않음) · 실제 피해 값 61.7 그대로",
+   true,
+   "['61.7']"
+  ],
+  [
+   "I1. 레드 분열체 1마리 처치 → EXP +5(4 아님) · 적색빛 점액 +1 · 플로팅 「+5 EXP」 · 「+4」 표시 0건",
+   true,
+   "(5, ['레드 슬라임 분열!', '+5 EXP', '+적색빛 점액'])"
+  ],
+  [
+   "I2. 4마리 전멸 → 총 EXP +25(분열체 4×5 + 원본 5) · 적색빛 점액 +4 · 원본 처치 통계 +1",
+   true,
+   "(25, 4)"
+  ],
+  [
+   "I3. 전리품 상인: 적색빛 점액 「개당 5 G」 · 1개 판매 → +5 G · 남은 3개 전부 판매 → +15 G",
+   true,
+   "(5, 15, 0)"
+  ],
+  [
+   "Z1. 콘솔 에러 0건",
+   true,
+   "[]"
+  ],
+  [
+   "Z2. 실패 네트워크 요청 0건",
+   true,
+   "[]"
+  ]
+ ],
+ "time": "2026-12-29 00:56:12"
+}

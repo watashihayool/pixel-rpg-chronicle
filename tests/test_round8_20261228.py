@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 """슬라임 연대기 — 2026-12-28 8차 검증: 분열체 점액 → 적색빛 점액 통합
 ① 아이템 통합: slime_shard 제거 · 분열체 드랍 slime_red · 적색빛 점액 판매가 5G · 빛나는 적색빛 점액 50G(×10)
-② 드랍 규칙: 레드 분열체 1마리 = EXP +4 · 적색빛 점액 1개(막타 귀속) · 4마리 = 적색빛 점액 4개 = 20G (원본 중복 없음)
+② 드랍 규칙: 레드 분열체 1마리 = EXP +5 · 적색빛 점액 1개(막타 귀속) · 4마리 = 적색빛 점액 4개 = 20G (원본 중복 없음)
 ③ 원본 1회성 보상 유지: EXP 5 · 빛나는 적색빛 5% 판정 1회 · 처치 통계 · 퀘스트 카운트 · 15초 리스폰
 ④ UI/상점/인벤토리: 인벤토리 「적색빛 점액 ×4」 · 툴팁 판매가 5 G · 전리품 상인 「적색빛 점액 개당 5 G」 · 4개 전부 판매 +20 G · 「분열체 점액」/slime_shard 잔재 0
 ⑤ 기존 세이브 마이그레이션: slime_shard 수량 → slime_red 합산·키 삭제 · 단축키 슬롯 slime_shard → slime_red · 재로드 중복 증가 0 · 0개 키도 삭제
-⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228l 10개
+⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228m 10개
 스크린샷: /workspace/work/slime-rpg-shots/r8_*.png
 """
 import functools, http.server, os, socketserver, threading, json, time, re
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     bad_engine = [l.strip()[:90] for l in rest if 'slime_shard' in l or '분열체 점액' in l]
     check('⑥ engine.js 에서 slime_shard 는 마이그레이션(migrateShardItems·호출부)에만 존재 · 그 외 잔재 0건', len(bad_engine) == 0 and 'migrateShardItems' in srcs['js/engine.js'], bad_engine[:3])
     html = srcs['index.html']
-    check('⑥ index.html 캐시 버전 ?v=20261228l 10개 · 이전 g 0개', html.count('?v=20261228l') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228l'), html.count('?v=20261228g')))
+    check('⑥ index.html 캐시 버전 ?v=20261228m 10개 · 이전 g 0개', html.count('?v=20261228m') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228m'), html.count('?v=20261228g')))
 
     # ============================================================
     # ① 설정: 아이템 통합 · 가격
@@ -88,8 +88,8 @@ with sync_playwright() as p:
     })"""))
     check('① CFG.ITEMS: slime_shard 제거 · slime_red = 「적색빛 점액」 · 판매가 5G(12.28 최종)', cfg['old'] and 'slime_shard' not in cfg['items'] and cfg['red']['name'] == '적색빛 점액' and cfg['red']['price'] == 5, cfg['red'])
     check('① 빛나는 적색빛 점액 = 일반 판매가 ×10 = 50G (기획서 8-2 ×10 규칙 유지)', cfg['shinyRed']['price'] == 50 and cfg['shinyRed']['price'] == cfg['red']['price'] * 10, cfg['shinyRed']['price'])
-    check('① 분열체 드랍 = slime_red (EXP 4) · 레드 원본 drop = slime_red (split 4) · 블랙 레드 분열체 drop null 유지',
-          cfg['mShard']['drop'] == 'slime_red' and cfg['mShard']['exp'] == 4 and cfg['mRed']['drop'] == 'slime_red' and cfg['mRed']['split'] == 4 and cfg['mBRed']['drop'] == 'slime_red' and cfg['mBShard']['drop'] is None,
+    check('① 분열체 드랍 = slime_red (EXP 5 · 라운드 12) · 레드 원본 drop = slime_red (split 4) · 블랙 레드 분열체 drop null 유지',
+          cfg['mShard']['drop'] == 'slime_red' and cfg['mShard']['exp'] == 5 and cfg['mRed']['drop'] == 'slime_red' and cfg['mRed']['split'] == 4 and cfg['mBRed']['drop'] == 'slime_red' and cfg['mBShard']['drop'] is None,
           (cfg['mShard']['drop'], cfg['mRed']['drop'], cfg['mBShard']['drop']))
     check('① 적색빛 점액 설명에 분열체·4개·20골드 안내', '분열체' in cfg['red']['desc'] and '4개' in cfg['red']['desc'] and '20골드' in cfg['red']['desc'], cfg['red']['desc'])
 
@@ -111,22 +111,22 @@ with sync_playwright() as p:
     r1 = st()
     float1 = json.loads(ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))"))
     shot('r8_shard_drop')
-    check('② 분열체 1마리 처치 → EXP +4 · 적색빛 점액 +1 · 플로팅 「+4 EXP」「+적색빛 점액」 · 강화석 0',
-          r1['exp'] - r_sp['exp'] == 4 and r1['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and r1['stones'] == r_sp['stones']
-          and any('+4 EXP' in t for t in float1) and any('+적색빛 점액' in t for t in float1),
+    check('② 분열체 1마리 처치 → EXP +5 · 적색빛 점액 +1 · 플로팅 「+5 EXP」「+적색빛 점액」 · 강화석 0',
+          r1['exp'] - r_sp['exp'] == 5 and r1['items']['slime_red'] - r_sp['items']['slime_red'] == 1 and r1['stones'] == r_sp['stones']
+          and any('+5 EXP' in t for t in float1) and any('+적색빛 점액' in t for t in float1),
           (r1['exp'] - r_sp['exp'], r1['items']['slime_red'] - r_sp['items']['slime_red'], float1))
     sh_hit = json.loads(ev("JSON.stringify(__SLIME__.Engine.rt.monsters['red_A'].shards[0].lastHitBy)"))
     check('② 분열체 막타 귀속: 막타 플레이어 lastHitBy local 기록', sh_hit and sh_hit.get('uid') == 'local', sh_hit)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30)"); page.wait_for_timeout(150)
     r3 = st()
-    check('② 분열체 3마리 처치 → EXP +12 · 적색빛 점액 +3 · 원본 통계/리스폰 타이머 아직 없음',
-          r3['exp'] - r0['exp'] == 12 and r3['items']['slime_red'] - r0['items']['slime_red'] == 3 and r3['killed']['red'] == r0['killed']['red'] and r3['monsters']['red_A']['respawnAt'] == 0,
+    check('② 분열체 3마리 처치 → EXP +15 · 적색빛 점액 +3 · 원본 통계/리스폰 타이머 아직 없음',
+          r3['exp'] - r0['exp'] == 15 and r3['items']['slime_red'] - r0['items']['slime_red'] == 3 and r3['killed']['red'] == r0['killed']['red'] and r3['monsters']['red_A']['respawnAt'] == 0,
           (r3['exp'] - r0['exp'], r3['items']['slime_red'] - r0['items']['slime_red']))
     ev("(() => { const orig = Math.random; Math.random = () => 0.0; __SLIME__.Engine.debug.hurtShard('red_A', 3, 30); Math.random = orig; })()"); page.wait_for_timeout(150)
     r4 = st()
     now_ms = int(time.time() * 1000)
-    check('②③ 분열체 4마리 전멸 → 총 EXP +21(4×4 + 원본 5) · 적색빛 점액 총 +4 = 20G (원본 중복 지급 없음: +5 아님) · 빛나는 적색빛 +1(5%) · 처치 통계 +1 · 15초 리스폰 · 강화석 0',
-          r4['exp'] - r0['exp'] == 21 and r4['items']['slime_red'] - r0['items']['slime_red'] == 4 and r4['items']['shiny_red'] - r0['items']['shiny_red'] == 1
+    check('②③ 분열체 4마리 전멸 → 총 EXP +25(4×5 + 원본 5) · 적색빛 점액 총 +4 = 20G (원본 중복 지급 없음: +5 아님) · 빛나는 적색빛 +1(5%) · 처치 통계 +1 · 15초 리스폰 · 강화석 0',
+          r4['exp'] - r0['exp'] == 25 and r4['items']['slime_red'] - r0['items']['slime_red'] == 4 and r4['items']['shiny_red'] - r0['items']['shiny_red'] == 1
           and r4['killed']['red'] - r0['killed']['red'] == 1 and 14500 <= r4['monsters']['red_A']['respawnAt'] - now_ms <= 15200 and r4['stones'] == r0['stones'],
           (r4['exp'] - r0['exp'], r4['items']['slime_red'] - r0['items']['slime_red'], r4['items']['shiny_red'] - r0['items']['shiny_red'], r4['killed']['red'] - r0['killed']['red'], r4['monsters']['red_A']['respawnAt'] - now_ms))
     check('② 분열체 4마리 처치 후 세이브 items 에 slime_shard 키 없음 · slime_red 4', 'slime_shard' not in r4['items'] and r4['items']['slime_red'] == 4)
