@@ -156,11 +156,11 @@ with sync_playwright() as p:
     for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']:
         page.click(f'#modal-body [data-exch="{kk}"]'); page.wait_for_timeout(160)
     ex1 = st()
-    check('⑦ 빛나는 전리품 교환 UI(아코디언): 녹색→일반 ★ 10개 · 황색→정제 ★★ 10개 · 적색→희귀 ★★★ 10개 · 칠흑→영웅 ★★★★ 10개',
-          '1-1 초원' in ex_txt and '일반 강화석 ★ 10개' in ex_txt and '정제 강화석 ★★ 10개' in ex_txt and '희귀 강화석 ★★★ 10개' in ex_txt and '영웅 강화석 ★★★★ 10개' in ex_txt, ex_txt[:120].replace('\n', ' '))
-    check('⑦ 교환 결과: 일반/정제/희귀/영웅 강화석 각 0→10 (빛나는 전리품 4종 소모)',
-          ex1['stones']['common'] - ex0['stones']['common'] == 10 and ex1['stones']['uncommon'] - ex0['stones']['uncommon'] == 10
-          and ex1['stones']['rare'] - ex0['stones']['rare'] == 10 and ex1['stones']['epic'] - ex0['stones']['epic'] == 10
+    check('⑦ 빛나는 전리품 교환 UI(12.28 최종): 녹색→일반 ★ 1개 · 황색→일반 ★ 2개 · 적색→일반 ★ 3개 · 칠흑→정제 ★★ 2개',
+          '1-1 초원' in ex_txt and '일반 강화석 ★ 1개' in ex_txt and '일반 강화석 ★ 2개' in ex_txt and '일반 강화석 ★ 3개' in ex_txt and '정제 강화석 ★★ 2개' in ex_txt, ex_txt[:120].replace('\n', ' '))
+    check('⑦ 교환 결과: 일반 강화석 +6(1+2+3) · 정제 강화석 +2 (빛나는 전리품 4종 소모) · 희귀/영웅 변화 없음',
+          ex1['stones']['common'] - ex0['stones']['common'] == 6 and ex1['stones']['uncommon'] - ex0['stones']['uncommon'] == 2
+          and ex1['stones']['rare'] == ex0['stones']['rare'] and ex1['stones']['epic'] == ex0['stones']['epic']
           and all(ex1['items'][kk] == 0 for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']),
           (ex0['stones'], ex1['stones'], [ex1['items'][kk] for kk in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']]))
     ev("__SLIME__.UI.closeModal()")

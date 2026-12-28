@@ -71,10 +71,10 @@ with sync_playwright() as p:
     check('① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)',
           cfg['red']['shockDmg'] == 40 and cfg['red']['shockRadius'] == 46 and cfg['b_red']['shockDmg'] == 30 and cfg['b_red']['shockRadius'] == 50
           and cfg['red']['kind'] == 'charge' and cfg['b_red']['kind'] == 'charge', (cfg['red'], cfg['b_red']))
-    check('③④ 강화 경제 상수(12.28 D-1): 빛나는 전리품 교환(녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10) · 합성 3→1 · 분해 1→2',
-          cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 10}, 'shiny_yellow': {'stone': 'uncommon', 'qty': 10}, 'shiny_red': {'stone': 'rare', 'qty': 10}, 'shiny_black': {'stone': 'epic', 'qty': 10}}
+    check('③④ 강화 경제 상수(12.28 최종): 빛나는 전리품 교환(녹색→일반 ★ 1 · 황색→일반 ★ 2 · 적색→일반 ★ 3 · 칠흑→정제 ★★ 2) · 합성 3→1 · 분해 1→2',
+          cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 1}, 'shiny_yellow': {'stone': 'common', 'qty': 2}, 'shiny_red': {'stone': 'common', 'qty': 3}, 'shiny_black': {'stone': 'uncommon', 'qty': 2}}
           and cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}
-          and all('10개' in d for d in cfg['descs']), (cfg['shinyIn'], cfg['shinyEx'], cfg['rules']))
+          and all(('1개' in d or '2개' in d or '3개' in d) and '10개' not in d for d in cfg['descs']), (cfg['shinyIn'], cfg['shinyEx'], cfg['rules'], cfg['descs']))
 
     # ============================================================
     # B. 레드 슬라임: 웅크림 예고 → 점프 → 착지 충격파 (실제 런타임)
@@ -167,9 +167,9 @@ with sync_playwright() as p:
     ex0 = st()
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     ex1 = st()
-    check('③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「1-1 초원 · 일반 강화석 ★ 10개」 표시',
-          '일반 강화석' in ex_txt and '10개' in ex_txt and '1-1 초원' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
-          and ex1['stones']['common'] == ex0['stones']['common'] + 10, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
+    check('③ 대장장이 교환(12.28 최종): 빛나는 녹색빛 1개 → 일반(일강) ★ 1개 (차감·지급) · UI 「1-1 초원 · 일반 강화석 ★ 1개」 표시',
+          '일반 강화석 ★ 1개' in ex_txt and '1-1 초원' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
+          and ex1['stones']['common'] == ex0['stones']['common'] + 1, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
     shot('exchange_10_stones')
 
     # 합성 4칸 화면: 일반 3개 → 정제 1개

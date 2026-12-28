@@ -81,7 +81,7 @@ with sync_playwright() as p:
     # ============================================================
     srcs = json.loads(ev("""(async () => { const out = {}; for (const f of ['index.html','js/config.js','js/art.js','js/ui.js','js/world.js','js/render.js','js/net.js','js/main.js','css/style.css','js/engine.js']) { out[f] = await (await fetch(f)).text(); } return JSON.stringify(out); })()"""))
     html = srcs['index.html']
-    check('A1. index.html 캐시 버전 ?v=20261228j 10개 · 이전 i·h 0개', html.count('?v=20261228j') == 10 and '?v=20261228i' not in html and '?v=20261228h' not in html, (html.count('?v=20261228j'), html.count('?v=20261228i')))
+    check('A1. index.html 캐시 버전 ?v=20261228k 10개 · 이전 j·i·h 0개', html.count('?v=20261228k') == 10 and '?v=20261228j' not in html and '?v=20261228i' not in html and '?v=20261228h' not in html, (html.count('?v=20261228k'), html.count('?v=20261228i')))
     app = srcs['js/ui.js'] + srcs['js/config.js'] + srcs['js/world.js'] + srcs['js/engine.js']
     check('K1. 용어 통일: 「하위 HP 물약」「보유 골드」「분해·합성」「합성하기」「분해하기」「대화 로그」 사용',
           all(t in app for t in ['하위 HP 물약', '보유 골드', '분해·합성', '합성하기', '분해하기', '대화 로그']))
@@ -119,8 +119,8 @@ with sync_playwright() as p:
           and 'protectTicket' not in cfg['items'] and cfg['protectNames'] == ['★ 방지권', '★★ 방지권', '★★★ 방지권', '★★★★ 방지권', '★★★★★ 방지권']
           and cfg['protectPrices'] == [500, None, None, None, None] and cfg['protectItem']['noSell'] is True
           and cfg['needTbl'] == [[4, 0], [5, 0], [6, 1], [10, 1], [11, 2], [15, 2], [16, 3], [20, 3], [21, 4]], (cfg['protectNames'], cfg['protectPrices'], cfg['needTbl']))
-    check('F1. 빛나는 전리품 교환(D-1): 1개 → 계열별 강화석 10개 (녹색 일반★ / 황색 정제★★ / 적색 희귀★★★ / 칠흑 영웅★★★★) · 「스테이지 1」 아코디언 하나에 지역 4행(12.28 최종)',
-          cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 10}, 'shiny_yellow': {'stone': 'uncommon', 'qty': 10}, 'shiny_red': {'stone': 'rare', 'qty': 10}, 'shiny_black': {'stone': 'epic', 'qty': 10}}
+    check('F1. 빛나는 전리품 교환(12.28 최종): 1개 → 녹색 일반(일강) 1 · 황색 일반 2 · 적색 일반 3 · 칠흑 정제(정강) 2 · 「스테이지 1」 아코디언 하나에 지역 4행',
+          cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 1}, 'shiny_yellow': {'stone': 'common', 'qty': 2}, 'shiny_red': {'stone': 'common', 'qty': 3}, 'shiny_black': {'stone': 'uncommon', 'qty': 2}}
           and len(cfg['stages']) == 1 and cfg['stages'][0]['id'] == 'stage1' and cfg['stages'][0]['name'] == '스테이지 1'
           and cfg['stages'][0]['items'] == ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']
           and cfg['stages'][0]['areas'] == ['1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역'], cfg['stages'])
@@ -519,40 +519,42 @@ with sync_playwright() as p:
           and '스테이지 2' not in body_txt0 and '스테이지 3' not in body_txt0 and '스테이지 4' not in body_txt0 and ev("!document.querySelector('#modal-body .m-note')"), ex_init)
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(140)
     ex1 = json.loads(ev("""JSON.stringify((() => { const s = document.querySelector('.ex-stage[data-stage="stage1"]'); const rows = [...s.querySelectorAll('.ex-row')].map(r => ({ k: r.dataset.exRow, area: r.querySelector('.ex-area').innerText, name: r.querySelector('.ex-item-name').innerText.replace(/\\n/g, ' '), sub: r.querySelector('.ex-sub').innerText, dis: r.querySelector('[data-exch]').disabled })); const mb = document.getElementById('modal-body'); const box = document.querySelector('.modal-box'); return { open: s.classList.contains('open'), caret: s.querySelector('.ex-caret').innerText, rows, allDis: s.querySelector('[data-stage-all]').disabled, boxH: Math.round(box.getBoundingClientRect().height), mbScroll: mb.scrollHeight > mb.clientHeight, mbOverflowY: getComputedStyle(mb).overflowY, boxH2: Math.round(box.getBoundingClientRect().height) }; })())"""))
-    check('F3. 스테이지 1 펼침(▼→▲): 지역 4행 — 1-1 초원(빛나는 녹색빛 점액 ×2 → 일반 강화석 ★ 10개) · 1-2 습지(빛나는 황색빛 점액 ×1 → 정제 강화석 ★★ 10개) · 1-3 붉은 둥지(빛나는 적색빛 점액 ×1 → 희귀 강화석 ★★★ 10개) · BOSS 왕의 영역(빛나는 칠흑빛 점액 ×1 → 영웅 강화석 ★★★★ 10개)',
+    check('F3. 스테이지 1 펼침(▼→▲): 지역 4행 — 1-1 초원(빛나는 녹색빛 점액 ×2 → 일반 강화석 ★ 1개) · 1-2 습지(빛나는 황색빛 점액 ×1 → 일반 강화석 ★ 2개) · 1-3 붉은 둥지(빛나는 적색빛 점액 ×1 → 일반 강화석 ★ 3개) · BOSS 왕의 영역(빛나는 칠흑빛 점액 ×1 → 정제 강화석 ★★ 2개)',
           ex1['open'] and ex1['caret'] == '▲' and [r['area'] for r in ex1['rows']] == ['1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역']
           and [r['k'] for r in ex1['rows']] == ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black']
-          and all(w in ex1['rows'][0]['sub'] for w in ['일반 강화석', '★', '10개']) and all(w in ex1['rows'][1]['sub'] for w in ['정제 강화석', '★★', '10개'])
-          and all(w in ex1['rows'][2]['sub'] for w in ['희귀 강화석', '★★★', '10개']) and all(w in ex1['rows'][3]['sub'] for w in ['영웅 강화석', '★★★★', '10개'])
+          and '일반 강화석' in ex1['rows'][0]['sub'] and '★ 1개' in ex1['rows'][0]['sub']
+          and '일반 강화석' in ex1['rows'][1]['sub'] and '★ 2개' in ex1['rows'][1]['sub']
+          and '일반 강화석' in ex1['rows'][2]['sub'] and '★ 3개' in ex1['rows'][2]['sub']
+          and '정제 강화석' in ex1['rows'][3]['sub'] and '★★ 2개' in ex1['rows'][3]['sub']
           and ex1['allDis'] is False and all(r['dis'] is False for r in ex1['rows']), ex1)
     check('F3b. 모달 크기 고정 + 내부 스크롤: 아코디언을 펼쳐도 모달 높이 불변 · modal-body overflow-y: auto',
           ex1['boxH'] == h_before and ex1['mbOverflowY'] == 'auto' and ex1['boxH'] >= 400, (h_before, ex1['boxH'], ex1['mbOverflowY']))
     shot('r10_exchange_stage1')
     page.click('[data-exch="shiny_green"]'); page.wait_for_timeout(200)
     sa = st()
-    check('F4. 개별 [교환]: 빛나는 녹색빛 점액 1개 소모 → 일반 강화석 ★ 10개 (2→1개 · common 0→10)',
-          sa['items']['shiny_green'] == 1 and sa['stones']['common'] == 10, (sa['items']['shiny_green'], sa['stones']['common']))
+    check('F4. 개별 [교환]: 빛나는 녹색빛 점액 1개 소모 → 일반 강화석 ★ 1개 (2→1개 · common 0→1)',
+          sa['items']['shiny_green'] == 1 and sa['stones']['common'] == 1, (sa['items']['shiny_green'], sa['stones']['common']))
     page.click('[data-stage-all="stage1"]'); page.wait_for_timeout(240)
     sb_ = st(); t_toast = page.inner_text('#toast-wrap')
-    check('F5. [전부 교환] 스테이지 1: 남은 4종(녹색 1·황색 1·적색 1·칠흑 1) 전부 교환 → common 20 · 정제 10 · 희귀 10 · 영웅 10 · 요약에 4건 모두 표시',
-          sb_['stones'] == {'common': 20, 'uncommon': 10, 'rare': 10, 'epic': 10, 'legend': 0}
+    check('F5. [전부 교환] 스테이지 1: 남은 4종(녹색 1·황색 1·적색 1·칠흑 1) 전부 교환 → 일반 1+2+3(누적 7) · 정제 2 · 요약에 4건 모두 표시',
+          sb_['stones'] == {'common': 7, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}
           and all(sb_['items'][k] == 0 for k in ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'])
-          and '빛나는 녹색빛 점액 1개 교환 → 일반 강화석 ★ 10개' in t_toast and '빛나는 황색빛 점액 1개 교환 → 정제 강화석 ★★ 10개' in t_toast
-          and '빛나는 적색빛 점액 1개 교환 → 희귀 강화석 ★★★ 10개' in t_toast and '빛나는 칠흑빛 점액 1개 교환 → 영웅 강화석 ★★★★ 10개' in t_toast, (sb_['stones'], t_toast.replace('\n', ' | ')[-120:]))
+          and '빛나는 녹색빛 점액 1개 교환 → 일반 강화석 ★ 1개' in t_toast and '빛나는 황색빛 점액 1개 교환 → 일반 강화석 ★ 2개' in t_toast
+          and '빛나는 적색빛 점액 1개 교환 → 일반 강화석 ★ 3개' in t_toast and '빛나는 칠흑빛 점액 1개 교환 → 정제 강화석 ★★ 2개' in t_toast, (sb_['stones'], t_toast.replace('\n', ' | ')[-120:]))
     check('F5b. 교환할 전리품이 없으면 [전부 교환] 비활성 · 각 행 [교환] 비활성',
           ev("document.querySelector('[data-stage-all=\"stage1\"]').disabled") is True and ev("[...document.querySelectorAll('.ex-stage[data-stage=\"stage1\"] [data-exch]')].every(b => b.disabled)") is True)
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(120)
     collapsed = ev("!document.querySelector('.ex-stage[data-stage=\"stage1\"]').classList.contains('open') && document.querySelector('.ex-stage[data-stage=\"stage1\"] .ex-caret').innerText === '▼'")
     check('F6. 펼친 행을 다시 클릭하면 접힘(▲→▼)', collapsed is True)
     # 연타 잠금: 빛나는 적색빛 점액 4개 → [전부 교환] 연타 → 1회만(40개)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.items.shiny_red = 4; s.stones.rare = 0; __SLIME__.Engine.save(); })()")
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.items.shiny_red = 4; s.stones = { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); })()")
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(130)
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(110); page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(130)
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(120)
     ev("(() => { const b = document.querySelector('[data-stage-all=\"stage1\"]'); b.click(); b.click(); })()")
     page.wait_for_timeout(240)
     sd = st()
-    check('F7. [전부 교환] 연타 → 처리 중 잠금·재검증으로 1회만 처리 (빛나는 적색빛 4개 → 희귀 강화석 40개 · 잔여 0)', sd['items']['shiny_red'] == 0 and sd['stones']['rare'] == 40, (sd['items']['shiny_red'], sd['stones']['rare']))
+    check('F7. [전부 교환] 연타 → 처리 중 잠금·재검증으로 1회만 처리 (빛나는 적색빛 4개 → 일반 강화석 ★ 12개 · 잔여 0)', sd['items']['shiny_red'] == 0 and sd['stones']['common'] == 12 and sd['stones']['rare'] == 0, (sd['items']['shiny_red'], sd['stones']['common']))
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(80); ev("__SLIME__.UI.endDialogue()")
 
     # ============================================================

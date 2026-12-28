@@ -411,9 +411,9 @@ with sync_playwright() as p:
       for (const k of ['shiny_green','shiny_yellow','shiny_red','shiny_black']) { const r = E.exchangeShiny(k); out[k] = { ok: r.ok, stone: r.stone, qty: r.qty }; }
       return { out, stones: E.getState().stones, items: { g: E.getState().items.shiny_green, b: E.getState().items.shiny_black } }; })())"""))
     check('⑨ 빛나는 전리품 교환 매핑(12.28 D-1): 녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10',
-          ex['out']['shiny_green'] == {'ok': True, 'stone': 'common', 'qty': 10} and ex['out']['shiny_yellow'] == {'ok': True, 'stone': 'uncommon', 'qty': 10}
-          and ex['out']['shiny_red'] == {'ok': True, 'stone': 'rare', 'qty': 10} and ex['out']['shiny_black'] == {'ok': True, 'stone': 'epic', 'qty': 10}
-          and ex['stones']['common'] == 10 and ex['stones']['uncommon'] == 10 and ex['stones']['rare'] == 10 and ex['stones']['epic'] == 10 and ex['items']['g'] == 0 and ex['items']['b'] == 0, ex)
+          ex['out']['shiny_green'] == {'ok': True, 'stone': 'common', 'qty': 1} and ex['out']['shiny_yellow'] == {'ok': True, 'stone': 'common', 'qty': 2}
+          and ex['out']['shiny_red'] == {'ok': True, 'stone': 'common', 'qty': 3} and ex['out']['shiny_black'] == {'ok': True, 'stone': 'uncommon', 'qty': 2}
+          and ex['stones']['common'] == 6 and ex['stones']['uncommon'] == 2 and ex['stones']['rare'] == 0 and ex['stones']['epic'] == 0 and ex['items']['g'] == 0 and ex['items']['b'] == 0, ex)
     # 전리품 상인 적색빛 점액 판매가 4G
     ev("__SLIME__.Engine.debug.warp('town', 382); __SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(120)
     loot_txt = page.inner_text('#modal-body')
@@ -430,15 +430,17 @@ with sync_playwright() as p:
     fresh()
     stats_rand = json.loads(ev("JSON.stringify(__SLIME__.Engine.debug.simulateDeathLoss(1500, 20, 20261228))"))
     check('⑩ 사망 아이템 소실 확률 통계: 1개당 15% (2000회×20개 시드 검증 → 0.13~0.17)', 0.135 <= stats_rand['rate'] <= 0.165 and stats_rand['p'] == 0.15, stats_rand)
-    loss_a = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); return { list: r.list, text: r.text, weapons: E.getState().weapons.length, common: E.getState().stones.common }; })())"))
-    check('⑩ 소실 경계값: 난수 0.14(<0.15) → 보유 아이템 1개마다 소실 · 무기(weapons) 제외', len(loss_a['list']) >= 1 and loss_a['common'] == 0 and loss_a['weapons'] == 1, loss_a['text'][:80])
+    ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=2; __SLIME__.Engine.save(); })()")
+    loss_a = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); return { list: r.list, text: r.text, weapons: E.getState().weapons.length, common: E.getState().stones.common, green: E.getState().items.slime_green }; })())"))
+    check('⑩ 소실 경계값(12.28 최종): 난수 0.14(<0.15) → 전리품(녹색빛 점액 2)만 소실 · 무기·강화석(일반 3)은 유지', len(loss_a['list']) == 1 and loss_a['green'] == 0 and loss_a['common'] == 3 and loss_a['weapons'] == 1, loss_a)
     fresh()
     ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=10; s.items.shiny_red=2; s.items.slime_black=2; s.items.protect_1=2; s.stones.common=4; s.player.potions=2; __SLIME__.Engine.save(); })()")
-    # 0.14(<0.15) 로 모두 소실 시도: 12.28(D-3) 칠흑빛 점액 최소 1개 보호 해제 — 다른 전리품처럼 전부 소실 가능, 무기 유지
+    # 0.14(<0.15) 고정: 전리품(점액 4종·빛나는 4종)만 소실 · 강화석·물약·방지권·무기는 절대 잃지 않는다 (12.28 최종 요청)
     lost = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); const s = E.getState();
       return { text: r.text, g: s.items.slime_green, shiny: s.items.shiny_red, black: s.items.slime_black, prot: s.items.protect_1, stone: s.stones.common, pot: s.player.potions, weapons: s.weapons.length }; })())"""))
-    check('⑩ 개별 아이템 15% 소실: 10개 중 전부 소실(0.14 고정) · 칠흑빛 점액도 2→0(보호 해제, D-3) · 무기 수 유지',
-          lost['g'] == 0 and lost['shiny'] == 0 and lost['black'] == 0 and lost['prot'] == 0 and lost['stone'] == 0 and lost['pot'] == 0 and lost['weapons'] == 1, lost)
+    check('⑩ 사망 시 전리품만 15% 소실: 녹색 10→0 · 빛나는 적색 2→0 · 칠흑 2→0 (0.14 고정) · 무기 1 유지',
+          lost['g'] == 0 and lost['shiny'] == 0 and lost['black'] == 0 and lost['weapons'] == 1, lost)
+    check('⑩ 강화석 4 · 하위 HP 물약 2 · ★ 방지권 2는 사망해도 잃지 않는다 (전리품만 소실)', lost['prot'] == 2 and lost['stone'] == 4 and lost['pot'] == 2, lost)
     check('⑩ 잃은 아이템 요약 문구 생성 (「잃은 아이템: 녹색빛 점액 -10, …」)', lost['text'].startswith('잃은 아이템: ') and '녹색빛 점액 -10' in lost['text'], lost['text'])
     none = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const s=E.getState(); s.items.slime_green=3; s.items.shiny_red=3; s.stones.common=3; s.player.potions=3; const r = E.debug.applyDeathLoss(() => 0.20); return { text: r.text, g: s.items.slime_green, stone: s.stones.common, pot: s.player.potions }; })())"""))
     check('⑩ 난수 0.20(≥0.15) → 아무 것도 잃지 않음 · 「잃은 아이템 없음」', none['text'] == '잃은 아이템 없음' and none['g'] == 3 and none['stone'] == 3 and none['pot'] == 3, none)
@@ -452,7 +454,7 @@ with sync_playwright() as p:
     s = st()
     check('⑩ HP 0 → 1.5초 죽는 모션 시작 (death.phase=motion · 아직 흑백/오버레이 없음 · 잃은 아이템 기록)',
           s['death'] is not None and s['death']['phase'] == 'motion' and ev("document.getElementById('death-overlay').classList.contains('hidden')") and not ev("document.getElementById('stage').classList.contains('death-bw')")
-          and s['items']['slime_green'] == 0 and s['items']['slime_black'] == 0 and len(s['weapons']) == 1, (s['death']['phase'], s['items']))
+          and s['items']['slime_green'] == 0 and s['items']['slime_black'] == 0 and s['stones']['common'] == 5 and s['potions'] == 3 and len(s['weapons']) == 1, (s['death']['phase'], s['items'], s['stones'], s['potions']))
     # 조작 잠금 확인
     x_before = ev("__SLIME__.Engine.P.x")
     ev("__SLIME__.Engine.rt.input.right = true")

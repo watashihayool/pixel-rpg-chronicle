@@ -76,7 +76,7 @@ with sync_playwright() as p:
       push(CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.UNCOMMON.stars === 2 && CFG.GRADES.RARE.stars === 3 && CFG.GRADES.EPIC.stars === 4 && CFG.GRADES.LEGEND.stars === 5 && Object.keys(CFG.GRADES).length === 5 && !CFG.GRADES.MYTHIC && !CFG.GRADES.BASIC, 'grade stars');
       // ⑤ 빛나는 전리품 교환 상수: 1개 → 10개
       const EX = P.SHINY_EXCHANGE;
-      push(P.SHINY_EXCHANGE_INPUT === 1 && EX.shiny_green.stone === 'common' && EX.shiny_green.qty === 10 && EX.shiny_yellow.stone === 'uncommon' && EX.shiny_yellow.qty === 10 && EX.shiny_red.stone === 'rare' && EX.shiny_red.qty === 10 && EX.shiny_black.stone === 'epic' && EX.shiny_black.qty === 10, 'shiny exchange mapping');   // 12.28 D-1: 1개 → 계열별 강화석 10개
+      push(P.SHINY_EXCHANGE_INPUT === 1 && EX.shiny_green.stone === 'common' && EX.shiny_green.qty === 1 && EX.shiny_yellow.stone === 'common' && EX.shiny_yellow.qty === 2 && EX.shiny_red.stone === 'common' && EX.shiny_red.qty === 3 && EX.shiny_black.stone === 'uncommon' && EX.shiny_black.qty === 2, 'shiny exchange mapping');   // 12.28 최종: 녹색 일강 1 · 황색 일강 2 · 적색 일강 3 · 칠흑 정강 2
       push(!M.green.stoneDrop && !M.yellow.stoneDrop && !M.red.stoneDrop && !M.king.stoneDrop && !M.shard.stoneDrop && !M.b_green.stoneDrop, 'no direct stone drops');
       push(CFG.SHINY_CHANCE === 0.05, 'shiny chance 5%');
       // 빛나는 전리품 판매가 = 일반가 ×10
@@ -420,7 +420,7 @@ with sync_playwright() as p:
 
     # 빛나는 전리품 1개 → 강화석 교환 (12.28 D-1: 녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10)
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
-    fam = [('shiny_green', 'common', 10), ('shiny_yellow', 'uncommon', 10), ('shiny_red', 'rare', 10), ('shiny_black', 'epic', 10)]
+    fam = [('shiny_green', 'common', 1), ('shiny_yellow', 'common', 2), ('shiny_red', 'common', 3), ('shiny_black', 'uncommon', 2)]
     for k, _, _q in fam:
         ev(f"(() => {{ const s = __SLIME__.Engine.getState(); s.items['{k}'] = 1; __SLIME__.Engine.save(); }})()")
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(120)
@@ -428,8 +428,8 @@ with sync_playwright() as p:
     page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(140)
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(120)
     exc_text = page.inner_text('#modal-body')
-    check('⑤ 대장장이 교환 UI(아코디언): 스테이지별 · 빛나는 전리품 1개 → 계열별 강화석 10개 안내 · 1개 보유 시 교환 버튼 활성',
-          all(w in exc_text for w in ['스테이지 1', '1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역', '전부 교환', '일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '10개']) and '스테이지 2' not in exc_text
+    check('⑤ 대장장이 교환 UI(12.28 최종): 스테이지 1 아코디언 · 1-1 초원~BOSS 왕의 영역 4행 · 녹색 일강 1 / 황색 일강 2 / 적색 일강 3 / 칠흑 정강 2 · 1개 보유 시 교환 버튼 활성',
+          all(w in exc_text for w in ['스테이지 1', '1-1 초원', '1-2 습지', '1-3 붉은 둥지', 'BOSS 왕의 영역', '전부 교환', '일반 강화석 ★ 1개', '일반 강화석 ★ 2개', '일반 강화석 ★ 3개', '정제 강화석 ★★ 2개']) and '스테이지 2' not in exc_text
           and not page.is_disabled('#modal-body [data-exch="shiny_green"]'), exc_text.replace('\n', ' ')[:160])
     shot('fix_15_exchange_ui')
     ok_all = True; exc_detail = []
@@ -439,7 +439,7 @@ with sync_playwright() as p:
         after = st()
         good = after['items'][k] == before['items'][k] - 1 and after['stones'][stone] == before['stones'][stone] + qty
         ok_all = ok_all and good; exc_detail.append((k, before['items'][k], after['items'][k], stone, before['stones'][stone], after['stones'][stone], qty))
-    check('⑤ 빛나는 전리품 1개 소모 → 강화석 지급 (녹색→일반 ★10 / 황색→정제 ★★10 / 적색→희귀 ★★★10 / 칠흑→영웅 ★★★★10)', ok_all, exc_detail)
+    check('⑤ 빛나는 전리품 1개 소모 → 강화석 지급 (녹색→일반 1 / 황색→일반 2 / 적색→일반 3 / 칠흑→정제 2)', ok_all, exc_detail)
     check('⑤ 교환 후 0개 → 교환 버튼 비활성', page.is_disabled('#modal-body [data-exch="shiny_green"]') and page.is_disabled('#modal-body [data-exch="shiny_black"]'))
     ev("__SLIME__.UI.closeModal()")
 

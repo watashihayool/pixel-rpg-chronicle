@@ -37,14 +37,14 @@
     BLACK_SLIME_PRICE: 100,               // 칠흑빛 점액 판매가 (임시 100G — 최종가 미정, C-2)
     SHINY_BLACK_PRICE: 1000,              // 빛나는 칠흑빛 점액 판매가 (일반가 ×10)
     // 2026-12-28 12.28 업데이트(D-1): 빛나는 전리품 1개 → 계열별 강화석 10개 (1:1 매칭은 강화에만 적용)
-    //  녹색 → 일반 ★ 10 · 황색 → 정제 ★★ 10 · 적색 → 희귀 ★★★ 10 · 칠흑 → 영웅 ★★★★ 10
+    //  2026-12-28 21시 최율 님 최종 요청: 빛나는 녹색=일반(일강) 1개 · 빛나는 황색=일반(일강) 2개 · 빛나는 적색=일반(일강) 3개 · 빛나는 칠흑=정제(정강) 2개
     //  (전설 ★★★★★ 교환 재료는 미정 — C-7, 임의 추가하지 않음)
     SHINY_EXCHANGE_INPUT: 1,              // 빛나는 전리품 소모 수량 (1개)
     SHINY_EXCHANGE: {
-      shiny_green: { stone: 'common', qty: 10 },
-      shiny_yellow: { stone: 'uncommon', qty: 10 },
-      shiny_red: { stone: 'rare', qty: 10 },
-      shiny_black: { stone: 'epic', qty: 10 },
+      shiny_green: { stone: 'common', qty: 1 },
+      shiny_yellow: { stone: 'common', qty: 2 },
+      shiny_red: { stone: 'common', qty: 3 },
+      shiny_black: { stone: 'uncommon', qty: 2 },
     },
     // 강화석 교환 — 12.28 최종: 「스테이지 1」 아코디언 하나 안에 지역 4행
     //   (1-1 초원 → 빛나는 녹색 / 1-2 습지 → 빛나는 황색 / 1-3 붉은 둥지 → 빛나는 적색 / BOSS 왕의 영역 → 빛나는 칠흑). 스테이지 2·3은 아직 없음.
@@ -181,10 +181,10 @@
   const GRADE_ORDER = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'];
   // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 빛나는 녹색빛 점액 1개를 대장장이에게 가져가면 10개로 바꿔 줘요. 정제 강화석 1개를 분해해도 2개를 얻을 수 있어요.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(UNCOMMON) 무기 전용 정제 강화석. 빛나는 황색빛 점액 1개 → 10개로 교환하거나, 일반 강화석 3개를 합성해서 1개를 얻을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(RARE) 무기 전용 희귀 강화석. 빛나는 적색빛 점액 1개 → 10개로 교환하거나, 정제 강화석 3개를 합성해서 얻을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(EPIC) 무기 전용 영웅 강화석. 빛나는 칠흑빛 점액 1개 → 10개로 교환하거나, 희귀 강화석 3개를 합성해서 얻을 수 있어요.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 빛나는 녹색빛 점액 1개 → 1개 · 빛나는 황색빛 점액 1개 → 2개 · 빛나는 적색빛 점액 1개 → 3개로 교환해요. 정제 강화석 1개를 분해해도 2개를 얻을 수 있어요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(UNCOMMON) 무기 전용 정제 강화석. 빛나는 칠흑빛 점액 1개 → 2개로 교환하거나, 일반 강화석 3개를 합성해서 1개를 얻을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(RARE) 무기 전용 희귀 강화석. 정제 강화석 3개를 합성해서 얻을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(EPIC) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요.' },
     legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개(LEGEND) 무기 전용 — 가장 귀한 전설 강화석이에요. 영웅 강화석 3개를 합성해서 얻을 수 있고, 분해하면 영웅 강화석 2개가 돼요.' },
   };
   // 강화 별 규칙: 무기 별 수(m)와 강화석 별 수(n)가 "정확히 같을 때"만 강화 가능 (1:1 매칭).
@@ -316,13 +316,13 @@
     slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', kind: '전리품',
       desc: '킹 슬라임을 쓰러뜨리면 얻는 칠흑빛 점액. 모험가의 증표로, 왕의 영역 끝 경호원에게 1개를 제출하면 다음 마을로 통하는 길이 열려요. 전리품 상인에게 1개·전부 판매할 수도 있어요.' },
     shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: 'common',  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
-      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 1개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 80,  shinyOf: 'slime_yellow', stone: 'uncommon', color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 일반 강화석 2개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 50,  shinyOf: 'slime_red',    stone: 'rare',    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 일반 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: 'epic', color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
-      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 정제 강화석 2개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     // 2026-12-28 12.28 최종: 등급별 무기 파괴 방지권 5종 (★~★★★★★). ★ 방지권만 500G 판매, ★★~★★★★★는 비매품.
     protect_1: { key: 'protect_1', name: '★ 방지권', stars: 1, price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1',
       desc: '무기 파괴 방지권(★). +6 이상 강화에서 무기가 파괴될 때 필요 장수만큼 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 필요 장수: +6~+10 1장 · +11~+15 2장 · +16~+20 3장. 실제 파괴 판정이 났을 때만 소모되고, 성공·실패 시에는 소모되지 않아요.' },

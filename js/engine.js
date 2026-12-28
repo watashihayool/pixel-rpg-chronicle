@@ -1492,9 +1492,9 @@
   }
 
   /* ---------- 사망 · 아이템 소실 · 부활 (2026-12-28 6차 추가 요청) ----------
-   *  · 사망 시 인벤토리의 개별 아이템(몬스터 전리품 · 빛나는 전리품 · 강화석 · 방지권 · 물약) 1개마다
-   *    독립적으로 15% 확률로 소실된다. 무기(weapons)는 제외.
-   *    (12.28 D-3: 칠흑빛 점액 최소 1개 판매 보호를 해제하면서 사망 소실 보호도 다른 전리품과 동일하게 정리했다.)
+   *  · 12.28 21시 최율 님 요청("죽을 때 전리품만 잃게 해줘"): 사망 시 15% 확률로 소실되는 것은
+   *    「전리품」(점액 4종 + 빛나는 전리품 4종) 1개마다 독립적으로만 적용된다.
+   *    무기(weapons) · 강화석 · 하위 HP 물약 · 무기 파괴 방지권은 절대 잃지 않는다.
    *  · HP 0 → 1.5초 죽는 모션(조작 잠금) → 화면 흑백 + 「사망하였습니다」 빨간색 + 「리스폰까지 남은 시간」
    *    + 5.0 초 → 0.0 초 카운트다운 → 초록샘 마을 스폰 지점에서 부활 모션(빛기둥 · 0.95초)과 함께 HP 100% 회복.
    */
@@ -1502,26 +1502,15 @@
     const rnd = typeof randFn === 'function' ? randFn : Math.random;
     const lost = [];
     function rollUnits(n) { let k = 0; for (let i = 0; i < n; i++) if (rnd() < DEATH.lossRate) k++; return k; }
-    // 일반 아이템(점액 · 빛나는 전리품 · 방지권) — 1개마다 15% 확률로 소실
+    // 전리품(점액 4종 · 빛나는 전리품 4종)만 — 1개마다 15% 확률로 소실.
+    // 강화석 · 하위 HP 물약 · 무기 파괴 방지권 · 무기(weapons)는 제외 — 절대 잃지 않는다.
     Object.keys(state.items).forEach(function (k) {
       const have = state.items[k] || 0; if (have <= 0) return;
       const it = CFG.ITEMS[k]; if (!it) return;
+      if (it.kind !== '전리품' && it.kind !== '빛나는 전리품') return;   // 강화 보조(방지권) 등은 제외
       let lostN = Math.min(rollUnits(have), have);
       if (lostN > 0) { state.items[k] -= lostN; lost.push({ key: k, name: it.name, n: lostN }); }
     });
-    // 강화석
-    CFG.STONE_ORDER.forEach(function (k) {
-      const have = state.stones[k] || 0; if (have <= 0) return;
-      const lostN = rollUnits(have);
-      if (lostN > 0) { state.stones[k] -= lostN; lost.push({ key: k, name: CFG.STONES[k].name, n: lostN }); }
-    });
-    // 하위 HP 물약
-    const pot = state.player.potions || 0;
-    if (pot > 0) {
-      const lostN = rollUnits(pot);
-      if (lostN > 0) { state.player.potions -= lostN; lost.push({ key: 'potion', name: CFG.POTION.name, n: lostN }); }
-    }
-    // 무기(state.weapons)는 제외 — 절대 잃지 않는다
     const text = lost.length
       ? ('잃은 아이템: ' + lost.map(function (x) { return x.name + ' -' + x.n; }).join(', '))
       : '잃은 아이템 없음';

@@ -422,10 +422,10 @@ with sync_playwright() as p:
     page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(140)
     nsh2 = st()['items']['shiny_green']; st0 = st()['stones']['common']
     ex1 = page.inner_text('#modal-body')
-    check('⑤ 교환 UI(12.28 최종): 「스테이지 1」 · 1-1 초원 · 빛나는 녹색빛 점액 → 「일반 강화석 ★ 10개」 표시', '스테이지 1' in ex1 and '1-1 초원' in ex1 and '일반 강화석 ★ 10개' in ex1, ex1.replace('\n', ' ')[:140])
+    check('⑤ 교환 UI(12.28 최종): 「스테이지 1」 · 1-1 초원 · 빛나는 녹색빛 점액 → 「일반 강화석 ★ 1개」 표시', '스테이지 1' in ex1 and '1-1 초원' in ex1 and '일반 강화석 ★ 1개' in ex1, ex1.replace('\n', ' ')[:140])
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(180)
     s = st()
-    check('⑤ 빛나는 전리품 1개 → 일반 강화석 ★ 10개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 10, (nsh2, s['items']['shiny_green'], s['stones']))
+    check('⑤ 빛나는 전리품 1개 → 일반 강화석 ★ 1개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 1, (nsh2, s['items']['shiny_green'], s['stones']))
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 15. 대장장이: 무기 강화 (+1~+10, 확률/파괴, 공식) ============

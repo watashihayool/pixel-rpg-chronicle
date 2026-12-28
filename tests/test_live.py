@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228j'
+VER = '?v=20261228k'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228j · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228k · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
@@ -171,9 +171,9 @@ with sync_playwright() as p:
     exh0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     exh1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 교환 (12.28 최종 · 1개 소모) · UI 「스테이지 1」 아코디언 하나 · 1-1 초원 · 일반 강화석 ★ 10개 · 전부 교환',
-          exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 10
-          and '스테이지 1' in exh_txt and '1-1 초원' in exh_txt and '일반 강화석 ★ 10개' in exh_txt and '전부 교환' in exh_txt and '스테이지 2' not in exh_txt,
+    check('⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 ★ 1개 교환 (12.28 최종 · 1개 소모) · UI 「스테이지 1」 아코디언 하나 · 1-1 초원 · 일반 강화석 ★ 1개 · 전부 교환',
+          exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 1
+          and '스테이지 1' in exh_txt and '1-1 초원' in exh_txt and '일반 강화석 ★ 1개' in exh_txt and '정제 강화석 ★★ 2개' in exh_txt and '전부 교환' in exh_txt and '스테이지 2' not in exh_txt,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
     page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(180)
     page.click('[data-pick]'); page.wait_for_timeout(120); page.click('#btn-pick-go'); page.wait_for_timeout(200)
