@@ -23,7 +23,7 @@
    "[]"
   ],
   [
-   "캐시 무효화 쿼리 갱신 (?v=20261228i · CSS+JS 10개 전부)",
+   "캐시 무효화 쿼리 갱신 (?v=20261228j · CSS+JS 10개 전부)",
    true,
    "10"
   ],
@@ -33,14 +33,14 @@
    "([], 0, 0)"
   ],
   [
-   "9차 라이브 소스: MYTHIC 0건 (등급 5단계) · 단일 protectTicket · dock-icon·skill-key 존재",
+   "9차 라이브 소스: MYTHIC 0건 (등급 5단계) · 등급별 방지권 protect_1~5 · keep-all · dock-icon·skill-key 존재",
    true,
    "0"
   ],
   [
-   "②⑦ 라이브 9차: 등급 5단계 COMMON·UNCOMMON·RARE·EPIC·LEGEND (MYTHIC 없음) · 단일 「무기 파괴 방지권」 500G (12.28)",
+   "②⑦ 라이브 9차 최종: 등급 5단계 COMMON·UNCOMMON·RARE·EPIC·LEGEND (MYTHIC 없음) · 등급별 방지권 5종(★~★★★★★) · ★ 방지권만 500G",
    true,
-   "{'grades': ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'], 'names': ['무기 파괴 방지권'], 'prices': [500], 'porder': ['protectTicket'], 'dead': False}"
+   "{'grades': ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'], 'names': ['★ 방지권', '★★ 방지권', '★★★ 방지권', '★★★★ 방지권', '★★★★★ 방지권'], 'prices': [500, None, None, None, None], 'porder': ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'], 'dead': False}"
   ],
   [
    "① 라이브 새 게임 → COMMON ★1 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15",
@@ -65,7 +65,7 @@
   [
    "② 막대기 평타 적중 (15 피해) · 넉백(214 → +4px 이상)",
    true,
-   "90→75 x=223"
+   "90→75 x=222"
   ],
   [
    "② 막대기 우클릭 스킬 피해 (200% = 30)",
@@ -98,14 +98,14 @@
    "(12, 3)"
   ],
   [
-   "⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +36 · 적색빛 점액 +4 = 80G, 원본 중복 없음 · 15초 타이머 · 강화석 0)",
+   "⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +21(4×4 + 본체 5) · 적색빛 점액 +4 = 20G, 원본 중복 없음 · 15초 타이머 · 강화석 0)",
    true,
-   "(36, 4)"
+   "(21, 4)"
   ],
   [
    "② 라이브: 옐로우 HP 150/ATK 30 · 레드 HP 360/돌진 45/충격파 40 · 레드 점프→착지 충격파 발동",
    true,
-   "({'yhp': 150, 'shockDmg': 40, 'shockRadius': 46, 'bRed': 50}, {'jwindup': 7, 'jump': 11, 'shock': 7, 'markFx': 17, 'shockFx': 6, 'jyMin': -45.16002099999999, 'hpAfter': 959, '_shot2': 1, 'recover': 5})"
+   "({'yhp': 150, 'shockDmg': 40, 'shockRadius': 46, 'bRed': 50}, {'jwindup': 7, 'jump': 10, 'shock': 7, 'markFx': 17, 'shockFx': 7, 'jyMin': -45.46001799999999, 'hpAfter': 959, '_shot2': 1, 'recover': 6})"
   ],
   [
    "⑤ 라이브 킹 2페이즈 개별 HP 바 (블랙 그린 300/300 · 블랙 옐로우 250/250 · 블랙 레드 450/450 · 단일 바 숨김)",
@@ -125,7 +125,7 @@
   [
    "6차 라이브: 블랙 3종 격퇴 → 3페이즈 「최후의 발악 킹 슬라임」 (HP 200/200 · 보스 바 3페이즈 표시)",
    true,
-   "{'king': {'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 297.3, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.25, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}, 'bar': '최후의 발악 킹 슬라임 | 3페이즈 · 구르기 | 200 / 200'}"
+   "{'king': {'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 294.7, 'yOff': 0, 'targetX': 336, 'markTotal': 0, 'landHalfW': 46, 't': 1.233, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}, 'bar': '최후의 발악 킹 슬라임 | 3페이즈 · 구르기 | 200 / 200'}"
   ],
   [
    "④ 라이브: 3페이즈 최종 격퇴 후 보스방 가운데 「리스폰까지 / 남은 시간 / 5:00」 카운트다운 표시 (mm:ss)",
@@ -143,7 +143,7 @@
    "(8, 8)"
   ],
   [
-   "⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 교환 (12.28 D-1 · 1개 소모) · UI 「스테이지 1 1-1 초원 · 교환 시 일반 강화석 ★ 10개로 교환 · 전부 교환」 표시",
+   "⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 교환 (12.28 최종 · 1개 소모) · UI 「스테이지 1」 아코디언 하나 · 1-1 초원 · 일반 강화석 ★ 10개 · 전부 교환",
    true,
    "(1, 0, 18)"
   ],
@@ -180,7 +180,7 @@
   [
    "③ 라이브: 「하위 HP 물약」 20G · 4개 이상 구매(개수 제한 없음) · 단축키 1키로 물약 사용(HP +10% · 개수 차감 · 쿨타임 5초 슬롯 시계 표시)",
    true,
-   "({'price': 20, 'name': '하위 HP 물약', 'healPct': 0.1, 'cooldown': 5, 'bought': 4, 'spent': 80, 'qs': ['potion', 'slime_green', None]}, {'hp': 60, 'potions': 3, 'cd': 4.766699999999994, 'cnt': 'x3', 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 16.8deg, rgba(10, 8, 18, 0.86) 16.8deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '4.8'})"
+   "({'price': 20, 'name': '하위 HP 물약', 'healPct': 0.1, 'cooldown': 5, 'bought': 4, 'spent': 80, 'qs': ['potion', 'slime_green', None]}, {'hp': 60, 'potions': 3, 'cd': 4.766599999999999, 'cnt': 'x3', 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 16.8deg, rgba(10, 8, 18, 0.86) 16.8deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '4.8'})"
   ],
   [
    "③ 라이브: 사용 불가 아이템(녹색빛 점액) 단축키 2 → \"사용할 수 있는 아이템이 아닙니다.\" 토스트",
@@ -235,12 +235,12 @@
   [
    "⑪ 라이브: Z 키 상태 창 열기/닫기 토글 · Lv·HP·EXP·ATK·G·장착 무기·통계 표시",
    true,
-   "게스트 Lv.1 · 초록샘 마을 HP 80 / 100 EXP 139 / 150 최종 ATK 15.5 골드 350 G 기본 ATK / 무기 ATK"
+   "게스트 Lv.1 · 초록샘 마을 HP 80 / 100 EXP 124 / 150 최종 ATK 15.5 골드 350 G 기본 ATK / 무기 ATK"
   ],
   [
    "⑬ 라이브: [ 키 평타 발동(attackCd>0 · slash) · ] 키 무기 스킬 발동(skillCd>0 · skill)",
    true,
-   "({'cd': 0.8833000000000001, 'fx': ['slash']}, {'cd': 3.3833, 'fx': ['skill']})"
+   "({'cd': 0.8666999999999997, 'fx': ['slash']}, {'cd': 3.3832999999999998, 'fx': ['skill']})"
   ],
   [
    "라이브 콘솔 에러 0건",
@@ -259,5 +259,5 @@
   ]
  ],
  "url": "https://watashihayool.github.io/pixel-rpg-chronicle/",
- "time": "2026-12-28 20:47:25"
+ "time": "2026-12-28 21:23:53"
 }
