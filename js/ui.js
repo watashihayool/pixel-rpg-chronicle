@@ -15,15 +15,14 @@
   let screen = 'title';
   let modalOpen = false;
   let activePanel = null;       // 현재 열린 독 패널: 'status'|'weapon'|'inventory'|'quests'|null (Z/X/C/V 토글용)
-  /* ---------- 12.28: 상점·대장간 화면 상태 / 공통 대화 / 분해·합성 4칸 ---------- */
+  /* ---------- 12.28: 상점·대장간 화면 상태 / 공통 대화 / 분해 합성 4칸 ---------- */
   let shopCtx = null;           // { npcId, kind:'shop'|'forge' }
   let forgeTab = 'enhance';     // 'enhance' | 'stone'
-  let forgeScreen = 'root';     // 'root' | 'exchange' | 'synth'
+  let forgeScreen = 'root';     // 'root' | 'weaponSelect' | 'weaponEnhance' | 'exchange' | 'synth'
   let forgeType = 'weapon';     // 'weapon' | 'armor'(준비 중)
   let forgeSort = 'recent';     // 'recent' | 'rarity' | 'enhance'
   let forgeNearOverride = false;
   let exchangeOpen = {};        // stageId -> true/false (아코디언 펼침)
-  let enhStep = 'select';       // 'select'(무기 선택) → 'enhance'(강화 실행)
   let enhSelUid = null;
   let enhSelStone = null;
   let enhProtect = false;       // 무기 파괴 방지권 사용 토글
@@ -31,7 +30,7 @@
   let enhAnim = null;           // { phase: 'attempt'|'success'|'fail'|'destroy'|'protected', res }
   let enhBusy = false;
   let enhTimers = [];
-  let synthSel = { stone: null, count: null, op: null, picker: null, result: null };
+  let synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null };
   let uiLock = false;           // 구매/판매/교환/합성/분해/제출 중복 클릭 잠금
   let dlg = null;               // 공통 대화 세션 (아래 startDialogue 참고)
   let dlgTimer = null;
@@ -447,7 +446,7 @@
     activePanel = null;
     shopCtx = null;
     forgeScreen = 'root'; forgeTab = 'enhance'; forgeNearOverride = false;
-    synthSel = { stone: null, count: null, op: null, picker: null, result: null };
+    synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null };
     if (el.modalBox) { el.modalBox.className = 'modal-box'; el.modalBox.removeAttribute('data-panel'); }
     el.modalTitle.textContent = title;
     el.modalBody.innerHTML = '';
@@ -458,20 +457,21 @@
     activePanel = null;
     shopCtx = null;
     forgeScreen = 'root'; forgeNearOverride = false;
-    synthSel = { stone: null, count: null, op: null, picker: null, result: null };
+    synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null };
     hideItemTip();
     clearEnhTimers(); enhBusy = false; enhAnim = null;
     if (el.modalBox) { el.modalBox.className = 'modal-box'; el.modalBox.removeAttribute('data-panel'); }
     el.modal.classList.add('hidden');
     el.modalBody.innerHTML = '';
   }
-  /* 모달 ✕ · ESC · 배경 클릭 — 상점·대장간은 화면 스택을 따라가고, 최상위에서 닫으면 인사 대사 → 월드 (12.28) */
+  /* 모달 ✕ · ESC · 배경 클릭 · 하단 닫기 — 상점·대장간은 화면 스택을 따라가고, 최상위에서 닫으면 인사 대사 → 월드 (12.28) */
   function onModalCloseRequest() {
     if (enhBusy) return;
     if (shopCtx && shopCtx.kind === 'forge') {
       if (synthSel && synthSel.result) { synthSel.result = null; resetSynthSel(); buildForge(); return; }
       if (synthSel && synthSel.picker) { synthSel.picker = null; buildForge(); return; }
-      if (forgeTab === 'enhance' && enhStep === 'enhance') { enhStep = 'select'; enhAnim = null; enhLog = { text: '', cls: '' }; buildForge(); return; }
+      if (forgeScreen === 'weaponEnhance') { forgeScreen = 'weaponSelect'; enhAnim = null; enhLog = { text: '', cls: '' }; buildForge(); return; }
+      if (forgeScreen === 'weaponSelect') { forgeScreen = 'root'; forgeType = 'weapon'; buildForge(); return; }
       if (forgeScreen === 'exchange' || forgeScreen === 'synth') { forgeScreen = 'root'; buildForge(); return; }
       if (forgeTab === 'stone') { forgeTab = 'enhance'; forgeScreen = 'root'; buildForge(); return; }
       const npcId = shopCtx.npcId;
@@ -487,7 +487,7 @@
     }
     closeModal();
   }
-  function resetSynthSel() { synthSel = { stone: null, count: null, op: null, picker: null, result: null }; }
+  function resetSynthSel() { synthSel = { stone: null, count: null, op: null, to: null, picker: null, result: null }; }
   /* 독 패널 열기/닫기 토글 (클릭·Z/X/C/V 공용) */
   function togglePanel(which) {
     if (screen !== 'game') return;
@@ -917,7 +917,6 @@
     forgeTab = opts.tab === 'stone' ? 'stone' : 'enhance';
     forgeScreen = 'root'; forgeType = 'weapon';
     forgeNearOverride = !!opts.near;
-    enhStep = 'select';
     enhSelUid = null; enhSelStone = null; enhProtect = false;
     enhLog = { text: '', cls: '' }; enhAnim = null; enhBusy = false;
     exchangeOpen = {};
@@ -956,6 +955,15 @@
     else arr.sort(function (a, b) { return b.uid - a.uid; });
     return arr;
   }
+  /* [강화] 탭 최상위 화면 — 검(무기 강화) · 흉갑(방어구 강화) 정사각형 픽셀 아이콘 버튼 */
+  function buildEnhanceRootHTML() {
+    let html = '<div class="forge-types forge-types-root">' +
+      '<button type="button" class="forge-type forge-type-big" data-forge-type="weapon" id="forge-type-weapon">' + uiIco('sword') + '<span>무기 강화</span></button>' +
+      '<button type="button" class="forge-type forge-type-big" data-forge-type="armor" id="forge-type-armor">' + uiIco('armor') + '<span>방어구 강화</span></button>' +
+      '</div>';
+    if (forgeType === 'armor') html += '<div class="forge-soon" id="forge-armor-soon"><b>방어구 강화는 준비 중입니다.</b></div>';
+    return html;
+  }
   function buildForgeWeaponSelect(st) {
     const eq = Engine.equippedWeapon();
     const others = st.weapons.filter(function (w) { return !eq || w.uid !== eq.uid; });
@@ -977,11 +985,11 @@
     const anim = enhAnim && enhAnim.phase ? enhAnim.phase : 'idle';
     // 파괴된 무기는 엔진에서 이미 사라졌지만, 파괴 연출이 끝날 때까지는 저장해 둔 정보로 화면을 그린다
     const snap = (!w && enhAnim && enhAnim.snap) ? enhAnim.snap : null;
-    if (!w && !snap) { enhStep = 'select'; return buildForgeWeaponSelect(st); }
+    if (!w && !snap) { forgeScreen = 'weaponSelect'; return buildForgeWeaponSelect(st); }
     const def = CFG.WEAPONS[w ? w.defId : snap.defId];
     // 연출 중에는 시도 직전 강화 단계를 그대로 보여 준다
     const enhBefore = (anim !== 'idle' && enhAnim.snap) ? enhAnim.snap.enh : (w ? w.enh : snap.enh);
-    const dispName = (enhBefore > 0 ? '+' + enhBefore + ' ' : '') + def.name;
+    const dispName = def.name + (enhBefore > 0 ? ' +' + enhBefore : '');
     const m = CFG.weaponStars(def);
     const n = enhBefore + 1;
     const cost = CFG.Enhance.stoneCost(n, def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF);
@@ -1003,7 +1011,7 @@
     const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || hasProtect);
     let html = '<div class="enh2" data-step="enhance" data-anim="' + anim + '">';
     html += '<div class="enh2-head"><button type="button" class="pix-btn small" id="enh2-back" ' + (busy ? 'disabled' : '') + '>← 무기 선택</button>' +
-      '<span class="enh2-target">' + esc(dispName) + ' → +' + n + '</span><span class="enh2-grade">' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</span></div>';
+      '<span class="enh2-target">' + esc(dispName) + ' 강화</span><span class="enh2-grade">' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</span></div>';
     html += '<div class="enh2-stage' + (anim !== 'idle' ? ' anim-' + anim : '') + '" id="enh-stage" data-anim="' + anim + '">' +
       '<div class="enh2-fx" aria-hidden="true"></div>' +
       '<img class="enh2-weapon" src="' + Render.iconURL('stick') + '" alt="">' +
@@ -1018,7 +1026,16 @@
     html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 확률</small><b>' + f2(ps) + '%</b></div>' +
       '<div class="m-enhcell fail"><small>실패 확률</small><b>' + f2(pf) + '%</b></div>' +
       '<div class="m-enhcell dest"><small>파괴 확률</small><b>' + f2(pd) + '%</b></div></div>';
-    // 강화석: 같은 별 수(1:1)만 사용 가능 — 다른 별은 '등급 불일치'로 비활성
+    // 현재 효과 → 강화 효과 (ATK +5 → ATK +6 (+1)) — 기존 강화 공식 그대로
+    const curAtk = CFG.Enhance.fixed2(CFG.Enhance.weaponAtk(def.atk, enhBefore));
+    const nextAtk = CFG.Enhance.fixed2(CFG.Enhance.weaponAtk(def.atk, n));
+    const diffAtk = CFG.Enhance.fixed2(def.atk * (CFG.Enhance.atkPct(n) - CFG.Enhance.atkPct(enhBefore)) / 100);
+    html += '<div class="enh2-ecmp" id="enh2-effect">' +
+      '<div class="enh2-ecell cur"><small>현재 효과</small><b>ATK +' + curAtk + '</b></div>' +
+      '<div class="enh2-ecell next"><small>강화 효과</small><b>ATK +' + nextAtk + ' <span class="enh2-ediff">(+' + diffAtk + ')</span></b></div>' +
+      '</div>';
+    // 강화 재료 — 강화석: 같은 별 수(1:1)만 사용 가능 — 다른 별은 '등급 불일치'로 비활성
+    html += '<div class="enh2-mat-h">강화 재료</div>';
     html += '<div class="enh2-stones">';
     CFG.STONE_ORDER.forEach(function (k) {
       const it = CFG.STONES[k];
@@ -1058,14 +1075,14 @@
     return html;
   }
 
-  /* ---------- 강화석 [강화석] 탭 메뉴 / 교환 / 분해·합성 ---------- */
+  /* ---------- 강화석 [강화석] 탭 메뉴 / 교환 / 분해 합성 ---------- */
   function buildStoneMenuHTML() {
     return '<div class="m-h">강화석</div>' +
       '<div class="stone-menu">' +
       '<button type="button" class="stone-menu-btn" data-stone-menu="exchange" id="stone-menu-exchange">' + uiIco('exchange') +
       '<b>교환</b></button>' +
       '<button type="button" class="stone-menu-btn" data-stone-menu="synth" id="stone-menu-synth">' + uiIco('synth') +
-      '<b>분해·합성</b></button>' +
+      '<b>분해 합성</b></button>' +
       '</div>';
   }
   function buildExchangeHTML(st) {
@@ -1085,9 +1102,9 @@
         (stage.rows || []).forEach(function (row) {
           const k = row.item, it = CFG.ITEMS[k], have = st.items[k] || 0, ex = CFG.PROVISIONAL.SHINY_EXCHANGE[k];
           html += '<div class="ex-row" data-ex-row="' + k + '">' +
-            '<span class="ex-area">' + esc(row.area) + '</span>' + ico(k) +
-            '<div class="ex-main"><div class="ex-item-name">' + esc(it.name) + ' <span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span></div>' +
-            '<div class="ex-sub">' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + ex.qty + '개</div></div>' +
+            '<span class="ex-branch" aria-hidden="true">└</span>' + ico(k) +
+            '<div class="ex-main"><div class="ex-top"><span class="ex-item-name">' + esc(it.name) + '</span> <span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + have + '</span><span class="ex-area">' + esc(row.area) + '</span></div>' +
+            '<div class="ex-sub">교환 시 ' + esc(CFG.STONES[ex.stone].name) + ' <span class="stars-inline">' + stoneStars(ex.stone) + '</span> ' + ex.qty + '개로 교환</div></div>' +
             '<div class="ex-act"><button type="button" class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
         });
         html += '</div>';
@@ -1120,10 +1137,12 @@
   function buildSynthHTML(st) {
     const syn = synthSel;
     const order = CFG.STONE_ORDER;
-    const complete = !!(syn.stone && syn.count && syn.op);
+    const complete = !!(syn.stone && syn.count && syn.op && syn.to);
     const prev = synthPreview(syn);
     const have = syn.stone ? (st.stones[syn.stone] || 0) : 0;
-    let html = '<div class="forge-subhead"><button type="button" class="pix-btn small" id="forge-back">← 강화석</button><span class="m-h">분해·합성</span></div>';
+    const infoTo = (syn.stone && syn.op) ? synthToInfo(syn.stone, syn.op) : null;
+    const resOk = !!(syn.to && infoTo && syn.to === infoTo.to);
+    let html = '<div class="forge-subhead"><button type="button" class="pix-btn small" id="forge-back">← 강화석</button><span class="m-h">분해 합성</span></div>';
     html += '<div class="synth-slots" id="synth-slots">';
     html += '<button type="button" class="synth-slot' + (syn.stone ? ' filled' : '') + '" data-slot="stone" id="synth-slot-stone"><small>강화석</small>' +
       (syn.stone ? '<span class="ss-fill"><img src="' + Render.iconURL(syn.stone) + '" alt=""><b>' + esc(CFG.STONES[syn.stone].name) + '</b><em class="stars-inline">' + stoneStars(syn.stone) + '</em></span>' : '<span class="ss-empty">선택</span>') + '</button>';
@@ -1133,24 +1152,22 @@
     html += '<button type="button" class="synth-slot' + (syn.op ? ' filled' : '') + '" data-slot="op" id="synth-slot-op"><small>분해/합성</small>' +
       (syn.op ? '<span class="ss-fill">' + uiIco(syn.op === 'synth' ? 'synth' : 'decomp') + '<b>' + opLabel + '</b></span>' : '<span class="ss-empty">선택</span>') + '</button>';
     html += '<span class="synth-arrow" aria-hidden="true">▶</span>';
-    let resHtml = '<span class="ss-empty">—</span>';
-    if (prev && prev.to) {
-      resHtml = '<span class="ss-fill"><img src="' + Render.iconURL(prev.to) + '" alt=""><b>' + esc(CFG.STONES[prev.to].name) + '</b><em class="stars-inline">' + stoneStars(prev.to) + '</em>' + (prev.got ? '<i class="ss-got">×' + prev.got + '</i>' : '') + '</span>';
-    } else if (syn.stone && syn.op) {
-      const info = synthToInfo(syn.stone, syn.op);
-      if (info) resHtml = '<span class="ss-fill"><img src="' + Render.iconURL(info.to) + '" alt=""><b>' + esc(CFG.STONES[info.to].name) + '</b><em class="stars-inline">' + stoneStars(info.to) + '</em></span>';
+    let resHtml = '<span class="ss-empty">선택</span>';
+    if (resOk) {
+      const got = (prev && prev.need > 0) ? prev.got : 0;
+      resHtml = '<span class="ss-fill"><img src="' + Render.iconURL(syn.to) + '" alt=""><b>' + esc(CFG.STONES[syn.to].name) + '</b><em class="stars-inline">' + stoneStars(syn.to) + '</em>' + (got ? '<i class="ss-got">×' + got + '</i>' : '') + '</span>';
     }
-    html += '<div class="synth-slot result" id="synth-slot-result"><small>결과</small>' + resHtml + '</div>';
+    html += '<button type="button" class="synth-slot result' + (resOk ? ' filled' : '') + '" data-slot="result" id="synth-slot-result"><small>결과</small>' + resHtml + '</button>';
     html += '</div>';
     if (!complete) {
-      html += '<div class="synth-warn" id="synth-incomplete">모든 칸을 채워주세요.</div>';
+      html += '<div class="synth-warn" id="synth-incomplete">모든 칸을 채워주세요</div>';
     } else {
       const opName = syn.op === 'synth' ? '합성하기' : '분해하기';
-      const valid = !!prev && prev.need > 0 && prev.need <= have;
+      const valid = !!prev && prev.need > 0 && prev.need <= have && resOk;
       let why = '';
-      if (!prev) why = '이 강화석으로는 선택한 작업을 할 수 없어요.';
-      else if (syn.op === 'synth' && prev.need <= 0) why = '합성하려면 같은 강화석이 3개 이상 필요해요.';
-      else if (prev.need > have) why = '보유량이 부족해요 (' + CFG.STONES[syn.stone].name + ' ' + prev.need + '개 필요 / 보유 ' + have + '개).';
+      if (!infoTo) why = '이 강화석으로는 선택한 작업을 할 수 없어요.';
+      else if (syn.op === 'synth' && prev && prev.need <= 0) why = '합성하려면 같은 강화석이 3개 이상 필요해요.';
+      else if (prev && prev.need > have) why = '보유량이 부족해요 (' + CFG.STONES[syn.stone].name + ' ' + prev.need + '개 필요 / 보유 ' + have + '개).';
       html += '<div class="synth-exec-row"><button type="button" class="pix-btn primary" id="synth-exec" ' + (valid ? '' : 'disabled') + '>' + opName + '</button>' +
         (why ? '<span class="synth-why" id="synth-why">' + esc(why) + '</span>' : '') + '</div>';
     }
@@ -1180,13 +1197,26 @@
       const dOk = !syn.stone || !!synthToInfo(syn.stone, 'decomp');
       const sOk = !syn.stone || !!synthToInfo(syn.stone, 'synth');
       html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box"><div class="sp-title">분해 / 합성 선택</div><div class="sp-ops">' +
-        '<button type="button" class="sp-op' + (syn.op === 'decomp' ? ' on' : '') + '" data-spick-op="decomp" ' + (dOk ? '' : 'disabled') + '>' + uiIco('decomp') + '<b>분해</b><small>한 단계 낮은 등급으로 (1개 → 2개)</small></button>' +
-        '<button type="button" class="sp-op' + (syn.op === 'synth' ? ' on' : '') + '" data-spick-op="synth" ' + (sOk ? '' : 'disabled') + '>' + uiIco('synth') + '<b>합성</b><small>한 단계 높은 등급으로 (3개 → 1개)</small></button>' +
+        '<button type="button" class="sp-op' + (syn.op === 'decomp' ? ' on' : '') + '" data-spick-op="decomp" ' + (dOk ? '' : 'disabled') + '>' + uiIco('decomp') + '<b>분해</b></button>' +
+        '<button type="button" class="sp-op' + (syn.op === 'synth' ? ' on' : '') + '" data-spick-op="synth" ' + (sOk ? '' : 'disabled') + '>' + uiIco('synth') + '<b>합성</b></button>' +
         '</div><div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
+    } else if (syn.picker === 'result') {
+      if (!infoTo) {
+        html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box"><div class="sp-title">결과 선택</div>' +
+          '<div class="sp-empty-note">강화석과 분해/합성을 먼저 선택해 주세요.</div>' +
+          '<div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
+      } else {
+        const rk = infoTo.to, rit = CFG.STONES[rk], rn = st.stones[rk] || 0, ron = syn.to === rk;
+        html += '<div class="sp-overlay" id="synth-picker"><div class="sp-box"><div class="sp-title">결과 선택</div><div class="sp-list">' +
+          '<button type="button" class="sp-row' + (ron ? ' on' : '') + '" data-spick-result="' + rk + '" aria-pressed="' + (ron ? 'true' : 'false') + '">' +
+          '<span class="sp-check" aria-hidden="true">' + (ron ? '■' : '□') + '</span><img src="' + Render.iconURL(rk) + '" alt="">' +
+          '<span class="sp-name">' + esc(rit.name) + ' <span class="stars-inline">' + stoneStars(rk) + '</span></span><span class="sp-have">(x' + rn + ')</span></button>' +
+          '</div><div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
+      }
     }
     if (syn.result) {
       const r = syn.result;
-      html += '<div class="sp-overlay" id="synth-result"><div class="sp-box sp-result-box"><div class="sp-title">' + (r.op === 'synth' ? '합성' : '분해') + ' 완료</div>' +
+      html += '<div class="sp-overlay" id="synth-result"><div class="sp-box sp-result-box">' +
         '<div class="sp-result-text" id="synth-result-text"><img src="' + Render.iconURL(r.to) + '" alt=""><b>' + esc(CFG.STONES[r.to].name) + ' ' + stoneStars(r.to) + ' (x' + r.got + ') 획득!</b></div>' +
         '<div class="sp-foot"><button type="button" class="pix-btn primary" id="synth-result-close">닫기</button></div></div></div>';
     }
@@ -1198,22 +1228,20 @@
     if (!st) return;
     let html = '<div class="m-tabs forge-tabs"><button type="button" class="m-tab ' + (forgeTab === 'enhance' ? 'on' : '') + '" data-tab="enhance">강화</button><button type="button" class="m-tab ' + (forgeTab === 'stone' ? 'on' : '') + '" data-tab="stone">강화석</button></div>';
     if (forgeTab === 'enhance') {
-      html += '<div class="forge-types">' +
-        '<button type="button" class="forge-type' + (forgeType === 'weapon' ? ' on' : '') + '" data-forge-type="weapon" aria-pressed="' + (forgeType === 'weapon') + '">' + uiIco('sword') + '<span>무기 강화</span></button>' +
-        '<button type="button" class="forge-type' + (forgeType === 'armor' ? ' on' : '') + '" data-forge-type="armor" aria-pressed="' + (forgeType === 'armor') + '">' + uiIco('armor') + '<span>방어구 강화</span></button>' +
-        '</div>';
-      if (forgeType === 'armor') {
-        html += '<div class="forge-soon" id="forge-armor-soon"><b>방어구 강화는 준비 중입니다.</b></div>';
-      } else {
+      if (forgeScreen === 'weaponSelect') {
         const near = nearBlacksmith();
         if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">브론에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 브론 곁)</div>';
-        if (!st.weapons.length && !(enhAnim && enhAnim.snap)) {
+        if (!st.weapons.length) {
           html += '<div class="m-note">강화할 무기가 없어요. 무기 상인에게서 막대기를 먼저 구매하세요.</div>';
-        } else if (enhStep === 'enhance') {
-          html += buildEnhanceStep2(st, near);
         } else {
           html += buildForgeWeaponSelect(st);
         }
+      } else if (forgeScreen === 'weaponEnhance') {
+        const near = nearBlacksmith();
+        if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">브론에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 브론 곁)</div>';
+        html += buildEnhanceStep2(st, near);
+      } else {
+        html += buildEnhanceRootHTML();
       }
     } else if (forgeScreen === 'exchange') {
       html += buildExchangeHTML(st);
@@ -1241,6 +1269,7 @@
       b.onclick = function () {
         if (enhBusy) return;
         forgeType = b.dataset.forgeType;
+        if (forgeType === 'weapon') forgeScreen = 'weaponSelect';
         buildForge();
       };
     });
@@ -1257,13 +1286,13 @@
     const go = $('btn-pick-go');
     if (go) go.onclick = function () {
       if (enhSelUid == null) return;
-      enhStep = 'enhance'; enhSelStone = null; enhAnim = null; enhLog = { text: '', cls: '' };
+      forgeScreen = 'weaponEnhance'; enhSelStone = null; enhAnim = null; enhLog = { text: '', cls: '' };
       buildForge();
     };
     const back = $('enh2-back');
     if (back) back.onclick = function () {
       if (enhBusy) return;
-      enhStep = 'select'; enhAnim = null; enhLog = { text: '', cls: '' };
+      forgeScreen = 'weaponSelect'; enhAnim = null; enhLog = { text: '', cls: '' };
       buildForge();
     };
     const pcb = $('enh-protect');
@@ -1317,7 +1346,7 @@
         });
       };
     });
-    // 분해·합성 4칸
+    // 분해 합성 4칸
     el.modalBody.querySelectorAll('.synth-slot[data-slot]').forEach(function (b) {
       b.onclick = function () {
         if (synthSel.result) return;
@@ -1327,6 +1356,7 @@
           if (synthSel.stone && !synthSel.count) { const hv = st.stones[synthSel.stone] || 0; if (hv > 0) synthSel.count = 1; }
           synthSel.picker = 'count';
         } else if (slot === 'op') synthSel.picker = 'op';
+        else if (slot === 'result') synthSel.picker = 'result';
         buildForge();
       };
     });
@@ -1339,6 +1369,7 @@
         const hv = st.stones[k] || 0;
         if (synthSel.count && synthSel.count > hv) synthSel.count = hv > 0 ? hv : null;
         if (synthSel.op && !synthToInfo(k, synthSel.op)) synthSel.op = null;
+        if (synthSel.to) { const inf = synthSel.op ? synthToInfo(k, synthSel.op) : null; if (!inf || inf.to !== synthSel.to) synthSel.to = null; }
         buildForge();
       };
     });
@@ -1361,9 +1392,13 @@
       b.onclick = function () {
         if (b.disabled) return;
         synthSel.op = b.dataset.spickOp;
+        if (synthSel.to) { const inf = synthToInfo(synthSel.stone, synthSel.op); if (!inf || inf.to !== synthSel.to) synthSel.to = null; }
         synthSel.picker = null;
         buildForge();
       };
+    });
+    el.modalBody.querySelectorAll('[data-spick-result]').forEach(function (b) {
+      b.onclick = function () { synthSel.to = b.dataset.spickResult; buildForge(); };
     });
     const ex = $('synth-exec');
     if (ex) ex.onclick = function () { if (!ex.disabled) onSynthExec(); };
@@ -1375,7 +1410,9 @@
   function onSynthExec() {
     withLock(function () {
       const syn = synthSel;
-      if (!syn.stone || !syn.count || !syn.op) return;
+      if (!syn.stone || !syn.count || !syn.op || !syn.to) return;
+      const inf = synthToInfo(syn.stone, syn.op);
+      if (!inf || inf.to !== syn.to) return;
       const r = syn.op === 'synth' ? Engine.synthesizeStone(syn.stone, syn.count) : Engine.decomposeStone(syn.stone, syn.count);
       if (!r.ok) {
         toast(r.reason === 'stones' ? '보유량이 부족해요.' : r.reason === 'count' ? '개수가 부족해요.' : '실행할 수 없어요.');
@@ -1429,7 +1466,7 @@
       // 2단계: 결과별 연출이 끝나면 다시 조작 가능 (파괴된 무기는 선택 화면으로 복귀)
       enhTimers.push(setTimeout(function () {
         enhBusy = false; enhAnim = null;
-        if (r2.result === 'destroy') { enhSelUid = null; enhStep = 'select'; }
+        if (r2.result === 'destroy') { enhSelUid = null; forgeScreen = 'weaponSelect'; }
         buildForge();
       }, 1300));
     }, 800));

@@ -407,6 +407,7 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openQuests()"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openInventory()"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(140)
     page.click('[data-pick]'); page.wait_for_timeout(100); page.click('#btn-pick-go'); page.wait_for_timeout(160)
     texts.append(page.inner_text('#modal-body'))
     shot('polish_12_enhance_clean')

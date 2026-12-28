@@ -65,6 +65,7 @@ with sync_playwright() as p:
         """대장장이 → 무기 선택 → 강화하기 → 2단계"""
         if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
         ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(140)
+        page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(150)
         if uid is not None:
             page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(120)
         else:
@@ -200,6 +201,7 @@ with sync_playwright() as p:
     fresh()
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(140)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(150)
     step1 = json.loads(ev("""JSON.stringify((() => {
       return { step: document.querySelector('.enh2') ? 'enhance' : 'select', txt: document.getElementById('modal-body').innerText,
         picks: [...document.querySelectorAll('[data-pick]')].map(b => ({ name: b.querySelector('.enh-pick-name').textContent.trim(), sub: b.querySelector('.enh-pick-sub').textContent,
@@ -228,7 +230,7 @@ with sync_playwright() as p:
     })())"""))
     stbtn = {x['k']: x for x in step2['stones']}
     check('③ 2단계(강화 실행): 무기 +0→+1 · 확률 3칸(성공/실패/파괴) · 강화하기 버튼 · 뒤로가기',
-          step2['dataStep'] == 'enhance' and step2['anim'] == 'idle' and step2['head'] == '막대기 → +1' and step2['grade'] == 'COMMON ★'
+          step2['dataStep'] == 'enhance' and step2['anim'] == 'idle' and step2['head'] == '막대기 강화' and step2['grade'] == 'COMMON ★'
           and len(step2['probs']) == 3 and '성공 확률' in step2['probs'][0] and '실패 확률' in step2['probs'][1] and '파괴 확률' in step2['probs'][2]
           and step2['btnDis'] is False and step2['btnTxt'] == '강화하기' and step2['back'], step2['probs'])
     check('② 2단계 강화석: 일반 ★만 활성/선택 · 나머지 4종은 비활성 + "등급 불일치"',
@@ -285,7 +287,7 @@ with sync_playwright() as p:
           (w1['enh'], after['stones']['common'], after['stats']['weaponAtk'], after['stats']['finalAtk']))
     check('⑤ 중복 클릭 차단: 시도 연출 중 두 번째 클릭은 무시(+1 · 강화석 1회만 차감)', dup['enh'] == 1 and dup['stones'] == 2 or dup['stones'] >= 2, dup)
     check('③ 성공 후 2단계 유지 · 다음 목표 +1 막대기 → +2 · 배너에 사용 강화석 표시',
-          ev("document.querySelector('.enh2-target').textContent") == '+1 막대기 → +2' and '일반 강화석 1개 사용' in page.inner_text('#enh-banner'), page.inner_text('#enh-banner'))
+          ev("document.querySelector('.enh2-target').textContent") == '막대기 +1 강화' and '일반 강화석 1개 사용' in page.inner_text('#enh-banner'), page.inner_text('#enh-banner'))
 
     # 실패 연출: +2 목표(ps 99.25% · pd 0) roll 0.995 → 실패
     ev("Math.random = () => 0.995")
@@ -315,7 +317,7 @@ with sync_playwright() as p:
         head: document.querySelector('.enh2-target').textContent }; })())"""))
     check('④ +6→+7(파괴 2.95%, 필요 1장): 방지권 UI 표시 · 0장 보유 → 체크박스 조작 가능(disabled 아님) · 미체크 시 강화 버튼 활성 · 「사용할 수 있는 파괴 방지권이 없습니다.」',
           pro['txt'] is not None and '파괴 방지권 사용' in pro['txt'] and '보유 0장 · 필요 1장' in pro['txt'] and '사용할 수 있는 파괴 방지권이 없습니다.' in pro['note']
-          and pro['dis'] is False and pro['checked'] is False and pro['btnDis'] is False and pro['head'] == '+6 막대기 → +7',
+          and pro['dis'] is False and pro['checked'] is False and pro['btnDis'] is False and pro['head'] == '막대기 +6 강화',
           pro)
     shot('r5_enhance_step2_protect_lack')
     # 방지권 부족 상태에서 엔진 직접 보호 요청 → 거부
@@ -379,6 +381,7 @@ with sync_playwright() as p:
     # 성공·실패 시에는 방지권 미차감 (토글 켠 상태) — 2장 더 지급해 총 4장 상태로
     ev("__SLIME__.Engine.debug.grantItem('protect_1', 2)")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(140)
     page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
     page.click('#enh-protect'); page.wait_for_timeout(140)
     ev("Math.random = () => 0.0")
@@ -397,7 +400,7 @@ with sync_playwright() as p:
     p11 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
       return { txt: p.innerText.replace(/\\n/g, ' '), dis: c.disabled, head: document.querySelector('.enh2-target').textContent }; })())"""))
     check('④ +10→+11(파괴 5.47%) 필요 2장: 「보유 2장 · 필요 2장」 · 조작 가능',
-          p11['dis'] is False and '보유 2장 · 필요 2장' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
+          p11['dis'] is False and '보유 2장 · 필요 2장' in p11['txt'] and p11['head'] == '막대기 +10 강화', p11)
     page.click('#enh-protect'); page.wait_for_timeout(140)
     ev("(() => { const E = __SLIME__.CFG.Enhance; const ps = E.successRate(11), pd = E.destroyRate(11); Math.random = () => (ps + pd*0.5)/100; })()")
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
@@ -418,7 +421,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(140)
     menu_txt = page.inner_text('#modal-body')
-    check('⑥ [강화석] 탭 메뉴: 「교환」「분해·합성」 두 메뉴 (12.28)', '교환' in menu_txt and '분해·합성' in menu_txt, menu_txt.replace('\n', ' ')[:100])
+    check('⑥ [강화석] 탭 메뉴: 「교환」「분해 합성」 두 메뉴 (12.28)', '교환' in menu_txt and '분해 합성' in menu_txt, menu_txt.replace('\n', ' ')[:100])
     page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(150)
     comb = json.loads(ev("""JSON.stringify((() => {
       const body = document.getElementById('modal-body');
@@ -426,8 +429,8 @@ with sync_playwright() as p:
         warn: document.getElementById('synth-incomplete') ? document.getElementById('synth-incomplete').innerText : null,
         exec: !!document.getElementById('synth-exec'), overflowX: body.scrollWidth > body.clientWidth + 1 };
     })())"""))
-    check('⑥ 분해·합성 4칸 화면: [강화석][개수][분해·합성] ▶ [결과] · 미입력 시 빨간 「모든 칸을 채워주세요.」 · 실행 버튼 없음',
-          len(comb['slots']) == 4 and comb['warn'] == '모든 칸을 채워주세요.' and comb['exec'] is False and not comb['overflowX'], comb['slots'])
+    check('⑥ 분해 합성 4칸 화면: [강화석][개수][분해/합성] ▶ [결과] · 미입력 시 빨간 「모든 칸을 채워주세요」 · 실행 버튼 없음',
+          len(comb['slots']) == 4 and comb['warn'] == '모든 칸을 채워주세요' and comb['exec'] is False and not comb['overflowX'], comb['slots'])
     shot('r5_stone_combine')
     # 강화석 선택 창: 5종 · 보유량 · □→■
     page.click('#synth-slot-stone'); page.wait_for_timeout(120)
@@ -449,6 +452,7 @@ with sync_playwright() as p:
     ops = json.loads(ev("JSON.stringify({ decompDis: document.querySelector('[data-spick-op=\"decomp\"]').disabled, synthDis: document.querySelector('[data-spick-op=\"synth\"]').disabled })"))
     check('⑥ 분해/합성 선택 창: 일반 강화석 ★은 분해 비활성 · 합성만 가능', ops['decompDis'] is True and ops['synthDis'] is False, ops)
     page.click('[data-spick-op="synth"]'); page.wait_for_timeout(120)
+    page.click('#synth-slot-result'); page.wait_for_timeout(100); page.click('[data-spick-result="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     fill = json.loads(ev("JSON.stringify({ btn: document.getElementById('synth-exec').innerText, warn: !!document.getElementById('synth-incomplete'), result: document.getElementById('synth-slot-result').innerText.replace(/\\n/g, ' ') })"))
     b0 = st()
     page.click('#synth-exec'); page.wait_for_timeout(200)
@@ -458,8 +462,8 @@ with sync_playwright() as p:
           fill['btn'] == '합성하기' and not fill['warn'] and b1['stones']['common'] == b0['stones']['common'] - 6 and b1['stones']['uncommon'] == b0['stones']['uncommon'] + 2 and '정제 강화석' in res_txt and '(x2) 획득' in res_txt,
           (fill, b0['stones'], b1['stones'], res_txt))
     page.click('#synth-result-close'); page.wait_for_timeout(120)
-    check('⑥ 결과 창 닫기 → 입력 초기화 · 빨간 「모든 칸을 채워주세요.」 다시 표시',
-          page.inner_text('#synth-incomplete') == '모든 칸을 채워주세요.' and not ev("!!document.getElementById('synth-exec')"))
+    check('⑥ 결과 창 닫기 → 입력 초기화 · 빨간 「모든 칸을 채워주세요」 다시 표시',
+          page.inner_text('#synth-incomplete') == '모든 칸을 채워주세요' and not ev("!!document.getElementById('synth-exec')"))
     # 분해: 정제 1 → 일반 2
     ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 1, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     page.wait_for_timeout(160)
@@ -467,6 +471,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="uncommon"]'); page.wait_for_timeout(80); page.click('#synth-picker-close'); page.wait_for_timeout(80)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(80); page.click('#synth-picker-close'); page.wait_for_timeout(80)
     page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(110)
+    page.click('#synth-slot-result'); page.wait_for_timeout(100); page.click('[data-spick-result="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     d0 = st(); page.click('#synth-exec'); page.wait_for_timeout(220); d1 = st()
     check('⑥ 분해: 정제 1 → 일반 2 · 버튼 「분해하기」 · 결과 창', d1['stones']['uncommon'] == 0 and d1['stones']['common'] == 2 and '일반 강화석' in page.inner_text('#synth-result-text'), d1['stones'])
     page.click('#synth-result-close'); page.wait_for_timeout(100)
@@ -510,6 +515,7 @@ with sync_playwright() as p:
     # 모바일 2단계 강화 창
     mev("__SLIME__.Engine.debug.warp('town', 246)"); mp.wait_for_timeout(200)
     mev("__SLIME__.UI.openForge({near:true})"); mp.wait_for_timeout(140)
+    mp.click('[data-forge-type="weapon"]'); mp.wait_for_timeout(150)
     mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_step1.png')
     m_s1 = json.loads(mev("JSON.stringify({ step: !!document.getElementById('btn-pick-go'), picks: document.querySelectorAll('[data-pick]').length, overflow: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 })"))
     mp.click('[data-pick]'); mp.wait_for_timeout(110); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
@@ -528,7 +534,7 @@ with sync_playwright() as p:
 
     # 모바일 방어권 토글 (+6 강화)
     mev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 60; s.items.protect_1 = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
-    mp.wait_for_timeout(160); mp.click('[data-pick]'); mp.wait_for_timeout(100); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
+    mp.wait_for_timeout(160); mp.click('[data-forge-type="weapon"]'); mp.wait_for_timeout(140); mp.click('[data-pick]'); mp.wait_for_timeout(100); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
     mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_protect.png')
     m_prot = json.loads(mev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const r = p.getBoundingClientRect(); const box = document.querySelector('.modal-box').getBoundingClientRect();
       return { txt: p.innerText.replace(/\\n/g, ' '), inBox: r.left >= box.left - 1 && r.right <= box.right + 1, clipped: p.scrollWidth > p.clientWidth + 1, overflowX: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 }; })())"""))

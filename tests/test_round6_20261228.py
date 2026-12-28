@@ -501,6 +501,7 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150); ev("__SLIME__.UI.closeModal()")
     ev("__SLIME__.Engine.debug.warp('town', 246); (() => { const s=__SLIME__.Engine.getState(); s.weapons[0].enh=6; s.stones.common=50; s.items.protect_1=3; __SLIME__.Engine.save(); })()")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(140)
     page.click('[data-pick]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     prot_txt = ev("document.getElementById('enh2-protect') ? document.getElementById('enh2-protect').innerText.replace(/\\n/g, ' ') : ''")
     pick_txt = ev("document.getElementById('enh2-prot-pick') ? document.getElementById('enh2-prot-pick').innerText : ''")

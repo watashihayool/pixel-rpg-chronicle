@@ -258,6 +258,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('town', 246); __SLIME__.Engine.debug.grantStone('common', 100); __SLIME__.Engine.P.potionCd = 0")
     page.wait_for_timeout(250)
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(140)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(140)   # 무기 강화(1단계 무기 선택)
     # 2026-12-28 5차 2단계 강화 창: 무기 선택 → 강화하기 → 2단계에서 강화하기(연출 끝날 때까지 대기)
     page.click('[data-pick]'); page.wait_for_timeout(90); page.click('#btn-pick-go'); page.wait_for_timeout(160)
     ev("window.__oR = Math.random; Math.random = () => 0.0")

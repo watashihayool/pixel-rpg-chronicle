@@ -95,6 +95,7 @@ with sync_playwright() as p:
     def open_enh2(uid=None):
         if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
         ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(160)
+        page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(150)
         if uid is not None: page.click(f'[data-pick="{uid}"]')
         else: page.click('[data-pick]')
         page.wait_for_timeout(120); page.click('#btn-pick-go'); page.wait_for_timeout(200)
@@ -406,7 +407,7 @@ with sync_playwright() as p:
     shot('r7_protect_after_zero')
     check('⑧ +6→+7 방지권 1장 발동 후: 무기 +6 유지 · protect_1 0장 · 다음 화면 다시 +7 시도 · 체크박스 여전히 체크·조작 가능(disabled 아님) · 강화 버튼 비활성 + 미보유 안내',
           len(s8['weapons']) == 1 and s8['weapons'][0]['enh'] == 6 and s8['items']['protect_1'] == 0
-          and z8['head'] == '+6 막대기 → +7' and z8['checked'] is True and z8['dis'] is False and z8['btnDis'] is True
+          and z8['head'] == '막대기 +6 강화' and z8['checked'] is True and z8['dis'] is False and z8['btnDis'] is True
           and '사용할 수 있는 파괴 방지권이 없습니다.' in z8['note'] and '보유 0장 · 필요 1장' in z8['info'], (s8['weapons'][0]['enh'], s8['items']['protect_1'], z8))
     page.click('#enh-protect'); page.wait_for_timeout(160)
     z8b = json.loads(ev("JSON.stringify((() => ({ checked: document.getElementById('enh-protect').checked, dis: document.getElementById('enh-protect').disabled, btnDis: document.getElementById('btn-do-enhance').disabled }))())"))
@@ -416,7 +417,7 @@ with sync_playwright() as p:
     page.wait_for_function(W_IDLE, timeout=5000); page.wait_for_timeout(130)
     s8c = st()
     check('⑧ 체크 해제 후 방지권 없이 강화 성공: +6→+7 · 방지권 0 유지 · 다음 화면 +8 시도',
-          s8c['weapons'][0]['enh'] == 7 and all(s8c['items'][k] == 0 for k in PKEYS) and ev("document.querySelector('.enh2-target').textContent") == '+7 막대기 → +8',
+          s8c['weapons'][0]['enh'] == 7 and all(s8c['items'][k] == 0 for k in PKEYS) and ev("document.querySelector('.enh2-target').textContent") == '막대기 +7 강화',
           (s8c['weapons'][0]['enh'], ev("document.querySelector('.enh2-target').textContent")))
     ev("Math.random = window.__origRandom")
 

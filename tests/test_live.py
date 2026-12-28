@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228k'
+VER = '?v=20261228l'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228k · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228l · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
@@ -176,6 +176,7 @@ with sync_playwright() as p:
           and '스테이지 1' in exh_txt and '1-1 초원' in exh_txt and '일반 강화석 ★ 1개' in exh_txt and '정제 강화석 ★★ 2개' in exh_txt and '전부 교환' in exh_txt and '스테이지 2' not in exh_txt,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
     page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(180)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(160)
     page.click('[data-pick]'); page.wait_for_timeout(120); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     enh_txt = page.inner_text('#modal-body')
     page.screenshot(path=f'{SHOTS}/live_08_enhance.png')
@@ -186,6 +187,7 @@ with sync_playwright() as p:
           len(stone_btn) == 5 and (not stone_btn[0]['dis']) and stone_btn[0]['tag'] == '사용 가능' and all(b['dis'] and b['tag'] == '등급 불일치' for b in stone_btn[1:]), stone_btn)
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); window.__oR = Math.random; Math.random = () => 0.0; })()")
     page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(180)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(160)
     page.click('[data-pick]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
     page.click('#btn-do-enhance'); page.wait_for_timeout(300)
     att = page.evaluate("document.getElementById('enh-stage').dataset.anim")
@@ -202,6 +204,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(120); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(120); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-op'); page.wait_for_timeout(120); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(140)
+    page.click('#synth-slot-result'); page.wait_for_timeout(110); page.click('[data-spick-result="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-exec'); page.wait_for_timeout(220)
     st_s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.click('#synth-result-close'); page.wait_for_timeout(140)
@@ -210,6 +213,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(120); page.click('[data-spick-stone="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(120); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-op'); page.wait_for_timeout(120); page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(140)
+    page.click('#synth-slot-result'); page.wait_for_timeout(110); page.click('[data-spick-result="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-exec'); page.wait_for_timeout(220)
     st_d = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.click('#synth-result-close'); page.wait_for_timeout(120)

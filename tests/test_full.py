@@ -431,6 +431,7 @@ with sync_playwright() as p:
     # ============ 15. 대장장이: 무기 강화 (+1~+10, 확률/파괴, 공식) ============
     ev("__SLIME__.Engine.debug.grantStone('common', 1000)")
     ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(150)
+    page.click('[data-forge-type="weapon"]'); page.wait_for_timeout(140)   # 최상위 [강화] → 무기 강화(1단계 무기 선택)
     # 2026-12-28 5차: 2단계 강화 창 — 1단계(무기 선택) → 강화하기 → 2단계(강화 실행) + 결과 연출
     def enh_go():
         if page.is_visible('#btn-pick-go'):

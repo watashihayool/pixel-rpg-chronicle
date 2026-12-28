@@ -20,9 +20,9 @@
     },
     blacksmith: {
       id: 'blacksmith', name: '브론', role: 'smith', x: 246, look: 'smith', shopTitle: '브론의 대장간',
-      greet: ['나는 초록샘 마을 최고의 대장장이, 브론일세!'],
+      greet: ['나는 초록샘 마을의 최고 대장간 브론일세!'],
       bye: '다음에 또 오라고! 크하하!',
-      lines: ['나는 초록샘 마을 최고의 대장장이, 브론일세!', '무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.'],
+      lines: ['나는 초록샘 마을의 최고 대장간 브론일세!', '무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.'],
     },
     loot_merchant: {
       id: 'loot_merchant', name: '알데릭', role: 'loot', x: 382, look: 'loot', shopTitle: '알데릭의 전리품 상점',

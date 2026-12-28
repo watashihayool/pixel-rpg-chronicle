@@ -181,6 +181,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(120)
+    page.click('#synth-slot-result'); page.wait_for_timeout(100); page.click('[data-spick-result="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-exec'); page.wait_for_timeout(200)
     sy1 = st()
     check('④ 합성 3→1: 일반 강화석 3개 → 정제 강화석 1개 · 4칸 화면 「합성하기」 실행 · 결과 창',
@@ -195,6 +196,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(120)
+    page.click('#synth-slot-result'); page.wait_for_timeout(100); page.click('[data-spick-result="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     dis2 = ev("document.getElementById('synth-exec').disabled")
     r2 = json.loads(ev("JSON.stringify(__SLIME__.Engine.synthesizeStone('common'))"))
     check('④ 일반 2개(3개 미만): 실행 버튼 비활성 · 엔진 합성 거부 · 변화 없음',
@@ -206,6 +208,7 @@ with sync_playwright() as p:
     page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(120)
+    page.click('#synth-slot-result'); page.wait_for_timeout(100); page.click('[data-spick-result="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
     page.click('#synth-exec'); page.wait_for_timeout(200)
     dc = st()['stones']
     check('④ 분해 1→2 유지: 정제 강화석 1개 → 일반 강화석 2개 (5개 아님)', dc['uncommon'] == 0 and dc['common'] == 2, dc)

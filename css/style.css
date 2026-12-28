@@ -337,6 +337,13 @@ button { font-family: inherit; cursor: pointer; }
 .m-enhcell small { display: block; font-size: 0.72em; color: #7a5a3a; font-weight: 700; }
 .m-enhcell b { font-size: 1.02em; }
 .m-enhcell.ok b { color: #2f8f33; } .m-enhcell.fail b { color: #8a5a2a; } .m-enhcell.dest b { color: #c9302c; }
+.enh2-ecmp { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3em; margin: 0.35em 0; }
+.enh2-ecell { text-align: center; background: #f2e2c0; border: 0.1em solid #c9a878; padding: 0.25em 0.15em; }
+.enh2-ecell small { display: block; font-size: 0.72em; color: #7a5a3a; font-weight: 800; }
+.enh2-ecell b { font-size: 0.98em; color: #3a2414; }
+.enh2-ecell.next b { color: #2f8f33; }
+.enh2-ediff { font-size: 0.85em; font-weight: 900; color: #2f8f33; }
+.enh2-mat-h { font-size: 0.78em; font-weight: 900; color: #8a6a44; margin: 0.4em 0 0.2em; }
 /* 강화석 선택 목록 (5종 · 별 표시) */
 .enh-stones { display: flex; flex-direction: column; gap: 0.22em; margin-bottom: 0.45em; }
 .enh-stone { display: flex; align-items: center; gap: 0.4em; width: 100%; padding: 0.2em 0.42em; background: #fbf1dc; border: 0.12em solid #c9a878; font-family: inherit; color: #3a2414; text-align: left; cursor: pointer; }
@@ -773,6 +780,10 @@ button { font-family: inherit; cursor: pointer; }
 }
 .forge-type .ui-ico { width: 2em; height: 2em; }
 .forge-type.on { border-color: #c9961a; background: #fff6d8; box-shadow: inset 0 0 0 0.12em #ffd94a; }
+.forge-types-root { gap: 0.6em; }
+.forge-type-big { flex-direction: column; gap: 0.35em; padding: 0.9em 0.5em; min-height: 5.4em; font-size: 1em; }
+.forge-type-big .ui-ico { width: 2.8em; height: 2.8em; }
+.forge-type-big span { font-size: 0.95em; font-weight: 900; }
 .forge-soon { padding: 0.85em 0.7em; text-align: center; background: #fbf1dc; border: 0.12em dashed #c9a878; color: #7a5a3a; line-height: 1.6; font-size: 0.9em; }
 .forge-sorts { display: flex; align-items: center; gap: 0.3em; margin-bottom: 0.4em; flex-wrap: wrap; }
 .fs-label { font-size: 0.76em; font-weight: 900; color: #8a6a44; }
@@ -796,13 +807,15 @@ button { font-family: inherit; cursor: pointer; }
 .ex-name { flex: 1; font-weight: 900; font-size: 0.92em; color: #5c3b22; }
 .ex-name small { font-weight: 700; color: #7a5a3a; margin-left: 0.3em; font-size: 0.8em; }
 .ex-caret { width: 1.2em; text-align: center; font-weight: 900; color: #8a5a2a; flex: none; }
-.ex-body { padding: 0.35em 0.5em 0.45em; display: flex; flex-direction: column; gap: 0.3em; }
-.ex-row { display: flex; align-items: center; gap: 0.45em; padding: 0.28em 0.35em; background: #fff8e6; border: 0.1em dashed #c9a878; }
-.ex-area { flex: none; min-width: 6.6em; font-weight: 900; font-size: 0.78em; color: #5c3b22; }
-.ex-row img.ico { width: 1.8em; height: 1.8em; image-rendering: pixelated; flex: none; }
+.ex-body { padding: 0.35em 0.5em 0.45em 0.85em; display: flex; flex-direction: column; gap: 0.3em; }
+.ex-row { display: flex; align-items: center; gap: 0.4em; padding: 0.28em 0.4em 0.3em 0.1em; background: #fff8e6; border: 0.1em dashed #c9a878; }
+.ex-branch { flex: none; font-weight: 900; font-size: 0.95em; color: #8a5a2a; }
+.ex-area { margin-left: auto; font-size: 0.7em; font-weight: 800; color: #8a6a44; white-space: nowrap; }
+.ex-row img.ico { width: 1.7em; height: 1.7em; image-rendering: pixelated; flex: none; }
 .ex-main { flex: 1; min-width: 0; }
+.ex-top { display: flex; align-items: center; gap: 0.35em; flex-wrap: wrap; }
 .ex-item-name { font-weight: 900; font-size: 0.9em; }
-.ex-sub { font-size: 0.76em; color: #7a5a3a; }
+.ex-sub { padding-left: 1.05em; font-size: 0.76em; color: #7a5a3a; }
 .ex-act .pix-btn { font-size: 0.78em; padding: 0.24em 0.6em; }
 
 /* 강화석 분해·합성 — 4칸 입력 */
@@ -813,7 +826,8 @@ button { font-family: inherit; cursor: pointer; }
 }
 .synth-slot small { font-size: 0.66em; font-weight: 900; color: #8a6a44; }
 .synth-slot.filled { background: #fff6d8; border-color: #c9961a; box-shadow: inset 0 0 0 0.1em #ffd94a; }
-.synth-slot.result { cursor: default; background: #f2e8d0; border-style: dashed; }
+.synth-slot.result { background: #f2e8d0; border-style: dashed; }
+.synth-slot.result.filled { background: #fff6d8; border-color: #c9961a; }
 .ss-fill { display: flex; flex-direction: column; align-items: center; gap: 0.05em; }
 .ss-fill img { width: 1.8em; height: 1.8em; image-rendering: pixelated; }
 .ss-fill b { font-size: 0.74em; font-weight: 900; line-height: 1.15; text-align: center; }
@@ -838,7 +852,7 @@ button { font-family: inherit; cursor: pointer; }
 .sp-name { flex: 1; font-weight: 900; font-size: 0.86em; }
 .sp-have { font-size: 0.78em; font-weight: 800; color: #7a5a3a; }
 .sp-foot { display: flex; justify-content: flex-end; margin-top: 0.55em; }
-.sp-count-view { display: flex; align-items: center; justify-content: center; gap: 0.7em; margin: 0.3em 0 0.45em; }
+.sp-count-view { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; margin: 0.3em 0 0.45em; }
 .sp-count-view b { font-size: 1.5em; font-weight: 900; color: #5c3b22; min-width: 4em; text-align: center; }
 .sp-count-quick { display: flex; justify-content: center; gap: 0.35em; }
 .sp-count-quick .pix-btn { min-width: 3em; }

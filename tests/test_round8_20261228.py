@@ -6,7 +6,7 @@
 ③ 원본 1회성 보상 유지: EXP 5 · 빛나는 적색빛 5% 판정 1회 · 처치 통계 · 퀘스트 카운트 · 15초 리스폰
 ④ UI/상점/인벤토리: 인벤토리 「적색빛 점액 ×4」 · 툴팁 판매가 5 G · 전리품 상인 「적색빛 점액 개당 5 G」 · 4개 전부 판매 +20 G · 「분열체 점액」/slime_shard 잔재 0
 ⑤ 기존 세이브 마이그레이션: slime_shard 수량 → slime_red 합산·키 삭제 · 단축키 슬롯 slime_shard → slime_red · 재로드 중복 증가 0 · 0개 키도 삭제
-⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228k 10개
+⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228l 10개
 스크린샷: /workspace/work/slime-rpg-shots/r8_*.png
 """
 import functools, http.server, os, socketserver, threading, json, time, re
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     bad_engine = [l.strip()[:90] for l in rest if 'slime_shard' in l or '분열체 점액' in l]
     check('⑥ engine.js 에서 slime_shard 는 마이그레이션(migrateShardItems·호출부)에만 존재 · 그 외 잔재 0건', len(bad_engine) == 0 and 'migrateShardItems' in srcs['js/engine.js'], bad_engine[:3])
     html = srcs['index.html']
-    check('⑥ index.html 캐시 버전 ?v=20261228k 10개 · 이전 g 0개', html.count('?v=20261228k') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228k'), html.count('?v=20261228g')))
+    check('⑥ index.html 캐시 버전 ?v=20261228l 10개 · 이전 g 0개', html.count('?v=20261228l') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228l'), html.count('?v=20261228g')))
 
     # ============================================================
     # ① 설정: 아이템 통합 · 가격
