@@ -598,21 +598,32 @@ with sync_playwright() as p:
     page.click('[data-spick-stone="common"]'); page.wait_for_timeout(100)
     page.click('#synth-picker-close'); page.wait_for_timeout(120)
     check('G2c. [닫기] → 분해·합성 화면으로 (선택 유지)', ev("document.getElementById('synth-slot-stone').innerText.replace(/\\n/g, ' ')").find('일반 강화석') >= 0)
-    # 개수 선택 창
+    # 개수 선택 창 — 2026-12-28 추가 요청: [-100][-10][+10][+100][Max] 상대 가감
     page.click('#synth-slot-count'); page.wait_for_timeout(120)
-    c0 = json.loads(ev("JSON.stringify({ val: document.getElementById('sp-count-val').innerText, quick: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.innerText), incDis: document.querySelector('[data-cnt=\\\"inc\\\"]').disabled, decDis: document.querySelector('[data-cnt=\\\"dec\\\"]').disabled })"))
+    c0 = json.loads(ev("""JSON.stringify((() => ({ val: document.getElementById('sp-count-val').innerText, quick: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.innerText), quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled), incDis: document.querySelector('[data-cnt=\\"inc\\"]').disabled, decDis: document.querySelector('[data-cnt=\\"dec\\"]').disabled }))())"""))
     page.click('[data-cnt="inc"]'); page.wait_for_timeout(90)
     c_inc = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="dec"]'); page.wait_for_timeout(90)
     c_dec = ev("document.getElementById('sp-count-val').innerText")
+    page.click('[data-cnt="10"]'); page.wait_for_timeout(90)
+    c_p10 = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="100"]'); page.wait_for_timeout(90)
-    c_100 = ev("document.getElementById('sp-count-val').innerText")
-    c_inc_max = ev("document.querySelector('[data-cnt=\\\"inc\\\"]').disabled")
+    c_p100 = ev("document.getElementById('sp-count-val').innerText")
+    c_at_max = json.loads(ev("JSON.stringify({ incDis: document.querySelector('[data-cnt=\\\"inc\\\"]').disabled, quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
+    page.click('[data-cnt="-10"]'); page.wait_for_timeout(90)
+    c_m10 = ev("document.getElementById('sp-count-val').innerText")
+    page.click('[data-cnt="-100"]'); page.wait_for_timeout(90)
+    c_m100 = ev("document.getElementById('sp-count-val').innerText")
+    c_at_min = json.loads(ev("JSON.stringify({ quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
     page.click('[data-cnt="max"]'); page.wait_for_timeout(90)
     c_max = ev("document.getElementById('sp-count-val').innerText")
-    check('G3. 개수 선택 창: ▲ +1 / ▼ -1 · 최소 1에서 ▼ 비활성 · [10][100][Max] (100은 보유량 13까지만 보정) · 최대에서 ▲ 비활성',
-          c0['val'] == '1개' and c0['quick'] == ['1', '10', '100', 'Max'] and c0['decDis'] is True and c0['incDis'] is False
-          and c_inc == '2개' and c_dec == '1개' and c_100 == '13개' and c_inc_max is True and c_max == '13개', (c0, c_inc, c_dec, c_100, c_inc_max, c_max))
+    check('G3. 개수 선택 창: ▲ +1 / ▼ -1 · [-100][-10][+10][+100][Max] 현재 값에 가감(1~13 클램프) · 1에서 음수 버튼 비활성 · 최대에서 ▲·[+10][+100] 비활성 · Max 는 항상 동작',
+          c0['val'] == '1개' and c0['quick'] == ['-100', '-10', '+10', '+100', 'Max'] and c0['quickDis'] == [True, True, False, False, False]
+          and c0['decDis'] is True and c0['incDis'] is False
+          and c_inc == '2개' and c_dec == '1개' and c_p10 == '11개' and c_p100 == '13개'
+          and c_at_max == {'incDis': True, 'quickDis': [False, False, True, True, False]}
+          and c_m10 == '3개' and c_m100 == '1개' and c_at_min['quickDis'] == [True, True, False, False, False] and c_max == '13개',
+          (c0, c_inc, c_dec, c_p10, c_p100, c_at_max, c_m10, c_m100, c_at_min, c_max))
     shot('r9_bron_synth_count_picker')
     page.click('#synth-picker-close'); page.wait_for_timeout(110)
     # 분해/합성 선택 창: 일반 강화석 ★ → 합성만 활성

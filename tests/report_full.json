@@ -50,7 +50,7 @@
   [
    "D 키 이동 (약 4타일/초 = 64px/s)",
    true,
-   "32.0"
+   "33.1"
   ],
   [
    "← 방향키 이동",
@@ -190,7 +190,7 @@
   [
    "④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 5 + 분열체 4×4 = 총 +21 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작",
    true,
-   "(21, 4, 1798464055576)"
+   "(21, 4, 1798465633841)"
   ],
   [
    "레드 2마리 동시 분열 시 분열체 최대 8마리",
@@ -285,7 +285,7 @@
   [
    "② 마지막 분열체 처치 → 2페이즈 종료 후 3페이즈 「최후의 발악 킹 슬라임」 발동 (HP 200 · 보스 바 표시)",
    true,
-   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 302.4, 'yOff': 0, 'targetX': 270, 'markTotal': 0, 'landHalfW': 46, 't': 1.283, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 305, 'yOff': 0, 'targetX': 270, 'markTotal': 0, 'landHalfW': 46, 't': 1.3, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "② 3페이즈 최후의 발악 격퇴 → 보스 바 숨김 · 5분(300초) 리스폰 타이머",

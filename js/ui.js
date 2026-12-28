@@ -1190,7 +1190,12 @@
           '<div class="sp-count-view"><button type="button" class="pix-btn small" data-cnt="inc" ' + (cur >= max ? 'disabled' : '') + '>▲</button>' +
           '<b id="sp-count-val">' + cur + '개</b>' +
           '<button type="button" class="pix-btn small" data-cnt="dec" ' + (cur <= 1 ? 'disabled' : '') + '>▼</button></div>' +
-          '<div class="sp-count-quick"><button type="button" class="pix-btn small" data-cnt="1">1</button><button type="button" class="pix-btn small" data-cnt="10">10</button><button type="button" class="pix-btn small" data-cnt="100">100</button><button type="button" class="pix-btn small" data-cnt="max">Max</button></div>' +
+          '<div class="sp-count-quick">' +
+          '<button type="button" class="pix-btn small" data-cnt="-100" ' + (cur <= 1 ? 'disabled' : '') + '>-100</button>' +
+          '<button type="button" class="pix-btn small" data-cnt="-10" ' + (cur <= 1 ? 'disabled' : '') + '>-10</button>' +
+          '<button type="button" class="pix-btn small" data-cnt="10" ' + (cur >= max ? 'disabled' : '') + '>+10</button>' +
+          '<button type="button" class="pix-btn small" data-cnt="100" ' + (cur >= max ? 'disabled' : '') + '>+100</button>' +
+          '<button type="button" class="pix-btn small" data-cnt="max">Max</button></div>' +
           '<div class="sp-hint">보유 ' + max + '개 · 최소 1개 ~ 최대 ' + max + '개</div>') +
         '<div class="sp-foot"><button type="button" class="pix-btn" id="synth-picker-close">닫기</button></div></div></div>';
     } else if (syn.picker === 'op') {
@@ -1383,7 +1388,7 @@
         if (act === 'inc') cur = Math.min(max, cur + 1);
         else if (act === 'dec') cur = Math.max(1, cur - 1);
         else if (act === 'max') cur = max;
-        else cur = Math.min(max, Math.max(1, +act || 1));
+        else cur = Math.min(max, Math.max(1, cur + (+act || 0)));   // 2026-12-28 추가 요청: [-100][-10][+10][+100] 는 현재 값에 더하기/빼기 (1~max 클램프)
         synthSel.count = cur;
         buildForge();
       };
@@ -1852,7 +1857,7 @@
     }
     setSkillSlotEmpty(slotSkill, false);
     const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill];
-    const skMax = sk ? sk.cooldown : 3.5;
+    const skMax = sk ? sk.cooldown : 3;
     paintCooldown(slotSkill, Engine.P.skillCd, skMax);
   }
 

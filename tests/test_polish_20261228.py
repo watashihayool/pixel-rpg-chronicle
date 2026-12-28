@@ -317,7 +317,7 @@ with sync_playwright() as p:
     cd_s = ev("""(() => { const el = document.getElementById('slot-skill'); const ov = el.querySelector('.cd-overlay'), tx = el.querySelector('.cd-text');
       return { cd: __SLIME__.Engine.P.skillCd, ov: ov.style.display, bg: ov.style.background, txt: tx.textContent, txd: tx.style.display }; })()""")
     check('⑮ 무기 스킬 슬롯 클릭 → 스킬 발동 + conic-gradient 쿨타임 + 중앙 남은 초(3.x초)',
-          cd_s['cd'] > 3.0 and cd_s['ov'] == 'block' and 'conic-gradient' in cd_s['bg'] and cd_s['txd'] == 'flex' and 3.0 <= float(cd_s['txt']) <= 3.5,
+          cd_s['cd'] > 2.5 and cd_s['ov'] == 'block' and 'conic-gradient' in cd_s['bg'] and cd_s['txd'] == 'flex' and 2.5 <= float(cd_s['txt']) <= 3.0,
           (cd_s['cd'], cd_s['txt']))
     shot('polish_08_cooldown_skill', clip={'x': 1090, 'y': 600, 'width': 190, 'height': 120})
     # 쿨타임 0 → 오버레이·숫자 즉시 제거
@@ -600,7 +600,7 @@ with sync_playwright() as p:
     mp.evaluate("document.getElementById('slot-skill').dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}))")
     mp.wait_for_timeout(160)
     mcd = mp.evaluate("({skillCd: __SLIME__.Engine.P.skillCd, ov: document.querySelector('#slot-skill .cd-overlay').style.display, txt: document.querySelector('#slot-skill .cd-text').textContent})")
-    check('⑰ 모바일: 스킬 슬롯 탭 → 무기 스킬 발동 + 쿨타임 표시', mcd['skillCd'] > 3.0 and mcd['ov'] == 'block' and float(mcd['txt']) > 3.0, mcd)
+    check('⑰ 모바일: 스킬 슬롯 탭 → 무기 스킬 발동 + 쿨타임 표시', mcd['skillCd'] > 2.5 and mcd['ov'] == 'block' and float(mcd['txt']) > 2.5, mcd)
     mp.screenshot(path=f'{SHOTS}/polish_20_mobile_skill.png')
     check('⑰ 모바일 콘솔 에러 0', len(merrs) == 0, merrs[:3])
     mctx.close()

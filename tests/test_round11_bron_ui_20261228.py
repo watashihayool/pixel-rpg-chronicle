@@ -266,27 +266,36 @@ with sync_playwright() as p:
     page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90)
     page.click('#synth-picker-close'); page.wait_for_timeout(120)
     check('F4. 선택 창 [닫기] → 4칸 화면 복귀 (선택 유지)', '일반 강화석' in ev("document.getElementById('synth-slot-stone').innerText.replace(/\\n/g, ' ')"))
-    # 개수 선택 창
+    # 개수 선택 창 — [-100][-10][+10][+100][Max] 상대 가감 (2026-12-28 추가 요청)
     page.click('#synth-slot-count'); page.wait_for_timeout(130)
     cnt = json.loads(ev("""JSON.stringify((() => { const inc = document.querySelector('[data-cnt=\\"inc\\"]'), dec = document.querySelector('[data-cnt=\\"dec\\"]');
       const rg = (el) => { const r = el.getBoundingClientRect(); return { y: Math.round(r.y), x: Math.round(r.x) }; };
-      return { val: document.getElementById('sp-count-val').innerText, quick: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.innerText), decDis: dec.disabled, incDis: inc.disabled, incPos: rg(inc), decPos: rg(dec), valPos: rg(document.getElementById('sp-count-val')) }; })())"""))
-    check('F5. 개수 선택 창: ▲(증가)/▼(감소) 세로 배치 · 1에서 ▼ 비활성(회색) · [1][10][100][Max]',
-          cnt['val'] == '1개' and cnt['quick'] == ['1', '10', '100', 'Max'] and cnt['decDis'] is True and cnt['incDis'] is False
-          and cnt['incPos']['y'] < cnt['valPos']['y'] < cnt['decPos']['y'], cnt)
+      const qs = [...document.querySelectorAll('.sp-count-quick button')];
+      return { val: document.getElementById('sp-count-val').innerText, quick: qs.map(b => b.innerText), quickDis: qs.map(b => b.disabled), decDis: dec.disabled, incDis: inc.disabled, incPos: rg(inc), decPos: rg(dec), valPos: rg(document.getElementById('sp-count-val')) }; })())"""))
+    check('F5. 개수 선택 창: ▲(증가)/▼(감소) 세로 배치 · 1에서 ▼·[-100][-10] 비활성(회색) · [-100][-10][+10][+100][Max]',
+          cnt['val'] == '1개' and cnt['quick'] == ['-100', '-10', '+10', '+100', 'Max'] and cnt['quickDis'] == [True, True, False, False, False]
+          and cnt['decDis'] is True and cnt['incDis'] is False and cnt['incPos']['y'] < cnt['valPos']['y'] < cnt['decPos']['y'], cnt)
     page.click('[data-cnt="inc"]'); page.wait_for_timeout(90)
     v_inc = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="dec"]'); page.wait_for_timeout(90)
     v_dec = ev("document.getElementById('sp-count-val').innerText")
+    page.click('[data-cnt="10"]'); page.wait_for_timeout(90)
+    v_p10 = ev("document.getElementById('sp-count-val').innerText")
     page.click('[data-cnt="100"]'); page.wait_for_timeout(90)
-    v_100 = ev("document.getElementById('sp-count-val').innerText")
-    inc_max = ev("document.querySelector('[data-cnt=\"inc\"]').disabled")
+    v_p100 = ev("document.getElementById('sp-count-val').innerText")
+    at_max = json.loads(ev("JSON.stringify({ incDis: document.querySelector('[data-cnt=\\\"inc\\\"]').disabled, quickDis: [...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled) })"))
+    page.click('[data-cnt="-10"]'); page.wait_for_timeout(90)
+    v_m10 = ev("document.getElementById('sp-count-val').innerText")
+    page.click('[data-cnt="-100"]'); page.wait_for_timeout(90)
+    v_m100 = ev("document.getElementById('sp-count-val').innerText")
+    at_min = json.loads(ev("JSON.stringify([...document.querySelectorAll('.sp-count-quick button')].map(b => b.disabled))"))
     page.click('[data-cnt="max"]'); page.wait_for_timeout(90)
     v_max = ev("document.getElementById('sp-count-val').innerText")
-    page.click('[data-cnt="1"]'); page.wait_for_timeout(90)
-    v_1 = ev("document.getElementById('sp-count-val').innerText")
-    check('F6. ▲ +1 / ▼ -1 · 100(보유 13) 클릭 → 13으로 보정 · 최대에서 ▲ 비활성 · Max=13 · 1 버튼', v_inc == '2개' and v_dec == '1개' and v_100 == '13개' and inc_max is True and v_max == '13개' and v_1 == '1개', (v_inc, v_dec, v_100, inc_max, v_max, v_1))
-    page.click('[data-cnt="max"]'); page.wait_for_timeout(80); page.click('#synth-picker-close'); page.wait_for_timeout(110)
+    check('F6. 현재 값에 가감: ▲+1/▼-1 · +10 → 11 · +100 → max 13으로 보정 · 최대에서 ▲·[+10][+100] 비활성 · -10 → 3 · -100 → 1로 보정 · 1에서 음수 비활성 · Max=13',
+          v_inc == '2개' and v_dec == '1개' and v_p10 == '11개' and v_p100 == '13개' and at_max == {'incDis': True, 'quickDis': [False, False, True, True, False]}
+          and v_m10 == '3개' and v_m100 == '1개' and at_min == [True, True, False, False, False] and v_max == '13개',
+          (v_inc, v_dec, v_p10, v_p100, at_max, v_m10, v_m100, at_min, v_max))
+    page.click('#synth-picker-close'); page.wait_for_timeout(110)
     # 분해/합성 선택 창 (정사각형 아이콘)
     page.click('#synth-slot-op'); page.wait_for_timeout(130)
     ops = json.loads(ev("""JSON.stringify((() => ({ items: [...document.querySelectorAll('#synth-picker .sp-op')].map(b => { const ic = b.querySelector('.ui-ico'); const r = ic ? ic.getBoundingClientRect() : null; return { op: b.dataset.spickOp, txt: b.innerText.replace(/\\n/g, ' '), dis: b.disabled, ico: !!ic, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, smalls: b.querySelectorAll('small').length }; }), title: document.querySelector('#synth-picker .sp-title').innerText }))())"""))

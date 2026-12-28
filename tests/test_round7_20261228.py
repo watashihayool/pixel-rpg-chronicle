@@ -629,14 +629,14 @@ with sync_playwright() as p:
     check('⑬ [ 키 → 마우스 좌클릭(평타) 발동: 초원 그린 슬라임 HP 90→75 (15 피해) · attackCd > 0 · slash 이펙트',
           abs((hp0 - atk['hp']) - 15) < 0.01 and atk['cd'] > 0 and 'slash' in atk['fx'], (hp0, atk))
     shot('r7_bracket_attack')
-    # ] 키 → 우클릭 무기 스킬 (메가 스매시 200% = 30 피해, 쿨타임 3.5초)
+    # ] 키 → 우클릭 무기 스킬 (메가 스매시 200% = 30 피해, 쿨타임 3초)
     ev("__SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.rt.fx.length = 0; (() => { const r = __SLIME__.Engine.rt.monsters['green_A']; r.x = 214; r.hp = 90; r.hpGhost = 90; r.cd = 99; r.state = 'idle'; r.vx = 0; })(), __SLIME__.Engine.debug.setHp(100)")
     page.wait_for_timeout(80)
     page.keyboard.press(']'); page.wait_for_timeout(140)
     skl = json.loads(ev("""JSON.stringify((() => ({ hp: __SLIME__.Engine.rt.monsters['green_A'].hp, cd: __SLIME__.Engine.P.skillCd, fx: __SLIME__.Engine.rt.fx.map(f => f.type),
       ov: document.querySelector('#slot-skill .cd-overlay').style.display, cdTxt: document.querySelector('#slot-skill .cd-text').textContent }))())"""))
     check('⑬ ] 키 → 마우스 우클릭(무기 스킬) 발동: 그린 슬라임 HP 90→60 (200% = 30 피해) · skillCd > 0 · skill 이펙트 · 슬롯 쿨타임 표시',
-          abs((90 - skl['hp']) - 30) < 0.01 and skl['cd'] > 3.0 and 'skill' in skl['fx'] and skl['ov'] == 'block' and float(skl['cdTxt']) > 2.5, skl)
+          abs((90 - skl['hp']) - 30) < 0.01 and skl['cd'] > 2.5 and 'skill' in skl['fx'] and skl['ov'] == 'block' and float(skl['cdTxt']) > 2.5, skl)
     shot('r7_bracket_skill')
     # 채팅 입력창 포커스 중 [ ] 차단 (입력창에 글자만 들어가고 평타·스킬 미발동)
     ev("__SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.rt.fx.length = 0; (() => { const r = __SLIME__.Engine.rt.monsters['green_A']; r.x = 214; r.hp = 90; r.hpGhost = 90; })(), document.getElementById('chat-input').value = ''")

@@ -1323,10 +1323,14 @@
       }
     } else if (def.kind === 'charge') {
       const shockR = def.shockRadius || 46;
+      // 2026-12-28 추가 요청: 돌진 스킬 사용 트리거 — 플레이어가 돌진 스킬 사정범위(dashRange 210)의 70%(147) 거리 내에 있을 때만 돌진.
+      // (점프→충격파 패턴은 기존 사정범위 dashRange 그대로)
+      const dashRange = 210;
+      const dashTrigger = dashRange * 0.7;
       if (r.state === 'idle') {
         if (adx > 46 && adx < def.aggro) { r.vx = dir * def.speed; r.facing = dir; }
         else r.vx = 0;
-        if (r.cd <= 0 && adx < 210 && playerOnGround) {
+        if (r.cd <= 0 && playerOnGround && (r.pattern === 1 ? adx < dashRange : adx <= dashTrigger)) {
           if (r.pattern === 1) {
             // 2번째 패턴: 웅크려 예고한 뒤 점프 → 착지 지점에 충격파
             r.state = 'jwindup'; r.t = JUMP.teleTime; r.vx = 0; r.facing = dir;
