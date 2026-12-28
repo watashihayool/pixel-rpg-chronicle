@@ -33,15 +33,15 @@ with sync_playwright() as p:
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
-    check('7차 라이브 소스: MYTHIC 0건 (등급 5단계) · protect_1~5 · dock-icon·skill-key 존재', 'MYTHIC' not in src and 'protect_5' in src and 'dock-icon' in src and 'skill-key' in src, src.count('MYTHIC'))
+    check('9차 라이브 소스: MYTHIC 0건 (등급 5단계) · 단일 protectTicket · dock-icon·skill-key 존재', 'MYTHIC' not in src and 'protectTicket' in src and 'dock-icon' in src and 'skill-key' in src, src.count('MYTHIC'))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     r7cfg = json.loads(page.evaluate("JSON.stringify({ grades: SL.CFG.GRADE_ORDER, names: SL.CFG.PROTECT.order.map(k => SL.CFG.ITEMS[k].name), prices: SL.CFG.PROTECT.order.map(k => SL.CFG.ITEMS[k].price), porder: SL.CFG.PROTECT.order, dead: 'MYTHIC' in SL.CFG.GRADES })"))
-    check('②⑦ 라이브 7차: 등급 5단계 COMMON·UNCOMMON·RARE·EPIC·LEGEND (MYTHIC 없음) · 방지권 5종 ★~★★★★★ 방지권 (★만 500G, 나머지 비매품)',
+    check('②⑦ 라이브 9차: 등급 5단계 COMMON·UNCOMMON·RARE·EPIC·LEGEND (MYTHIC 없음) · 단일 「무기 파괴 방지권」 500G (12.28)',
           r7cfg['grades'] == ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'] and not r7cfg['dead']
-          and r7cfg['porder'] == ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5']
-          and r7cfg['names'] == ['★ 방지권', '★★ 방지권', '★★★ 방지권', '★★★★ 방지권', '★★★★★ 방지권']
-          and r7cfg['prices'] == [500, None, None, None, None], r7cfg)
+          and r7cfg['porder'] == ['protectTicket']
+          and r7cfg['names'] == ['무기 파괴 방지권']
+          and r7cfg['prices'] == [500], r7cfg)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('① 라이브 새 게임 → COMMON ★1 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['equipped'] == s['weapons'][0]['uid'] and abs(s['stats']['finalAtk'] - 15) < 1e-9 and page.inner_text('#hud-atk') == '15'
@@ -164,14 +164,18 @@ with sync_playwright() as p:
     # ---------- 빛나는 전리품 1개 → 강화석 3개 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openForge({near:true}); })()"); page.wait_for_timeout(150)
-    page.click('.m-tab[data-tab=\"exchange\"]'); page.wait_for_timeout(150)
+    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(150)
+    page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(150)
+    page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(150)
     exh_txt = page.inner_text('#modal-body')
     exh0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    page.click('#modal-body [data-exch=\"shiny_green\"]'); page.wait_for_timeout(180)
+    page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     exh1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 1개 교환 (1개 소모) · UI 「일반 강화석 1개 · 일반 2개 · 일반 3개 · 정제 1개」 표시', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 1 and '빛나는 전리품 1개' in exh_txt and '일반 강화석 1개' in exh_txt and '일반 강화석 2개' in exh_txt and '일반 강화석 3개' in exh_txt and '정제 강화석 1개' in exh_txt,
+    check('⑤ 라이브 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 교환 (12.28 D-1 · 1개 소모) · UI 「스테이지 1 1-1 초원 · 교환 시 일반 강화석 ★ 10개로 교환 · 전부 교환」 표시',
+          exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 10
+          and '스테이지 1' in exh_txt and '1-1 초원' in exh_txt and '10개로 교환' in exh_txt and '전부 교환' in exh_txt,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
-    page.click('.m-tab[data-tab="enhance"]'); page.wait_for_timeout(150)
+    page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(180)
     page.click('[data-pick]'); page.wait_for_timeout(120); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     enh_txt = page.inner_text('#modal-body')
     page.screenshot(path=f'{SHOTS}/live_08_enhance.png')
@@ -192,14 +196,26 @@ with sync_playwright() as p:
     check('①⑤ 라이브: 강화 시도 연출(anim-attempt) → 일반(★1) 막대기 + 일반 강화석 성공 (+1 · 일반 3→2 · ATK 15→15.5) · 배너 표시',
           att == 'attempt' and st_u['weapons'][0]['enh'] == 1 and st_u['stones']['common'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9 and '강화에 성공했습니다!' in page.inner_text('#enh-banner'),
           (att, st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
-    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
-    synth_txt = page.inner_text('#modal-body')
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(200)
-    page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(200)
+    page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(180)
+    synth_txt = page.inner_text('#modal-body')
+    page.click('#synth-slot-stone'); page.wait_for_timeout(120); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-count'); page.wait_for_timeout(120); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-op'); page.wait_for_timeout(120); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(140)
+    page.click('#synth-exec'); page.wait_for_timeout(220)
     st_s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    page.click('#modal-body [data-decomp="uncommon"]'); page.wait_for_timeout(200)
+    page.click('#synth-result-close'); page.wait_for_timeout(140)
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 1, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(180)
+    page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(180)
+    page.click('#synth-slot-stone'); page.wait_for_timeout(120); page.click('[data-spick-stone="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-count'); page.wait_for_timeout(120); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-op'); page.wait_for_timeout(120); page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(140)
+    page.click('#synth-exec'); page.wait_for_timeout(220)
     st_d = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('① 라이브: 강화석 합성(일반 3→정제 1) · 분해(정제 1→일반 2, 5개 아님) 동작', '합성 3개→1개' in synth_txt and '분해 1개→2개' in synth_txt and st_s['stones']['common'] == 0 and st_s['stones']['uncommon'] == 1 and st_d['stones']['common'] == 2 and st_d['stones']['uncommon'] == 0, (st_s['stones'], st_d['stones']))
+    page.click('#synth-result-close'); page.wait_for_timeout(120)
+    check('① 라이브(12.28): 4칸 분해·합성 UI — 강화석 합성(일반 3→정제 1) · 분해(정제 1→일반 2, 5개 아님) 동작 · 안내 문구 표시',
+          '합성: 같은 등급 3개 → 한 단계 위 1개' in synth_txt and '분해: 같은 등급 1개 → 한 단계 아래 2개' in synth_txt and st_s['stones']['common'] == 0 and st_s['stones']['uncommon'] == 1 and st_d['stones']['common'] == 2 and st_d['stones']['uncommon'] == 0,
+          (st_s['stones'], st_d['stones']))
     page.evaluate("__SLIME__.UI.closeModal(); __SLIME__.Engine.setEquip(null)"); page.wait_for_timeout(200)
     un_live = page.evaluate("(() => { const b = document.getElementById('slot-skill'); return { empty: b.classList.contains('empty'), img: getComputedStyle(b.querySelector('.skill-img')).display, cd: (__SLIME__.Engine.P.skillCd = 0, __SLIME__.Engine.skill()) }; })()")
     page.screenshot(path=f'{SHOTS}/live_10_unarmed_slot.png')
