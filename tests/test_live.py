@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228c'
+VER = '?v=20261228d'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228c · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228d · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
@@ -91,6 +91,30 @@ with sync_playwright() as p:
     page.evaluate("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24); __SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(150)
     b2 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('⑦ 라이브 분열체 4마리 전멸 시 원본 보상 1회 (EXP +15 · 적색빛 점액 +1 · 15초 타이머)', b2['exp'] - b0['exp'] == 15 and b2['items']['slime_red'] - b0['items']['slime_red'] == 1 and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000)
+    # ---------- 2026-12-28 4차: 옐로우 HP 100 · 레드 2번째 패턴(점프→충격파) ----------
+    cfg4 = json.loads(page.evaluate("JSON.stringify({ yhp: __SLIME__.CFG.MONSTERS.yellow.hp, shockDmg: __SLIME__.CFG.MONSTERS.red.shockDmg, shockRadius: __SLIME__.CFG.MONSTERS.red.shockRadius, bRed: __SLIME__.CFG.MONSTERS.b_red.shockRadius })"))
+    page.evaluate("""(() => { __SLIME__.Engine.debug.warp('nest', 860); __SLIME__.Engine.debug.setPos(860); const r = __SLIME__.Engine.rt.monsters['red_B']; r.x = 930; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0; })()""")
+    seen = {'jwindup': 0, 'jump': 0, 'shock': 0, 'markFx': 0, 'shockFx': 0, 'jyMin': 0}
+    hp_before = 999
+    shot_mid = False
+    for _ in range(30):
+        page.wait_for_timeout(55)
+        o = json.loads(page.evaluate("""JSON.stringify((() => { const r = __SLIME__.Engine.rt.monsters['red_B']; const fx = __SLIME__.Engine.rt.fx.map(f => f.type); return { state: r.state, jy: r.jy, fx, hp: __SLIME__.Engine.getState().player.hp }; })())"""))
+        seen[o['state']] = seen.get(o['state'], 0) + 1
+        if 'shockmark' in o['fx']: seen['markFx'] += 1
+        if 'shock' in o['fx']: seen['shockFx'] += 1
+        seen['jyMin'] = min(seen['jyMin'], o['jy'])
+        seen['hpAfter'] = o['hp']
+        if o['state'] == 'jump' and not shot_mid:
+            page.screenshot(path=f'{SHOTS}/live_12_red_jump_telegraph.png'); shot_mid = True
+        if o['state'] == 'shock' and '_shot2' not in seen:
+            page.screenshot(path=f'{SHOTS}/live_13_red_shockwave.png'); seen['_shot2'] = 1
+    check('② 라이브: 옐로우 HP 100 · 레드 점프→착지 충격파(웅크림 예고 → 점프 → 착지 충격파 피해·넉백) 발동',
+          cfg4['yhp'] == 100 and cfg4['shockDmg'] == 30 and cfg4['shockRadius'] == 46 and cfg4['bRed'] == 50
+          and seen.get('jwindup', 0) >= 1 and seen.get('jump', 0) >= 1 and seen.get('shock', 0) >= 1
+          and seen['markFx'] >= 1 and seen['shockFx'] >= 1 and seen['jyMin'] < -15 and seen['hpAfter'] < hp_before,
+          (cfg4, {k: v for k, v in seen.items()}))
+    page.wait_for_timeout(400)
     # ---------- 보스 2페이즈 UI ----------
     page.evaluate("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(300)
     page.evaluate("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(400)
@@ -103,15 +127,16 @@ with sync_playwright() as p:
     page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(200)
     check('⑤ 라이브 블랙 레드 4분열 진행 표시 (처치 0 / 4 · 남은 4마리)', page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4', page.inner_text('#boss-red-sub'))
     page.screenshot(path=f'{SHOTS}/live_07_boss_p2_split.png')
-    # ---------- 빛나는 전리품 1개 → 강화석 10개 ----------
+    # ---------- 빛나는 전리품 1개 → 강화석 3개 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()"); page.wait_for_timeout(150)
     page.click('#modal-body [data-act=\"shop\"]'); page.wait_for_timeout(150)
     page.click('.m-tab[data-tab=\"exchange\"]'); page.wait_for_timeout(150)
+    exh_txt = page.inner_text('#modal-body')
     exh0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.click('#modal-body [data-exch=\"shiny_green\"]'); page.wait_for_timeout(180)
     exh1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('⑤ 라이브 빛나는 전리품 1개 → 일반 강화석 10개 교환 (1개 소모)', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 10,
+    check('⑤ 라이브 빛나는 전리품 1개 → 일반 강화석 3개 교환 (1개 소모) · UI 「강화석 3개」 표시', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 3 and '빛나는 전리품 1개' in exh_txt and '강화석 3개' in exh_txt,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
     page.click('.m-tab[data-tab=\"enhance\"]'); page.wait_for_timeout(150)
     enh_txt = page.inner_text('#modal-body')
@@ -129,12 +154,12 @@ with sync_playwright() as p:
     check('① 라이브: 일반(★1) 막대기 + 정제(★2) 강화석 실제 강화 성공 (+1 · 정제 3→2 · ATK 15→15.5)', st_u['weapons'][0]['enh'] == 1 and st_u['stones']['uncommon'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9, (st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
     synth_txt = page.inner_text('#modal-body')
-    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 5, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(200)
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(200)
     page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(200)
     st_s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.click('#modal-body [data-decomp="uncommon"]'); page.wait_for_timeout(200)
     st_d = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('① 라이브: 강화석 합성(일반 5→정제 1) · 분해(정제 1→일반 2, 5개 아님) 동작', '합성 5개→1개' in synth_txt and '분해 1개→2개' in synth_txt and st_s['stones']['common'] == 0 and st_s['stones']['uncommon'] == 1 and st_d['stones']['common'] == 2 and st_d['stones']['uncommon'] == 0, (st_s['stones'], st_d['stones']))
+    check('① 라이브: 강화석 합성(일반 3→정제 1) · 분해(정제 1→일반 2, 5개 아님) 동작', '합성 3개→1개' in synth_txt and '분해 1개→2개' in synth_txt and st_s['stones']['common'] == 0 and st_s['stones']['uncommon'] == 1 and st_d['stones']['common'] == 2 and st_d['stones']['uncommon'] == 0, (st_s['stones'], st_d['stones']))
     page.evaluate("__SLIME__.UI.closeModal(); __SLIME__.Engine.setEquip(null)"); page.wait_for_timeout(200)
     un_live = page.evaluate("(() => { const b = document.getElementById('slot-skill'); return { empty: b.classList.contains('empty'), img: getComputedStyle(b.querySelector('.skill-img')).display, cd: (__SLIME__.Engine.P.skillCd = 0, __SLIME__.Engine.skill()) }; })()")
     page.screenshot(path=f'{SHOTS}/live_10_unarmed_slot.png')
@@ -152,15 +177,16 @@ with sync_playwright() as p:
       const bought = st.player.potions - p0, spent = g0 - st.player.gold;
       E.setQuickSlot(0, 'potion'); E.setQuickSlot(1, 'slime_green');
       E.debug.setHp(50); E.P.potionCd = 0;
-      return { price: __SLIME__.CFG.POTION.price, bought, spent, qs: (st.quickSlots || []).slice() };
+      return { price: __SLIME__.CFG.POTION.price, name: __SLIME__.CFG.POTION.name, healPct: __SLIME__.CFG.POTION.healPct, cooldown: __SLIME__.CFG.POTION.cooldown, bought, spent, qs: (st.quickSlots || []).slice() };
     })())"""))
     page.wait_for_timeout(120)
     page.evaluate("document.getElementById('toast-wrap').innerHTML = ''")
     page.keyboard.press('1'); page.wait_for_timeout(220)
-    st_q1 = json.loads(page.evaluate("JSON.stringify({ hp: __SLIME__.Engine.getState().player.hp, potions: __SLIME__.Engine.getState().player.potions, cnt: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .quick-count').textContent })"))
-    check('③ 라이브: 물약 20G · 4개 이상 구매(개수 제한 없음) · 단축키 1키로 물약 사용(HP 회복·개수 차감·슬롯 xN 갱신)',
-          pot_live['price'] == 20 and pot_live['bought'] == 4 and pot_live['spent'] == 80 and pot_live['qs'] == ['potion', 'slime_green', None]
-          and st_q1['hp'] >= 75 and st_q1['potions'] == pot_live['bought'] - 1 and st_q1['cnt'] == 'x' + str(st_q1['potions']), (pot_live, st_q1))
+    st_q1 = json.loads(page.evaluate("JSON.stringify({ hp: __SLIME__.Engine.getState().player.hp, potions: __SLIME__.Engine.getState().player.potions, cd: __SLIME__.Engine.P.potionCd, cnt: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .quick-count').textContent, ov: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .cd-overlay').style.display, bg: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .cd-overlay').style.background, txt: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .cd-text').textContent })"))
+    check('③ 라이브: 「하위 HP 물약」 20G · 4개 이상 구매(개수 제한 없음) · 단축키 1키로 물약 사용(HP +10% · 개수 차감 · 쿨타임 5초 슬롯 시계 표시)',
+          pot_live['price'] == 20 and pot_live['name'] == '하위 HP 물약' and pot_live['healPct'] == 0.1 and pot_live['cooldown'] == 5 and pot_live['bought'] == 4 and pot_live['spent'] == 80 and pot_live['qs'] == ['potion', 'slime_green', None]
+          and 58 <= st_q1['hp'] <= 68 and st_q1['potions'] == pot_live['bought'] - 1 and st_q1['cnt'] == 'x' + str(st_q1['potions'])
+          and st_q1['cd'] > 4.0 and st_q1['ov'] == 'block' and 'conic-gradient' in st_q1['bg'] and float(st_q1['txt']) > 4.0, (pot_live, st_q1))
     page.evaluate("document.getElementById('toast-wrap').innerHTML = ''")
     page.keyboard.press('2'); page.wait_for_timeout(180)
     t_live = page.evaluate("document.getElementById('toast-wrap').innerText")

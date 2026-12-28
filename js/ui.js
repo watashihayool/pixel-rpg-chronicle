@@ -552,7 +552,8 @@
         '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '소비 아이템') + '</div></div></div>' +
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
         '<div class="tip-row"><span>보유</span><b>×' + (st.player.potions || 0) + '</b></div>' +
-        '<div class="tip-row"><span>회복</span><b>최대 HP의 30%</b></div>' +
+        '<div class="tip-row"><span>회복</span><b>최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '%</b></div>' +
+        '<div class="tip-row"><span>쿨타임</span><b>' + CFG.POTION.cooldown + '초</b></div>' +
         '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' + quickButtonsHTML(key);
     }
     if (kind === 'stone') {
@@ -618,7 +619,7 @@
     }
     if (i === 2) {
       const slain = !!(st.flags.kingSlain || (st.stats.killed && st.stats.killed.king > 0));
-      return slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유';
+      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개 보유') + ' · 권장 Lv.10';
     }
     if (i === 3) {
       return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + (st.items.slime_black || 0) + '개';
@@ -748,7 +749,7 @@
       });
       html += '</div>';
     } else {
-      html += '<div class="m-h">빛나는 전리품 1개 → 해당 계열 강화석 10개</div>';
+      html += '<div class="m-h">빛나는 전리품 1개 → 해당 계열 강화석 ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개</div>';
       ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
@@ -756,7 +757,7 @@
         const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;
         html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' ' + gain + '개 <span class="stars-inline">' + stoneStars(it.stone) + '</span></div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
       });
-      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 사냥하다 보면 가끔 얻을 수 있어요. 대장장이에게 주면 강화석 10개로 바꿔 주고, 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요 — 둘 중 하나만 고를 수 있어요.</div>';
+      html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 사냥하다 보면 가끔 얻을 수 있어요. 대장장이에게 주면 강화석 ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개로 바꿔 주고, 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요 — 둘 중 하나만 고를 수 있어요.</div>';
     }
     el.modalBody.innerHTML = html;
     el.modalBody.querySelectorAll('.m-tab').forEach(function (b) { b.onclick = function () { enhTab = b.dataset.tab; buildEnhance(); }; });
@@ -875,7 +876,7 @@
         '<div class="m-note">막대기는 재고가 무제한이라 여러 개 사서 강화해 볼 수 있어요.</div>';
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
-      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">체력 회복 물약<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 30% 회복 · 인벤토리에서 단축키 1·2·3에 등록해 사용</div></div>' +
+      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초 · 인벤토리에서 단축키 1·2·3에 등록해 사용</div></div>' +
         '<div class="m-act"><span class="m-price">' + price + ' G</span><button class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>' +
         '<div class="m-note">물약은 개수 제한 없이 필요한 만큼 살 수 있어요.</div>';
     } else if (npcId === 'loot_merchant') {
@@ -999,6 +1000,7 @@
     document.querySelectorAll('#quick-slots .quick-slot').forEach(function (b) {
       const i = +b.dataset.qidx, id = qs[i] || null;
       const img = b.querySelector('.quick-img'), cnt = b.querySelector('.quick-count');
+      if (!b.__cd) b.__cd = { btn: b, ov: b.querySelector('.cd-overlay'), tx: b.querySelector('.cd-text') };
       if (!id) {
         if (!b.classList.contains('empty')) b.classList.add('empty');
         b.classList.remove('zero'); b.removeAttribute('data-item');
@@ -1006,6 +1008,7 @@
         if (img.getAttribute('src')) img.removeAttribute('src');
         if (cnt.textContent !== '') cnt.textContent = '';
         if (cnt.style.display !== 'none') cnt.style.display = 'none';
+        paintCooldown(b.__cd, 0, 0);
         return;
       }
       const n = Engine.quickSlotCount(id);
@@ -1019,6 +1022,9 @@
       if (cnt.style.display !== 'block') cnt.style.display = 'block';
       b.classList.toggle('zero', n <= 0);
       b.setAttribute('aria-label', '단축키 ' + (i + 1) + ' ' + quickItemName(id) + ' x' + n);
+      // 물약이 등록된 단축키 슬롯: 시계형 쿨타임 + 중앙 남은 초
+      if (id === 'potion') paintCooldown(b.__cd, Engine.P.potionCd, CFG.POTION.cooldown);
+      else paintCooldown(b.__cd, 0, 0);
     });
   }
 

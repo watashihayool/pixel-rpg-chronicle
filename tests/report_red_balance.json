@@ -1,0 +1,97 @@
+{
+ "passed": 18,
+ "total": 18,
+ "results": [
+  [
+   "② 옐로우 슬라임 최대 HP 100 (그린 90 · 레드 300은 유지)",
+   true,
+   "{'name': '옐로우 슬라임', 'hp': 100, 'atk': 24, 'interval': 2.5, 'exp': 6, 'drop': 'slime_yellow', 'respawn': 12, 'speed': 22, 'aggro': 210, 'kind': 'ranged'}"
+  ],
+  [
+   "① 레드 충격파 설정: 피해 30 · 범위 46 · 블랙 레드 50 (둘 다 charge 패턴 공유)",
+   true,
+   "({'name': '레드 슬라임', 'hp': 300, 'atk': 40, 'interval': 2.4, 'exp': 15, 'drop': 'slime_red', 'respawn': 15, 'speed': 28, 'aggro': 180, 'kind': 'charge', 'split': 4, 'shockDmg': 30, 'shockRadius': 46}, {'name': '블랙 레드', 'hp': 450, 'atk': 40, 'interval': 2.2, 'exp': 0, 'drop': 'slime_red', 'speed': 30, 'aggro': 340, 'kind': 'charge', 'split': 4, 'black': True, 'shockDmg': 30, 'shockRadius': 50})"
+  ],
+  [
+   "③④ 강화 경제 상수: 빛나는 전리품 1→3 · 합성 3→1 · 분해 1→2",
+   true,
+   "(1, 3, {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2})"
+  ],
+  [
+   "① 레드 점프→충격파 패턴이 실제로 발동: 웅크림 예고(jwindup) → 점프(jump, 최고 높이 ≥ 15px) → 착지 충격파(shock)",
+   true,
+   "{'jwindup': 8, 'jump': 11, 'shock': 8, 'jyMin': -45.460027000000025}"
+  ],
+  [
+   "① 바닥 붉은 충격파 예고선(shockmark fx, 반지름 46) · 착지 붉은 충격파 fx(shock·red·반지름 46) 표시",
+   true,
+   "{'markFx': 18, 'shockFx': 7, 'fxRed': True, 'markRadius': 46, 'shockRadius': 46}"
+  ],
+  [
+   "① 착지 충격파 피해(30 − DEF 2 = 28) + 넉백: HP 999→971 · 플레이어가 밀려남 ≥ 5px",
+   true,
+   "(971, 26.00400000000002)"
+  ],
+  [
+   "① 패턴 번갈아 발동: 충격파 뒤 pattern 0 → 다음엔 기존 돌진(windup → attack)",
+   true,
+   "(0, {'windup': 9, 'attack': 9, 'jwindup': 0, 'jump': 0, 'recover': 6, 'idle': 2})"
+  ],
+  [
+   "① 돌진 뒤에는 pattern 1 로 바뀌어 다음 공격이 점프 충격파 예약",
+   true,
+   "1"
+  ],
+  [
+   "① 레드 정사각형 실루엣 유지: idle·windup·jwindup·jump·shock 모두 22폭 본체 줄이 꽉 찬 정사각형 (22줄)",
+   true,
+   "({'idle': {'body': 22, 'max': 22}, 'windup': {'body': 22, 'max': 22}, 'jwindup': {'body': 22, 'max': 22}, 'jump': {'body': 22, 'max': 22}, 'shock': {'body': 22, 'max': 22}}, {'body': 24, 'max': 24})"
+  ],
+  [
+   "② 옐로우 슬라임 런타임 최대 HP 100 (시작 HP 100)",
+   true,
+   "{'hp': 100, 'maxHp': 100}"
+  ],
+  [
+   "③ 대장장이 교환: 빛나는 전리품 1개 → 일반 강화석 3개 (차감·지급) · UI 「강화석 3개」 표시",
+   true,
+   "('무기 강화', {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 3, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
+  ],
+  [
+   "④ 합성 3→1: 일반 강화석 3개 → 정제 강화석 1개 · 버튼 「합성 3개→1개」",
+   true,
+   "({'common': 3, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 0, 'uncommon': 1, 'rare': 0, 'epic': 0, 'legend': 0})"
+  ],
+  [
+   "④ 합성 후 일반 0개 → 합성 버튼 비활성",
+   true,
+   ""
+  ],
+  [
+   "④ 일반 2개(3개 미만): 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음",
+   true,
+   "(True, {'ok': False, 'reason': 'stones', 'need': 3, 'stone': 'common'})"
+  ],
+  [
+   "④ 분해 1→2 유지: 정제 강화석 1개 → 일반 강화석 2개 (5개 아님)",
+   true,
+   "{'common': 2, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
+  ],
+  [
+   "권장 보스 클리어 레벨 Lv.10: 퀘스트 설명·진행 문구·보스방/둥지 표지판에 표시",
+   true,
+   "({'desc': '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자. (권장 레벨 Lv.10)', 'bossSigns': ['왕의 영역', '권장 레벨 Lv.10'], 'nestSigns': ['1-3 붉은 둥지', '보스 권장 Lv.10']}, '메인 퀘스트 자동 진행 1. 초록샘 마을 완료 초록샘 마을에서 모험을 시작했다. 보상: 일반 강화석 3개 (수령 완료) 2. 수상한 슬라임 진행 중 초원에서 슬라')"
+  ],
+  [
+   "데스크톱 콘솔 에러 0건",
+   true,
+   "[]"
+  ],
+  [
+   "데스크톱 실패 네트워크 요청 0건",
+   true,
+   "[]"
+  ]
+ ],
+ "time": "2026-12-28 15:00:50"
+}

@@ -102,7 +102,7 @@ with sync_playwright() as p:
     for i in range(5):
         page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(90)
     s = st()
-    check('② 물약 상점 가격 20 G 표시 · 5개 연속 구매 (20G × 5, 개수 제한 없음)', prices == '20 G' and s['potions'] == 5 and s['gold'] == 500 - 100, (prices, s['potions'], s['gold']))
+    check('② 물약 상점: 「하위 HP 물약」 20 G · 최대 HP 10% 회복 · 쿨타임 5초 안내 · 5개 연속 구매 (20G × 5, 개수 제한 없음)', prices == '20 G' and s['potions'] == 5 and s['gold'] == 500 - 100 and '하위 HP 물약' in shop_txt and '10%' in shop_txt and '5초' in shop_txt, (prices, s['potions'], s['gold'], shop_txt.replace('\n', ' ')[:110]))
     check('② 5개 보유 중에도 구매 버튼 활성 · "최대 3개" 문구 없음', (not page.is_disabled('#modal-body [data-buy="potion"]')) and '최대 3개' not in shop_txt and '3개까지만' not in shop_txt, shop_txt.replace('\n', ' ')[:120])
     shot('potion_shop_20g')
     ev("__SLIME__.UI.closeModal()")
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(220)
     inv_txt = page.inner_text('#modal-body')
     inv_keys = ev("[...document.querySelectorAll('.inv-slot')].map(s => s.dataset.key)")
-    check('③ 인벤토리에 물약 슬롯 표시 (체력 회복 물약 ×5 · 전리품 · 강화석과 함께)', 'potion' in inv_keys and 'slime_green' in inv_keys and 'common' in inv_keys and '체력 회복 물약' in inv_txt and '×5' in inv_txt, inv_keys)
+    check('③ 인벤토리에 물약 슬롯 표시 (하위 HP 물약 ×5 · 전리품 · 강화석과 함께)', 'potion' in inv_keys and 'slime_green' in inv_keys and 'common' in inv_keys and '하위 HP 물약' in inv_txt and '×5' in inv_txt, inv_keys)
     shot('quickslot_inventory')
 
     def right_click_slot(key):
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     right_click_slot('potion')
     tip0 = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
     qbtns0 = ev("[...document.querySelectorAll('#item-tip [data-qslot]')].map(b => b.textContent.trim())")
-    check('③ 물약 툴팁에 단축키 1/2/3 버튼 (회복 30% · 가격 20 G · 보유 ×5)', page.is_visible('#item-tip') and qbtns0 == ['단축키 1', '단축키 2', '단축키 3'] and '회복' in tip0 and '20 G' in tip0 and '×5' in tip0, (qbtns0, tip0.replace('\n', ' | ')[:100]))
+    check('③ 물약 툴팁: 「하위 HP 물약」 · 단축키 1/2/3 버튼 (회복 10% · 쿨타임 5초 · 가격 20 G · 보유 ×5)', page.is_visible('#item-tip') and qbtns0 == ['단축키 1', '단축키 2', '단축키 3'] and '하위 HP 물약' in tip0 and '최대 HP의 10%' in tip0 and '쿨타임' in tip0 and '5초' in tip0 and '20 G' in tip0 and '×5' in tip0, (qbtns0, tip0.replace('\n', ' | ')[:140]))
     page.click('#item-tip [data-qslot="0"]'); page.wait_for_timeout(160)
     after0 = ev("[...document.querySelectorAll('#item-tip [data-qslot]')].map(b => b.textContent.trim())")
     q1 = st()['quickSlots']
@@ -169,9 +169,24 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setHp(50); __SLIME__.Engine.P.potionCd = 0"); page.wait_for_timeout(80)
     page.keyboard.press('1'); page.wait_for_timeout(220)
     s = st()
-    check('③ 키 1: 물약 사용 → HP +30 회복, 보유 5→4', s['hp'] >= 75 and s['hp'] <= 86 and s['potions'] == 4, (s['hp'], s['potions']))
+    check('④ 키 1: 물약 사용 → HP +10 (최대 HP 10%), 보유 5→4 · 쿨타임 5초', s['hp'] >= 58 and s['hp'] <= 66 and s['potions'] == 4 and ev("__SLIME__.Engine.P.potionCd") > 4.0, (s['hp'], s['potions']))
     cnt_after = ev("[...document.querySelectorAll('#quick-slots .quick-count')].map(e => e.textContent)")
-    check('③ 물약 사용 후 슬롯 개수 x4 로 갱신', cnt_after[0] == 'x4', cnt_after)
+    check('④ 물약 사용 후 슬롯 개수 x4 로 갱신', cnt_after[0] == 'x4', cnt_after)
+    # 물약 쿨타임 5초: 사용 직후 슬롯 시계형 쿨타임(conic-gradient · 남은 초) + 재사용 차단
+    cd0 = json.loads(ev("""JSON.stringify((() => { const o = document.querySelector('#quick-slots .quick-slot[data-qidx="0"] .cd-overlay'), t = document.querySelector('#quick-slots .quick-slot[data-qidx="0"] .cd-text'); return { cd: __SLIME__.Engine.P.potionCd, ov: o.style.display, bg: o.style.background, txt: t.textContent, td: t.style.display }; })())"""))
+    check('④ 물약 쿨타임 5초: 등록된 단축키 1 슬롯에 시계형 쿨타임(conic-gradient · 중앙 남은 초) 표시', cd0['cd'] > 4.0 and cd0['ov'] == 'block' and 'conic-gradient' in cd0['bg'] and float(cd0['txt']) > 4.0 and cd0['td'] == 'flex', cd0)
+    shot('potion_cooldown_slot')
+    ev("document.getElementById('toast-wrap').innerHTML = ''")
+    p_pre = st()['potions']
+    page.keyboard.press('1'); page.wait_for_timeout(160)
+    blk = json.loads(ev("JSON.stringify({ potions: __SLIME__.Engine.getState().player.potions, toast: document.getElementById('toast-wrap').innerText.trim() })"))
+    check('④ 쿨타임 중 재사용 차단: 개수 유지 + 남은 초 안내 토스트', blk['potions'] == p_pre and '쿨타임' in blk['toast'] and '초' in blk['toast'], blk)
+    page.wait_for_timeout(5200)
+    ev("__SLIME__.Engine.debug.setHp(50)"); page.wait_for_timeout(100)
+    p_pre2 = st()['potions']
+    page.keyboard.press('1'); page.wait_for_timeout(220)
+    after_cd = st()
+    check('④ 5초 쿨타임 종료 후 다시 사용 가능: 보유 p_pre2→-1 · HP +10', ev("__SLIME__.Engine.P.potionCd") > 4.0 and after_cd['potions'] == p_pre2 - 1 and after_cd['hp'] >= 58, (p_pre2, after_cd['potions'], after_cd['hp']))
     ev("document.getElementById('toast-wrap').innerHTML = ''")
     page.keyboard.press('2'); page.wait_for_timeout(150)
     t2 = ev("document.getElementById('toast-wrap').innerText.trim()")
@@ -199,7 +214,7 @@ with sync_playwright() as p:
     ev("document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
     page.wait_for_timeout(220)
     s = st()
-    check('③ 단축키 슬롯 클릭(터치): 물약 사용 → HP +30 회복, 보유 4→3', s['hp'] - hp_pre >= 25 and s['potions'] == 3, (hp_pre, s['hp'], s['potions']))
+    check('③ 단축키 슬롯 클릭(터치): 물약 사용 → HP +10 회복, 보유 3→2', s['hp'] - hp_pre >= 9 and s['potions'] == 2, (hp_pre, s['hp'], s['potions']))
 
     # 빈 슬롯은 아무 일도 없음
     ev("__SLIME__.Engine.setQuickSlot(1, null); document.getElementById('toast-wrap').innerHTML = ''"); page.wait_for_timeout(150)
@@ -216,11 +231,11 @@ with sync_playwright() as p:
     s_guard = st()
     typed = ev("document.getElementById('chat-input').value")
     ev("document.getElementById('chat-input').value = ''; document.getElementById('chat-input').blur()")
-    check('③ 채팅 입력창 포커스 중에는 1/2/3 키가 단축키로 먹히지 않음 (물약 3 유지 · HP 회복 없음 · 입력창에 "1")',
-          s_guard['potions'] == 3 and s_guard['hp'] < 70 and typed == '1', (s_guard['potions'], s_guard['hp'], typed))
+    check('③ 채팅 입력창 포커스 중에는 1/2/3 키가 단축키로 먹히지 않음 (물약 2 유지 · HP 회복 없음 · 입력창에 "1")',
+          s_guard['potions'] == 2 and s_guard['hp'] < 70 and typed == '1', (s_guard['potions'], s_guard['hp'], typed))
     page.wait_for_timeout(120)
     page.keyboard.press('1'); page.wait_for_timeout(220)
-    check('③ 입력창 포커스 해제 후 1키 정상 동작 (물약 3→2)', st()['potions'] == 2, st()['potions'])
+    check('③ 입력창 포커스 해제 후 1키 정상 동작 (물약 2→1)', st()['potions'] == 1, st()['potions'])
 
     # ============================================================
     # E. 새로고침 후 단축키 배정 유지
@@ -234,7 +249,7 @@ with sync_playwright() as p:
     dom_q = json.loads(dom_q)
     check('③ 새로고침·이어하기 후 단축키 배정 유지: [물약, 녹색빛 점액, 일반 강화석] · 슬롯 표시 복구',
           before_q == ['potion', 'slime_green', 'common'] and after_q == before_q and [d['item'] for d in dom_q] == before_q
-          and dom_q[0]['count'] == 'x2' and all((not d['empty']) and d['img'] == 'block' for d in dom_q), (before_q, after_q, dom_q))
+          and dom_q[0]['count'] == 'x1' and all((not d['empty']) and d['img'] == 'block' for d in dom_q), (before_q, after_q, dom_q))
 
     # ============================================================
     # F. 강화석 사용량: +1~+5 = 1,2,3,4,5 · +6 = 7
@@ -295,7 +310,7 @@ with sync_playwright() as p:
     mev("__SLIME__.Engine.debug.setHp(50); __SLIME__.Engine.P.potionCd = 0"); mp.wait_for_timeout(100)
     mp.locator('#quick-slots .quick-slot[data-qidx="0"]').tap(); mp.wait_for_timeout(220)
     ms = mst()
-    check('⑤ 모바일 단축키 1 탭: 물약 사용 (HP 50→80 · 보유 4→3)', abs(ms['hp'] - 80) < 0.01 and ms['potions'] == 3, (ms['hp'], ms['potions']))
+    check('⑤ 모바일 단축키 1 탭: 물약 사용 (HP +10 · 보유 4→3)', ms['hp'] >= 58 and ms['hp'] <= 66 and ms['potions'] == 3, (ms['hp'], ms['potions']))
     mp.screenshot(path=f'{SHOTS}/mobile_quick_slots_used.png')
     # 소통창 펼침 → 단축키 칸 숨김(겹침 방지)
     mp.click('#chat-toggle'); mp.wait_for_timeout(200)

@@ -175,3 +175,33 @@
 - `test_quickslot_potion_20261228.py` **32/32 PASS** — dock 3버튼 · 물약 20G×5 구매 · 단축키 등록(물약·점액·강화석) · 슬롯 표시(숫자/아이콘/xN) · 키 1/2/3 및 클릭 실행 · 불가/0개 토스트 · 입력창 가드 · 새로고침 유지 · 강화석 소모 1,2,3,4,5,7 · 모바일 390×844 겹침 0.
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `quick_empty_slots.png`, `quickslot_inventory*.png`, `quickslot_filled.png`, `quickslot_unusable_toast.png`, `potion_shop_20g.png`, `enhance_cost_new_curve.png`, `mobile_quick_slots*.png`.
 - `tests/test_live.py` (GitHub Pages): **38 / 38 PASS** — `?v=20261228c` 10개 · dock 3버튼 · 단축키 3칸 · 물약 20G×4 구매 · 1키 물약 사용 · 불가 아이템 토스트 · 강화석 소모 1,2,3,4,5,7 · 맨손 빈 스킬 슬롯 · 강화석 별/합성/분해 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `b49eee2`.
+
+---
+
+## 2026-12-28 (4차) — 레드 점프 충격파 · 옐로우 HP 100 · 강화 경제 조정 · 하위 HP 물약(10%·쿨타임 5초) · 보스 권장 Lv.10
+
+### 사용자 요청 (12월 > 28일 탭, 14:34~14:48 KST)
+- 레드 슬라임돌진만 있어 쉬움 → 돌진 말고 "점프해서 충격파" 패턴 추가(정사각형 실루엣 유지). 옐로우 HP 100.
+- 5레벨에 보스가 깨짐 → 빛나는 전리품 → 강화석 **3개**, 합성 하위 **3개** → 상위 1개, 분해 1개 → 하위 2개 유지.
+- 물약: 이름 **하위 HP 물약**, 가격 20G, 회복량 최대 HP **10%**, **쿨타임 5초**(단축키 슬롯에도 시계형 쿨타임·남은 초).
+- 보스 권장 클리어 레벨 **Lv.10** 안내.
+
+### 수정 파일
+- `js/config.js`: `MONSTERS.yellow.hp 70→100` · `red`/`b_red`에 `shockDmg: 30, shockRadius: 46/50` · `SHINY_EXCHANGE_STONES 10→3` · `STONE_RULES.synthSame 5→3`(분해 1→2 유지) · `POTION`: `name '하위 HP 물약' · healPct 0.10 · cooldown 5` · `PLAYER.potionHealPct 0.10` · `MAIN_QUESTS[2].desc`에 `(권장 레벨 Lv.10)` · 강화석/빛나는 전리품 설명 3개로 갱신.
+- `js/engine.js`: charge AI에 2번째 패턴 `jwindup(웅크림 예고 0.42s) → jump(포물선 0.62s, 최고 약 43px) → shock(충격파 0.45s, 피해 30·넉백) → recover` 추가, `pattern` 토글로 돌진↔점프 번갈아 발동 · 예고 fx `shockmark`, 착지 fx `shock(red)` · `usePotion`: 회복 `max(1, floor(hpMax×0.10))`, 쿨타임 `CFG.POTION.cooldown`(5s), 쿨타임 중 남은 초 토스트 · `useQuickSlot` 물약 → `usePotion` 위임.
+- `js/art.js`: `drawSquareSlime` — jwindup(붉은 깜빡임+화살표)·shock(반짝임) 상태 추가하되 **정사각형 실루엣(w0×h0)은 모든 상태에서 유지** · `drawShockFx` red 색상 · `drawShockMark`(바닥 충격파 예고선·진행 채움·낙하 화살표) 신규.
+- `js/render.js`: `shock`/`shockmark` fx에 카메라 보정 좌표 전달.
+- `js/ui.js`: 물약 상점/툴팁 문구(하위 HP 물약·10%·쿨타임 5초) · 단축키 슬롯 시계형 쿨타임(conic-gradient + 남은 초) · 퀘스트 진행 문구에 `권장 Lv.10`.
+- `js/world.js`: 물약 상인 대사 · 1-3 둥지 `보스 권장 Lv.10` · 보스방 `권장 레벨 Lv.10` 표지판.
+- `index.html`: 단축키 슬롯에 쿨타임 오버레이/남은초 span 추가, `?v=20261228d`.
+- `css/style.css`: 단축키 슬롯 쿨타임 레이어 z-index.
+- `tests/test_red_balance_20261228.py`(신규 18개) · `test_quickslot_potion_20261228.py`(35개) · `test_stone_unarmed_20261228.py`(44개) · `test_full`/`test_fix_20261227`/`test_polish_20261228`/`test_live`/`verify_formulas` 갱신 · `README.md`.
+
+### 검증
+- `verify_formulas.py` ALL PASS
+- `test_full.py` 116/116 · `test_fix_20261227.py` 68/68 · `test_polish_20261228.py` 69/69 · `test_mobile.py` 13/13
+- `test_stone_unarmed_20261228.py` 44/44 · `test_quickslot_potion_20261228.py` 35/35 · `test_red_balance_20261228.py` **18/18**
+  - 레드: jwindup→jump(최고 45.6px)→shock 발동, shockmark(46)·shock(red·46) fx, 피해 28·넉백 24px, 돌진↔점프 번갈아, 정사각형 22×22 유지(모든 상태), 블랙 레드 24×24
+  - 옐로우 최대 HP 100 / 교환 1→3 / 합성 3→1(2개 이하면 비활성) / 분해 1→2 / 권장 Lv.10 표시
+  - 물약: 하위 HP 물약 · 20G · 최대 HP 10%(50→60) · 쿨타임 5초(재사용 차단 토스트·슬롯 conic-gradient·남은 초·5초 뒤 재사용)
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `red_jump_telegraph*.png`, `red_shockwave*.png`, `yellow_hp_100.png`, `exchange_3_stones.png`, `synth3_decomp2_*.png`, `potion_cooldown_slot.png`, `boss_sign_recommend_lv10.png`, `quickslot_*.png`, `mobile_quick_slots*.png`.

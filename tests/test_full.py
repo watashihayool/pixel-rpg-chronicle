@@ -70,7 +70,7 @@ with sync_playwright() as p:
       for (const n in cost) { const got=['COMMON','UNCOMMON','RARE','EPIC','LEGEND'].map(k=>E.stoneCost(+n,C[k])); if (JSON.stringify(got)!==JSON.stringify(cost[n])) out.errs.push('cost '+n+' '+got); }
       // 몬스터 수치
       const M = CFG.MONSTERS;
-      const wantM = {green:[90,12,1.8,3,10],yellow:[70,24,2.5,6,12],red:[300,40,2.4,15,15],shard:[24,9,1.5,0],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
+      const wantM = {green:[90,12,1.8,3,10],yellow:[100,24,2.5,6,12],red:[300,40,2.4,15,15],shard:[24,9,1.5,0],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
       for (const k in wantM) { const w=wantM[k], m=M[k]; if (!m || m.hp!==w[0]||m.atk!==w[1]||m.interval!==w[2]||m.exp!==w[3]) out.errs.push('monster '+k+' '+JSON.stringify(m)); }
       if (M.king.landDmg!==52||M.king.shockDmg!==30) out.errs.push('king dmg');
       if (M.shard.respawn) out.errs.push('shard respawn');
@@ -78,8 +78,8 @@ with sync_playwright() as p:
       const I = CFG.ITEMS;
       if (I.slime_green.price!==3||I.slime_yellow.price!==6||I.slime_red.price!==15||I.shiny_green.price!==30||I.shiny_yellow.price!==60||I.shiny_red.price!==150) out.errs.push('item price');
       if (CFG.SHINY_CHANCE!==0.05) out.errs.push('shiny 5%');
-      if (CFG.PLAYER.potionHealPct!==0.3||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
-      if (CFG.POTION.price!==20) out.errs.push('potion price '+CFG.POTION.price);
+      if (CFG.PLAYER.potionHealPct!==0.1||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
+      if (CFG.POTION.price!==20||CFG.POTION.name!=='하위 HP 물약'||CFG.POTION.healPct!==0.1||CFG.POTION.cooldown!==5) out.errs.push('potion spec');
       const cost1to5=[1,2,3,4,5].map(n=>E.stoneCost(n,1)); if (JSON.stringify(cost1to5)!==JSON.stringify([1,2,3,4,5])) out.errs.push('cost 1..5 '+cost1to5);
       if (CFG.WEAPONS.STICK.atk!==5||CFG.WEAPONS.STICK.grade!=='BASIC') out.errs.push('stick');
       return out;
@@ -167,7 +167,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setHp(50)"); page.wait_for_timeout(100)
     page.keyboard.press('1'); page.wait_for_timeout(200)
     s = st()
-    check('물약 사용(단축키 1): 최대 HP 30% 회복 (50→80), 소지 4→3', abs(s['hp'] - 80) < 0.01 and s['potions'] == 3, (s['hp'], s['potions']))
+    check('물약 사용(단축키 1): 최대 HP의 10% 회복 (50→60), 소지 4→3 · 쿨타임 5초', abs(s['hp'] - 60) < 6 and s['potions'] == 3 and ev("__SLIME__.Engine.P.potionCd") > 4.0, (s['hp'], s['potions']))
 
     # ============ 5. 기본 공격 · 스킬 ============
     ev("__SLIME__.Engine.debug.warp('meadow', 560)"); page.wait_for_timeout(500)
@@ -215,10 +215,10 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.setPos(566); __SLIME__.Engine.P.facing = -1; __SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.attack()")
     page.wait_for_timeout(100)
     s = st()
-    check('바라보는 방향 기준 공격 (왼쪽 응시 → 오른쪽 몬스터 미적중)', s['monsters']['yellow_B']['hp'] == 70, s['monsters']['yellow_B']['hp'])
+    check('바라보는 방향 기준 공격 (왼쪽 응시 → 오른쪽 몬스터 미적중)', s['monsters']['yellow_B']['hp'] == 100, s['monsters']['yellow_B']['hp'])
     ev("__SLIME__.Engine.P.facing = 1; __SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.attack()")
     page.wait_for_timeout(100)
-    check('오른쪽 응시 → 옐로우 적중', st()['monsters']['yellow_B']['hp'] < 70)
+    check('오른쪽 응시 → 옐로우 적중', st()['monsters']['yellow_B']['hp'] < 100)
 
     # ============ 6. 몬스터 개별 리스폰 · 상태 유지 ============
     ev("__SLIME__.Engine.debug.hurt('green_A', 999)")
@@ -409,10 +409,10 @@ with sync_playwright() as p:
     check('대장장이 패널: 강화/교환 탭 표시', page.is_visible('.m-tab'))
     page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(120)
     nsh2 = st()['items']['shiny_green']; st0 = st()['stones']['common']
-    check('⑤ 교환 UI: 빛나는 전리품 1개 → 강화석 10개 표시', '빛나는 전리품 1개' in page.inner_text('#modal-body') and '강화석 10개' in page.inner_text('#modal-body'))
+    check('⑤ 교환 UI: 빛나는 전리품 1개 → 강화석 3개 표시', '빛나는 전리품 1개' in page.inner_text('#modal-body') and '강화석 3개' in page.inner_text('#modal-body'))
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(150)
     s = st()
-    check('⑤ 빛나는 전리품 1개 → 일반 강화석 10개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 10, (nsh2, s['items']['shiny_green'], s['stones']))
+    check('⑤ 빛나는 전리품 1개 → 일반 강화석 3개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 3, (nsh2, s['items']['shiny_green'], s['stones']))
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 15. 대장장이: 무기 강화 (+1~+10, 확률/파괴, 공식) ============

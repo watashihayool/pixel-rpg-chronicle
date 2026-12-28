@@ -241,6 +241,11 @@ button { font-family: inherit; cursor: pointer; }
 .quick-slot.empty::after { content: ''; position: absolute; inset: 0.32em; border: 0.1em dashed #bfa274; }
 .quick-slot.empty .quick-img, .quick-slot.empty .quick-count { display: none !important; }
 .quick-slot.zero .quick-img { opacity: 0.45; filter: grayscale(0.5); }
+.quick-slot .cd-text { padding-top: 0.2em; font-size: 0.78em; }
+.quick-slot .cd-overlay { z-index: 4; }
+.quick-slot .quick-count { z-index: 5; }
+.quick-slot .quick-key { z-index: 5; }
+.quick-slot .quick-img { position: relative; z-index: 1; }
 
 #bottom-dock {
   position: absolute; left: 50%; bottom: 0.5em; transform: translateX(-50%);

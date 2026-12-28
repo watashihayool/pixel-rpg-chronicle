@@ -9,9 +9,9 @@
   /* NPC 6명 (기획서 9절) */
   const NPCS = {
     weapon_merchant: { id: 'weapon_merchant', name: '무기 상인', role: 'shop', x: 118, look: 'weapon', lines: ['BASIC 막대기를 판매하고 있어요! 재고는 무제한이에요.', '막대기는 기본 공격력이 +5 올라가요.'] },
-    blacksmith:      { id: 'blacksmith', name: '대장장이', role: 'smith', x: 246, look: 'smith', lines: ['무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.', '빛나는 전리품 1개만 가져오면 해당 계열 강화석 10개로 바꿔 줄게.'] },
+    blacksmith:      { id: 'blacksmith', name: '대장장이', role: 'smith', x: 246, look: 'smith', lines: ['무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.', '빛나는 전리품 1개만 가져오면 해당 계열 강화석 3개로 바꿔 줄게.'] },
     loot_merchant:   { id: 'loot_merchant', name: '전리품 상인', role: 'loot', x: 382, look: 'loot', lines: ['점액은 내가 다 사줄게. 빛나는 전리품은 값이 10배야!', '칠흑빛 점액은 소중하니까 최소 1개는 남겨 둘게.'] },
-    potion_merchant: { id: 'potion_merchant', name: '물약 상인', role: 'potion', x: 516, look: 'potion', lines: ['체력 회복 물약은 최대 HP의 30%를 회복해 줘요.', '물약은 20골드! 필요한 만큼 얼마든 챙겨 가세요.'] },
+    potion_merchant: { id: 'potion_merchant', name: '물약 상인', role: 'potion', x: 516, look: 'potion', lines: ['하위 HP 물약은 최대 HP의 10%를 회복해 줘요. 쿨타임은 5초!', '물약은 20골드! 필요한 만큼 얼마든 챙겨 가세요.'] },
     villager:        { id: 'villager', name: '마을 주민', role: 'quest', x: 668, look: 'villager', lines: ['요즘 초원 슬라임들이 평소와 다르게 공격적이래요…'] },
     traveler:        { id: 'traveler', name: '여행자', role: 'quest', x: 806, look: 'traveler', lines: ['여기저기 돌아다니는 여행자예요. 습지 쪽 길을 알고 있어요.'] },
   };
@@ -86,6 +86,7 @@
       ],
       signs: [
         { x: 420, y: GY - 76, text: '1-3 붉은 둥지' },
+        { x: 420, y: GY - 64, text: '보스 권장 Lv.10' },
       ],
       spawns: [
         { id: 'red_A', type: 'red', x: 372 }, { id: 'red_B', type: 'red', x: 868 },
@@ -100,6 +101,7 @@
       ],
       signs: [
         { x: 336, y: GY - 96, text: '왕의 영역' },
+        { x: 336, y: GY - 82, text: '권장 레벨 Lv.10' },
       ],
       spawns: [],
       sealedGateX: 628,

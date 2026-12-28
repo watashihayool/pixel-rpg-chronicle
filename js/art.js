@@ -79,6 +79,7 @@
    * 모션에서도 네모난 외형을 유지한다.
    */
   function drawSquareSlime(ctx, x, footY, jy, w0, h0, c, facing, t, hitFlash, state, stateT, burn, hornColor) {
+    // 어떤 상태(예고·점프·착지)에서도 정사각형 실루엣(w0×h0)을 그대로 유지한다
     const w = hitFlash > 0.07 ? w0 + 2 : w0, h = hitFlash > 0.07 ? h0 - 2 : h0;
     const cx = Math.round(x) + (hitFlash > 0 ? (Math.floor(hitFlash * 90) % 2 ? 1 : -1) : 0);
     const fy = Math.round(footY + jy);
@@ -126,6 +127,14 @@
     if (state === 'windup') {
       if (Math.floor(t * 20) % 2 === 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,0.35)');
       R(ctx, cx - 2, y0 - 11, 4, 4, '#ffd94a'); R(ctx, cx - 1, y0 - 12, 2, 1, '#ffd94a');
+    }
+    if (state === 'jwindup') { // 점프 충격파 예고: 웅크림 + 붉은 깜빡임 + 아래 화살표
+      if (Math.floor(t * 20) % 2 === 0) R(ctx, x0, y0, w, h, 'rgba(255,120,90,0.42)');
+      R(ctx, cx - 2, y0 - 12, 4, 4, '#ff5a4a'); R(ctx, cx - 4, y0 - 9, 8, 2, '#ff5a4a');
+      R(ctx, cx - 1, y0 - 15, 2, 3, '#ff5a4a');
+    }
+    if (state === 'shock') { // 착지 직후 반짝임
+      if (Math.floor(t * 24) % 2 === 0) R(ctx, x0, y0, w, h, 'rgba(255,200,150,0.3)');
     }
     if (hitFlash > 0) R(ctx, x0, y0, w, h, 'rgba(255,255,255,' + (hitFlash > 0.08 ? 0.78 : 0.5) + ')');
     if (burn) { R(ctx, x0 + 2, y0 - 4, 3, 2, '#ff9a3c'); R(ctx, x0 + w - 6, y0 - 6, 2, 2, '#ffd94a'); }
@@ -253,15 +262,32 @@
     const pr = Math.min(1, fx.t / (fx.life * 0.75));
     const rad = fx.radius * pr;
     const x = Math.round(fx.x), y = GY;
-    const col = Math.floor(fx.t * 30) % 2 === 0 ? '#ffd94a' : '#ff8a4a';
-    const n = 18;
+    const col = fx.red
+      ? (Math.floor(fx.t * 30) % 2 === 0 ? '#ff5a4a' : '#ff9a3c')
+      : (Math.floor(fx.t * 30) % 2 === 0 ? '#ffd94a' : '#ff8a4a');
+    const n = fx.red ? 14 : 18;
     for (let i = 0; i < n; i++) {
       const ang = Math.PI * (i / (n - 1));
       const px = x + Math.cos(ang) * rad, py = y - Math.sin(ang) * rad * 0.5;
       R(ctx, px - 1, py - 1, 3, 3, col);
     }
     // 바닥 먼지
-    R(ctx, x - rad, y - 3, rad * 2, 2, 'rgba(255,220,160,0.5)');
+    R(ctx, x - rad, y - 3, rad * 2, 2, fx.red ? 'rgba(255,140,110,0.55)' : 'rgba(255,220,160,0.5)');
+  }
+
+  // 레드 계열 점프 충격파 착지 지점 예고 (붉은 바닥 충격파 예고선/링 + 진행 채움 + 낙하 화살표)
+  function drawShockMark(ctx, fx) {
+    const x = Math.round(fx.x), r = fx.radius || 46;
+    const pr = Math.max(0, Math.min(1, fx.t / fx.life));
+    const blink = Math.floor(fx.t * 16) % 2 === 0;
+    const col = blink ? 'rgba(255,70,60,0.92)' : 'rgba(255,160,80,0.8)';
+    // 바닥 좌우 충격파 예고선 (퍼질 범위)
+    R(ctx, x - r, GY - 2, r * 2, 3, col);
+    R(ctx, x - r, GY - 5, 8, 2, col); R(ctx, x + r - 8, GY - 5, 8, 2, col);
+    R(ctx, x - r + 8, GY - 5, Math.max(2, Math.round((r * 2 - 16) * pr)), 2, blink ? '#ffe066' : '#ffb37a');
+    // 착지 지점 표식 (위에서 내려오는 화살표)
+    R(ctx, x - 2, GY - 18, 4, 5, col); R(ctx, x - 5, GY - 13, 10, 2, col);
+    R(ctx, x - 1, GY - 24, 2, 6, col);
   }
 
   /* ============================================================
@@ -965,7 +991,7 @@
   }
 
   global.SL.Art = {
-    R, drawSlime, drawShard, drawKing, drawShockFx, drawPlayer, drawNpc, drawNpcProps,
+    R, drawSlime, drawShard, drawKing, drawShockFx, drawShockMark, drawPlayer, drawNpc, drawNpcProps,
     drawSky, drawHills, drawGround, drawPlatform, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon,

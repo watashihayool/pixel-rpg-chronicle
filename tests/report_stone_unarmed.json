@@ -1,6 +1,6 @@
 {
- "passed": 45,
- "total": 45,
+ "passed": 44,
+ "total": 44,
  "results": [
   [
    "① 강화석 5종 정의: 일반·정제·희귀·영웅·전설 / 별 1~5",
@@ -13,9 +13,9 @@
    "({'grade': 'BASIC', 'stars': 0, 'm': 1}, [True, True, True, True, True], {'BASIC': 1, 'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 4, 'LEGEND': 5})"
   ],
   [
-   "① 합성·분해 규칙 상수: 합성 5개→1개 · 분해 1개→2개 (5개 반환 금지)",
+   "① 합성·분해 규칙 상수: 합성 3개→1개 · 분해 1개→2개 (5개 반환 금지)",
    true,
-   "{'synthSame': 5, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}"
+   "{'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}"
   ],
   [
    "② 새 게임: 막대기 자동 장착 → 무기 스킬 슬롯이 비어 있지 않음(아이콘·배지 표시)",
@@ -50,7 +50,7 @@
   [
    "② 재장착 후 무기 스킬 슬롯 클릭 → 스킬 발동 + 시계형 쿨타임(conic-gradient · 남은 초 · cooling)",
    true,
-   "{'cd': 3.3333, 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 17.1deg, rgba(10, 8, 18, 0.86) 17.1deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '3.3', 'td': 'flex', 'cooling': True}"
+   "{'cd': 3.333300000000001, 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 17.1deg, rgba(10, 8, 18, 0.86) 17.1deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '3.3', 'td': 'flex', 'cooling': True}"
   ],
   [
    "③ 인벤토리 강화석 5종 슬롯: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★ 표시",
@@ -65,7 +65,7 @@
   [
    "③ 강화석 툴팁: 이름·★★★★·사용 가능(별 4개 이하 무기)·보유·용도 표시",
    true,
-   "영웅 강화석 | 강화석 ★★★★ | 별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 10개를 받을 수 있어요. | 보유 | ×4 | 사용 가능 | 별 4개 이하 무기 | 용도 | 대장장이에게 무기 강화 재료로 사용 | 단"
+   "영웅 강화석 | 강화석 ★★★★ | 별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요. | 보유 | ×4 | 사용 가능 | 별 4개 이하 무기 | 용도 | 대장장이에게 무기 강화 재료로 사용 | 단축"
   ],
   [
    "③ 강화 UI: 강화석 5종 목록(별 표시) + 기본 선택 = 보유 중 사용 가능한 가장 낮은 별(정제 ★★) · 일반(×0)은 비활성",
@@ -125,37 +125,32 @@
   [
    "④ 강화석 합성·분해 탭: 5종 행 + 별 표시 · 일반은 합성만 / 전설은 분해만 / 중간 3종은 둘 다",
    true,
-   "[('common', {'dis': False, 'txt': '합성 5개→1개'}, None), ('uncommon', {'dis': False, 'txt': '합성 5개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('rare', {'dis': True, 'txt': '합성 5개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('epic', {'dis': True, 'txt': '합성 5개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('legend', None, {'dis': False, 'txt': '분해 1개→2개'})]"
+   "[('common', {'dis': False, 'txt': '합성 3개→1개'}, None), ('uncommon', {'dis': False, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('rare', {'dis': False, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('epic', {'dis': True, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('legend', None, {'dis': False, 'txt': '분해 1개→2개'})]"
   ],
   [
-   "④ 버튼 문구: 합성 5개→1개 · 분해 1개→2개 (설명 문구 없이 간결)",
+   "④ 버튼 문구: 합성 3개→1개 · 분해 1개→2개 (설명 문구 없이 간결)",
    true,
-   "('합성 5개→1개', '분해 1개→2개')"
+   "('합성 3개→1개', '분해 1개→2개')"
   ],
   [
-   "④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (희귀 3<5 합성 불가 · 영웅 2<5 불가)",
+   "④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (영웅 2<3 합성 불가 · 희귀 3은 합성 가능)",
    true,
-   "[('common', False, None), ('uncommon', False, False), ('rare', True, False), ('epic', True, False), ('legend', None, False)]"
+   "[('common', False, None), ('uncommon', False, False), ('rare', False, False), ('epic', True, False), ('legend', None, False)]"
   ],
   [
-   "④ 합성: 일반 강화석 5개 → 정제 강화석 1개 (일반 6→1 · 정제 5→6)",
+   "④ 합성: 일반 강화석 3개 → 정제 강화석 1개 (일반 6→3 · 정제 5→6)",
    true,
-   "({'common': 6, 'uncommon': 5, 'rare': 3, 'epic': 2, 'legend': 1}, {'common': 1, 'uncommon': 6, 'rare': 3, 'epic': 2, 'legend': 1})"
+   "({'common': 6, 'uncommon': 5, 'rare': 3, 'epic': 2, 'legend': 1}, {'common': 3, 'uncommon': 6, 'rare': 3, 'epic': 2, 'legend': 1})"
   ],
   [
    "④ 합성 성공 토스트 표시",
    true,
-   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 5개 → 정제 강화석 1개"
+   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 3개 → 정제 강화석 1개"
   ],
   [
-   "④ 합성 후 일반 1개 남음 → 합성 버튼 비활성",
+   "④ 일반 2개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음",
    true,
-   "True"
-  ],
-  [
-   "④ 일반 4개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음",
-   true,
-   "(True, {'ok': False, 'reason': 'stones', 'need': 5, 'stone': 'common'})"
+   "(True, {'ok': False, 'reason': 'stones', 'need': 3, 'stone': 'common'})"
   ],
   [
    "④ 경계: 전설(최상) 합성 불가 · 일반(최하) 분해 불가",
@@ -170,7 +165,7 @@
   [
    "④ 분해 성공 토스트 표시 (1개 → 2개)",
    true,
-   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 5개 → 정제 강화석 1개 | 정제 강화석 1개 → 일반 강화석 2개"
+   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 3개 → 정제 강화석 1개 | 정제 강화석 1개 → 일반 강화석 2개"
   ],
   [
    "④ 정제 0개: 분해 버튼 비활성 · 엔진 분해 거부(stones) · 일반 2개 유지",
@@ -178,14 +173,14 @@
    "(True, {'ok': False, 'reason': 'stones', 'need': 1, 'stone': 'uncommon'})"
   ],
   [
-   "④ 왕복 검증: 일반 5 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)",
+   "④ 왕복 검증: 일반 3 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)",
    true,
    "{'common': 2, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
   ],
   [
-   "④ 영웅 5 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)",
+   "④ 영웅 3 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)",
    true,
-   "{'a': {'ok': True, 'from': 'epic', 'to': 'legend', 'used': 5, 'got': 1}, 'mid': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 1}, 'b': {'ok': True, 'from': 'legend', 'to': 'epic', 'used': 1, 'got': 2}, 'stones': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 2, 'legend': 0}}"
+   "{'a': {'ok': True, 'from': 'epic', 'to': 'legend', 'used': 3, 'got': 1}, 'mid': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 1}, 'b': {'ok': True, 'from': 'legend', 'to': 'epic', 'used': 1, 'got': 2}, 'stones': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 2, 'legend': 0}}"
   ],
   [
    "데스크톱 콘솔 에러 0건",
@@ -213,12 +208,12 @@
    "([{'key': 'common', 'stars': '★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'uncommon', 'stars': '★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'rare', 'stars': '★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'epic', 'stars': '★★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'legend', 'stars': '★★★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}], False, True)"
   ],
   [
-   "⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(5개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0",
+   "⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(3개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0",
    true,
-   "[('common', True, False, [('합성 5개→1개', False, True)]), ('uncommon', True, False, [('합성 5개→1개', False, True), ('분해 1개→2개', False, True)]), ('rare', True, False, [('합성 5개→1개', False, True), ('분해 1개→2개', False, True)]), ('epic', True, False, [('합성 5개→1개', False, True), ('분해 1개→2개', False, True)]), ('legend', True, False, [('분해 1개→2개', False, True)])]"
+   "[('common', True, False, [('합성 3개→1개', False, True)]), ('uncommon', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('rare', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('epic', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('legend', True, False, [('분해 1개→2개', False, True)])]"
   ],
   [
-   "⑤ 모바일 합성 버튼 탭: 일반 5 → 정제 1",
+   "⑤ 모바일 합성 버튼 탭: 일반 3 → 정제 1",
    true,
    "{'common': 0, 'uncommon': 1, 'rare': 0, 'epic': 0, 'legend': 0}"
   ],
@@ -228,5 +223,5 @@
    "([], [])"
   ]
  ],
- "time": "2026-12-28 14:30:52"
+ "time": "2026-12-28 15:00:17"
 }

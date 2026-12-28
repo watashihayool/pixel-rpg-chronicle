@@ -168,7 +168,9 @@
       R2(ctx, px - 1, py - 2, 1, 2, '#e8ffe0');
       ctx.globalAlpha = 1;
     } else if (fx.type === 'shock') {
-      Art.drawShockFx(ctx, fx);
+      Art.drawShockFx(ctx, Object.assign({}, fx, { x: x }));
+    } else if (fx.type === 'shockmark') {
+      Art.drawShockMark(ctx, Object.assign({}, fx, { x: x }));
     }
   }
 

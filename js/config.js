@@ -16,7 +16,7 @@
     GAME_SUBTITLE: '초록샘의 왕',        // 부제 (표시용)
     TOWN_NAME: '초록샘 마을',             // 마을 이름 (확정 여부 미정)
     STICK_PRICE: 50,                      // 무기 상점: 막대기 가격
-    POTION_PRICE: 20,                     // 물약 상점: 체력 회복 물약 가격
+    POTION_PRICE: 20,                     // 물약 상점: 하위 HP 물약 가격
     BASIC_ENHANCE_STONE: 'common',        // BASIC(막대기)가 쓰는 강화석 종류
     BASIC_ENHANCE_COEFF: 1,               // BASIC(막대기) 강화석 소모 계수
     STICK_SKILL: {                        // 막대기 우클릭 고유 스킬
@@ -37,7 +37,7 @@
     SHINY_BLACK_PRICE: 1000,              // 빛나는 칠흑빛 점액 판매가 (일반가 ×10)
     BLACK_SLIME_PROTECT_MIN: 1,           // 칠흑빛 점액 최소 보호 수량 (판매 금지)
     SHINY_EXCHANGE_INPUT: 1,              // 빛나는 전리품 소모 수량 (1개)
-    SHINY_EXCHANGE_STONES: 10,            // 빛나는 전리품 1개 → 해당 계열 강화석 10개
+    SHINY_EXCHANGE_STONES: 3,             // 빛나는 전리품 1개 → 해당 계열 강화석 3개
     SHINY_STONE_FAMILY: {                 // "해당 계열 강화석" 매핑 (미정)
       shiny_green: 'common',
       shiny_yellow: 'uncommon',
@@ -59,7 +59,7 @@
     atkSpeed: 1,                       // 초당 1회
     moveSpeedTiles: 4,                 // 초당 4타일
     jumpTiles: 2.5,                    // 점프 높이 약 2.5타일
-    potionHealPct: 0.30,               // 최대 HP의 30%
+    potionHealPct: 0.10,               // 최대 HP의 10%
     potionMax: Infinity,               // 물약 소지량 제한 없음 (무제한)
     maxLevel: 15,
     invulnMs: 650,
@@ -137,10 +137,10 @@
   };
   // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개 무기까지 강화할 수 있는 기본 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 10개로 바꿔 줘요.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개 이하 무기를 강화할 수 있는 정제된 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 빛나는 황색빛 점액 1개로 10개를 받을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개 이하 무기를 강화할 수 있는 희귀 강화석. 빛나는 적색빛 점액 1개로 10개를 받을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 10개를 받을 수 있어요.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개 무기까지 강화할 수 있는 기본 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 3개로 바꿔 줘요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개 이하 무기를 강화할 수 있는 정제된 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 빛나는 황색빛 점액 1개로 3개를 받을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개 이하 무기를 강화할 수 있는 희귀 강화석. 빛나는 적색빛 점액 1개로 3개를 받을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요.' },
     legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개 이하 무기 — 어떤 무기에든 쓸 수 있는 가장 귀한 전설 강화석이에요.' },
   };
   // 강화 별 규칙: 무기 별 수(m) ≤ 강화석 별 수(n) 이면 강화 가능.
@@ -150,10 +150,10 @@
     const it = STONES[stoneKey];
     return !!(def && it && it.stars >= weaponStars(def));
   }
-  // 강화석 합성·분해 규칙: 같은 단계 5개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
-  // (5 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
+  // 강화석 합성·분해 규칙: 같은 단계 3개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
+  // (3 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
   const STONE_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legend'];
-  const STONE_RULES = { synthSame: 5, synthOut: 1, decompSame: 1, decompOut: 2 };
+  const STONE_RULES = { synthSame: 3, synthOut: 1, decompSame: 1, decompOut: 2 };
   const WEAPONS = {
     STICK: {
       id: 'STICK', name: '막대기', grade: 'BASIC', stars: 0,
@@ -176,14 +176,14 @@
    */
   const MONSTERS = {
     green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' },
-    yellow:   { name: '옐로우 슬라임', hp: 70,  atk: 24, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
-    red:      { name: '레드 슬라임',  hp: 300, atk: 40, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4 },
+    yellow:   { name: '옐로우 슬라임', hp: 100, atk: 24, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
+    red:      { name: '레드 슬라임',  hp: 300, atk: 40, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 30, shockRadius: 46 },
     shard:    { name: '레드 슬라임 분열체', hp: 24, atk: 9, interval: 1.5, exp: 0, drop: null, respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
     king:     { name: '킹 슬라임',    hp: 1200, atk: 52, interval: 4.5, exp: 100, drop: 'slime_black', respawn: 300, isBoss: true,
                 landDmg: 52, shockDmg: 30, shockRadius: 92 },
     b_green:  { name: '블랙 그린',    hp: 300, atk: 22, interval: 1.8, exp: 0,  drop: 'slime_green',  speed: 28, aggro: 320, kind: 'melee', black: true },
     b_yellow: { name: '블랙 옐로우',  hp: 250, atk: 28, interval: 2.3, exp: 0,  drop: 'slime_yellow', speed: 24, aggro: 360, kind: 'ranged', black: true },
-    b_red:    { name: '블랙 레드',    hp: 450, atk: 40, interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true },
+    b_red:    { name: '블랙 레드',    hp: 450, atk: 40, interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true, shockDmg: 30, shockRadius: 50 },
     b_shard:  { name: '블랙 레드 분열체', hp: 50, atk: 12, interval: 1.5, exp: 0, drop: null, speed: 68, aggro: 300, kind: 'melee', square: true, isShard: true, black: true },
   };
 
@@ -198,16 +198,16 @@
     slime_black: { key: 'slime_black', name: '칠흑빛 점액', price: PROVISIONAL.BLACK_SLIME_PRICE, shinyDrop: 'shiny_black', color: '#2b2b3a', dark: '#5a4a8a', protectedMin: PROVISIONAL.BLACK_SLIME_PROTECT_MIN, kind: '전리품',
       desc: '킹 슬라임을 쓰러뜨리면 얻는 칠흑빛 점액. 봉인된 길을 여는 데 꼭 필요해서 최소 1개는 판매할 수 없게 보호돼요.' },
     shiny_green: { key: 'shiny_green', name: '빛나는 녹색빛 점액', price: 30,  shinyOf: 'slime_green',  stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_green,  color: '#9cff7a', dark: '#3fa23a', shiny: true, kind: '빛나는 전리품',
-      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '가끔 몬스터에게서 나오는 반짝이는 녹색 점액. 대장장이에게 가져가면 일반 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_yellow:{ key: 'shiny_yellow',name: '빛나는 황색빛 점액', price: 60,  shinyOf: 'slime_yellow', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_yellow, color: '#fff08a', dark: '#c99a1e', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '반짝이는 황색 점액. 대장장이에게 가져가면 정제 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_red:   { key: 'shiny_red',   name: '빛나는 적색빛 점액', price: 150, shinyOf: 'slime_red',    stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_red,    color: '#ff8a70', dark: '#9c2e24', shiny: true, kind: '빛나는 전리품',
-      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_black, color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
-      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+      desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
-  const POTION = { key: 'potion', name: '체력 회복 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.30, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 30%를 회복해요. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
+  const POTION = { key: 'potion', name: '하위 HP 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.10, cooldown: 5, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 10%를 회복해요. 쿨타임 5초. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
 
   /* ---------- 지역 (기획서 3절) ---------- */
   const MAPS = {
@@ -229,7 +229,7 @@
       reward: { stones: { common: 3 } } },
     { id: 'mq2', title: '수상한 슬라임',   desc: '초원에서 슬라임들이 평소와 다르게 행동하고 있어. 1-1 초원, 1-2 습지, 1-3 붉은 둥지를 탐사해 이상 행동을 조사하자.', target: 3, explore: ['meadow', 'swamp', 'nest'],
       reward: { gold: 80, stones: { common: 5, uncommon: 1 } } },
-    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자.', target: 1,
+    { id: 'mq3', title: '초원의 왕',       desc: '초원 깊숙한 곳, 왕의 영역에서 킹 슬라임을 처치하고 칠흑빛 점액을 얻자. (권장 레벨 Lv.10)', target: 1,
       reward: { gold: 150, stones: { uncommon: 3, rare: 2 } } },
     { id: 'mq4', title: '새로운 길',       desc: '칠흑빛 점액으로 왕의 영역 끝 봉인된 길을 열자.', target: 1,
       reward: { gold: 300, stones: { epic: 2, legend: 1 } } },

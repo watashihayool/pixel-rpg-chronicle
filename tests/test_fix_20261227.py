@@ -75,7 +75,7 @@ with sync_playwright() as p:
       push(CFG.WEAPONS.STICK.grade === 'BASIC' && CFG.WEAPONS.STICK.stars === 0 && CFG.WEAPONS.STICK.atk === 5, 'stick BASIC');
       push(CFG.GRADES.BASIC.stars === 0 && CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.UNCOMMON.stars === 2 && CFG.GRADES.RARE.stars === 3 && CFG.GRADES.EPIC.stars === 4 && CFG.GRADES.LEGEND.stars === 5, 'grade stars');
       // ⑤ 빛나는 전리품 교환 상수: 1개 → 10개
-      push(P.SHINY_EXCHANGE_INPUT === 1 && P.SHINY_EXCHANGE_STONES === 10, 'shiny exchange 1->10');
+      push(P.SHINY_EXCHANGE_INPUT === 1 && P.SHINY_EXCHANGE_STONES === 3, 'shiny exchange 1->3');
       push(CFG.SHINY_CHANCE === 0.05, 'shiny chance 5%');
       // 빛나는 전리품 판매가 = 일반가 ×10
       const I = CFG.ITEMS;
@@ -88,7 +88,7 @@ with sync_playwright() as p:
       // ⑧ 스폰·리스폰 상수
       push(M.green.respawn === 10 && M.yellow.respawn === 12 && M.red.respawn === 15 && M.king.respawn === 300, 'respawn constants');
       push(M.green.hp === 90 && M.green.atk === 12 && M.green.interval === 1.8 && M.green.exp === 3, 'green stats');
-      push(M.yellow.hp === 70 && M.yellow.atk === 24 && M.yellow.interval === 2.5 && M.yellow.exp === 6, 'yellow stats');
+      push(M.yellow.hp === 100 && M.yellow.atk === 24 && M.yellow.interval === 2.5 && M.yellow.exp === 6, 'yellow stats');
       push(M.red.hp === 300 && M.red.atk === 40 && M.red.interval === 2.4 && M.red.exp === 15 && M.red.split === 4, 'red stats');
       push(M.shard.hp === 24 && M.shard.atk === 9 && M.shard.interval === 1.5 && M.shard.exp === 0, 'shard stats');
       push(M.king.hp === 1200 && M.king.atk === 52 && M.king.interval === 4.5 && M.king.exp === 100 && M.king.landDmg === 52 && M.king.shockDmg === 30, 'king stats');
@@ -410,7 +410,7 @@ with sync_playwright() as p:
     g2 = st()['items']
     check('⑤ 빛나는 전리품 드롭 확률 5% 유지 (0.049 → 획득 / 0.051 → 미획득)', g1['shiny_green'] - g0['shiny_green'] == 1 and g2['shiny_green'] == g1['shiny_green'], (g0['shiny_green'], g1['shiny_green'], g2['shiny_green']))
 
-    # 빛나는 전리품 1개 → 강화석 10개 교환 (계열별) + 교환 UI
+    # 빛나는 전리품 1개 → 강화석 3개 교환 (계열별) + 교환 UI
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
     fam = [('shiny_green', 'common'), ('shiny_yellow', 'uncommon'), ('shiny_red', 'rare'), ('shiny_black', 'epic')]
     for k, _ in fam:
@@ -419,16 +419,16 @@ with sync_playwright() as p:
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(120)
     page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(120)
     exc_text = page.inner_text('#modal-body')
-    check('⑤ 대장장이 교환 UI: 「빛나는 전리품 1개 → 해당 계열 강화석 10개」 안내 · 1개 보유 시 교환 버튼 활성', '빛나는 전리품 1개' in exc_text and '강화석 10개' in exc_text and not page.is_disabled('#modal-body [data-exch="shiny_green"]'), exc_text[:90].replace('\n', ' '))
+    check('⑤ 대장장이 교환 UI: 「빛나는 전리품 1개 → 해당 계열 강화석 3개」 안내 · 1개 보유 시 교환 버튼 활성', '빛나는 전리품 1개' in exc_text and '강화석 3개' in exc_text and not page.is_disabled('#modal-body [data-exch="shiny_green"]'), exc_text[:90].replace('\n', ' '))
     shot('fix_15_exchange_ui')
     ok_all = True; exc_detail = []
     for k, stone in fam:
         before = st()
         page.click(f'#modal-body [data-exch="{k}"]'); page.wait_for_timeout(120)
         after = st()
-        good = after['items'][k] == before['items'][k] - 1 and after['stones'][stone] == before['stones'][stone] + 10
+        good = after['items'][k] == before['items'][k] - 1 and after['stones'][stone] == before['stones'][stone] + 3
         ok_all = ok_all and good; exc_detail.append((k, before['items'][k], after['items'][k], before['stones'][stone], after['stones'][stone]))
-    check('⑤ 빛나는 전리품 1개 소모 → 해당 계열 강화석 10개 지급 (녹색→일반 / 황색→정제 / 적색→희귀 / 칠흑→영웅)', ok_all, exc_detail)
+    check('⑤ 빛나는 전리품 1개 소모 → 해당 계열 강화석 3개 지급 (녹색→일반 / 황색→정제 / 적색→희귀 / 칠흑→영웅)', ok_all, exc_detail)
     check('⑤ 교환 후 0개 → 교환 버튼 비활성', page.is_disabled('#modal-body [data-exch="shiny_green"]') and page.is_disabled('#modal-body [data-exch="shiny_black"]'))
     ev("__SLIME__.UI.closeModal()")
 
@@ -519,7 +519,7 @@ with sync_playwright() as p:
     t = st()['monsters']['yellow_B']['respawnAt'] - int(time.time() * 1000)
     ev("__SLIME__.Engine.debug.setRespawn('yellow_B', 100)"); page.wait_for_timeout(350)
     s = st()
-    check('⑤ 옐로우 개체 리스폰(12초) · 원래 위치(590) 복귀 · HP 70', 11500 <= t <= 12200 and s['monsters']['yellow_B']['alive'] and abs(s['monsters']['yellow_B']['x'] - 590) <= 3 and s['monsters']['yellow_B']['hp'] == 70, (t, s['monsters']['yellow_B']))
+    check('⑤ 옐로우 개체 리스폰(12초) · 원래 위치(590) 복귀 · HP 100', 11500 <= t <= 12200 and s['monsters']['yellow_B']['alive'] and abs(s['monsters']['yellow_B']['x'] - 590) <= 3 and s['monsters']['yellow_B']['hp'] == 100, (t, s['monsters']['yellow_B']))
     ev("__SLIME__.Engine.debug.warp('nest', 900)"); page.wait_for_timeout(150)
     ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(100)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24); __SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(100)
@@ -595,7 +595,7 @@ with sync_playwright() as p:
     CL[5] = passed('그린 개체별 독립 리스폰') and passed('옐로우 개체 리스폰') and passed('레드 개체 리스폰') and passed('킹 슬라임 5분(300초) 리스폰')
     CL[6] = passed('레드 B 분열: 4분열체 등장') and passed('레드 슬라임 정사각형 실루엣') and passed('레드 분열체: 작은 정사각형') and passed('분열체 4개체 구분 배치')
     CL[7] = passed('레드 B 분열: 4분열체 등장') and passed('분열체 3마리 처치까지') and passed('분열체 4마리 모두 처치 시점에 원본 보상 1회') and passed('분열체 개별 EXP·전리품 없음')
-    CL[8] = passed('빛나는 전리품 1개 소모 → 해당 계열 강화석 10개 지급')
+    CL[8] = passed('빛나는 전리품 1개 소모 → 해당 계열 강화석 3개 지급')
     CL[9] = passed('2페이즈 진입 → 단일 0% 바 대신') and passed('블랙 레드 분열 → 남은 분열체 수') and passed('분열체 1마리 처치 즉시') and passed('분열체 3마리 처치 즉시') and passed('분열체 전멸 반영') and passed('마지막 블랙 슬라임 처치')
     CL[10] = passed('선행 퀘스트 미완료 시') and passed('보스를 먼저 처치 → 처치 기록') and passed('1-3 방문으로 메인 2 완료') and passed('정상 순서 진행')
     CL[11] = passed('칠흑빛 점액으로 봉인된 길 개방')
@@ -614,7 +614,7 @@ with sync_playwright() as p:
         5: '몬스터가 개체별로 정확한 위치에서 리스폰하는가?',
         6: '레드 슬라임을 처치하면 4개체로 분열하는가?',
         7: '분열체까지 전부 처치해야 원본 개체의 보상이 지급되는가?',
-        8: '빛나는 전리품 1개가 강화석 10개로 교환되는가?',
+        8: '빛나는 전리품 1개가 강화석 3개로 교환되는가?',
         9: '킹 슬라임 2페이즈 체력바가 정상적으로 작동하는가?',
         10: '메인 퀘스트를 순서대로 완료할 수 있는가?',
         11: '칠흑빛 점액으로 봉인된 길을 정상적으로 개방할 수 있는가?',

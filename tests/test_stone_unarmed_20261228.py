@@ -85,7 +85,7 @@ with sync_playwright() as p:
           cfg['stick']['stars'] == 0 and cfg['stick']['m'] == 1 and cfg['can'] == [True, True, True, True, True]
           and [cfg['grades'][g]['m'] for g in ['BASIC', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND']] == [1, 1, 2, 3, 4, 5],
           (cfg['stick'], cfg['can'], {g: cfg['grades'][g]['m'] for g in cfg['grades']}))
-    check('① 합성·분해 규칙 상수: 합성 5개→1개 · 분해 1개→2개 (5개 반환 금지)', cfg['rules'] == {'synthSame': 5, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
+    check('① 합성·분해 규칙 상수: 합성 3개→1개 · 분해 1개→2개 (5개 반환 금지)', cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
 
     # ============================================================
     # B. 맨손: 무기 스킬 슬롯 빈칸 + 무발동 / 재장착 복구
@@ -330,36 +330,33 @@ with sync_playwright() as p:
           and all(cr[k]['synth'] and cr[k]['decomp'] for k in ['uncommon', 'rare', 'epic'])
           and '★' in cr['common']['name'] and '★★★★★' in cr['legend']['name'] and not comb['overflowX'],
           [(x['key'], x['synth'], x['decomp']) for x in comb['rows']])
-    check('④ 버튼 문구: 합성 5개→1개 · 분해 1개→2개 (설명 문구 없이 간결)',
-          cr['common']['synth']['txt'].replace(' ', '') == '합성5개→1개' and cr['uncommon']['decomp']['txt'].replace(' ', '') == '분해1개→2개'
+    check('④ 버튼 문구: 합성 3개→1개 · 분해 1개→2개 (설명 문구 없이 간결)',
+          cr['common']['synth']['txt'].replace(' ', '') == '합성3개→1개' and cr['uncommon']['decomp']['txt'].replace(' ', '') == '분해1개→2개'
           and '에너지' not in comb['txt'] and '확률' not in comb['txt'],
           (cr['common']['synth']['txt'], cr['uncommon']['decomp']['txt']))
-    check('④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (희귀 3<5 합성 불가 · 영웅 2<5 불가)',
-          (not cr['common']['synth']['dis']) and (not cr['uncommon']['synth']['dis']) and cr['rare']['synth']['dis'] and cr['epic']['synth']['dis']
+    check('④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (영웅 2<3 합성 불가 · 희귀 3은 합성 가능)',
+          (not cr['common']['synth']['dis']) and (not cr['uncommon']['synth']['dis']) and (not cr['rare']['synth']['dis']) and cr['epic']['synth']['dis']
           and (not cr['uncommon']['decomp']['dis']) and (not cr['legend']['decomp']['dis']),
           [(x['key'], x['synth'] and x['synth']['dis'], x['decomp'] and x['decomp']['dis']) for x in comb['rows']])
     shot('stone_combine_ui')
     page.locator('.modal-box').screenshot(path=f'{SHOTS}/stone_combine_modal.png')
 
-    # 합성: 일반 5 → 정제 1
+    # 합성: 일반 3 → 정제 1
     b0 = st()
     page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(250)
     b1 = st()
-    check('④ 합성: 일반 강화석 5개 → 정제 강화석 1개 (일반 6→1 · 정제 5→6)',
-          b1['stones']['common'] == b0['stones']['common'] - 5 and b1['stones']['uncommon'] == b0['stones']['uncommon'] + 1,
+    check('④ 합성: 일반 강화석 3개 → 정제 강화석 1개 (일반 6→3 · 정제 5→6)',
+          b1['stones']['common'] == b0['stones']['common'] - 3 and b1['stones']['uncommon'] == b0['stones']['uncommon'] + 1,
           (b0['stones'], b1['stones']))
     toast_txt = ev("document.getElementById('toast-wrap').innerText")
-    check('④ 합성 성공 토스트 표시', '일반 강화석 5개' in toast_txt and '정제 강화석 1개' in toast_txt, toast_txt.replace('\n', ' | '))
-    # 합성 후 일반 1개 → 합성 버튼 다시 비활성
-    dis_after = ev("document.querySelector('#modal-body [data-synth=\"common\"]').disabled")
-    check('④ 합성 후 일반 1개 남음 → 합성 버튼 비활성', dis_after is True, dis_after)
-    # 보유 4개 이하 비활성 (엔진 거부)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones.common = 4; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
+    check('④ 합성 성공 토스트 표시', '일반 강화석 3개' in toast_txt and '정제 강화석 1개' in toast_txt, toast_txt.replace('\n', ' | '))
+    # 보유 2개 이하 비활성 (엔진 거부)
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones.common = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     page.wait_for_timeout(150)
     dis4 = ev("document.querySelector('#modal-body [data-synth=\"common\"]').disabled")
     r4 = json.loads(ev("JSON.stringify(__SLIME__.Engine.synthesizeStone('common'))"))
-    check('④ 일반 4개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음',
-          dis4 is True and r4.get('ok') is False and r4.get('reason') == 'stones' and st()['stones']['common'] == 4, (dis4, r4))
+    check('④ 일반 2개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음',
+          dis4 is True and r4.get('ok') is False and r4.get('reason') == 'stones' and st()['stones']['common'] == 2, (dis4, r4))
     # 경계: 전설 합성·일반 분해는 불가
     rb = json.loads(ev("JSON.stringify({ up: __SLIME__.Engine.synthesizeStone('legend'), down: __SLIME__.Engine.decomposeStone('common') })"))
     check('④ 경계: 전설(최상) 합성 불가 · 일반(최하) 분해 불가', rb['up'].get('ok') is False and rb['down'].get('ok') is False, rb)
@@ -377,15 +374,15 @@ with sync_playwright() as p:
     rd = json.loads(ev("JSON.stringify(__SLIME__.Engine.decomposeStone('uncommon'))"))
     check('④ 정제 0개: 분해 버튼 비활성 · 엔진 분해 거부(stones) · 일반 2개 유지',
           dis_d is True and rd.get('ok') is False and rd.get('reason') == 'stones' and st()['stones']['common'] == 2, (dis_d, rd))
-    # 왕복 무한 이득 없음: 일반 5 → 합성 → 정제 1 → 분해 → 일반 2 (순손실 3)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 5, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); })()")
+    # 왕복 무한 이득 없음: 일반 3 → 합성 → 정제 1 → 분해 → 일반 2 (순손실 1)
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); })()")
     rt = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const a = E.synthesizeStone('common'); const b = E.decomposeStone('uncommon'); const s = E.getState().stones; return { a, b, stones: s }; })())"))
-    check('④ 왕복 검증: 일반 5 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)',
+    check('④ 왕복 검증: 일반 3 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)',
           rt['stones']['common'] == 2 and rt['stones']['uncommon'] == 0, rt['stones'])
-    # 다른 단계도 동일 규칙: 영웅 5 → 전설 1 / 전설 1 → 영웅 2
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 0, rare: 0, epic: 5, legend: 0 }; __SLIME__.Engine.save(); })()")
+    # 다른 단계도 동일 규칙: 영웅 3 → 전설 1 / 전설 1 → 영웅 2
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 0, rare: 0, epic: 3, legend: 0 }; __SLIME__.Engine.save(); })()")
     rt2 = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const a = E.synthesizeStone('epic'); const mid = Object.assign({}, E.getState().stones); const b = E.decomposeStone('legend'); return { a, mid, b, stones: E.getState().stones }; })())"))
-    check('④ 영웅 5 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)',
+    check('④ 영웅 3 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)',
           rt2['mid'] == {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 1} and rt2['stones']['epic'] == 2 and rt2['stones']['legend'] == 0, rt2)
     if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
 
@@ -467,18 +464,18 @@ with sync_playwright() as p:
       return { rows, overflowX: mb.scrollWidth > mb.clientWidth + 1, boxRight: Math.round(box.right) };
     })())"""))
     mp.screenshot(path=f'{SHOTS}/mobile_stone_combine.png')
-    check('⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(5개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0',
+    check('⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(3개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0',
           len(m_comb['rows']) == 5 and not m_comb['overflowX']
           and all(r['rowIn'] and (not r['nameClipped']) and all((not b['clipped']) and b['inView'] for b in r['btns']) for r in m_comb['rows'])
-          and any(b['txt'].replace(' ', '') == '합성5개→1개' for b in m_comb['rows'][0]['btns'])
+          and any(b['txt'].replace(' ', '') == '합성3개→1개' for b in m_comb['rows'][0]['btns'])
           and any(b['txt'].replace(' ', '') == '분해1개→2개' for b in m_comb['rows'][1]['btns']),
           [(r['key'], r['rowIn'], r['nameClipped'], [(b['txt'], b['clipped'], b['inView']) for b in r['btns']]) for r in m_comb['rows']])
     # 모바일에서 실제 합성 탭 동작 확인
-    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 5, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
+    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     mp.wait_for_timeout(180)
     mp.click('#modal-body [data-synth="common"]'); mp.wait_for_timeout(200)
     ms = mst()['stones']
-    check('⑤ 모바일 합성 버튼 탭: 일반 5 → 정제 1', ms['common'] == 0 and ms['uncommon'] == 1, ms)
+    check('⑤ 모바일 합성 버튼 탭: 일반 3 → 정제 1', ms['common'] == 0 and ms['uncommon'] == 1, ms)
 
     check('⑤ 모바일 콘솔 에러 0 · 실패 요청 0', len(merrs) == 0 and len(mfails) == 0, (merrs[:3], mfails[:3]))
     mctx.close()

@@ -55,6 +55,8 @@
   // 분열체 4마리가 서로 겹치지 않고 구분되도록 좌우로 떨어뜨리는 간격 (중심 기준 오프셋)
   const SHARD_OFFSETS = [-24, -8, 8, 24];
   const KING = { w: 56, h: 44, leapHeight: 120, leapTime: 0.5, compressTime: 0.45, markTime: 0.65, shockTime: 0.45, recoverTime: 0.5 };
+  // 레드 계열(kind: 'charge') 2번째 패턴 — 웅크려 예고 → 점프 → 착지 충격파
+  const JUMP = { teleTime: 0.42, airTime: 0.62, g: 900, shockTime: 0.45 };
   const DEFAULT_ASSIGN = [0.6, 1.3, 2.0];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -149,6 +151,7 @@
           respawnAt: s.respawnAt || 0,
           vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
           state: 'idle', t: 0, cd: 0.4, hitDone: false, hitFlash: 0, burn: null,
+          pattern: 0, targetX: null, shockR: 0, hitShock: false,
           shards: null, rewarded: true, knockT: 0, knockVx: 0, hpGhost: null,
         };
         r.hpGhost = r.hp;
@@ -177,6 +180,7 @@
         alive: !!s.alive, hp: s.hp != null ? s.hp : def.hp, maxHp: def.hp, respawnAt: 0,
         vx: 0, vy: 0, jy: 0, jvy: 0, onGround: true,
         state: 'idle', t: 0, cd: DEFAULT_ASSIGN[i], hitDone: false, hitFlash: 0, burn: null, shards: null, rewarded: true,
+        pattern: 0, targetX: null, shockR: 0, hitShock: false,
         knockT: 0, knockVx: 0, hpGhost: null,
       };
       r.hpGhost = r.hp;
@@ -318,6 +322,7 @@
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map !== mapId) return;
       r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0; r.hitDone = false; r.hitFlash = 0;
+      r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false;
       r.knockT = 0; r.knockVx = 0; r.hpGhost = r.hp;
       r.cd = Math.max(r.cd, 0.4 + Math.random() * 0.6);
       if (r.shards) {
@@ -714,6 +719,7 @@
     r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY;
     r.vx = 0; r.vy = 0; r.jy = 0; r.jvy = 0; r.state = 'idle'; r.t = 0; r.knockT = 0; r.knockVx = 0;
     r.cd = 0.4 + Math.random() * 0.6; r.respawnAt = 0; r.hitFlash = 0; r.burn = null; r.hitDone = false;
+    r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false;
     if (r.shards) {
       const shDef = shardDefForType(r.type);
       r.rewarded = false;
@@ -731,6 +737,7 @@
       const r = rt.monsters[id];
       r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY; r.jy = 0; r.jvy = 0; r.vx = 0;
       r.state = 'idle'; r.t = 0; r.cd = DEFAULT_ASSIGN[i]; r.hitFlash = 0; r.burn = null; r.hitDone = false; r.knockT = 0; r.knockVx = 0;
+      r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false;
       if (r.shards) {
         const shDef = shardDefForType(id);
         r.rewarded = false;
@@ -891,18 +898,58 @@
         if (r.t <= 0) r.state = 'idle';
       }
     } else if (def.kind === 'charge') {
+      const shockR = def.shockRadius || 46;
       if (r.state === 'idle') {
         if (adx > 46 && adx < def.aggro) { r.vx = dir * def.speed; r.facing = dir; }
         else r.vx = 0;
-        if (r.cd <= 0 && adx < 210 && playerOnGround) { r.state = 'windup'; r.t = 0.5; r.vx = 0; r.facing = dir; }
+        if (r.cd <= 0 && adx < 210 && playerOnGround) {
+          if (r.pattern === 1) {
+            // 2번째 패턴: 웅크려 예고한 뒤 점프 → 착지 지점에 충격파
+            r.state = 'jwindup'; r.t = JUMP.teleTime; r.vx = 0; r.facing = dir;
+            r.targetX = clamp(P.x, 16, mw - 16);
+            addFx({ type: 'shockmark', x: r.targetX, y: GY, t: 0, life: JUMP.teleTime + JUMP.airTime, radius: shockR, black: !!def.black });
+            sfx('deny');
+          } else {
+            r.state = 'windup'; r.t = 0.5; r.vx = 0; r.facing = dir;
+          }
+        }
       } else if (r.state === 'windup') {
         r.t -= dt;
-        if (r.t <= 0) { r.state = 'attack'; r.t = 0.48; r.vx = dir * 240; r.hitDone = false; r.facing = dir; }
+        if (r.t <= 0) { r.state = 'attack'; r.t = 0.48; r.vx = dir * 240; r.hitDone = false; r.facing = dir; r.pattern = 1; }
       } else if (r.state === 'attack') {
         r.t -= dt;
         const box = { x: r.x - 10, y: GY - 15, w: 20, h: 15 };
         if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(def.atk, r.x)) r.hitDone = true; }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.3; r.vx = 0; }
+      } else if (r.state === 'jwindup') {
+        r.t -= dt;
+        r.vx = 0;
+        if (r.t <= 0) {
+          // 점프 시작: 착지 지점(targetX)으로 포물선을 그리게 수평 속도 설정
+          r.state = 'jump'; r.t = JUMP.airTime;
+          r.jvy = -JUMP.g * JUMP.airTime / 2; r.jy = -0.01;
+          r.vx = (r.targetX - r.x) / JUMP.airTime;
+          r.hitShock = false; r.shockR = 0;
+          sfx('swing');
+        }
+      } else if (r.state === 'jump') {
+        r.t -= dt;
+        if (r.jy >= 0 && r.jvy === 0) {
+          // 착지 → 붉은 충격파
+          r.jy = 0; r.vx = 0;
+          r.state = 'shock'; r.t = JUMP.shockTime; r.shockR = 0; r.hitShock = false;
+          addFx({ type: 'shock', x: r.x, y: GY, t: 0, life: JUMP.shockTime, radius: shockR, red: true, black: !!def.black });
+          addFx({ type: 'dust', x: r.x, y: GY, dir: 0, t: 0, life: 0.32 });
+          sfx('slam'); shake(0.9);
+        }
+      } else if (r.state === 'shock') {
+        r.t -= dt;
+        const pr = 1 - Math.max(0, r.t) / JUMP.shockTime;
+        r.shockR = shockR * Math.min(1, pr / 0.75);
+        if (!r.hitShock && Math.abs(P.x - r.x) <= r.shockR && P.y >= GY - 26) {
+          if (hurtPlayer(def.shockDmg || def.atk, r.x)) r.hitShock = true;
+        }
+        if (r.t <= 0) { r.state = 'recover'; r.t = 0.35; r.vx = 0; r.pattern = 0; }
       } else if (r.state === 'recover') {
         r.t -= dt;
         if (r.t <= 0) { r.state = 'idle'; r.cd = def.interval; }
@@ -1067,14 +1114,14 @@
     return { ok: true };
   }
   function usePotion() {
-    if (P.potionCd > 0) return false;
-    if (state.player.potions <= 0) { toast('물약이 없어요. 물약 상인에게서 구매하세요.'); sfx('deny'); return false; }
+    if (P.potionCd > 0) { toast('하위 HP 물약 쿨타임 중 — ' + Math.ceil(P.potionCd) + '초 남았어요.'); sfx('deny'); return false; }
+    if (state.player.potions <= 0) { toast('하위 HP 물약이 없어요. 물약 상인에게서 구매하세요.'); sfx('deny'); return false; }
     const s = playerStats();
     if (state.player.hp >= s.hpMax) { toast('체력이 이미 가득 찼어요.'); return false; }
-    const heal = Math.round(s.hpMax * CFG.PLAYER.potionHealPct);
+    const heal = Math.max(1, Math.floor(s.hpMax * CFG.POTION.healPct));
     state.player.hp = Math.min(s.hpMax, state.player.hp + heal);
     state.player.potions--;
-    P.potionCd = 0.8;
+    P.potionCd = CFG.POTION.cooldown;
     pushFloat(P.x, P.y - 28, '+' + heal + ' HP', '#7ee36b');
     sfx('potion'); save();
     return true;
@@ -1102,11 +1149,9 @@
     if (!id) return { ok: false, reason: 'empty' };
     if (quickSlotCount(id) <= 0) { toast('보유한 아이템이 없습니다.'); sfx('deny'); return { ok: false, reason: 'none' }; }
     if (id === 'potion') {
-      if (P.potionCd > 0) return { ok: false, reason: 'cd' };
-      const s = playerStats();
-      if (state.player.hp >= s.hpMax) { toast('체력이 이미 가득 찼어요.'); sfx('deny'); return { ok: false, reason: 'full' }; }
-      usePotion();
-      return { ok: true, used: 'potion' };
+      const used = usePotion();
+      if (used) return { ok: true, used: 'potion' };
+      return { ok: false, reason: P.potionCd > 0 ? 'cd' : 'potion' };
     }
     toast('사용할 수 있는 아이템이 아닙니다.'); sfx('deny');
     return { ok: false, reason: 'unusable' };
@@ -1382,7 +1427,7 @@
         king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt },
         monsters: Object.keys(rt.monsters).reduce(function (o, id) {
           const r = rt.monsters[id];
-          o[id] = { alive: r.alive, hp: r.hp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, knockT: r.knockT || 0, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x) }; }) : undefined };
+          o[id] = { alive: r.alive, hp: r.hp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, knockT: r.knockT || 0, pattern: r.pattern || 0, shockR: Math.round((r.shockR || 0) * 10) / 10, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x) }; }) : undefined };
           return o;
         }, {}),
         projectiles: rt.projectiles.length,
