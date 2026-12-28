@@ -66,7 +66,7 @@ with sync_playwright() as p:
       if (Math.abs(E.bonusStat(10,10,true)-15.5)>1e-9) out.errs.push('bonusStat 10% +10');
       if (E.bonusStat(90,10,true)!==100) out.errs.push('chance cap 100');
       const C={COMMON:1,UNCOMMON:2,RARE:3,EPIC:5,LEGEND:8};
-      const cost={1:[1,2,3,5,8],5:[2,4,6,9,14],10:[4,8,11,18,29],20:[11,21,31,51,81]};
+      const cost={1:[1,2,3,5,8],5:[5,10,15,25,40],10:[17,33,49,82,130],20:[62,123,184,307,490]};
       for (const n in cost) { const got=['COMMON','UNCOMMON','RARE','EPIC','LEGEND'].map(k=>E.stoneCost(+n,C[k])); if (JSON.stringify(got)!==JSON.stringify(cost[n])) out.errs.push('cost '+n+' '+got); }
       // 몬스터 수치
       const M = CFG.MONSTERS;
@@ -78,7 +78,9 @@ with sync_playwright() as p:
       const I = CFG.ITEMS;
       if (I.slime_green.price!==3||I.slime_yellow.price!==6||I.slime_red.price!==15||I.shiny_green.price!==30||I.shiny_yellow.price!==60||I.shiny_red.price!==150) out.errs.push('item price');
       if (CFG.SHINY_CHANCE!==0.05) out.errs.push('shiny 5%');
-      if (CFG.PLAYER.potionHealPct!==0.3||CFG.PLAYER.potionMax!==3||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
+      if (CFG.PLAYER.potionHealPct!==0.3||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
+      if (CFG.POTION.price!==20) out.errs.push('potion price '+CFG.POTION.price);
+      const cost1to5=[1,2,3,4,5].map(n=>E.stoneCost(n,1)); if (JSON.stringify(cost1to5)!==JSON.stringify([1,2,3,4,5])) out.errs.push('cost 1..5 '+cost1to5);
       if (CFG.WEAPONS.STICK.atk!==5||CFG.WEAPONS.STICK.grade!=='BASIC') out.errs.push('stick');
       return out;
     })()""")
@@ -155,16 +157,17 @@ with sync_playwright() as p:
 
     ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(150)
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
-    for i in range(3):
+    for i in range(4):
         page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(100)
     s = st()
-    check('물약 구매 3개 (15G × 3)', s['potions'] == 3 and s['gold'] == 900 - 45, (s['potions'], s['gold']))
-    check('물약 최대 3개 도달 시 구매 버튼 비활성', page.is_disabled('#modal-body [data-buy="potion"]'))
+    check('물약 구매 4개 (20G × 4 · 개수 제한 없음)', s['potions'] == 4 and s['gold'] == 900 - 80, (s['potions'], s['gold']))
+    check('물약 개수 제한 없음 — 4개 보유 중에도 구매 버튼 활성', not page.is_disabled('#modal-body [data-buy="potion"]'))
     ev("__SLIME__.UI.closeModal()")
+    ev("__SLIME__.Engine.setQuickSlot(0, 'potion')")
     ev("__SLIME__.Engine.debug.setHp(50)"); page.wait_for_timeout(100)
     page.keyboard.press('1'); page.wait_for_timeout(200)
     s = st()
-    check('물약 사용(1키): 최대 HP 30% 회복 (50→80), 소지 2', abs(s['hp'] - 80) < 0.01 and s['potions'] == 2, (s['hp'], s['potions']))
+    check('물약 사용(단축키 1): 최대 HP 30% 회복 (50→80), 소지 4→3', abs(s['hp'] - 80) < 0.01 and s['potions'] == 3, (s['hp'], s['potions']))
 
     # ============ 5. 기본 공격 · 스킬 ============
     ev("__SLIME__.Engine.debug.warp('meadow', 560)"); page.wait_for_timeout(500)
@@ -430,23 +433,23 @@ with sync_playwright() as p:
         costs.append(before - after)
     s = st()
     w = [x for x in s['weapons'] if x['uid'] == uid][0]
-    expected_costs = [math.ceil(1 * (1 + 0.1 * (n - 1) + 0.02 * (n - 1) ** 2)) for n in range(1, 11)]
+    expected_costs = [1, 2, 3, 4, 5, 7, 9, 11, 14, 17]
     check('강화 +1~+10 연속 성공 (단계 제한 없음)', w['enh'] == 10, w['enh'])
-    check('강화석 소모량 +1~+10 공식 일치', costs == expected_costs, costs)
+    check('강화석 소모량 +1~+10 새 공식 일치 (1,2,3,4,5,7,9,11,14,17)', costs == expected_costs, costs)
     check('+10 공격력 550% 증가: 막대기 5 → 32.5, 최종 ATK 42.5', abs(s['stats']['weaponAtk'] - 32.5) < 1e-9 and abs(s['stats']['finalAtk'] - 42.5) < 1e-9, (s['stats']['weaponAtk'], s['stats']['finalAtk']))
     # 실패: roll 0.9999 → +11 실패 (단계 유지)
     ev("Math.random = () => 0.9999")
     before = st()['stones']['common']
     page.click('#btn-do-enhance'); page.wait_for_timeout(150)
     s = st(); w = [x for x in s['weapons'] if x['uid'] == uid][0]
-    check('+11 강화 실패 → 단계 유지(+10) · 강화석 소모', w['enh'] == 10 and before - s['stones']['common'] == math.ceil(1 * (1 + 0.1 * 10 + 0.02 * 100)), (w['enh'], before - s['stones']['common']))
+    check('+11 강화 실패 → 단계 유지(+10) · 강화석 소모', w['enh'] == 10 and before - s['stones']['common'] == math.ceil(5 + 1.5 * 6 + 0.15 * 36), (w['enh'], before - s['stones']['common']))
     check('실패 결과 로그 표시', '실패' in page.inner_text('.m-log'))
     # 파괴: roll을 [ps, ps+pd) 구간에 넣는다 (+11: ps=?, pd>0)
     res = ev("""(() => { const E=__SLIME__.CFG.Enhance; const n=11; const ps=E.successRate(n), pd=E.destroyRate(n); Math.random = () => (ps + pd*0.5)/100; return {ps, pd}; })()""")
     before = st()['stones']['common']
     page.click('#btn-do-enhance'); page.wait_for_timeout(150)
     s = st()
-    check('+11 파괴 확률 구간 → 무기 소멸 · 장착 해제 · 강화석 소모', not any(x['uid'] == uid for x in s['weapons']) and s['equipped'] is None and before - s['stones']['common'] == res['pd'] * 0 + math.ceil(1 * (1 + 0.1 * 10 + 0.02 * 100)),
+    check('+11 파괴 확률 구간 → 무기 소멸 · 장착 해제 · 강화석 소모', not any(x['uid'] == uid for x in s['weapons']) and s['equipped'] is None and before - s['stones']['common'] == math.ceil(5 + 1.5 * 6 + 0.15 * 36),
           (len(s['weapons']), s['equipped']))
     check('파괴 결과 로그 표시', '파괴' in page.inner_text('.m-log'))
     ev("Math.random = window.__origRandom || Math.random")
@@ -581,8 +584,7 @@ with sync_playwright() as p:
     check('하단 dock 「퀘스트」 버튼 → 퀘스트 패널 (메인 4단계 완료 표시)', '퀘스트' in page.inner_text('#modal-title') and page.locator('.m-quest-item.done').count() >= 4)
     shot('08_quests_panel')
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(80)
-    page.click('#bottom-dock [data-open="enhance"]'); page.wait_for_timeout(150)
-    check('하단 dock 「강화」 버튼 → 대장장이 강화 패널', '대장장이' in page.inner_text('#modal-title'))
+    check('하단 dock 버튼: 무기/인벤/퀘스트 3개만 (물약·강화 버튼 제거)', page.locator('#bottom-dock .dock-btn').count() == 3 and page.locator('#bottom-dock [data-open="potion"], #bottom-dock [data-open="enhance"]').count() == 0 and '강화' not in page.inner_text('#bottom-dock') and '물약' not in page.inner_text('#bottom-dock'), page.locator('#bottom-dock .dock-btn').all_inner_texts())
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 20. 세이브/이어하기 + 세이브 보호 확인창 ============

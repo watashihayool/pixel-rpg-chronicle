@@ -98,8 +98,8 @@ with sync_playwright() as p:
       push(CFG.expNeed(1) === 150 && CFG.expNeed(14) === 2295 && CFG.expNeed(15) === Infinity, 'expNeed');
       push(CFG.statsAt(1).hp === 100 && CFG.statsAt(15).atk === 38 && CFG.statsAt(15).def === 6 && CFG.PLAYER.maxLevel === 15, 'stats table');
       push(E.atkPct(1) === 10 && E.atkPct(10) === 550 && E.addPct(10) === 55 && E.destroyRate(5) === 0 && E.destroyRate(6) > 0 && Math.floor(E.successRate(10) * 100) / 100 === 59.7, 'enhance formulas');
-      push(E.stoneCost(10, 1) === 4 && E.stoneCost(20, 8) === 81, 'stone cost');
-      push(CFG.PLAYER.moveSpeed === 64 && Math.abs(CFG.PLAYER.jumpHeight - 40) < 1e-9 && CFG.PLAYER.atkSpeed === 1 && CFG.PLAYER.potionMax === 3, 'player controls consts');
+      push(E.stoneCost(10, 1) === 17 && E.stoneCost(20, 8) === 490 && E.stoneCost(1, 1) === 1 && E.stoneCost(5, 1) === 5, 'stone cost');
+      push(CFG.PLAYER.moveSpeed === 64 && Math.abs(CFG.PLAYER.jumpHeight - 40) < 1e-9 && CFG.PLAYER.atkSpeed === 1 && CFG.PLAYER.potionMax === Infinity && CFG.POTION.price === 20, 'player controls consts');
       // 스폰 위치
       const maps = SL.World.MAP_DATA;
       const sp = id => { for (const m of Object.values(maps)) for (const s of (m.spawns||[])) if (s.id === id) return s; return null; };

@@ -147,3 +147,30 @@
 - `test_stone_unarmed_20261228.py` **44/44 PASS** — 맨손 빈 슬롯(우클릭·슬롯 클릭·모바일 스킬 버튼 무발동) / 재장착 복구 / 인벤토리 별 5종 / 정제 ★2로 막대기(★1) 실제 강화 성공(+1, ATK 15→15.5) / m>n 비활성·거부 / 합성 5→1·분해 1→2·왕복 무이득 / 모바일 390×844 잘림·겹침 0.
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `stone_unarmed_slot*.png`, `stone_inventory_stars.png`, `stone_inventory_tooltip.png`, `stone_enhance_select*.png`, `stone_enhance_m_gt_n_blocked.png`, `stone_combine_*.png`, `mobile_stone_*.png`.
 - `tests/test_live.py` (GitHub Pages): **34 / 34 PASS** — HTTP 200 · `?v=20261228b` 10개 · 강화 UI 강화석 5종 별 표시 · 막대기(★1)+정제(★2) 실제 강화 성공(+1 · ATK 15→15.5) · 합성 5→1 · 분해 1→2 · 맨손 빈 스킬 슬롯 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `886e06f`.
+
+---
+
+## 2026-12-28 (3차) — 하단 dock 정리 · 물약 20G/무제한 · 단축키 슬롯 1·2·3 · 강화석 사용량 조정
+
+### 사용자 요청 (12월 > 28일 탭, 14:14 KST)
+- 하단 dock에서 물약·강화 버튼 없애기(강화는 대장장이 NPC로).
+- 물약 개수 제한 없애고 20G로 인상.
+- 인벤토리에서 단축키 등록(물약뿐 아니라 사용 불가 아이템도) → 중앙 하단 정사각형 슬롯 1·2·3 (좌상단 숫자 · 가운데 아이콘·이름 없음 · 우하단 x34 형식).
+- 사용 가능 아이템이면 즉시 사용, 불가 아이템은 "사용할 수 있는 아이템이 아닙니다.", 보유 0개면 "보유한 아이템이 없습니다.". 채팅 입력 중 키 가드.
+- 강화석 사용량을 1,2,3,4,5개(+6 이상은 완만한 거듭제곱 곡선)로 조정.
+
+### 수정 파일
+- `js/config.js`: `PROVISIONAL.POTION_PRICE: 20` · `PLAYER.potionMax: Infinity` · `POTION.max: Infinity` · `Enhance.stoneCost(n, C)` 새 공식(`n<=5 ? n : 5 + 1.5(n-5) + 0.15(n-5)²`, ceil 후 계수 C 곱) — 기본 무기 +1~+10 = 1,2,3,4,5,7,9,11,14,17.
+- `js/engine.js`: `quickSlots: [null,null,null]` 상태(세이브 자동 저장·로드 검증) · `setQuickSlot` · `useQuickSlot` · `quickSlotCount` · `validQuickId` · `buyPotion` 개수 제한 제거 · 메인 퀘스트 보상 물약 상한 제거 · `debug.state().quickSlots`.
+- `js/ui.js`: 하단 dock 물약/강화 버튼 제거(`updateHud` dock-potion null 가드) · 인벤토리 '소비 아이템' 물약 슬롯 · 툴팁 `단축키 1/2/3`(등록된 슬롯은 `해제`) 버튼(물약·전리품·강화석 모두) · 중앙 하단 단축키 슬롯 렌더(`updateQuickSlots`) · 키 `1/2/3` 및 슬롯 클릭/터치 실행(입력창 포커스 가드) · 물약 상점 문구 갱신.
+- `js/world.js`: 물약 상인 대사 20G/무제한으로 수정.
+- `index.html`: dock 버튼 3개, `#quick-slots` 3칸 추가, 타이틀 조작 안내(`1·2·3 단축키`), `?v=20261228c`.
+- `css/style.css`: `#quick-slots`(데스크톱·모바일 배치, 모바일 소통창 펼침 시 숨김), `.tip-quick`/`.tip-qbtn`, `.inv-slot.potion`.
+- `tests/test_quickslot_potion_20261228.py`(신규 32개), `tests/test_stone_unarmed_20261228.py`, `tests/verify_formulas.py`, `tests/test_full.py`, `tests/test_fix_20261227.py`, `tests/test_live.py` 갱신.
+- `README.md` 갱신.
+
+### 검증
+- `verify_formulas.py` ALL PASS (새 소모량 표 +1/+5/+10/+20, +1~+5 = 1..5)
+- `test_full.py` 116/116 · `test_fix_20261227.py` 68/68 · `test_polish_20261228.py` 69/69 · `test_mobile.py` 13/13 · `test_stone_unarmed_20261228.py` 45/45
+- `test_quickslot_potion_20261228.py` **32/32 PASS** — dock 3버튼 · 물약 20G×5 구매 · 단축키 등록(물약·점액·강화석) · 슬롯 표시(숫자/아이콘/xN) · 키 1/2/3 및 클릭 실행 · 불가/0개 토스트 · 입력창 가드 · 새로고침 유지 · 강화석 소모 1,2,3,4,5,7 · 모바일 390×844 겹침 0.
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `quick_empty_slots.png`, `quickslot_inventory*.png`, `quickslot_filled.png`, `quickslot_unusable_toast.png`, `potion_shop_20g.png`, `enhance_cost_new_curve.png`, `mobile_quick_slots*.png`.

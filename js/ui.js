@@ -72,6 +72,15 @@
     bindTap($('t-skill'), function () { Engine.skill(); });
     bindTap($('t-potion'), function () { Engine.usePotion(); });
 
+    // 중앙 하단 단축키 슬롯 (1·2·3) — 클릭/터치
+    document.querySelectorAll('#quick-slots .quick-slot').forEach(function (b) {
+      b.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (screen !== 'game' || modalOpen) return;
+        Engine.useQuickSlot(+b.dataset.qidx);
+      });
+    });
+
     // 캔버스 마우스/터치
     const gv = $('game');
     gv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -121,7 +130,7 @@
     if (k === 'a' || k === 'A' || k === 'ArrowLeft') { Engine.rt.input.left = true; e.preventDefault(); }
     else if (k === 'd' || k === 'D' || k === 'ArrowRight') { Engine.rt.input.right = true; e.preventDefault(); }
     else if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp') { if (!modalOpen) Engine.rt.jumpReq = true; e.preventDefault(); }
-    else if (k === '1') { if (!modalOpen) Engine.usePotion(); }
+    else if (k === '1' || k === '2' || k === '3') { if (!modalOpen) { Engine.useQuickSlot(+k - 1); e.preventDefault(); } }
   }
   function onKeyUp(e) {
     const k = e.key;
@@ -333,6 +342,7 @@
     if (msg) toast(msg);
     updateHud();
     updateSkillSlots();
+    updateQuickSlots();
   }
 
   /* ---------- 토스트 ---------- */
@@ -442,10 +452,19 @@
     const st = Engine.getState();
     const lootKeys = LOOT_ORDER.filter(function (k) { return (st.items[k] || 0) > 0; });
     const stoneKeys = Object.keys(CFG.STONES).filter(function (k) { return (st.stones[k] || 0) > 0; });
-    let html = '<div class="m-gold">골드 <b>' + st.player.gold + ' G</b> · 물약 <b>' + st.player.potions + ' / ' + CFG.PLAYER.potionMax + '</b></div>';
-    if (!lootKeys.length && !stoneKeys.length) {
+    const hasPotion = (st.player.potions || 0) > 0 || (st.quickSlots || []).indexOf('potion') >= 0;
+    let html = '<div class="m-gold">골드 <b>' + st.player.gold + ' G</b> · 물약 <b>' + st.player.potions + '개</b></div>';
+    if (!hasPotion && !lootKeys.length && !stoneKeys.length) {
       html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
     } else {
+      if (hasPotion) {
+        const pn = st.player.potions || 0;
+        html += '<div class="m-h">소비 아이템</div><div class="inv-grid">' +
+          '<button type="button" class="inv-slot potion" data-key="potion" data-kind="potion" aria-label="' + esc(CFG.POTION.name) + '">' +
+          '<span class="inv-qty">×' + pn + '</span>' +
+          '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL('potion') + '" alt=""></span>' +
+          '<span class="inv-name">' + esc(CFG.POTION.name) + '</span></button></div>';
+      }
       if (lootKeys.length) {
         html += '<div class="m-h">전리품</div><div class="inv-grid">';
         lootKeys.forEach(function (k) {
@@ -516,8 +535,26 @@
     tipAnchor = null;
     return true;
   }
+  function quickButtonsHTML(key) {
+    const qs = (Engine.getState().quickSlots || []);
+    let h = '<div class="tip-quick">';
+    for (let i = 0; i < 3; i++) {
+      const inIt = qs[i] === key;
+      h += '<button type="button" class="tip-qbtn' + (inIt ? ' on' : '') + '" data-qslot="' + i + '">' + (inIt ? '해제' : '단축키 ' + (i + 1)) + '</button>';
+    }
+    return h + '</div>';
+  }
   function itemTipHTML(key, kind) {
     const st = Engine.getState();
+    if (kind === 'potion') {
+      const it = CFG.POTION;
+      return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL('potion') + '" alt="">' +
+        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '소비 아이템') + '</div></div></div>' +
+        '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
+        '<div class="tip-row"><span>보유</span><b>×' + (st.player.potions || 0) + '</b></div>' +
+        '<div class="tip-row"><span>회복</span><b>최대 HP의 30%</b></div>' +
+        '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' + quickButtonsHTML(key);
+    }
     if (kind === 'stone') {
       const it = CFG.STONES[key];
       return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
@@ -525,7 +562,7 @@
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
         '<div class="tip-row"><span>보유</span><b>×' + (st.stones[key] || 0) + '</b></div>' +
         '<div class="tip-row"><span>사용 가능</span><b>별 ' + it.stars + '개 이하 무기</b></div>' +
-        '<div class="tip-row"><span>용도</span><b>대장장이에게 무기 강화 재료로 사용</b></div>';
+        '<div class="tip-row"><span>용도</span><b>대장장이에게 무기 강화 재료로 사용</b></div>' + quickButtonsHTML(key);
     }
     const it = CFG.ITEMS[key];
     let html = '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
@@ -535,11 +572,26 @@
       '<div class="tip-row"><span>판매가</span><b>' + it.price + ' G' + (it.shiny ? ' (일반 판매가 ×10)' : '') + '</b></div>';
     if (it.protectedMin != null) html += '<div class="tip-row"><span>보호</span><b>최소 ' + it.protectedMin + '개 판매 불가</b></div>';
     if (it.shiny && it.stone) html += '<div class="tip-row"><span>대장장이 교환</span><b>1개 → ' + esc(CFG.STONES[it.stone].name) + ' ' + CFG.PROVISIONAL.SHINY_EXCHANGE_STONES + '개</b></div>';
+    html += quickButtonsHTML(key);
     return html;
+  }
+  function bindTipQuick(tip, key, kind) {
+    tip.querySelectorAll('[data-qslot]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        const i = +b.dataset.qslot;
+        const qs = Engine.getState().quickSlots || [];
+        Engine.setQuickSlot(i, qs[i] === key ? null : key);
+        tip.innerHTML = itemTipHTML(key, kind);
+        bindTipQuick(tip, key, kind);
+        updateQuickSlots();
+      };
+    });
   }
   function showItemTip(key, kind, anchor) {
     const tip = ensureTip();
     tip.innerHTML = itemTipHTML(key, kind);
+    bindTipQuick(tip, key, kind);
     tip.classList.remove('hidden');
     tip.style.left = '0px'; tip.style.top = '0px';
     const tr = tip.getBoundingClientRect();
@@ -823,10 +875,9 @@
         '<div class="m-note">막대기는 재고가 무제한이라 여러 개 사서 강화해 볼 수 있어요.</div>';
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
-      const full = st.player.potions >= CFG.PLAYER.potionMax;
-      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">체력 회복 물약<span class="m-tag ' + (full ? 'warn' : 'on') + '">보유 ' + st.player.potions + ' / ' + CFG.PLAYER.potionMax + '</span></div><div class="m-sub">최대 HP의 30% 회복 · 단축키 1 또는 하단 물약 버튼 · 최대 3개 소지</div></div>' +
-        '<div class="m-act"><span class="m-price">' + price + ' G</span><button class="pix-btn primary" data-buy="potion" ' + (full || st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>' +
-        '<div class="m-note">' + (full ? '물약을 최대 3개까지 보유 중이에요. 사용한 뒤 다시 구매하세요.' : '가방이 가벼우니까 물약은 최대 3개까지만 챙겨 가세요!') + '</div>';
+      html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">체력 회복 물약<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 30% 회복 · 인벤토리에서 단축키 1·2·3에 등록해 사용</div></div>' +
+        '<div class="m-act"><span class="m-price">' + price + ' G</span><button class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>' +
+        '<div class="m-note">물약은 개수 제한 없이 필요한 만큼 살 수 있어요.</div>';
     } else if (npcId === 'loot_merchant') {
       LOOT_ORDER.forEach(function (k) {
         const it = CFG.ITEMS[k];
@@ -931,6 +982,44 @@
     const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill];
     const skMax = sk ? sk.cooldown : 3.5;
     paintCooldown(slotSkill, Engine.P.skillCd, skMax);
+  }
+
+  /* ============================================================
+   * 중앙 하단 단축키 슬롯 (1·2·3) — 좌상단 숫자 · 가운데 아이콘 · 우하단 xN
+   * ============================================================ */
+  function quickItemName(id) {
+    if (id === 'potion') return CFG.POTION.name;
+    if (CFG.STONES[id]) return CFG.STONES[id].name;
+    if (CFG.ITEMS[id]) return CFG.ITEMS[id].name;
+    return '';
+  }
+  function updateQuickSlots() {
+    const st = Engine.getState(); if (!st) return;
+    const qs = st.quickSlots || [];
+    document.querySelectorAll('#quick-slots .quick-slot').forEach(function (b) {
+      const i = +b.dataset.qidx, id = qs[i] || null;
+      const img = b.querySelector('.quick-img'), cnt = b.querySelector('.quick-count');
+      if (!id) {
+        if (!b.classList.contains('empty')) b.classList.add('empty');
+        b.classList.remove('zero'); b.removeAttribute('data-item');
+        if (img.style.display !== 'none') img.style.display = 'none';
+        if (img.getAttribute('src')) img.removeAttribute('src');
+        if (cnt.textContent !== '') cnt.textContent = '';
+        if (cnt.style.display !== 'none') cnt.style.display = 'none';
+        return;
+      }
+      const n = Engine.quickSlotCount(id);
+      if (b.classList.contains('empty')) b.classList.remove('empty');
+      if (b.dataset.item !== id) b.dataset.item = id;
+      const src = Render.iconURL(id);
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (img.style.display !== 'block') img.style.display = 'block';
+      const txt = 'x' + n;
+      if (cnt.textContent !== txt) cnt.textContent = txt;
+      if (cnt.style.display !== 'block') cnt.style.display = 'block';
+      b.classList.toggle('zero', n <= 0);
+      b.setAttribute('aria-label', '단축키 ' + (i + 1) + ' ' + quickItemName(id) + ' x' + n);
+    });
   }
 
   /* ============================================================
@@ -1061,7 +1150,9 @@
     $('hud-atk').textContent = f2(s.finalAtk);
     $('hud-def').textContent = s.def;
     $('hud-gold').textContent = st.player.gold;
-    $('dock-potion-n').textContent = st.player.potions;
+    const dpn = $('dock-potion-n');
+    if (dpn) dpn.textContent = st.player.potions;
+    updateQuickSlots();
     // 메인 퀘스트 한 줄
     let qt = '';
     if (st.quests.main >= CFG.MAIN_QUESTS.length) qt = '지역 1 메인 퀘스트 완료! (지역 2 준비 중)';

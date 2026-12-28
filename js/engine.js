@@ -99,6 +99,7 @@
       player: { lv: 1, exp: 0, hp: CFG.PLAYER.baseHp, gold: 0, potions: 0, map: 'town', x: 70, facing: 1, equippedUid: null },
       items: {}, stones: { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 },
       weapons: [], nextUid: 1,
+      quickSlots: [null, null, null],
       monsters: freshMonsters(),
       king: { phase: 1, alive: true, hp: CFG.MONSTERS.king.hp, respawnAt: 0 },
       quests: {
@@ -236,6 +237,11 @@
     state.items = state.items || {};
     Object.keys(CFG.ITEMS).forEach(function (k) { if (state.items[k] == null) state.items[k] = 0; });
     state.stones = Object.assign({ common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }, state.stones);
+    // 단축키 슬롯(1·2·3) — 모르는 아이디는 NULL 로 정리
+    state.quickSlots = [0, 1, 2].map(function (i) {
+      const id = Array.isArray(state.quickSlots) ? state.quickSlots[i] : null;
+      return validQuickId(id) ? id : null;
+    });
     state.weapons = Array.isArray(state.weapons) ? state.weapons : [];
     state.nextUid = state.nextUid || (state.weapons.reduce(function (m, w) { return Math.max(m, w.uid || 0); }, 0) + 1);
     if (!state.monsters) state.monsters = freshMonsters();
@@ -399,7 +405,7 @@
   function grantMainReward(rw) {
     if (!rw || !state) return;
     if (rw.gold) state.player.gold += rw.gold;
-    if (rw.potions) state.player.potions = Math.min(CFG.PLAYER.potionMax, state.player.potions + rw.potions);
+    if (rw.potions) state.player.potions += rw.potions;
     if (rw.stones) Object.keys(rw.stones).forEach(function (k) { state.stones[k] = (state.stones[k] || 0) + rw.stones[k]; });
     if (rw.exp) gainExp(rw.exp);
   }
@@ -1054,7 +1060,6 @@
     return { ok: true, weapon: w };
   }
   function buyPotion() {
-    if (state.player.potions >= CFG.PLAYER.potionMax) return { ok: false, reason: 'max' };
     const price = CFG.POTION.price;
     if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
     state.player.gold -= price; state.player.potions++;
@@ -1073,6 +1078,38 @@
     pushFloat(P.x, P.y - 28, '+' + heal + ' HP', '#7ee36b');
     sfx('potion'); save();
     return true;
+  }
+  /* ---------- 단축키 슬롯 (1·2·3) ---------- */
+  // 아이디 규칙: 물약 'potion' · 전리품/빛나는 전리품 CFG.ITEMS 키 · 강화석 CFG.STONES 키
+  function validQuickId(id) {
+    return !!(id && (id === 'potion' || CFG.ITEMS[id] || CFG.STONES[id]));
+  }
+  function quickSlotCount(id) {
+    if (!id) return 0;
+    if (id === 'potion') return state.player.potions || 0;
+    if (CFG.STONES[id]) return state.stones[id] || 0;
+    if (CFG.ITEMS[id]) return state.items[id] || 0;
+    return 0;
+  }
+  function setQuickSlot(idx, id) {
+    if (idx < 0 || idx > 2) return false;
+    if (id == null) { state.quickSlots[idx] = null; save(); return true; }
+    if (!validQuickId(id)) return false;
+    state.quickSlots[idx] = id; save(); return true;
+  }
+  function useQuickSlot(idx) {
+    const id = state.quickSlots ? state.quickSlots[idx] : null;
+    if (!id) return { ok: false, reason: 'empty' };
+    if (quickSlotCount(id) <= 0) { toast('보유한 아이템이 없습니다.'); sfx('deny'); return { ok: false, reason: 'none' }; }
+    if (id === 'potion') {
+      if (P.potionCd > 0) return { ok: false, reason: 'cd' };
+      const s = playerStats();
+      if (state.player.hp >= s.hpMax) { toast('체력이 이미 가득 찼어요.'); sfx('deny'); return { ok: false, reason: 'full' }; }
+      usePotion();
+      return { ok: true, used: 'potion' };
+    }
+    toast('사용할 수 있는 아이템이 아닙니다.'); sfx('deny');
+    return { ok: false, reason: 'unusable' };
   }
   function itemSellable(key) {
     const it = CFG.ITEMS[key];
@@ -1339,6 +1376,7 @@
         name: playerName(), profileUid: profile.uid, saveKey: profile.saveKey, hitstop: rt.hitstop,
         lv: state.player.lv, exp: state.player.exp, hp: state.player.hp, gold: state.player.gold, potions: state.player.potions,
         equipped: state.player.equippedUid, weapons: JSON.parse(JSON.stringify(state.weapons)),
+        quickSlots: (state.quickSlots || [null, null, null]).slice(),
         items: Object.assign({}, state.items), stones: Object.assign({}, state.stones),
         stats: s, quests: JSON.parse(JSON.stringify(state.quests)), flags: JSON.parse(JSON.stringify(state.flags)),
         king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt },
@@ -1400,6 +1438,7 @@
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
     profits: null,
     buyStick: buyStick, buyPotion: buyPotion, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
+    setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
     enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,
     acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,

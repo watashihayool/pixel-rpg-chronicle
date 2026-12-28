@@ -53,12 +53,16 @@ for n in want_s:
     check(f'+{n} 실패 확률(%)', f2(fail(n)), want_f[n])
     check(f'+{n} 파괴 확률(%)', f2(destroy(n)), want_d[n])
 
-# 5) 강화석 소모량 표 (7-5)
+# 5) 강화석 소모량 표 (7-5 · 2026-12-28 2차 조정: +1~+5 → 1,2,3,4,5 · +6 이상 거듭제곱 곡선)
 coef = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 5, 'LEGEND': 8}
-want_cost = {1: [1, 2, 3, 5, 8], 5: [2, 4, 6, 9, 14], 10: [4, 8, 11, 18, 29], 20: [11, 21, 31, 51, 81]}
+def base_cost(n):
+    return n if n <= 5 else 5 + 1.5 * (n - 5) + 0.15 * (n - 5) ** 2
+want_cost = {1: [1, 2, 3, 5, 8], 5: [5, 10, 15, 25, 40], 10: [17, 33, 49, 82, 130], 20: [62, 123, 184, 307, 490]}
 for n, row in want_cost.items():
-    got = [math.ceil(coef[k] * (1 + 0.1 * (n - 1) + 0.02 * (n - 1) ** 2)) for k in coef]
+    got = [math.ceil(base_cost(n) * coef[k]) for k in coef]
     check(f'강화석 소모량 +{n} (COMMON~LEGEND)', got, row)
+check('강화석 소모량 +1~+5 (기본 무기, 계수 1) = 1,2,3,4,5', [math.ceil(base_cost(n) * 1) for n in range(1, 6)], [1, 2, 3, 4, 5])
+check('강화석 소모량 +6~+10 (기본 무기, 계수 1) = 7,9,11,14,17', [math.ceil(base_cost(n) * 1) for n in range(6, 11)], [7, 9, 11, 14, 17])
 
 # 6) 몬스터·아이템 고정값 (4절, 5-3, 8절)
 mon = {

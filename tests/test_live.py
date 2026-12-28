@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228b'
+VER = '?v=20261228c'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228b · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228c · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
@@ -140,6 +140,34 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SHOTS}/live_10_unarmed_slot.png')
     check('① 라이브: 맨손 → 무기 스킬 슬롯 빈칸 프레임(아이콘 숨김) · 스킬 미발동', un_live['empty'] is True and un_live['img'] == 'none' and un_live['cd'] is False, un_live)
     page.evaluate("(() => { const uid = __SLIME__.Engine.getState().weapons[0].uid; __SLIME__.Engine.setEquip(uid); })()"); page.wait_for_timeout(180)
+    page.evaluate("__SLIME__.UI.closeModal()")
+    # ---------- 2026-12-28 3차: dock 정리 · 물약 20G/무제한 · 단축키 1·2·3 · 강화석 사용량 ----------
+    dock_live = page.evaluate("({ n: document.querySelectorAll('#bottom-dock .dock-btn').length, txt: document.getElementById('bottom-dock').innerText.replace(/\\s+/g, ' ').trim(), pb: !!document.querySelector('#bottom-dock [data-open=\"potion\"]'), eb: !!document.querySelector('#bottom-dock [data-open=\"enhance\"]'), qs: document.querySelectorAll('#quick-slots .quick-slot').length, keys: [...document.querySelectorAll('#quick-slots .quick-key')].map(e => e.textContent) })")
+    check('③ 라이브: 하단 dock 무기·인벤·퀘스트 3개만(물약·강화 제거) · 중앙 하단 단축키 슬롯 3칸(1·2·3)', dock_live['n'] == 3 and (not dock_live['pb']) and (not dock_live['eb']) and dock_live['qs'] == 3 and dock_live['keys'] == ['1', '2', '3'] and dock_live['txt'] == '무기 인벤 퀘스트', dock_live)
+    pot_live = json.loads(page.evaluate("""JSON.stringify((() => {
+      const E = __SLIME__.Engine, st = E.getState();
+      E.debug.grantGold(200);
+      const g0 = st.player.gold, p0 = st.player.potions;
+      for (let i = 0; i < 4; i++) E.buyPotion();
+      const bought = st.player.potions - p0, spent = g0 - st.player.gold;
+      E.setQuickSlot(0, 'potion'); E.setQuickSlot(1, 'slime_green');
+      E.debug.setHp(50); E.P.potionCd = 0;
+      return { price: __SLIME__.CFG.POTION.price, bought, spent, qs: (st.quickSlots || []).slice() };
+    })())"""))
+    page.wait_for_timeout(120)
+    page.evaluate("document.getElementById('toast-wrap').innerHTML = ''")
+    page.keyboard.press('1'); page.wait_for_timeout(220)
+    st_q1 = json.loads(page.evaluate("JSON.stringify({ hp: __SLIME__.Engine.getState().player.hp, potions: __SLIME__.Engine.getState().player.potions, cnt: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .quick-count').textContent })"))
+    check('③ 라이브: 물약 20G · 4개 이상 구매(개수 제한 없음) · 단축키 1키로 물약 사용(HP 회복·개수 차감·슬롯 xN 갱신)',
+          pot_live['price'] == 20 and pot_live['bought'] == 4 and pot_live['spent'] == 80 and pot_live['qs'] == ['potion', 'slime_green', None]
+          and st_q1['hp'] >= 75 and st_q1['potions'] == pot_live['bought'] - 1 and st_q1['cnt'] == 'x' + st_q1['potions'], (pot_live, st_q1))
+    page.evaluate("document.getElementById('toast-wrap').innerHTML = ''")
+    page.keyboard.press('2'); page.wait_for_timeout(180)
+    t_live = page.evaluate("document.getElementById('toast-wrap').innerText")
+    check('③ 라이브: 사용 불가 아이템(녹색빛 점액) 단축키 2 → "사용할 수 있는 아이템이 아닙니다." 토스트', t_live.strip() == '사용할 수 있는 아이템이 아닙니다.', t_live.strip())
+    rate_live = page.evaluate("[1,2,3,4,5,6].map(n => __SLIME__.CFG.Enhance.stoneCost(n, 1))")
+    check('④ 라이브: 강화석 사용량 +1~+5 = 1,2,3,4,5개 · +6 = 7개', rate_live == [1, 2, 3, 4, 5, 7], rate_live)
+    page.screenshot(path=f'{SHOTS}/live_11_quick_slots.png')
     page.evaluate("__SLIME__.UI.closeModal()")
     # ---------- 소통창 ----------
     page.click('#chat-input'); page.wait_for_timeout(80)

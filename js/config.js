@@ -16,7 +16,7 @@
     GAME_SUBTITLE: '초록샘의 왕',        // 부제 (표시용)
     TOWN_NAME: '초록샘 마을',             // 마을 이름 (확정 여부 미정)
     STICK_PRICE: 50,                      // 무기 상점: 막대기 가격
-    POTION_PRICE: 15,                     // 물약 상점: 체력 회복 물약 가격
+    POTION_PRICE: 20,                     // 물약 상점: 체력 회복 물약 가격
     BASIC_ENHANCE_STONE: 'common',        // BASIC(막대기)가 쓰는 강화석 종류
     BASIC_ENHANCE_COEFF: 1,               // BASIC(막대기) 강화석 소모 계수
     STICK_SKILL: {                        // 막대기 우클릭 고유 스킬
@@ -60,7 +60,7 @@
     moveSpeedTiles: 4,                 // 초당 4타일
     jumpTiles: 2.5,                    // 점프 높이 약 2.5타일
     potionHealPct: 0.30,               // 최대 HP의 30%
-    potionMax: 3,                      // 물약 소지량 최대 3개
+    potionMax: Infinity,               // 물약 소지량 제한 없음 (무제한)
     maxLevel: 15,
     invulnMs: 650,
     // 점프 물리 (jumpTiles=2.5타일을 정확히 내기 위해 v0 계산)
@@ -110,8 +110,11 @@
     destroyRate(n) { return n <= 5 ? 0 : 20 * (1 - Math.exp(-0.08 * (n - 5))); },
     // 실패 확률(%)
     failRate(n) { return 100 - Enhance.successRate(n) - Enhance.destroyRate(n); },
-    // 강화석 소모량 : ceil(C * (1 + 0.1(n-1) + 0.02(n-1)^2))
-    stoneCost(n, C) { return Math.ceil(C * (1 + 0.1 * (n - 1) + 0.02 * Math.pow(n - 1, 2))); },
+    // 강화석 소모량: +1~+5 → 1,2,3,4,5개 · +6 이상 → ceil((5 + 1.5(n-5) + 0.15(n-5)²) × C)
+    stoneCost(n, C) {
+      const base = n <= 5 ? n : 5 + 1.5 * (n - 5) + 0.15 * Math.pow(n - 5, 2);
+      return Math.ceil(base * C);
+    },
     // 강화 반영 공격력 (내부 정밀값)
     weaponAtk(baseAtk, n) { return baseAtk * (1 + Enhance.atkPct(n) / 100); },
     // 강화 반영 추가 능력 (확률형은 100% 상한)
@@ -204,7 +207,7 @@
       desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 10개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
-  const POTION = { key: 'potion', name: '체력 회복 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.30, max: 3, kind: '소비 아이템', desc: '마시면 최대 체력의 30%를 회복해요. 최대 3개까지 가지고 다닐 수 있어요.' };
+  const POTION = { key: 'potion', name: '체력 회복 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.30, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 30%를 회복해요. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
 
   /* ---------- 지역 (기획서 3절) ---------- */
   const MAPS = {
