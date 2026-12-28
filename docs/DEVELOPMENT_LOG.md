@@ -244,3 +244,9 @@
 - `test_stone_unarmed_20261228.py` 51/51 · `test_round5_20261228.py` 31/31 · `test_full.py` 116/116 · `test_fix_20261227.py` 68/68(체크리스트 12/12) · `test_polish_20261228.py` 69/69 · `test_quickslot_potion_20261228.py` 35/35 · `test_red_balance_20261228.py` 18/18 · `test_mobile.py` 13/13
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `r5_enhance_step1/step2`, `r5_enhance_anim_attempt/success/fail/destroy/protected`, `r5_inventory_6col`, `r5_shop_weapon_merchant`, `r5_boss_red_boundary`, `r5_boss_leap_hidden`, `r5_boss_fall`, `r5_boss_shock_0~2`, `r5_boss_countdown_*`, `r5_red_shock_f0~3`, `r5_mobile_*`.
 - `tests/test_live.py`: 라이브 검증 결과는 아래 커밋 기록 참고.
+
+### 라이브 검증 (2026-12-28 5차)
+- `tests/test_live.py` (GitHub Pages): **41 / 41 PASS** — HTTP 200 · `?v=20261228e` 10개 · 새 게임 COMMON ★1 막대기(COMMON/1) · 콘솔 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0.
+  - 2단계 강화 창(무기 선택 → 강화하기): 확률 3칸 · 강화석 5종 1:1(일반만 활성, 4종 `등급 불일치`) · 시도 연출(anim-attempt) → 일반 강화석 성공(+1 · 3→2 · ATK 15→15.5) · 배너.
+  - 보스 중앙 카운트다운(`리스폰까지 / 남은 시간 / 5:00`) · 그린 슬라임 처치 시 일반 강화석 +1 드랍 · 빛나는 전리품 1→3 교환 · 합성 3→1 · 분해 1→2 · 맨손 빈 스킬 슬롯 · dock 3버튼 · 단축키 1·2·3 · 물약 20G/10%/쿨타임 5초 · 소통창 · Firebase 로컬 폴백 · 세이브 보호 확인창·이어하기.
+- 라이브 커밋 `77b7d8b` (`main` = `gh-pages`, GitHub Pages `built`).
