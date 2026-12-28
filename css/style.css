@@ -1,5 +1,5 @@
 /* ============================================================
- * 모험의 숲 RPG 0.2v — 플랫 픽셀 UI (나무 + 양피지)
+ * 모험의 숲 RPG 0.3v — 플랫 픽셀 UI (나무 + 양피지)
  * ============================================================ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -374,7 +374,7 @@ button { font-family: inherit; cursor: pointer; }
 .m-quest-item .q-desc { color: #6a4a2a; font-size: 0.9em; }
 .m-quest-item .q-prog { color: #8a3a2a; font-weight: 800; font-size: 0.86em; }
 .dlg { display: flex; gap: 0.7em; align-items: flex-start; }
-.dlg-portrait { flex: none; width: 4.6em; height: 6em; background: #d8c09a; border: 0.14em solid #5c3b22; image-rendering: pixelated; }
+.dlg-portrait { flex: none; width: 4.6em; height: 6em; background: #d8c09a; border: 0.14em solid #5c3b22; image-rendering: pixelated; object-fit: contain; }
 .dlg-main { flex: 1; min-width: 0; }
 .dlg-name { font-weight: 900; font-size: 1.05em; color: #5c3b22; margin-bottom: 0.2em; }
 .dlg-text { font-size: 0.9em; line-height: 1.5; margin-bottom: 0.5em; }
@@ -786,7 +786,8 @@ button { font-family: inherit; cursor: pointer; }
   display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: 2;
 }
 #dialogue-portrait {
-  width: 9.4em; height: 13.4em; image-rendering: pixelated; image-rendering: crisp-edges;
+  display: block; width: 9.4em; height: 13.4em; object-fit: contain; object-position: center bottom;
+  image-rendering: pixelated; image-rendering: crisp-edges;
   background: linear-gradient(#3a2e22, #221913); border: 0.16em solid #c9961a;
   box-shadow: 0 0 0 0.16em #1c1a24, inset 0 0 0 0.1em #1c1a24;
   filter: drop-shadow(0 0.3em 0.35em rgba(0, 0, 0, 0.55));
@@ -958,7 +959,7 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 .sp-row .sp-have { margin-left: 0.25em; }
 
 /* ============================================================
- * 2026-12-29 라운드 13 — 모험의 숲 RPG 0.2v
+ * 2026-12-29 라운드 13~14 — 모험의 숲 RPG 0.3v
  * ============================================================ */
 
 /* ---------- 소통창: 오른쪽 HH:MM 고정 여백(시간 열) ---------- */
@@ -1117,3 +1118,76 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 /* 상태 창: 칭호·장착·통계가 한 화면에 들어오도록 세로 확장 */
 .modal-box.modal-box-status { height: 48em; max-height: 92%; }
 @media (max-width: 760px) { .modal-box.modal-box-status { height: 86vh; max-height: 86vh; } }
+
+
+/* ============================================================
+ * 2026-12-29 라운드 14 (모험의 숲 RPG 0.3v) — 캐릭터 외형 설정 화면
+ * ============================================================ */
+.status-cz-btn { margin-top: 0.4em; font-size: 0.72em; }
+#customize-screen {
+  position: absolute; inset: 0; z-index: 42; display: flex; flex-direction: column; gap: 0.35em;
+  padding: 0.65em 0.95em 0.55em; overflow: auto;
+  background: linear-gradient(180deg, rgba(22,17,34,0.95) 0%, rgba(30,22,42,0.97) 55%, rgba(18,14,28,0.98) 100%);
+  box-shadow: inset 0 0 0 0.18em #c9961a, inset 0 0 0 0.34em #1c1a24;
+}
+.cz-head { text-align: center; flex: none; }
+.cz-title { font-size: 1.55em; font-weight: 900; color: #ffd94a; letter-spacing: 0.05em; text-shadow: 0.08em 0.08em 0 #1c1a24; }
+.cz-sub { font-size: 0.76em; color: #fff2a8; margin-top: 0.1em; text-shadow: 0.08em 0.08em 0 #1c1a24; }
+.cz-body { flex: 1; display: flex; gap: 1em; min-height: 0; align-items: center; justify-content: center; }
+.cz-left { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.22em; }
+.cz-preview-frame {
+  background: #2a2018; border: 0.18em solid #c9961a; padding: 0.24em;
+  box-shadow: 0 0 0 0.18em #1c1a24, inset 0 0 0 0.1em #1c1a24;
+}
+#cz-preview { display: block; width: 16em; height: 18.53em; image-rendering: pixelated; image-rendering: crisp-edges; }
+.cz-preview-cap { font-size: 0.7em; color: #c8b8ff; font-weight: 800; }
+.cz-side-btns { display: flex; gap: 0.35em; }
+.cz-right { flex: 1 1 auto; min-width: 0; max-width: 60em; display: flex; flex-direction: column; gap: 0.28em; }
+.cz-row {
+  display: flex; align-items: center; gap: 0.5em; padding: 0.18em 0.45em;
+  background: rgba(42,32,24,0.78); border: 0.1em solid #5c3b22; box-shadow: inset 0 0 0 0.06em #1c1a24;
+}
+.cz-label { flex: 0 0 3.3em; font-size: 0.76em; font-weight: 900; color: #ffd94a; text-align: right; text-shadow: 0.08em 0.08em 0 #1c1a24; }
+.cz-opts { display: flex; flex-wrap: wrap; gap: 0.2em; flex: 1; align-items: center; }
+.cz-opt {
+  position: relative; padding: 0; margin: 0; line-height: 0; background: #f4e6c8;
+  border: 0.12em solid #8a6a4a; box-shadow: inset 0 -0.12em 0 #d8c29a;
+}
+.cz-opt:hover { filter: brightness(1.06); }
+.cz-opt canvas { display: block; }
+.cz-opt.on { border-color: #ffd94a; background: #fff8dc; box-shadow: 0 0 0 0.12em #ffd94a, 0 0 0.4em rgba(255,217,74,0.55); }
+.cz-opt-eyes canvas { width: 5.6em; height: 2.8em; }
+.cz-opt-nose canvas { width: 3.6em; height: 2.16em; }
+.cz-opt-mouth canvas { width: 4.0em; height: 2.16em; }
+.cz-opt-hair canvas { width: 5.3em; height: 5.3em; }
+.cz-opts.swatches .cz-opt {
+  width: 3.1em; height: 3.3em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.08em;
+  background: #2a2018; border: 0.12em solid #5c3b22; box-shadow: none;
+}
+.cz-opts.swatches .cz-opt.on { background: #4a3a22; border-color: #ffd94a; box-shadow: 0 0 0 0.1em #ffd94a; }
+.cz-swatch { display: block; width: 2.1em; height: 2.1em; border: 0.1em solid #1c1a24; box-shadow: inset 0.15em 0.15em 0 rgba(255,255,255,0.25); }
+.cz-num { font-size: 0.5em; line-height: 1; color: #fff2a8; font-weight: 900; }
+.cz-colors {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.22em 0.5em; padding: 0.24em 0.45em;
+  background: rgba(42,32,24,0.78); border: 0.1em solid #5c3b22; box-shadow: inset 0 0 0 0.06em #1c1a24;
+}
+.cz-color-row { display: flex; align-items: center; gap: 0.4em; }
+.cz-color-row .cz-label { flex: 0 0 3.0em; }
+.cz-foot { flex: none; display: flex; justify-content: center; gap: 0.7em; padding-top: 0.1em; }
+.cz-foot .pix-btn { font-size: 1.08em; padding: 0.4em 1.5em; }
+@media (max-width: 760px) {
+  #customize-screen { position: fixed; inset: 0; z-index: 95; font-size: 10px; padding: 0.5em; gap: 0.4em; overflow: auto; }
+  .cz-body { flex-direction: column; align-items: center; gap: 0.55em; }
+  .cz-left { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4em 0.7em; }
+  .cz-preview-cap { width: 100%; text-align: center; order: 5; }
+  #cz-preview { width: 9.6em; height: 11.1em; }
+  .cz-right { max-width: 100%; width: 100%; }
+  .cz-opt-eyes canvas { width: 4.1em; height: 2.05em; }
+  .cz-opt-nose canvas { width: 2.9em; height: 1.74em; }
+  .cz-opt-mouth canvas { width: 3.2em; height: 1.74em; }
+  .cz-opt-hair canvas { width: 3.25em; height: 3.25em; }
+  .cz-opts.swatches .cz-opt { width: 2.4em; height: 2.6em; }
+  .cz-swatch { width: 1.5em; height: 1.5em; }
+  .cz-colors { grid-template-columns: 1fr; }
+  .cz-foot { position: sticky; bottom: 0; background: rgba(18,14,28,0.94); padding: 0.45em 0; }
+}

@@ -1,14 +1,15 @@
 /* ============================================================
- * js/audio.js : Web Audio 칩튠 SFX / BGM
+ * js/audio.js : Web Audio 칩튠 SFX + MP3 배경음악(BGM) 2곡
+ *  2026-12-29 라운드 14 (모험의 숲 RPG 0.3v):
+ *   · BGM = assets/audio/bgm_green_spring_village.mp3 (마을·사냥터) / bgm_king_slime_boss.mp3 (킹 슬라임 보스전)
+ *   · 브라우저 자동재생 정책 대응: 첫 사용자 클릭/키 입력(unlock) 시 재생
+ *   · 지역 전환 시 크로스페이드, 우상단 음소거/사운드 버튼(setMuted)과 100% 연동
  * ============================================================ */
 (function (global) {
   'use strict';
   let ctx = null;
   let master = null;
   let muted = false;
-  let bgmTimer = null;
-  let bgmTrack = null;
-  let bgmStep = 0;
 
   function ensure() {
     if (ctx) return true;
@@ -25,11 +26,6 @@
   function resume() {
     if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
   }
-  function setMuted(v) {
-    muted = !!v;
-    if (master) master.gain.value = muted ? 0 : 0.22;
-  }
-  function isMuted() { return muted; }
 
   function tone(freq, dur, type, vol, slideTo, delay) {
     if (!ensure() || muted) return;
@@ -81,46 +77,126 @@
     equip()   { tone(500, 0.07, 'square', 0.2, 700); },
   };
 
-  /* ---------- 간단 칩튠 BGM 시퀀서 ---------- */
-  const TRACKS = {
-    town: {
-      bpm: 112,
-      lead: [523, 0, 659, 0, 784, 0, 659, 0, 587, 0, 698, 0, 880, 0, 784, 0, 523, 0, 659, 0, 784, 0, 880, 0, 784, 0, 659, 0, 587, 0, 523, 0],
-      bass: [131, 0, 131, 0, 175, 0, 175, 0, 147, 0, 147, 0, 196, 0, 196, 0, 131, 0, 131, 0, 175, 0, 175, 0, 165, 0, 165, 0, 131, 0, 131, 0],
-    },
-    field: {
-      bpm: 126,
-      lead: [392, 0, 440, 494, 523, 0, 494, 440, 392, 0, 330, 392, 440, 0, 392, 0, 523, 0, 587, 659, 698, 0, 659, 587, 523, 0, 494, 440, 392, 0, 0, 0],
-      bass: [98, 0, 98, 0, 131, 0, 131, 0, 110, 0, 110, 0, 147, 0, 147, 0, 131, 0, 131, 0, 165, 0, 165, 0, 147, 0, 147, 0, 98, 0, 98, 0],
-    },
-    boss: {
-      bpm: 148,
-      lead: [220, 233, 220, 196, 220, 0, 262, 220, 233, 220, 196, 175, 196, 220, 233, 0, 294, 277, 262, 233, 220, 0, 196, 175, 196, 220, 247, 262, 294, 0, 262, 0],
-      bass: [55, 55, 0, 55, 55, 0, 55, 55, 49, 49, 0, 49, 49, 0, 49, 49, 62, 62, 0, 62, 62, 0, 62, 62, 58, 58, 0, 58, 49, 0, 55, 0],
-    },
+  /* ============================================================
+   * BGM — MP3 2곡 (마을·사냥터 / 킹 슬라임 보스)
+   * ============================================================ */
+  const BGM_FILES = {
+    village: 'assets/audio/bgm_green_spring_village.mp3',
+    boss: 'assets/audio/bgm_king_slime_boss.mp3',
   };
+  const BGM_ALIAS = { town: 'village', field: 'village', village: 'village', meadow: 'village', swamp: 'village', nest: 'village', boss: 'boss' };
+  const BGM_VOL = 0.55;
+  const bgm = { current: null, els: {}, unlocked: false, pending: null, fadeTimers: {}, playCount: 0, log: [] };
 
-  function stopBgm() {
-    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-    bgmTrack = null;
+  function bgmEl(track) {
+    if (bgm.els[track]) return bgm.els[track];
+    const a = new Audio(BGM_FILES[track]);
+    a.loop = true; a.preload = 'auto'; a.volume = 0;
+    a.addEventListener('loadedmetadata', function () { /* 준비 완료 */ });
+    bgm.els[track] = a;
+    return a;
+  }
+  function clearFade(track) {
+    if (bgm.fadeTimers[track]) { clearInterval(bgm.fadeTimers[track]); delete bgm.fadeTimers[track]; }
+  }
+  function fadeVolume(track, target, ms) {
+    const a = bgmEl(track); clearFade(track);
+    const from = a.volume, steps = Math.max(1, Math.round((ms || 400) / 30));
+    let i = 0;
+    bgm.fadeTimers[track] = setInterval(function () {
+      i++;
+      try { a.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps))); } catch (e) {}
+      if (i >= steps) { clearFade(track); }
+    }, 30);
+  }
+  function tryPlay(track) {
+    const a = bgmEl(track);
+    let pr = null;
+    try { pr = a.play(); } catch (e) { pr = null; }
+    if (pr && pr.catch) pr.catch(function () { if (bgm.current === track) bgm.pending = track; });
   }
   function playBgm(name) {
-    if (bgmTrack === name) return;
-    stopBgm();
-    const tr = TRACKS[name];
-    if (!tr) return;
-    bgmTrack = name; bgmStep = 0;
-    const stepMs = (60 / tr.bpm) * 1000 / 2;
-    bgmTimer = setInterval(function () {
-      if (muted || !ctx) { bgmStep = (bgmStep + 1) % tr.lead.length; return; }
-      const i = bgmStep % tr.lead.length;
-      const l = tr.lead[i], b = tr.bass[i % tr.bass.length];
-      if (l) tone(l, 0.16, 'square', 0.12, null, 0);
-      if (b) tone(b, 0.2, 'triangle', 0.2, null, 0);
-      bgmStep++;
-    }, stepMs);
+    const track = BGM_ALIAS[name] || name;
+    if (!BGM_FILES[track]) return;
+    if (bgm.current === track) {
+      const a = bgmEl(track);
+      if (!muted && bgm.unlocked && a.paused) { tryPlay(track); fadeVolume(track, BGM_VOL, 400); }
+      return;
+    }
+    const prev = bgm.current;
+    bgm.current = track;
+    bgm.playCount++;
+    bgm.log.push(track);
+    if (bgm.log.length > 20) bgm.log.shift();
+    if (prev) {
+      const pa = bgmEl(prev);
+      fadeVolume(prev, 0, 520);
+      setTimeout(function () { if (bgm.current !== prev) { try { pa.pause(); pa.currentTime = 0; } catch (e) {} clearFade(prev); } }, 560);
+    }
+    const a = bgmEl(track);
+    try { a.currentTime = 0; } catch (e) {}
+    a.volume = 0;
+    if (muted) return;
+    tryPlay(track);
+    if (bgm.unlocked) fadeVolume(track, BGM_VOL, 600);
+    else bgm.pending = track;
+  }
+  function stopBgm() {
+    Object.keys(bgm.els).forEach(function (k) {
+      clearFade(k);
+      try { bgm.els[k].pause(); bgm.els[k].currentTime = 0; bgm.els[k].volume = 0; } catch (e) {}
+    });
+    bgm.current = null; bgm.pending = null;
+  }
+  function setMuted(v) {
+    muted = !!v;
+    if (master) master.gain.value = muted ? 0 : 0.22;
+    Object.keys(bgm.els).forEach(function (k) {
+      const a = bgm.els[k];
+      if (muted) { clearFade(k); try { a.pause(); } catch (e) {} }
+      else if (bgm.current === k) { tryPlay(k); fadeVolume(k, BGM_VOL, 280); }
+    });
+  }
+  function isMuted() { return muted; }
+  function unlock() {
+    ensure(); resume();
+    bgm.unlocked = true;
+    const t = bgm.current || bgm.pending;
+    if (t && !muted) {
+      const a = bgmEl(t);
+      if (a.paused) tryPlay(t);
+      if (a.volume < BGM_VOL - 0.01) fadeVolume(t, BGM_VOL, 400);
+      bgm.pending = null;
+    }
+  }
+  /* 첫 사용자 클릭/키 입력에서 자동재생 잠금 해제 */
+  if (global.addEventListener) {
+    const once = function () {
+      unlock();
+      global.removeEventListener('pointerdown', once, true);
+      global.removeEventListener('keydown', once, true);
+      global.removeEventListener('touchstart', once, true);
+    };
+    global.addEventListener('pointerdown', once, true);
+    global.addEventListener('keydown', once, true);
+    global.addEventListener('touchstart', once, true);
+  }
+  function getBgmState() {
+    const cur = bgm.current;
+    const a = cur ? bgm.els[cur] : null;
+    return {
+      track: cur, muted: muted, unlocked: bgm.unlocked, pending: bgm.pending,
+      playing: !!(a && !a.paused), volume: a ? Math.round(a.volume * 100) / 100 : 0, targetVolume: BGM_VOL,
+      src: a ? a.src : null, files: Object.assign({}, BGM_FILES), playCount: bgm.playCount, log: bgm.log.slice(),
+      duration: a && isFinite(a.duration) ? Math.round(a.duration * 10) / 10 : 0,
+      elements: Object.keys(bgm.els).reduce(function (o, k) { o[k] = { paused: bgm.els[k].paused, volume: Math.round(bgm.els[k].volume * 100) / 100, src: bgm.els[k].src, readyState: bgm.els[k].readyState, error: bgm.els[k].error ? bgm.els[k].error.code : null }; return o; }, {}),
+    };
   }
 
   global.SL = global.SL || {};
-  global.SL.Audio = { play(n) { const f = SFX[n]; if (f) { try { f(); } catch (e) {} } }, playBgm, stopBgm, setMuted, isMuted, unlock() { ensure(); resume(); } };
+  global.SL.Audio = {
+    play(n) { const f = SFX[n]; if (f) { try { f(); } catch (e) {} } },
+    playBgm, stopBgm, setMuted, isMuted, unlock, getBgmState,
+    BGM_FILES, BGM_ALIAS,
+  };
 })(window);

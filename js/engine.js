@@ -14,11 +14,55 @@
   const profile = { uid: null, name: '게스트', saveKey: CFG.SAVE_KEY };
   function setProfile(p) {
     if (!p) return;
+    const prevUid = profile.uid;
     if ('uid' in p) profile.uid = p.uid || null;
     if ('name' in p) profile.name = (p.name && String(p.name).trim()) || '게스트';
     if ('saveKey' in p) profile.saveKey = p.saveKey || CFG.SAVE_KEY;
+    if (('uid' in p) && (p.uid || null) !== prevUid) {
+      // 계정 전환: 그 계정의 외형(localStorage) 불러오기 — 없으면 기본값 (이전 계정의 state.look 을 쓰지 않는다)
+      look = sanitizeLook(readLookStorage() || null);
+      writeLookStorage(look);
+      applyLookToArt(look);
+    }
   }
   function playerName() { return profile.name || '게스트'; }
+
+  /* ---------- 2026-12-29 라운드 14 (0.3v): 캐릭터 외형(커마) — 게스트/구글 계정별 localStorage + 세이브 저장 ---------- */
+  const LOOK_COUNTS = { eyes: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 };
+  const LOOK_DEFAULT = { eyes: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
+  const LOOK_KEYS = ['eyes', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
+  let look = Object.assign({}, LOOK_DEFAULT);
+  function sanitizeLook(l) {
+    const o = {};
+    LOOK_KEYS.forEach(function (k) {
+      let v = parseInt(l && l[k], 10);
+      if (!isFinite(v)) v = LOOK_DEFAULT[k];
+      o[k] = Math.max(1, Math.min(LOOK_COUNTS[k], v | 0));
+    });
+    return o;
+  }
+  function lookStorageKey() { return 'slime_rpg_look_' + (profile.uid || 'guest'); }
+  function readLookStorage() { try { const raw = localStorage.getItem(lookStorageKey()); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function writeLookStorage(v) { try { localStorage.setItem(lookStorageKey(), JSON.stringify(v)); } catch (e) {} }
+  function applyLookToArt(l) { if (global.SL.Art && global.SL.Art.setHeroLook) global.SL.Art.setHeroLook(l); }
+  function getLook() { return Object.assign({}, look); }
+  function setLook(l, opts) {
+    look = sanitizeLook(l);
+    if (state) state.look = Object.assign({}, look);
+    writeLookStorage(look);
+    applyLookToArt(look);
+    if (!opts || opts.save !== false) { if (state) save(); }
+    return Object.assign({}, look);
+  }
+  function loadLookForProfile() {
+    const fromState = state && state.look ? state.look : null;
+    const fromStore = readLookStorage();
+    look = sanitizeLook(fromState || fromStore || null);
+    if (state) state.look = Object.assign({}, look);
+    writeLookStorage(look);
+    applyLookToArt(look);
+    return Object.assign({}, look);
+  }
 
   /* 플레이어 런타임 (물리) */
   const P = {
@@ -277,7 +321,9 @@
       },
       stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 },
       settings: { mute: false },
+      look: Object.assign({}, look),
     };
+    if (state) writeLookStorage(look); applyLookToArt(look);
     Object.keys(CFG.ITEMS).forEach(function (k) { state.items[k] = 0; });
     // 2026-12-29 라운드 13: 막대기 ★ 는 메인 퀘스트 1 「마커스에게 말을 걸어보자!」 보상으로 지급된다 (기본 지급 없음)
     resetRuntime();
@@ -432,6 +478,7 @@
   }
   function save() {
     if (!state) return;
+    state.look = Object.assign({}, look);
     syncRuntimeToState();
     migrateProtectItems(state);
     migrateShardItems(state);
@@ -494,6 +541,7 @@
     state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 }, state.stats || {});
     state.stats.killed = Object.assign({ green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, state.stats.killed || {});
     state.settings = Object.assign({ mute: false }, state.settings || {});
+    loadLookForProfile();
     resetRuntime();
     buildRuntimes();
     const mapId = CFG.MAPS[state.player.map] ? state.player.map : 'town';
@@ -2486,6 +2534,7 @@
         kingHit: (function () { const r = kingRect(); return { x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, w: r.w, h: r.h }; })(),
         projectiles: rt.projectiles.length,
         nearbyNpc: rt.nearbyNpc,
+        look: getLook(),
         killed: Object.assign({}, state.stats.killed),
       };
     },
@@ -2609,6 +2658,8 @@
     P: P, rt: rt,
     getState: function () { return state; },
     setProfile: setProfile, playerName: playerName, getProfile: function () { return Object.assign({}, profile); },
+    getLook: getLook, setLook: setLook, sanitizeLook: sanitizeLook, loadLookForProfile: loadLookForProfile,
+    LOOK_COUNTS: LOOK_COUNTS, LOOK_DEFAULT: LOOK_DEFAULT,
     displayName: displayName, titleOf: titleOf, titlePrefix: titlePrefix,
     newGame: newGame, loadGame: loadGame, save: save, hasSave: hasSave, resetSave: resetSave,
     enterMap: enterMap,

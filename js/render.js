@@ -228,20 +228,24 @@
 
   /* ---------- 타이틀 장면 ---------- */
   function drawTitle(t) {
-    Art.drawSky(g, null, t, 'meadow');
-    Art.drawHills(g, 'meadow', 0, t);
-    Art.drawGround(g, 'meadow', 0, CFG.MAPS.meadow.w);
-    Art.drawTree(g, 60, GY, 1.3, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
-    Art.drawTree(g, 420, GY, 1.1, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
-    Art.drawBush(g, 150, GY, '#4fb84a', '#2f8f33');
-    for (let i = 0; i < 10; i++) Art.drawFlower(g, 30 + i * 44, GY, ['#ff8ab0', '#ffd94a', '#ffffff'][i % 3]);
+    if (Art.drawBackdrop) {
+      Art.drawBackdrop(g, 'meadow', 0, t);
+    } else {
+      Art.drawSky(g, null, t, 'meadow');
+      Art.drawHills(g, 'meadow', 0, t);
+      Art.drawGround(g, 'meadow', 0, CFG.MAPS.meadow.w);
+      Art.drawTree(g, 60, GY, 1.3, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
+      Art.drawTree(g, 420, GY, 1.1, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
+      Art.drawBush(g, 150, GY, '#4fb84a', '#2f8f33');
+      for (let i = 0; i < 10; i++) Art.drawFlower(g, 30 + i * 44, GY, ['#ff8ab0', '#ffd94a', '#ffffff'][i % 3]);
+    }
     // 주인공
     Art.drawPlayer(g, { x: 150, y: GY, facing: 1, moving: false, onGround: true, animT: t }, t, true, 0, 0, 0, false, 0);
     // 슬라임 친구들
     Art.drawSlime(g, 'green', 226, GY, 0, 1, t, 0, 'idle', 0, null);
     Art.drawSlime(g, 'yellow', 258, GY, 0, 1, t, 0, 'idle', 0, null);
     Art.drawSlime(g, 'red', 330, GY, 0, -1, t, 0, 'idle', 0, null);
-    const k = { x: 408, yOff: 0, mode: 'idle', hitFlash: 0, targetX: 408 };
+    const k = { x: 408, yOff: 0, mode: 'idle', hitFlash: 0, targetX: 408, facing: -1 };
     Art.drawKing(g, k, t);
   }
 
@@ -310,11 +314,19 @@
     const sy = sh > 0 ? Math.round((Math.random() * 2 - 1) * sh * 2) : 0;
 
     g.save(); g.translate(sx, sy);
-    Art.drawSky(g, null, t, mapId);
-    Art.drawHills(g, mapId, camX, t);
-    Art.drawGround(g, mapId, camX, mapW);
-    if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
-    else Art.drawFieldDecor(g, mapId, camX, t, st);
+    if (Art.drawBackdrop) {
+      Art.drawBackdrop(g, mapId, camX, t);
+      if (!Art.hasBackdrop(mapId)) {
+        if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
+        else Art.drawFieldDecor(g, mapId, camX, t, st);
+      }
+    } else {
+      Art.drawSky(g, null, t, mapId);
+      Art.drawHills(g, mapId, camX, t);
+      Art.drawGround(g, mapId, camX, mapW);
+      if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
+      else Art.drawFieldDecor(g, mapId, camX, t, st);
+    }
     Art.drawPortalGlow(g, mapId, camX, t, mapW);
 
     // NPC (현재 맵에 배치된 NPC 전부 — 마을 6명 + BOSS 왕의 영역 경호원)
@@ -359,7 +371,8 @@
       const ts = Date.now();
       if (pl.ts && ts - pl.ts > 20000) return;
       if (Math.abs(pl.x - P.x) < 1 && pl.uid === st.profileUid) return;
-      Art.drawPlayer(g, { x: pl.x, y: GY, facing: pl.facing || 1, moving: false, onGround: true, animT: t, animT2: t }, t, true, 0, 0, 0, false, camX, Art.heroPalette(pl.uid));
+      const rLook = Art.lookForUid ? Art.lookForUid(pl.uid || 'remote') : null;
+      Art.drawPlayer(g, { x: pl.x, y: GY, facing: pl.facing || 1, moving: false, onGround: true, animT: t, animT2: t }, t, true, 0, 0, 0, false, camX, rLook);
       remoteHere.push(pl);
     });
     // 플레이어 (화면 좌표 = 월드 x − 카메라 x) — 사망 모션 · 부활 모션 포함
@@ -377,7 +390,7 @@
       g.translate(sx, P.y);
       g.rotate(rot);
       g.translate(-sx, -P.y);
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX);
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
       g.restore();
       if (prog < 0.5) {
         g.fillStyle = 'rgba(255,60,60,' + (0.5 * (1 - prog / 0.5)).toFixed(2) + ')';
@@ -389,10 +402,10 @@
       const lift = Math.round(q * q * 52);
       g.save();
       g.globalAlpha = Math.max(0.15, Math.min(1, (1 - q) * 1.8 + 0.2));
-      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX);
+      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
       g.restore();
     } else {
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX, null, E.equippedArmors ? E.equippedArmors() : null);
     }
     // 2026-12-29 라운드 13: 화면 이탈 · 복귀 후 3초 무적 보호막 (시각적 돔)
     if (!death && E.shieldActive && E.shieldActive()) {
@@ -436,14 +449,15 @@
       tg.font = font(6.2, true);
       const wN = tg.measureText(nm).width + 7;
       tg.fillStyle = 'rgba(24,18,34,0.82)';
-      tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 40), Math.round(wN), 9);
-      textOut(nm, x, GY - 35.5, 6.2, '#fff6d8', 'center', true);
+      const npcLabelY = GY - 58 + (n.look === 'snooze' ? 8 : 0);
+      tg.fillRect(Math.round(x - wN / 2), Math.round(npcLabelY), Math.round(wN), 9);
+      textOut(nm, x, npcLabelY + 4.5, 6.2, '#fff6d8', 'center', true);
       if (n.role === 'quest') {
         const q = E.npcSubQuest(id);
         if (q) {
           const status = st.quests.subs[q.id];
-          if (status === 'available') textOut('!', x, GY - 47, 11, '#ffd94a', 'center', true);
-          else if (status === 'ready') textOut('?', x, GY - 47, 11, '#7ee36b', 'center', true);
+          if (status === 'available') textOut('!', x, npcLabelY - 7, 11, '#ffd94a', 'center', true);
+          else if (status === 'ready') textOut('?', x, npcLabelY - 7, 11, '#7ee36b', 'center', true);
         }
       }
     });
@@ -474,8 +488,8 @@
     });
     // 포탈 라벨 (화면 가장자리에 왔을 때)
     (E.mapData(mapId).portals || []).forEach(function (pt) {
-      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 50, 6.6, '#fff2a8', 'left', true);
-      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 50, 6.6, '#fff2a8', 'right', true);
+      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 66, 6.6, '#fff2a8', 'left', true);
+      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 66, 6.6, '#fff2a8', 'right', true);
     });
     // BOSS 봉인된 길 안내
     if (mapId === 'boss') {
@@ -489,18 +503,18 @@
     remoteHere.forEach(function (pl) {
       const x = pl.x - camX;
       if (x < -60 || x > V.W + 60) return;
-      textOut(pl.name || '모험가', x, GY - 35.5, 6.2, '#d8f0ff', 'center', true);
-      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 41);
+      textOut(pl.name || '모험가', x, GY - 60.5, 6.2, '#d8f0ff', 'center', true);
+      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 66);
     });
     // 내 캐릭터 머리 위 이름표 (칭호 포함 — [모험가] 전하율)
     const myName = E.displayName ? E.displayName() : E.playerName();
     const mySX = P.x - camX;
-    textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
-    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);
+    textOut(myName, mySX, P.y - 60.5, 6.4, '#fff6d8', 'center', true);
+    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 66);
     // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
     if (rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
-      const px = P.x - camX, py = P.y - 46;
+      const px = P.x - camX, py = P.y - 72;
       const pulse = Math.floor(t * 4) % 2 === 0;
       tg.globalAlpha = 1;
       tg.font = font(5.6, true); tg.textAlign = 'center'; tg.textBaseline = 'middle';

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 13b 「모험의 숲 RPG 0.2v」 (?v=20261229b)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14 「모험의 숲 RPG 0.3v」 (?v=20261229c)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229b'
+VER = '?v=20261229c'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,18 +29,30 @@ with sync_playwright() as p:
 
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1500)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
-    check('타이틀 로고 「모험의 숲 RPG」 0.2v · 옛 이름 0건', page.is_visible('#title-screen') and '모험의 숲 RPG' in page.inner_text('.logo') and '0.2v' in page.inner_text('#title-screen') and '0.12v' not in page.inner_text('#title-screen') and '슬라임 연대기' not in page.inner_text('#title-screen'), page.inner_text('.logo'))
-    check('타이틀 로그인/게스트 UI', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip'))
+    check('타이틀 로고 「모험의 숲 RPG」 0.3v · 옛 이름 0건', page.is_visible('#title-screen') and '모험의 숲 RPG' in page.inner_text('.logo') and '0.3v' in page.inner_text('#title-screen') and '0.2v' not in page.inner_text('#title-screen') and '슬라임 연대기' not in page.inner_text('#title-screen'), page.inner_text('.logo'))
+    check('타이틀 로그인/게스트 UI · [외형 변경] 버튼', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.is_visible('#btn-customize'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229b · CSS+JS 10개 전부 · 옛 a 0개)', html.count(VER) == 10 and '?v=20261229a' not in html, html.count(VER))
-    src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
+    check('캐시 무효화 쿼리 갱신 (?v=20261229c · CSS+JS 12개 전부 · 옛 b/a 0개)', html.count(VER) == 12 and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
+    src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
-    check('라이브 소스: 0.2v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.2v' in src and '0.12v' not in src and 'MYTHIC' not in src)
-    # ---------- 새 게임 ----------
+    check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
+    for _ in range(30):
+        if ev("SL.Art.assetsStatus().ready"): break
+        page.wait_for_timeout(200)
+    ast = json.loads(ev("JSON.stringify(SL.Art.assetsStatus())"))
+    check('라이브 0.3v 에셋 로드 (스프라이트 71개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)', ast['ready'] and ast['failed'] == [] and ast['total'] >= 60, (ast['loaded'], ast['total']))
+    # ---------- 새 게임 → 캐릭터 외형 설정 (0.3v) ----------
     page.click('#btn-new'); page.wait_for_timeout(800)
     if page.is_visible('#confirm-new-yes'):
         page.click('#confirm-new-yes'); page.wait_for_timeout(500)
+    cz_ok = page.is_visible('#customize-screen') and page.locator('#cz-eyes .cz-opt').count() == 8 and page.locator('#cz-nose .cz-opt').count() == 8 and page.locator('#cz-mouth .cz-opt').count() == 8 and page.locator('#cz-hair .cz-opt').count() == 16 and all(page.locator(f'#cz-{k} .cz-opt').count() == 8 for k in ['eyeColor', 'browColor', 'lipColor', 'hairColor'])
+    page.click('#cz-eyes .cz-opt[data-value="4"]'); page.click('#cz-hair .cz-opt[data-value="5"]'); page.click('#cz-hairColor .cz-opt[data-value="6"]'); page.click('#cz-eyeColor .cz-opt[data-value="3"]'); page.wait_for_timeout(150)
+    page.screenshot(path=f'{SHOTS}/live_01b_customize.png')
+    look_sel = json.loads(ev("JSON.stringify(__SLIME__.UI.getCzDraft())"))
+    page.click('#cz-save'); page.wait_for_timeout(600)
+    check('새 모험 시작 → 외형 설정 화면(눈8·코8·입8·머리16·색8×4) → 저장 후 게임 시작 · 커마 저장',
+          cz_ok and ev("__SLIME__.UI.screen()") == 'game' and st()['look'] == look_sel and json.loads(ev("localStorage.getItem('slime_rpg_look_guest')")) == look_sel, (cz_ok, look_sel))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue()"); page.wait_for_timeout(100)
     s = st()
     check('새 게임: 무기 0개 · 메인 0 · HUD 「[메인] 마커스에게 말을 걸어보자!」 · HP/ATK 100/10',
@@ -52,8 +64,11 @@ with sync_playwright() as p:
     # NPC 근접 · 마커스 대화 → 막대기 → 장착 → 모험가
     ev("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(80)
     check('원거리 NPC 상호작용 불가', not ev("!!__SLIME__.UI.getDialogue()"))
+    check('라이브 마을: 중도트 배경(village) + 저도트 스프라이트 렌더 · BGM 마을 재생', ev("SL.Art.hasBackdrop('town')") and ev("SL.Audio.getBgmState().track") == 'village' and ev("SL.Audio.getBgmState().playing") is True, ev("JSON.stringify({t: SL.Audio.getBgmState().track, p: SL.Audio.getBgmState().playing})"))
     ev("__SLIME__.Engine.debug.warp('town', 112)"); page.wait_for_timeout(250)
-    page.click('#btn-talk'); page.wait_for_timeout(150)
+    page.click('#btn-talk'); page.wait_for_timeout(400)
+    pimg = json.loads(ev("JSON.stringify((() => { const im = document.getElementById('dialogue-portrait'); return { tag: im.tagName, src: im.getAttribute('src'), nw: im.naturalWidth, fit: getComputedStyle(im).objectFit }; })())"))
+    check('라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain', pimg['tag'] == 'IMG' and pimg['nw'] > 0 and (pimg['src'] or '').endswith('assets/portraits/marcus.png') and pimg['fit'] == 'contain', pimg)
     lines = dlg()
     check('마커스 첫 대사 5줄', lines and lines[0] == '음? 못보던 얼굴인데. 이 마을에는 왜 온거지?' and lines[-1] == '막대기★를 획득했다!' and len(lines) == 5, lines)
     adv(); page.wait_for_timeout(150)
@@ -134,7 +149,9 @@ with sync_playwright() as p:
     # 킹 슬라임 개편 · 컷신 3초
     check('킹 1P HP 1000 / 공격 70 · 2P 블랙 4종 수치 · 3P 500/45/205/1.8 · 컷신 3초',
           ev("(() => { const C = SL.CFG, M = C.MONSTERS; return M.king.hp === 1000 && M.king.atk === 70 && M.b_green.hp === 200 && M.b_green.atk === 40 && M.b_yellow.hp === 300 && M.b_yellow.atk === 60 && M.b_red.hp === 500 && M.b_red.atk === 80 && M.b_red.shockDmg === 60 && M.b_shard.hp === 1 && M.b_shard.atk === 20 && C.KING_FINAL.hp === 500 && C.KING_FINAL.rollDmg === 45 && C.KING_FINAL.rollSpeed === 205 && C.KING_FINAL.rollTime === 1.8 && C.KING_FINAL.w === 26 && C.CUTSCENE.p1to2 === 3.0 && C.CUTSCENE.p2to3 === 3.0 && M.shard.hp === 1; })()"))
-    ev("__SLIME__.Engine.debug.warp('boss', 180); __SLIME__.Engine.debug.setPos(180); __SLIME__.Engine.debug.setHp(80); __SLIME__.Engine.getState().player.potions = 1; __SLIME__.Engine.P.potionCd = 0"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.warp('boss', 180); __SLIME__.Engine.debug.setPos(180); __SLIME__.Engine.debug.setHp(80); __SLIME__.Engine.getState().player.potions = 1; __SLIME__.Engine.P.potionCd = 0"); page.wait_for_timeout(400)
+    check('라이브 보스: 중도트 동굴 배경(cave) + 킹 BGM 전환(king_slime_boss)', ev("SL.Art.hasBackdrop('boss')") and ev("SL.Audio.getBgmState().track") == 'boss' and 'bgm_king_slime_boss.mp3' in (ev("SL.Audio.getBgmState().src") or ''), ev("SL.Audio.getBgmState().track"))
+    page.screenshot(path=f'{SHOTS}/live_06_boss_03v.png')
     ev("__SLIME__.Engine.debug.hurt('king', 1000)"); page.wait_for_timeout(100)
     cut = json.loads(ev("JSON.stringify({ cut: __SLIME__.Engine.rt.cutscene, phase: __SLIME__.Engine.rt.king.phase })"))
     x0 = ev("__SLIME__.Engine.P.x"); page.keyboard.down('d'); page.wait_for_timeout(400); page.keyboard.up('d'); x1 = ev("__SLIME__.Engine.P.x")

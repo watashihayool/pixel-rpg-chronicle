@@ -1,4 +1,4 @@
-# 모험의 숲 RPG 0.2v — 2D 횡스크롤 판타지 성장 RPG (지역 1)
+# 모험의 숲 RPG 0.3v — 2D 횡스크롤 판타지 성장 RPG (지역 1)
 
 하율 님이 보내 주신 **『2D 횡스크롤 RPG 게임 개요서 (기획안 v0.1)』** 그대로 만든 지역 1 게임입니다.
 기존에 이 저장소에 있던 게임은 완전히 삭제하고, 이 기획안만으로 처음부터 새로 제작해 교체했습니다.
@@ -7,7 +7,8 @@
 - 실행: 정적 HTML/CSS/JS (외부 라이브러리·이미지·네트워크 요청 0). `index.html`을 웹 서버로 열면 됩니다.
 - 화면: 480×270 오프스크린 픽셀 버퍼(`fillRect` 전용 · `imageSmoothingEnabled=false` · `image-rendering:pixelated`) + 한글 텍스트 고해상도 레이어. PC 1280×720 / 모바일 390×844 대응.
 - 저장: `localStorage` 자동 저장(4초마다 + 주요 행동) · 기존 세이브가 있으면 「새 모험 시작」 시 확인창 · 타이틀의 「세이브 초기화」(2회 클릭 확인).
-- 사운드: Web Audio 칩튠 SFX/BGM (마을·필드·보스 · 음소거 토글).
+- 사운드: Web Audio 칩튠 SFX + MP3 BGM 2곡(`assets/audio/` — 초록샘 마을·사냥터 / 킹 슬라임 보스전, 지역 전환 크로스페이드 · 음소거 토글 · 첫 클릭/키 입력 시 재생).
+- 아트(0.3v): 저도트 스프라이트(`assets/sprites/` — 커마 플레이어·NPC 5인·스누즈 3포즈·경호원·슬라임 4종×4프레임·킹 슬라임) + 중도트 배경 3종(`assets/bg/`)·대화 초상화 6인(`assets/portraits/`). 에셋 빌드 스크립트 `tools/build_assets_r14.py` → 메타 `js/r14_data.js`.
 
 ## 조작
 
@@ -163,7 +164,7 @@
 
 | 항목 | 임시 값 | 위치 |
 | --- | --- | --- |
-| 게임 이름 | **모험의 숲 RPG 0.2v** (부제: 초록샘의 왕) | `PROVISIONAL.GAME_TITLE`, `GAME_VERSION`, `GAME_FULL` |
+| 게임 이름 | **모험의 숲 RPG 0.3v** (부제: 초록샘의 왕) | `PROVISIONAL.GAME_TITLE`, `GAME_VERSION`, `GAME_FULL` |
 | 마을 이름 | **초록샘 마을** (기획서에서 부르던 이름 그대로) | `PROVISIONAL.TOWN_NAME` |
 | 막대기 강화석 | **일반 강화석(★1), 계수 1** | `PROVISIONAL.STICK_ENHANCE_STONE`, `STICK_ENHANCE_COEFF` |
 | ★ 방지권 가격 | **500 G** · 재고 무제한 (`protect_1`만 판매, ★★~★★★★★는 비매품) | `PROVISIONAL.PROTECT_PRICE` (`CFG.PROTECT`) |
@@ -203,8 +204,15 @@ index.html            화면 골격 (타이틀 · HUD · 모달 · 터치 버튼
 css/style.css         플랫 픽셀 UI (나무+양피지 · PC/모바일 레이아웃)
 js/config.js          모든 수치·공식·PROVISIONAL(미정 항목) 블록
 js/world.js           지역 5곳 · NPC 6명 · 고정 스폰 · 포탈 (발판 없음 — 바닥 평지)
-js/art.js             fillRect 전용 클린 도트 아트 (스프라이트·타일·건물·배경)
-js/audio.js           Web Audio 칩튠 SFX/BGM
+js/art.js             fillRect 전용 클린 도트 아트 (스프라이트·타일·건물·배경) — 이미지 미로드 시 폴백
+js/art_r14.js         0.3v 아트 오버레이 (커마 합성 · NPC/슬라임/킹 스프라이트 · 배경 패럴랙스 · 에셋 로더)
+js/r14_data.js        (자동 생성) 0.3v 에셋 메타데이터 — 스프라이트 앵커 · 커마 파츠/팔레트 경로
+js/audio.js           Web Audio 칩튠 SFX + MP3 BGM 2곡 (크로스페이드 · 자동재생 잠금 해제)
+assets/sprites/       저도트 스프라이트 (player/ 커마 파츠 · NPC · 슬라임 4종×4프레임)
+assets/portraits/     중도트 대화 초상화 6인 (256×341)
+assets/bg/            중도트 배경 3종 (672×378 — village · meadow · cave)
+assets/audio/         BGM 2곡 (bgm_green_spring_village.mp3 · bgm_king_slime_boss.mp3)
+tools/build_assets_r14.py  에셋 빌드 스크립트 (art_concepts → assets + r14_data.js)
 js/engine.js          상태·물리·전투·몬스터 AI·퀘스트·상점·강화·세이브
 js/render.js          480×270 버퍼 렌더 + 고해상도 한글 텍스트 레이어
 js/ui.js              타이틀·HUD·패널(무기/인벤/퀘스트/강화/상점)·NPC 대화·터치
@@ -353,3 +361,17 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 6. **막대기 아이콘 ↔ 실제 장착 모습 통일**: 「그냥 평범한 갈색 나무 막대기」 — 장식·옹이·발광 끝단 없이 일직선·균일 굵기·3톤 갈색(`STICK_ART`: 외곽선 `#33200f` · 몸통 `#a86a34` · 하이라이트 `#c98b4a`). 인벤/장비/강화/상점 아이콘(`drawItemIcon('stick')`)과 플레이어가 손에 든 막대기(`drawWeapon`)가 같은 `drawStickLine` 함수를 공유.
 
 - **검증**: `tests/test_round13b_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r13b_inventory_slots.png` · `r13b_inventory_detail.png` · `r13b_enhance_cutscene.png` · `r13b_stick_match.png`.
+
+## 2026-12-29 라운드 14 — 「모험의 숲 RPG 0.3v」 (`?v=20261229c`)
+
+1. **버전 표시 `0.3v`**: `<title>모험의 숲 RPG 0.3v</title>` · 시작 화면 부제(`0.3v — 초록샘의 왕 —`) · `PROVISIONAL.GAME_VERSION`/`GAME_FULL` · README. 캐시 쿼리 `?v=20261229c` (index.html 12곳 — CSS 1 + JS 11, `r14_data.js`·`art_r14.js` 추가).
+2. **저도트 플레이어 커마**: 백지 얼굴 2등신 기본 몸 틀(`base_char_maple_blank.png` 4포즈) 위에 눈 8 · 코 8 · 입 8 · 머리카락 16 · 눈알/눈썹/입술/머리색 각 8색을 합성한다. 새 모험 시작 시 **캐릭터 외형 설정 화면**(`#customize-screen`)이 먼저 열리고, 타이틀 `외형 변경` · 상태 창(Z) `🎨 외형 변경`으로 재진입할 수 있다. 실시간 4배 도트 프리뷰 · 랜덤/기본값 · `localStorage`(`slime_rpg_look_<uid|guest>`)와 세이브(`state.look`)에 저장 — 게스트/구글 계정 모두 기본값 폴백.
+3. **인게임 플레이어**: 선택한 커마 합성 스프라이트(대기/걷기 2포즈/공격 포즈 · 좌우 반전) + 기존 `drawStickLine` 공유 막대기 + 장착 보호구 오버레이(안전모·조끼·바지·운동화).
+4. **저도트 NPC 5인 · 스누즈 모션 · 경호원**: `npc_5_exact_base_grid_v2.png` 5인을 **브론 · 마커스 · 실비아 · 알데릭 · 스누즈** 순서로 매핑, `npc_snooze_sit_stand_motion.png` 3포즈(앉기 → 일어나는 중 0.34초 → 서기)로 스누즈 상태 연동, `npc_guard_sprite.png` 경호원.
+5. **저도트 슬라임 4종 + 애니메이션**: `monsters_slimes_animations_sheet.png` 4행(그린/옐로우/레드/킹)×4프레임(Idle/Jump·Charge/Attack·Special/Hurt)을 상태(대기 · 예고·점프 · 공격·돌진·충격 · 피격)에 연동. 블랙(분열체) 슬라임·분열체는 어두운 보랏빛 틴트. 킹 슬라임 3페이즈(1페이즈 4프레임 · 2페이즈 블랙 3종 · 3페이즈 26×26 구르기/헤롱헤롱) + 페이즈 전환 컷신에도 킹 스프라이트 적용.
+6. **중도트 대화창 초상화 6인**: `#dialogue-portrait`를 `<img>`로 바꾸고 `assets/portraits/{bron,marcus,sylvia,alderic,snooze,guard}.png`(256×341)를 `object-fit: contain; image-rendering: pixelated;`로 표시. 상점·대화 모달의 `.dlg-portrait`도 같은 PNG.
+7. **중도트 맵 배경 3종**: 초록샘 마을 `bg/village.png` · 초원(1-1~1-3) `bg/meadow.png`(습지·붉은 둥지는 틴트로 구분) · 보스 동굴 `bg/cave.png`. 480×270 캔버스에서 바닥선을 `GROUND_Y=208`에 정렬한 패럴랙스 + 아래는 바닥 스트립을 월드 스크롤 1:1 타일 — 발 위치가 배경 지면선과 어긋나지 않는다(`imageSmoothingEnabled=false`).
+8. **BGM 2곡**: `assets/audio/bgm_green_spring_village.mp3`(마을·사냥터 기본) · `bgm_king_slime_boss.mp3`(킹 슬라임 보스전). `Audio.playBgm` 별칭(town/field→village, boss→boss), 지역 전환 시 크로스페이드, 첫 사용자 클릭·키 입력 시 자동재생 잠금 해제(`unlock`), 우상단 음소거/사운드 버튼과 연동(`Audio.getBgmState()`).
+9. **0.2v 유지**: 9열 컴팩트 인벤토리 · 강화 컷신 4종 · `drawStickLine` 막대기 · `+30` 강화 · 보호구 4종 · 상태/장비/퀘스트 창 · 창 열어도 시간 진행 · 스누즈 · 킹 슬라임 3페이즈 · `verify_formulas.py` ALL PASS 그대로.
+
+- **검증**: `tests/test_round14_v03_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14_customize_ui.png` · `r14_village_npcs.png` · `r14_dialogue_portrait.png` · `r14_boss_battle.png`.
