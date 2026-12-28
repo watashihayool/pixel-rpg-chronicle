@@ -17,8 +17,9 @@
     TOWN_NAME: '초록샘 마을',             // 마을 이름 (확정 여부 미정)
     STICK_PRICE: 50,                      // 무기 상점: 막대기 가격
     POTION_PRICE: 20,                     // 물약 상점: 하위 HP 물약 가격
-    BASIC_ENHANCE_STONE: 'common',        // BASIC(막대기)가 쓰는 강화석 종류
-    BASIC_ENHANCE_COEFF: 1,               // BASIC(막대기) 강화석 소모 계수
+    PROTECT_PRICE: 500,                   // 무기 상점: 무기 파괴 방지권 가격
+    STICK_ENHANCE_STONE: 'common',        // 막대기(COMMON ★1)가 쓰는 강화석 종류
+    STICK_ENHANCE_COEFF: 1,               // 막대기(COMMON ★1) 강화석 소모 계수
     STICK_SKILL: {                        // 막대기 우클릭 고유 스킬
       name: '메가 스매시',
       desc: '전방을 크게 내려찍어 공격력 200% 피해 (모든 적 타격)',
@@ -125,42 +126,68 @@
   };
 
   /* ---------- 무기 등급 / 강화석 (기획서 6~7절) ----------
-   * 무기 별 수(m): BASIC(별 없음, 강화 규칙상 1) · COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5
+   * 2026-12-28 5차 정리:
+   *  - 별 없음이던 BASIC 등급을 없애고 기본 무기(막대기)를 COMMON ★1로 통일.
+   *  - UNCOMMON(★2) 등급 이름을 RARE로 변경. 기존 RARE(★3)과 겹치지 않도록
+   *    위 등급 이름을 한 칸씩 올려 충돌 없이 정리했다.
+   *    무기 등급: COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5
+   *  - 강화석은 "같은 별 수"의 무기에만 쓸 수 있다 (m === n).
+   *    일반 ★1(COMMON) · 정제 ★2(RARE) · 희귀 ★3(EPIC) · 영웅 ★4(LEGEND) · 전설 ★5(MYTHIC)
+   *  (강화석 내부 키 common/uncommon/rare/epic/legend 는 세이브 호환을 위해 그대로 둔다)
    */
   const GRADES = {
-    BASIC:    { key: 'BASIC',    name: 'BASIC',    stars: 0, stone: null,       coeff: null, obtain: '상점 구매' },
-    COMMON:   { key: 'COMMON',   name: 'COMMON',   stars: 1, stone: 'common',   coeff: 1,    obtain: '추후 설계' },
-    UNCOMMON: { key: 'UNCOMMON', name: 'UNCOMMON', stars: 2, stone: 'uncommon', coeff: 2,    obtain: '추후 설계' },
-    RARE:     { key: 'RARE',     name: 'RARE',     stars: 3, stone: 'rare',     coeff: 3,    obtain: '추후 설계' },
-    EPIC:     { key: 'EPIC',     name: 'EPIC',     stars: 4, stone: 'epic',     coeff: 5,    obtain: '추후 설계' },
-    LEGEND:   { key: 'LEGEND',   name: 'LEGEND',   stars: 5, stone: 'legend',   coeff: 8,    obtain: '추후 설계' },
+    COMMON: { key: 'COMMON', name: 'COMMON', stars: 1, stone: 'common',   coeff: 1, obtain: '상점 구매' },
+    RARE:   { key: 'RARE',   name: 'RARE',   stars: 2, stone: 'uncommon', coeff: 2, obtain: '추후 설계' },
+    EPIC:   { key: 'EPIC',   name: 'EPIC',   stars: 3, stone: 'rare',     coeff: 3, obtain: '추후 설계' },
+    LEGEND: { key: 'LEGEND', name: 'LEGEND', stars: 4, stone: 'epic',     coeff: 5, obtain: '추후 설계' },
+    MYTHIC: { key: 'MYTHIC', name: 'MYTHIC', stars: 5, stone: 'legend',   coeff: 8, obtain: '추후 설계' },
   };
+  const GRADE_ORDER = ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC'];
   // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개 무기까지 강화할 수 있는 기본 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 3개로 바꿔 줘요.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개 이하 무기를 강화할 수 있는 정제된 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 빛나는 황색빛 점액 1개로 3개를 받을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개 이하 무기를 강화할 수 있는 희귀 강화석. 빛나는 적색빛 점액 1개로 3개를 받을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요.' },
-    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개 이하 무기 — 어떤 무기에든 쓸 수 있는 가장 귀한 전설 강화석이에요.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 별 1개 무기 — 기본 무기(막대기)를 강화할 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 3개로 바꿔 줘요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(RARE) 무기 전용 정제 강화석. 빛나는 황색빛 점액 1개로 3개를 받을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(EPIC) 무기 전용 희귀 강화석. 빛나는 적색빛 점액 1개로 3개를 받을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(LEGEND) 무기 전용 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요.' },
+    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개(MYTHIC) 무기 전용 — 가장 귀한 전설 강화석이에요.' },
   };
-  // 강화 별 규칙: 무기 별 수(m) ≤ 강화석 별 수(n) 이면 강화 가능.
-  // 막대기(BASIC)는 표시상 별 없음이지만 가장 낮은 등급이므로 m = 1 로 취급한다.
-  function weaponStars(def) { return def && def.stars > 0 ? def.stars : 1; }
+  // 강화 별 규칙: 무기 별 수(m)와 강화석 별 수(n)가 "정확히 같을 때"만 강화 가능 (1:1 매칭).
+  function weaponStars(def) { return def && def.stars ? def.stars : 0; }
   function canEnhanceWith(def, stoneKey) {
     const it = STONES[stoneKey];
-    return !!(def && it && it.stars >= weaponStars(def));
+    return !!(def && it && it.stars === weaponStars(def));
   }
+  function gradeForStars(stars) {
+    const k = GRADE_ORDER.find(function (g) { return GRADES[g].stars === stars; });
+    return k ? GRADES[k] : null;
+  }
+  /* ---------- 무기 파괴 방지권 (2026-12-28 5차) ----------
+   * 파괴 확률이 있는 +6 이상 강화에서 켤 수 있다. 필요 장수는 목표 강화 단계(n) 기준.
+   *  +6~+8 1장 · +9~+11 2장 · +12~+14 3장 · +15~+19 4장 · +20 이상 5장
+   * 소모 규칙: 파괴가 발생했을 때만 필요 장수를 차감한다 (성공·실패 시 미차감).
+   */
+  const PROTECT = {
+    price: PROVISIONAL.PROTECT_PRICE,
+    need(n) {
+      if (n <= 5) return 0;
+      if (n <= 8) return 1;
+      if (n <= 11) return 2;
+      if (n <= 14) return 3;
+      if (n <= 19) return 4;
+      return 5;
+    },
+  };
   // 강화석 합성·분해 규칙: 같은 단계 3개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
   // (3 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
   const STONE_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legend'];
   const STONE_RULES = { synthSame: 3, synthOut: 1, decompSame: 1, decompOut: 2 };
   const WEAPONS = {
     STICK: {
-      id: 'STICK', name: '막대기', grade: 'BASIC', stars: 0,
+      id: 'STICK', name: '막대기', grade: 'COMMON', stars: 1,
       atk: 5,                                   // 기본 공격력 +5 (Lv.1 최종 15)
       price: PROVISIONAL.STICK_PRICE,
-      stone: PROVISIONAL.BASIC_ENHANCE_STONE,   // PROVISIONAL
-      coeff: PROVISIONAL.BASIC_ENHANCE_COEFF,   // PROVISIONAL
+      stone: PROVISIONAL.STICK_ENHANCE_STONE,   // PROVISIONAL
+      coeff: PROVISIONAL.STICK_ENHANCE_COEFF,   // PROVISIONAL
       stats: Object.assign({}, PROVISIONAL.STICK_ADVANCED_STATS), // 미정 → 0
       skill: 'STICK_SKILL',
       desc: '기본 공격력 +5. 상점에서 무제한 구매 가능, 강화 가능.',
@@ -175,12 +202,12 @@
    * atk 은 방어력 적용 전 수치.
    */
   const MONSTERS = {
-    green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee' },
-    yellow:   { name: '옐로우 슬라임', hp: 100, atk: 24, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged' },
-    red:      { name: '레드 슬라임',  hp: 300, atk: 40, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 30, shockRadius: 46 },
+    green:    { name: '그린 슬라임',  hp: 90,  atk: 12, interval: 1.8, exp: 3,  drop: 'slime_green',  respawn: 10, speed: 26, aggro: 150, kind: 'melee', stoneDrop: { stone: 'common', qty: 1 } },
+    yellow:   { name: '옐로우 슬라임', hp: 100, atk: 24, interval: 2.5, exp: 6,  drop: 'slime_yellow', respawn: 12, speed: 22, aggro: 210, kind: 'ranged', stoneDrop: { stone: 'common', qty: 2 } },
+    red:      { name: '레드 슬라임',  hp: 300, atk: 40, interval: 2.4, exp: 15, drop: 'slime_red',    respawn: 15, speed: 28, aggro: 180, kind: 'charge', split: 4, shockDmg: 30, shockRadius: 46, stoneDrop: { stone: 'common', qty: 3 } },
     shard:    { name: '레드 슬라임 분열체', hp: 24, atk: 9, interval: 1.5, exp: 0, drop: null, respawn: 0, speed: 64, aggro: 260, kind: 'melee', square: true, isShard: true },
     king:     { name: '킹 슬라임',    hp: 1200, atk: 52, interval: 4.5, exp: 100, drop: 'slime_black', respawn: 300, isBoss: true,
-                landDmg: 52, shockDmg: 30, shockRadius: 92 },
+                landDmg: 52, shockDmg: 30, shockRadius: 92, stoneDrop: { stone: 'uncommon', qty: 1 } },
     b_green:  { name: '블랙 그린',    hp: 300, atk: 22, interval: 1.8, exp: 0,  drop: 'slime_green',  speed: 28, aggro: 320, kind: 'melee', black: true },
     b_yellow: { name: '블랙 옐로우',  hp: 250, atk: 28, interval: 2.3, exp: 0,  drop: 'slime_yellow', speed: 24, aggro: 360, kind: 'ranged', black: true },
     b_red:    { name: '블랙 레드',    hp: 450, atk: 40, interval: 2.2, exp: 0,  drop: 'slime_red',    speed: 30, aggro: 340, kind: 'charge', split: 4, black: true, shockDmg: 30, shockRadius: 50 },
@@ -205,6 +232,8 @@
       desc: '반짝이는 적색 점액. 대장장이에게 가져가면 희귀 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: PROVISIONAL.SHINY_STONE_FAMILY.shiny_black, color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
       desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 영웅 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
+    protect:  { key: 'protect',  name: '무기 파괴 방지권', price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true,
+      desc: '+6 이상 강화에서 무기가 파괴될 때 대신 사라지고 무기를 지켜 줘요. 강화 단계가 높을수록 더 많이 필요하고, 파괴가 일어날 때만 차감돼요.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
   const POTION = { key: 'potion', name: '하위 HP 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.10, cooldown: 5, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 10%를 회복해요. 쿨타임 5초. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
@@ -262,7 +291,7 @@
     VERSION: '1.0.0',
     PROVISIONAL, VIEW, PLAYER,
     expNeed, statsAt, LEVEL_TABLE,
-    Enhance, GRADES, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES,
+    Enhance, GRADES, GRADE_ORDER, gradeForStars, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES, PROTECT,
     MONSTERS, ITEMS, SHINY_CHANCE, POTION,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText,
   };

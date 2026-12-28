@@ -216,9 +216,9 @@
     if (k.mode === 'compress') { w = 62; h = 38; }
     else if (k.mode === 'leap' || k.mode === 'mark' || k.mode === 'fall') { w = 50; h = 48; }
     const fy = Math.round(GY + yOff);
-    // 그림자
-    const sw = Math.max(20, Math.round(56 * (1 - Math.min(0.5, -yOff / 240))));
-    R(ctx, x - sw / 2, GY - 2, sw, 3, 'rgba(0,0,0,0.3)');
+    // 그림자 (화면 위쪽 밖으로 높이 올라갔을 때는 그리지 않고, 내려올수록 커진다)
+    const sw = Math.round(56 * Math.max(0, 1 - Math.max(0, -yOff) / 170));
+    if (sw >= 8) R(ctx, x - sw / 2, GY - 2, sw, 3, 'rgba(0,0,0,0.3)');
     const c = { base: '#2a2838', dark: '#13121c', hi: '#6c5cb8', eye: '#ff4646', cheek: '#4a3a7a' };
     drawBlob(ctx, x, fy, w, h, c);
     // 몸 반짝임
@@ -244,50 +244,107 @@
     R(ctx, x - 2, cy + 4, 4, 3, '#e2503c'); // 보석
     R(ctx, x - 9, cy + 8, 2, 2, '#e2503c'); R(ctx, x + 7, cy + 8, 2, 2, '#e2503c');
     if (k.hitFlash > 0) R(ctx, x - w / 2, fy - h, w, h, 'rgba(255,255,255,' + (k.hitFlash > 0.08 ? 0.75 : 0.5) + ')');
-    // 착지 예고 마커
-    if (k.mode === 'mark') {
-      const tx = Math.round(k.targetX);
-      const blink = Math.floor(t * 12) % 2 === 0;
-      const col = blink ? 'rgba(255,70,70,0.85)' : 'rgba(255,140,60,0.7)';
-      // 수직 예고 기둥 (점선)
-      for (let yy = GY - 4; yy > GY - 150; yy -= 8) R(ctx, tx - 16, yy - 6, 32, 4, col);
-      // 바닥 원형 표식 (픽셀 사각 테두리)
-      R(ctx, tx - 32, GY - 2, 64, 3, col);
-      R(ctx, tx - 24, GY - 5, 48, 2, col);
-      R(ctx, tx - 40, GY - 1, 6, 2, col); R(ctx, tx + 34, GY - 1, 6, 2, col);
+    // 착지 예고: 빨간 사정 범위 바운더리 (예고 mark + 낙하 fall 동안 유지)
+    if (k.mode === 'mark' || k.mode === 'fall') {
+      drawLandZone(ctx, k.targetX, k.landHalfW || 46, k.mode === 'fall' ? 1 : (k.markTotal ? Math.max(0, Math.min(1, 1 - k.t / k.markTotal)) : 1), t);
     }
+  }
+
+  /* 빨간 착지 사정 범위 바운더리 — 진행률(0→1)만큼 아래에서 차오르고, 임박하면 깜빡인다 */
+  function drawLandZone(ctx, tx0, hw, prog, t) {
+    const tx = Math.round(tx0);
+    const top = GY - 34;
+    const left = tx - hw, right = tx + hw;
+    const urgent = prog >= 0.68 && (Math.floor(t * 18) % 2 === 0);
+    // 반칭명 위험 영역
+    R(ctx, left, top, hw * 2, 34, urgent ? 'rgba(255,60,48,0.36)' : 'rgba(255,60,48,0.20)');
+    // 아래에서 차오르는 예고 채움
+    const fh = Math.max(0, Math.min(34, Math.round(34 * prog)));
+    if (fh > 0) R(ctx, left, GY - fh, hw * 2, fh, urgent ? 'rgba(255,96,72,0.58)' : 'rgba(255,96,72,0.40)');
+    // 뚜렷한 빨간 테두리 (4변 + 모서리 강조)
+    const col = urgent ? '#ff3b2f' : '#ff5a4a';
+    R(ctx, left - 2, top - 2, hw * 2 + 4, 2, col);
+    R(ctx, left - 2, GY - 2, hw * 2 + 4, 2, col);
+    R(ctx, left - 2, top - 2, 2, 36, col);
+    R(ctx, right, top - 2, 2, 36, col);
+    R(ctx, left - 3, top - 3, 4, 4, '#ffe0d8');
+    R(ctx, right - 1, top - 3, 4, 4, '#ffe0d8');
+    R(ctx, left - 3, GY - 3, 4, 4, '#ffe0d8');
+    R(ctx, right - 1, GY - 3, 4, 4, '#ffe0d8');
+    // 중앙 낙하 화살표
+    const bob = Math.floor((t * 8) % 2) === 0 ? 0 : 2;
+    R(ctx, tx - 2, top + 6 + bob, 4, 9, '#ffffff');
+    R(ctx, tx - 5, top + 14 + bob, 10, 2, '#ffffff');
+    R(ctx, tx - 3, top + 16 + bob, 6, 2, '#ffd0c8');
+    R(ctx, tx - 1, top + 18 + bob, 2, 2, '#ffd0c8');
   }
 
   function drawShockFx(ctx, fx) {
-    const pr = Math.min(1, fx.t / (fx.life * 0.75));
-    const rad = fx.radius * pr;
+    // 진행률·반지름을 항상 [0,1]로 자른다 — 시간이 넘치거나 값이 비어도 절대 깨지지 않게
+    const life = fx.life > 0 ? fx.life : 0.01;
+    const tt = Math.max(0, Math.min(life, fx.t || 0));
+    const pr = Math.max(0, Math.min(1, tt / (life * 0.75)));
+    const rad = Math.max(0, fx.radius * pr);
     const x = Math.round(fx.x), y = GY;
-    const col = fx.red
-      ? (Math.floor(fx.t * 30) % 2 === 0 ? '#ff5a4a' : '#ff9a3c')
-      : (Math.floor(fx.t * 30) % 2 === 0 ? '#ffd94a' : '#ff8a4a');
-    const n = fx.red ? 14 : 18;
-    for (let i = 0; i < n; i++) {
-      const ang = Math.PI * (i / (n - 1));
-      const px = x + Math.cos(ang) * rad, py = y - Math.sin(ang) * rad * 0.5;
-      R(ctx, px - 1, py - 1, 3, 3, col);
+    const fade = Math.max(0, Math.min(1, 1 - Math.max(0, (tt - life * 0.55) / (life * 0.45))));
+    if (!isFinite(x) || !isFinite(rad) || rad <= 0 || fade <= 0) return;
+    const core = fx.red ? '#ff6a54' : '#ffd94a';
+    const edge = fx.red ? '#b8302a' : '#d9892a';
+    const hi = fx.red ? '#ffd0b8' : '#fff6c8';
+    ctx.save();
+    ctx.globalAlpha = fade;
+    // 1) 바닥 충격 링
+    R(ctx, x - rad, y - 4, rad * 2, 3, edge);
+    R(ctx, x - rad + Math.min(rad, 2), y - 4, Math.max(0, rad * 2 - Math.min(rad, 2) * 2), 1, hi);
+    // 2) 뚬뚬한 반원 돔 충격파 띠 — 각도를 쫌쫌하게 나눠 빈틈 없는 픽셀 아치
+    const steps = Math.max(10, Math.ceil(Math.PI * rad / 1.5));
+    for (let i = 1; i < steps; i++) {
+      const ang = Math.PI * (i / steps);
+      const c0 = Math.cos(ang), s0 = Math.sin(ang);
+      const px = x + c0 * rad, py = y - s0 * rad * 0.55;
+      R(ctx, px - 1, py - 1, 3, 3, core);
+      const rr = rad - 3;
+      if (rr > 0) {
+        const qx = x + c0 * rr, qy = y - s0 * rr * 0.55;
+        R(ctx, qx - 1, qy, 2, 2, edge);
+      }
+      if (i % 5 === 0) R(ctx, px - 1, py - 1, 2, 2, hi);
     }
-    // 바닥 먼지
-    R(ctx, x - rad, y - 3, rad * 2, 2, fx.red ? 'rgba(255,140,110,0.55)' : 'rgba(255,220,160,0.5)');
+    // 3) 튀는 파편 (결정적 난수 — 매 프레임 같은 자리에서 자연스럽게 퍼짐)
+    for (let j = 0; j < 6; j++) {
+      const a = Math.PI * (0.15 + 0.7 * hash(j + 3));
+      const rr = rad * (0.4 + 0.45 * hash(j + 11));
+      const px = x + Math.cos(a) * rr, py = y - Math.sin(a) * rr * 0.55 - pr * (5 + j);
+      R(ctx, px - 1, py - 1, 2, 2, j % 2 ? hi : core);
+    }
+    ctx.restore();
   }
 
-  // 레드 계열 점프 충격파 착지 지점 예고 (붉은 바닥 충격파 예고선/링 + 진행 채움 + 낙하 화살표)
+  // 레드 계열 점프 충격파 착지 지점 예고 — 빨간 사정 범위 바운더리 + 차오르는 채움
   function drawShockMark(ctx, fx) {
-    const x = Math.round(fx.x), r = fx.radius || 46;
-    const pr = Math.max(0, Math.min(1, fx.t / fx.life));
-    const blink = Math.floor(fx.t * 16) % 2 === 0;
-    const col = blink ? 'rgba(255,70,60,0.92)' : 'rgba(255,160,80,0.8)';
-    // 바닥 좌우 충격파 예고선 (퍼질 범위)
-    R(ctx, x - r, GY - 2, r * 2, 3, col);
-    R(ctx, x - r, GY - 5, 8, 2, col); R(ctx, x + r - 8, GY - 5, 8, 2, col);
-    R(ctx, x - r + 8, GY - 5, Math.max(2, Math.round((r * 2 - 16) * pr)), 2, blink ? '#ffe066' : '#ffb37a');
-    // 착지 지점 표식 (위에서 내려오는 화살표)
-    R(ctx, x - 2, GY - 18, 4, 5, col); R(ctx, x - 5, GY - 13, 10, 2, col);
-    R(ctx, x - 1, GY - 24, 2, 6, col);
+    const life = fx.life > 0 ? fx.life : 0.01;
+    const pr = Math.max(0, Math.min(1, (fx.t || 0) / life));
+    const r = Math.max(8, fx.radius || 46);
+    const tx = Math.round(fx.x);
+    const top = GY - 22;
+    const blink = Math.floor((fx.t || 0) * 12) % 2 === 0;
+    const col = blink ? '#ff4a3c' : '#ff8a58';
+    // 위험 영역 + 아래에서 차오르는 진행률
+    R(ctx, tx - r, top, r * 2, 22, blink ? 'rgba(255,90,70,0.26)' : 'rgba(255,120,80,0.20)');
+    const fh = Math.round(22 * pr);
+    if (fh > 0) R(ctx, tx - r, GY - fh, r * 2, fh, blink ? 'rgba(255,90,70,0.48)' : 'rgba(255,120,80,0.40)');
+    // 빨간 4변 테두리 + 모서리
+    R(ctx, tx - r - 2, top - 2, r * 2 + 4, 2, col);
+    R(ctx, tx - r - 2, GY - 2, r * 2 + 4, 2, col);
+    R(ctx, tx - r - 2, top - 2, 2, 24, col);
+    R(ctx, tx + r, top - 2, 2, 24, col);
+    R(ctx, tx - r - 3, top - 3, 4, 4, '#ffe0d8'); R(ctx, tx + r - 1, top - 3, 4, 4, '#ffe0d8');
+    R(ctx, tx - r - 3, GY - 3, 4, 4, '#ffe0d8'); R(ctx, tx + r - 1, GY - 3, 4, 4, '#ffe0d8');
+    // 낙하 화살표
+    const bob = Math.floor((fx.t || 0) * 9) % 2 === 0 ? 0 : 2;
+    R(ctx, tx - 1, top + 4 + bob, 2, 8, '#ffffff');
+    R(ctx, tx - 4, top + 11 + bob, 8, 2, '#ffffff');
+    R(ctx, tx - 2, top + 13 + bob, 4, 2, '#ffd0b8');
   }
 
   /* ============================================================
@@ -962,6 +1019,15 @@
       px(6, 2, 4, 2, c); px(4, 4, 8, 2, c); px(3, 6, 10, 4, c); px(5, 10, 6, 2, c); px(7, 12, 2, 1, c);
       px(6, 3, 2, 2, '#ffffff'); px(4, 6, 2, 2, '#ffffff'); px(9, 8, 3, 2, '#2a2030'); px(8, 4, 1, 6, '#ffffff');
       px(11, 6, 1, 3, 'rgba(255,255,255,0.35)');
+    } else if (key === 'protect') {
+      // 무기 파괴 방지권 — 파란 방패 + 황금 테두리 + 별 문장
+      px(6, 1, 4, 1, OL); px(4, 2, 8, 1, OL);
+      px(2, 3, 12, 2, OL); px(2, 5, 12, 6, OL); px(3, 11, 10, 2, OL); px(5, 13, 6, 2, OL); px(7, 15, 2, 1, OL);
+      px(4, 4, 8, 1, '#ffd23f'); px(3, 5, 10, 4, '#ffd23f');
+      px(4, 9, 8, 2, '#ffd23f'); px(5, 11, 6, 2, '#ffd23f'); px(6, 13, 4, 1, '#ffd23f');
+      px(4, 5, 8, 4, '#4f8fd8'); px(5, 9, 6, 2, '#3f78c0'); px(6, 11, 4, 2, '#3f78c0');
+      px(4, 5, 2, 2, '#9fd4ff'); px(5, 6, 1, 1, '#ffffff');
+      px(7, 5, 2, 2, '#ffffff'); px(6, 7, 4, 1, '#ffffff'); px(7, 8, 2, 2, '#ffe066'); px(7, 9, 2, 2, '#ffe066');
     } else if (key === 'gift') {
       px(2, 5, 12, 2, OL); px(2, 7, 12, 8, OL); px(3, 6, 10, 6, '#c94f3d'); px(3, 8, 10, 5, '#c94f3d');
       px(7, 8, 2, 5, '#ffd23f'); px(3, 7, 10, 1, '#e8715c'); px(6, 3, 4, 3, OL); px(7, 4, 2, 2, '#ffd23f');

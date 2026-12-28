@@ -54,7 +54,11 @@
   };
   // 분열체 4마리가 서로 겹치지 않고 구분되도록 좌우로 떨어뜨리는 간격 (중심 기준 오프셋)
   const SHARD_OFFSETS = [-24, -8, 8, 24];
-  const KING = { w: 56, h: 44, leapHeight: 120, leapTime: 0.5, compressTime: 0.45, markTime: 0.65, shockTime: 0.45, recoverTime: 0.5 };
+  const KING = {
+    w: 56, h: 44,
+    compressTime: 0.45, leapTime: 0.7, leapHeight: 300, markTime: 1.15, fallG: 1700,
+    shockTime: 0.45, recoverTime: 0.5, landHalfW: 46,
+  };
   // 레드 계열(kind: 'charge') 2번째 패턴 — 웅크려 예고 → 점프 → 착지 충격파
   const JUMP = { teleTime: 0.42, airTime: 0.62, g: 900, shockTime: 0.45 };
   const DEFAULT_ASSIGN = [0.6, 1.3, 2.0];
@@ -203,7 +207,8 @@
       hp: ks.hp != null ? ks.hp : CFG.MONSTERS.king.hp, maxHp: CFG.MONSTERS.king.hp,
       respawnAt: ks.respawnAt || 0,
       x: bossCenter(), y: GY, yOff: 0, vy: 0, facing: -1,
-      mode: 'idle', t: 0, cd: 1.4, targetX: bossCenter(), hitDirect: false, hitShock: false, shockR: 0,
+      mode: 'idle', t: 0, cd: 1.4, targetX: bossCenter(), landHalfW: KING.landHalfW, markTotal: 0,
+      hitDirect: false, hitShock: false, shockR: 0,
       hitFlash: 0, burn: null, hpGhost: null, knockT: 0, knockVx: 0,
     };
     rt.king.hpGhost = rt.king.hp;
@@ -336,6 +341,8 @@
     if (mapId === 'boss') {
       const k = rt.king;
       k.mode = 'idle'; k.t = 0; k.yOff = 0; k.vy = 0; k.x = bossCenter(); k.cd = Math.max(k.cd, 1.4); k.shockR = 0;
+      k.targetX = bossCenter(); k.markTotal = 0; k.landHalfW = KING.landHalfW;
+      clearFx('king');
     }
   }
 
@@ -513,6 +520,15 @@
     rt.floats.push({ x: x, y: y, text: text, color: color || '#ffffff', t: 0, life: opt.life || 1.0, vy: opt.vy || -26, size: opt.size || 7 });
   }
   function addFx(o) { rt.fx.push(o); }
+  // 특정 주인(몬스터 id / 'king')이 남긴 이펙트를 지운다 — 죽거나 맵을 벗어난 몬스터의 충격파·예고가 유령처럼 남지 않게
+  function clearFx(owner) {
+    if (!owner) return 0;
+    let n = 0;
+    for (let i = rt.fx.length - 1; i >= 0; i--) {
+      if (rt.fx[i].owner === owner) { rt.fx.splice(i, 1); n++; }
+    }
+    return n;
+  }
   function shake(v) { rt.cam.shake = Math.max(rt.cam.shake, v); }
 
   /* ---------- 플레이어 공격 ---------- */
@@ -655,6 +671,12 @@
       addItem(def.drop, 1);
       if (Math.random() < CFG.SHINY_CHANCE) addItem(CFG.ITEMS[def.drop].shinyDrop, 1);
     }
+    // 강화석 확정 드랍: 그린 → 일반 1개 · 옐로우 → 일반 2개 · 레드(원본, 분열체 전멸 시) → 일반 3개
+    if (def.stoneDrop && def.stoneDrop.qty > 0) {
+      const sd = def.stoneDrop;
+      state.stones[sd.stone] = (state.stones[sd.stone] || 0) + sd.qty;
+      pushFloat(P.x, P.y - 46, CFG.STONES[sd.stone].name + ' +' + sd.qty, '#bfe6ff', { life: 1.25, size: 7.6 });
+    }
     // 통계
     let statKey = r.type;
     if (r.type === 'b_green') statKey = 'green';
@@ -676,6 +698,7 @@
   function killMonster(r) {
     const def = r.def;
     r.alive = false; r.respawnAt = 0; r.burn = null;
+    clearFx(r.id);
     if (def.split) {
       // 분열체는 개별 보상 없음. 원본의 보상(EXP·점액·5% 빛나는 판정·처치 통계·쿠스트 카운트·리스폰 타이머)은
       // 분열체 4마리를 모두 처치한 시점에 원본 개체당 1회만 지급한다.
@@ -707,7 +730,7 @@
       if (!r.rewarded) { r.rewarded = true; grantKillRewards(r); }
       if (r.def.respawn > 0) {
         r.respawnAt = Date.now() + r.def.respawn * 1000;
-        pushFloat(r.homeX, GY - 30, r.def.name + ' ' + r.def.respawn + '초 후 재생성', '#ffd94a');
+        // 일반 몬스터는 리스폰 대기 텍스트를 띄우지 않는다 (보스만 중앙 카운트다운)
       } else {
         checkBossDefeat();
       }
@@ -725,19 +748,23 @@
       r.rewarded = false;
       r.shards.forEach(function (s) { s.alive = false; s.hp = shDef.hp; s.hpGhost = shDef.hp; s.burn = null; s.state = 'idle'; s.knockT = 0; s.knockVx = 0; });
     }
-    if (r.map === state.player.map) pushFloat(r.homeX, GY - 22, r.def.name + ' 등장!', '#ffb3a0');
+    clearFx(r.id);
+    // 일반 몬스터는 재등장 텍스트를 띄우지 않는다
   }
 
   /* ---------- 킹 슬라임 ---------- */
   function startPhase2() {
     const k = rt.king;
     if (k.phase === 2) return;
-    k.phase = 2; k.alive = false; k.mode = 'idle'; k.yOff = 0; k.hp = 0; k.burn = null;
+    k.phase = 2; k.alive = false; k.mode = 'idle'; k.yOff = 0; k.vy = 0; k.hp = 0; k.burn = null; k.t = 0;
+    k.markTotal = 0; k.shockR = 0; k.targetX = k.x;
+    clearFx('king');
     ['b_green', 'b_yellow', 'b_red'].forEach(function (id, i) {
       const r = rt.monsters[id];
       r.alive = true; r.hp = r.def.hp; r.hpGhost = r.def.hp; r.x = r.homeX; r.y = GY; r.jy = 0; r.jvy = 0; r.vx = 0;
       r.state = 'idle'; r.t = 0; r.cd = DEFAULT_ASSIGN[i]; r.hitFlash = 0; r.burn = null; r.hitDone = false; r.knockT = 0; r.knockVx = 0;
       r.pattern = 0; r.targetX = null; r.shockR = 0; r.hitShock = false;
+      clearFx(id);
       if (r.shards) {
         const shDef = shardDefForType(id);
         r.rewarded = false;
@@ -761,12 +788,19 @@
   }
   function kingDefeated() {
     const k = rt.king;
-    k.phase = 1; k.alive = false; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000; k.yOff = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null; k.hpGhost = 0;
+    k.phase = 1; k.alive = false; k.respawnAt = Date.now() + CFG.MONSTERS.king.respawn * 1000; k.yOff = 0; k.vy = 0; k.mode = 'idle'; k.shockR = 0; k.burn = null; k.hpGhost = 0; k.markTotal = 0;
+    clearFx('king');
     state.stats.killed.king = (state.stats.killed.king || 0) + 1;
     gainExp(CFG.MONSTERS.king.exp);
     addItem('slime_black', 1);
     if (Math.random() < CFG.SHINY_CHANCE) addItem('shiny_black', 1);
-    toast('킹 슬라임 2페이즈까지 처치 완료! 100 EXP + 칠흑빛 점액 획득!');
+    // 킹 슬라임 → 정제 강화석 1개 확정 드랍
+    const ksd = CFG.MONSTERS.king.stoneDrop;
+    if (ksd && ksd.qty > 0) {
+      state.stones[ksd.stone] = (state.stones[ksd.stone] || 0) + ksd.qty;
+      pushFloat(P.x, P.y - 46, CFG.STONES[ksd.stone].name + ' +' + ksd.qty, '#bfe6ff', { life: 1.25, size: 7.6 });
+    }
+    toast('킹 슬라임 2페이즈까지 처치 완료! 100 EXP + 칠흑빛 점액 획득! + ' + CFG.STONES[ksd.stone].name + ' ' + ksd.qty + '개');
     sfx('levelup');
     state.flags.kingSlain = true;
     autoAdvanceMain();
@@ -781,7 +815,7 @@
     tickBurn(k, dt, function () { if (k.phase === 1 && k.alive) startPhase2(); });
     // 5분 리스폰
     if (k.phase === 1 && !k.alive && k.respawnAt > 0 && now >= k.respawnAt) {
-      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0;
+      k.alive = true; k.hp = CFG.MONSTERS.king.hp; k.hpGhost = CFG.MONSTERS.king.hp; k.respawnAt = 0; k.mode = 'idle'; k.cd = 1.5; k.x = bossCenter(); k.yOff = 0; k.vy = 0; k.markTotal = 0;
       if (state.player.map === 'boss') { toast('킹 슬라임이 다시 나타났다!'); sfx('bossRoar'); }
       save();
     }
@@ -804,30 +838,39 @@
         break;
       }
       case 'leap': {
+        // 높이 뛰어올라 화면 위쪽 밖으로 완전히 사라진다
         k.t -= dt;
         const pr = 1 - Math.max(0, k.t) / KING.leapTime;
-        k.yOff = -Math.sin(Math.PI * Math.min(1, pr)) * KING.leapHeight;
+        k.yOff = -KING.leapHeight * Math.sin(Math.PI / 2 * Math.min(1, Math.max(0, pr)));
         if (k.t <= 0) {
-          k.yOff = -KING.leapHeight; k.mode = 'mark'; k.t = KING.markTime;
+          k.yOff = -KING.leapHeight;
+          k.mode = 'mark'; k.t = KING.markTime; k.markTotal = KING.markTime;
           k.targetX = clamp(P.x, 60, mw - 60);
+          k.landHalfW = KING.landHalfW;
+          sfx('deny');
         }
         break;
       }
       case 'mark': {
+        // 화면 밖에서 대기하며, 착지 지점에 빨간 사정 범위 바운더리가 차오른다
         k.t -= dt;
-        k.x += (k.targetX - k.x) * Math.min(1, dt * 10);
+        k.yOff = -KING.leapHeight;
+        k.x = k.targetX;
         if (k.t <= 0) { k.x = k.targetX; k.mode = 'fall'; k.vy = 0; }
         break;
       }
       case 'fall': {
-        k.vy += 2400 * dt;
+        k.vy += KING.fallG * dt;
         k.yOff += k.vy * dt;
         if (k.yOff >= 0) {
-          k.yOff = 0; k.vy = 0; k.mode = 'shock'; k.t = KING.shockTime; k.shockR = 0;
+          k.yOff = 0; k.vy = 0; k.x = k.targetX;
+          k.mode = 'shock'; k.t = KING.shockTime; k.shockR = 0;
           k.hitDirect = false; k.hitShock = false;
-          if (Math.abs(P.x - k.x) < 40 && P.y > GY - 70) { if (hurtPlayer(CFG.MONSTERS.king.landDmg, k.x)) k.hitDirect = true; }
-          addFx({ type: 'shock', x: k.x, y: GY, t: 0, life: KING.shockTime, radius: CFG.MONSTERS.king.shockRadius });
-          sfx('slam'); shake(1);
+          // 낙하 피해: 빨간 바운더리(사정 범위)와 같은 범위로 판정
+          if (Math.abs(P.x - k.x) <= KING.landHalfW + 2 && P.y > GY - 70) { if (hurtPlayer(CFG.MONSTERS.king.landDmg, k.x)) k.hitDirect = true; }
+          addFx({ type: 'shock', x: k.x, y: GY, t: 0, life: KING.shockTime, radius: CFG.MONSTERS.king.shockRadius, owner: 'king' });
+          addFx({ type: 'dust', x: k.x, y: GY, dir: 0, t: 0, life: 0.4, owner: 'king' });
+          sfx('slam'); shake(1.4);
         }
         break;
       }
@@ -838,7 +881,7 @@
         if (!k.hitDirect && !k.hitShock && Math.abs(P.x - k.x) <= k.shockR && P.y >= GY - 26) {
           if (hurtPlayer(CFG.MONSTERS.king.shockDmg, k.x)) k.hitShock = true;
         }
-        if (k.t <= 0) { k.mode = 'recover'; k.t = KING.recoverTime; }
+        if (k.t <= 0) { k.mode = 'recover'; k.t = KING.recoverTime; k.markTotal = 0; }
         break;
       }
       case 'recover': {
@@ -907,7 +950,7 @@
             // 2번째 패턴: 웅크려 예고한 뒤 점프 → 착지 지점에 충격파
             r.state = 'jwindup'; r.t = JUMP.teleTime; r.vx = 0; r.facing = dir;
             r.targetX = clamp(P.x, 16, mw - 16);
-            addFx({ type: 'shockmark', x: r.targetX, y: GY, t: 0, life: JUMP.teleTime + JUMP.airTime, radius: shockR, black: !!def.black });
+            addFx({ type: 'shockmark', x: r.targetX, y: GY, t: 0, life: JUMP.teleTime + JUMP.airTime, radius: shockR, black: !!def.black, owner: r.id });
             sfx('deny');
           } else {
             r.state = 'windup'; r.t = 0.5; r.vx = 0; r.facing = dir;
@@ -925,21 +968,24 @@
         r.t -= dt;
         r.vx = 0;
         if (r.t <= 0) {
-          // 점프 시작: 착지 지점(targetX)으로 포물선을 그리게 수평 속도 설정
+          // 점프 시작: 착지 지점(targetX)까지 정확히 도달하도록 보간한다 (넉백에 밀려 엉뚱한 곳에 떨어지지 않음)
           r.state = 'jump'; r.t = JUMP.airTime;
           r.jvy = -JUMP.g * JUMP.airTime / 2; r.jy = -0.01;
-          r.vx = (r.targetX - r.x) / JUMP.airTime;
+          r.jumpFromX = r.x; r.vx = 0; r.knockT = 0; r.knockVx = 0;
           r.hitShock = false; r.shockR = 0;
           sfx('swing');
         }
       } else if (r.state === 'jump') {
         r.t -= dt;
+        const pr = 1 - Math.max(0, r.t) / JUMP.airTime;
+        // 예고한 빨간 바운더리 위치(targetX)에 정확히 착지한다
+        r.x = clamp(r.jumpFromX + (r.targetX - r.jumpFromX) * Math.min(1, Math.max(0, pr)), 12, mw - 12);
         if (r.jy >= 0 && r.jvy === 0) {
-          // 착지 → 붉은 충격파
-          r.jy = 0; r.vx = 0;
+          // 착지 → 붉은 충격파 (예고한 위치와 정확히 같은 곳)
+          r.jy = 0; r.vx = 0; r.x = clamp(r.targetX, 12, mw - 12); r.knockT = 0; r.knockVx = 0;
           r.state = 'shock'; r.t = JUMP.shockTime; r.shockR = 0; r.hitShock = false;
-          addFx({ type: 'shock', x: r.x, y: GY, t: 0, life: JUMP.shockTime, radius: shockR, red: true, black: !!def.black });
-          addFx({ type: 'dust', x: r.x, y: GY, dir: 0, t: 0, life: 0.32 });
+          addFx({ type: 'shock', x: r.x, y: GY, t: 0, life: JUMP.shockTime, radius: shockR, red: true, black: !!def.black, owner: r.id });
+          addFx({ type: 'dust', x: r.x, y: GY, dir: 0, t: 0, life: 0.32, owner: r.id });
           sfx('slam'); shake(0.9);
         }
       } else if (r.state === 'shock') {
@@ -956,7 +1002,7 @@
       }
     }
     if (r.knockT > 0) { r.knockT = Math.max(0, r.knockT - dt); r.x += r.knockVx * dt; r.knockVx *= 0.82; }
-    r.x = clamp(r.x + r.vx * (r.knockT > 0 ? 0.2 : 1) * dt, 12, mw - 12);
+    if (r.state !== 'jump') r.x = clamp(r.x + r.vx * (r.knockT > 0 ? 0.2 : 1) * dt, 12, mw - 12);
   }
 
   function updateMonsters(dt, now) {
@@ -1113,6 +1159,13 @@
     sfx('coin'); save();
     return { ok: true };
   }
+  function buyProtect() {
+    const price = CFG.PROTECT.price;
+    if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
+    state.player.gold -= price; state.items.protect = (state.items.protect || 0) + 1;
+    sfx('coin'); toast('무기 파괴 방지권을 구매했어요!'); save();
+    return { ok: true };
+  }
   function usePotion() {
     if (P.potionCd > 0) { toast('하위 HP 물약 쿨타임 중 — ' + Math.ceil(P.potionCd) + '초 남았어요.'); sfx('deny'); return false; }
     if (state.player.potions <= 0) { toast('하위 HP 물약이 없어요. 물약 상인에게서 구매하세요.'); sfx('deny'); return false; }
@@ -1158,7 +1211,7 @@
   }
   function itemSellable(key) {
     const it = CFG.ITEMS[key];
-    if (!it) return 0;
+    if (!it || it.noSell) return 0;
     const have = state.items[key] || 0;
     if (it.protectedMin != null) return Math.max(0, have - it.protectedMin);
     return have;
@@ -1189,16 +1242,16 @@
     save();
     return { ok: true, stone: stone, qty: gain, used: need };
   }
-  // 강화에 쓸 수 있는 강화석(별 수 n >= 무기 별 수 m) 중 기본 선택:
-  // 보유량이 필요 수량 이상인 것 → 보유 중인 것 → 가장 낮은 별 수 순
+  // 강화에 쓸 수 있는 강화석: 무기 별 수(m)와 강화석 별 수(n)가 같은 것만 (1:1 매칭)
   function enhanceStonesFor(w) {
     const def = CFG.WEAPONS[w.defId];
     const m = CFG.weaponStars(def);
-    return Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars >= m; });
+    if (!m) return [];
+    return Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars === m; });
   }
   function enhanceCostFor(w) {
     const def = CFG.WEAPONS[w.defId];
-    const coeff = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_COEFF : def.coeff;
+    const coeff = def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF;
     return CFG.Enhance.stoneCost(w.enh + 1, coeff);
   }
   function defaultEnhanceStone(w) {
@@ -1210,7 +1263,11 @@
     if (!pick) pick = keys.find(function (k) { return (state.stones[k] || 0) > 0; });
     return pick || keys[0];
   }
-  function enhanceWeapon(uid, stoneType) {
+  function protectNeed(n) { return CFG.PROTECT.need(n); }
+  function protectHave() { return (state.items && state.items.protect) || 0; }
+  /* opts: { protect: boolean } — 방지권은 파괴가 일어날 때만 필요 장수를 차감한다 (성공·실패 시 미차감) */
+  function enhanceWeapon(uid, stoneType, opts) {
+    opts = opts || {};
     const w = state.weapons.find(function (x) { return x.uid === uid; });
     if (!w) return { ok: false, reason: 'weapon' };
     const def = CFG.WEAPONS[w.defId];
@@ -1218,28 +1275,37 @@
     if (!stone || !CFG.STONES[stone]) return { ok: false, reason: 'stone' };
     const stoneStar = CFG.STONES[stone].stars;
     const weaponStar = CFG.weaponStars(def);
-    // 무기 별 수(m) ≤ 강화석 별 수(n) 일 때만 강화 가능
-    if (stoneStar < weaponStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: weaponStar };
+    // 무기 별 수(m)와 강화석 별 수(n)가 정확히 같을 때만 강화 가능 (1:1 매칭)
+    if (stoneStar !== weaponStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: weaponStar };
     const n = w.enh + 1;
     const cost = enhanceCostFor(w);
     if ((state.stones[stone] || 0) < cost) return { ok: false, reason: 'stones', need: cost, stone: stone };
+    const need = protectNeed(n);
+    const useProtect = !!(opts.protect && need > 0);
+    if (useProtect && protectHave() < need) return { ok: false, reason: 'protect', need: need, have: protectHave() };
     // 내부 계산은 버림 전 정밀값 사용
     const ps = CFG.Enhance.successRate(n);
     const pd = CFG.Enhance.destroyRate(n);
     const pf = CFG.Enhance.failRate(n);
     state.stones[stone] -= cost;
     const roll = Math.random() * 100;
-    let result;
+    let result, protectUsed = 0;
     if (roll < ps) { w.enh = n; result = 'success'; }
-    else if (roll < ps + pd) { result = 'destroy'; }
-    else { result = 'fail'; }
-    if (result === 'destroy') {
-      state.weapons = state.weapons.filter(function (x) { return x.uid !== uid; });
-      if (state.player.equippedUid === uid) state.player.equippedUid = null;
-    }
-    sfx(result === 'success' ? 'enhanceOk' : result === 'destroy' ? 'destroy' : 'enhanceFail');
+    else if (roll < ps + pd) {
+      if (useProtect) {
+        // 방지권 발동: 무기를 살리고 필요 장수만 차감 (단계 유지)
+        protectUsed = need;
+        state.items.protect = Math.max(0, protectHave() - need);
+        result = 'protected';
+      } else {
+        result = 'destroy';
+        state.weapons = state.weapons.filter(function (x) { return x.uid !== uid; });
+        if (state.player.equippedUid === uid) state.player.equippedUid = null;
+      }
+    } else { result = 'fail'; }
+    sfx(result === 'success' ? 'enhanceOk' : (result === 'destroy' || result === 'protected') ? 'destroy' : 'enhanceFail');
     save();
-    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll };
+    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll, protectNeed: need, protectUsed: protectUsed, protected: result === 'protected' };
   }
   // 강화석 합성: 같은 단계 5개 → 바로 위 단계 1개
   function synthesizeStone(key) {
@@ -1424,7 +1490,7 @@
         quickSlots: (state.quickSlots || [null, null, null]).slice(),
         items: Object.assign({}, state.items), stones: Object.assign({}, state.stones),
         stats: s, quests: JSON.parse(JSON.stringify(state.quests)), flags: JSON.parse(JSON.stringify(state.flags)),
-        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt },
+        king: { phase: rt.king.phase, alive: rt.king.alive, hp: rt.king.hp, ghost: Math.round((rt.king.hpGhost != null ? rt.king.hpGhost : rt.king.hp) * 100) / 100, mode: rt.king.mode, respawnAt: rt.king.respawnAt, x: Math.round(rt.king.x * 10) / 10, yOff: Math.round((rt.king.yOff || 0) * 10) / 10, targetX: rt.king.targetX != null ? Math.round(rt.king.targetX * 10) / 10 : null, markTotal: rt.king.markTotal || 0, landHalfW: rt.king.landHalfW || 0, t: Math.round((rt.king.t || 0) * 1000) / 1000 },
         monsters: Object.keys(rt.monsters).reduce(function (o, id) {
           const r = rt.monsters[id];
           o[id] = { alive: r.alive, hp: r.hp, ghost: Math.round((r.hpGhost != null ? r.hpGhost : r.hp) * 100) / 100, x: Math.round(r.x), respawnAt: r.respawnAt, state: r.state, knockT: r.knockT || 0, pattern: r.pattern || 0, shockR: Math.round((r.shockR || 0) * 10) / 10, shards: r.shards ? r.shards.map(function (sh) { return { alive: sh.alive, hp: sh.hp, ghost: Math.round((sh.hpGhost != null ? sh.hpGhost : sh.hp) * 100) / 100, x: Math.round(sh.x) }; }) : undefined };
@@ -1456,6 +1522,7 @@
       if (id === 'king') { rt.king.respawnAt = Date.now() + ms; return rt.king.respawnAt; }
       const r = rt.monsters[id]; if (!r) return null; r.respawnAt = Date.now() + ms; return r.respawnAt;
     },
+    fxOwners: function () { return rt.fx.map(function (f) { return { type: f.type, owner: f.owner || null, x: Math.round(f.x), t: Math.round(f.t * 1000) / 1000, life: f.life, radius: f.radius || 0 }; }); },
     grantGold: function (n) { state.player.gold += n; save(); },
     grantItem: function (k, n) { state.items[k] = (state.items[k] || 0) + (n == null ? 1 : n); refreshSubReady(); save(); },
     grantStone: function (type, n) { state.stones[type] = (state.stones[type] || 0) + (n == null ? 1 : n); save(); },
@@ -1482,7 +1549,7 @@
     attack: attack, skill: skill, usePotion: usePotion,
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
     profits: null,
-    buyStick: buyStick, buyPotion: buyPotion, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
+    buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
     setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
     enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,

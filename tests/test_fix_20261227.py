@@ -71,9 +71,9 @@ with sync_playwright() as p:
       const CFG = __SLIME__.CFG, P = CFG.PROVISIONAL, M = CFG.MONSTERS, E = CFG.Enhance;
       const out = {errs: []};
       const push = (cond, msg) => { if (!cond) out.errs.push(msg); };
-      // ① 막대기 BASIC 별 없음
-      push(CFG.WEAPONS.STICK.grade === 'BASIC' && CFG.WEAPONS.STICK.stars === 0 && CFG.WEAPONS.STICK.atk === 5, 'stick BASIC');
-      push(CFG.GRADES.BASIC.stars === 0 && CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.UNCOMMON.stars === 2 && CFG.GRADES.RARE.stars === 3 && CFG.GRADES.EPIC.stars === 4 && CFG.GRADES.LEGEND.stars === 5, 'grade stars');
+      // ① 막대기 COMMON ★1 (2026-12-28 5차: BASIC 등급 제거)
+      push(CFG.WEAPONS.STICK.grade === 'COMMON' && CFG.WEAPONS.STICK.stars === 1 && CFG.WEAPONS.STICK.atk === 5, 'stick COMMON');
+      push(CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.RARE.stars === 2 && CFG.GRADES.EPIC.stars === 3 && CFG.GRADES.LEGEND.stars === 4 && CFG.GRADES.MYTHIC.stars === 5 && !CFG.GRADES.BASIC && !CFG.GRADES.UNCOMMON, 'grade stars');
       // ⑤ 빛나는 전리품 교환 상수: 1개 → 10개
       push(P.SHINY_EXCHANGE_INPUT === 1 && P.SHINY_EXCHANGE_STONES === 3, 'shiny exchange 1->3');
       push(CFG.SHINY_CHANCE === 0.05, 'shiny chance 5%');
@@ -111,18 +111,18 @@ with sync_playwright() as p:
     check('A. 설정·기존 시스템 단위 검증 (등급·공식·몬스터·스폰·교환 상수)', len(cfg['errs']) == 0, cfg['errs'][:5])
 
     # ============================================================
-    # B. ① BASIC 무기 지급 + 평타/스킬
+    # B. ① COMMON ★1 무기 지급 + 평타/스킬
     # ============================================================
     fresh()
     s = st()
-    check('① 새 게임 시작 → BASIC 막대기 1개 지급 · 자동 장착 · 최종 ATK 15',
+    check('① 새 게임 시작 → COMMON ★1 막대기 1개 지급 · 자동 장착 · 최종 ATK 15',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['weapons'][0]['enh'] == 0 and s['equipped'] == s['weapons'][0]['uid']
           and abs(s['stats']['finalAtk'] - 15) < 1e-9 and s['gold'] == 0,
           (s['weapons'], s['equipped'], s['stats']['finalAtk'], s['gold']))
-    check('① HUD ATK 15 표시 · 무기 패널에 막대기 BASIC(별 없음) 표기', page.inner_text('#hud-atk') == '15')
+    check('① HUD ATK 15 표시 · 무기 패널에 막대기 COMMON ★ 표기', page.inner_text('#hud-atk') == '15')
     page.click('#bottom-dock [data-open="weapon"]'); page.wait_for_timeout(180)
     wtext = page.inner_text('#modal-body')
-    check('① 무기 패널: 장착된 막대기 BASIC(별 없음) · 추가 능력 기본 0', '막대기' in wtext and 'BASIC' in wtext and '(별 없음)' in wtext and '장착 중' in wtext, wtext[:110].replace('\n', ' '))
+    check('① 무기 패널: 장착된 막대기 COMMON ★ · 추가 능력 기본 0', '막대기' in wtext and 'COMMON' in wtext and '★' in wtext and '장착 중' in wtext, wtext[:110].replace('\n', ' '))
     ev("__SLIME__.UI.closeModal()")
     page.wait_for_timeout(120)
     shot('fix_01_town_starter_stick')
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     page.click('#modal-body [data-buy="stick"]'); page.wait_for_timeout(100)
     s = st()
     check('① 무기 상점 막대기 계속 구매 가능(무제한 재고): 200G → 100G · 무기 3개', len(s['weapons']) == 3 and s['gold'] == 100 and s['equipped'] == s['weapons'][0]['uid'], (len(s['weapons']), s['gold']))
-    check('① 상점 표기 BASIC · 별 없음', 'BASIC' in page.inner_text('#modal-body') and '별 없음' in page.inner_text('#modal-body'))
+    check('① 상점 표기 COMMON ★', 'COMMON' in page.inner_text('#modal-body') and '★' in page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal()")
 
     # ============================================================
@@ -588,7 +588,7 @@ with sync_playwright() as p:
     def passed(substr):
         hits = [r for r in results if substr in r[0]]
         return len(hits) > 0 and all(r[1] for r in hits)
-    CL[1] = passed('① 새 게임 시작 → BASIC 막대기')
+    CL[1] = passed('① 새 게임 시작 → COMMON ★1 막대기')
     CL[2] = passed('②① 막대기 평타') and passed('②② 막대기 우클릭')
     CL[3] = passed('② 확인창 「취소」') and passed('② 확인창 「새로 시작」')
     CL[4] = passed('1-1 초원 자유 이동') and passed('1-2 습지 자유 이동') and passed('1-1 → 1-2 → 1-3 → BOSS 자유 이동') and passed('사냥터 왕복 자유 이동') and (m1, m2, m3, m4, m5) == ('meadow', 'swamp', 'nest', 'boss', 'nest')

@@ -81,7 +81,7 @@ with sync_playwright() as p:
       if (CFG.PLAYER.potionHealPct!==0.1||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
       if (CFG.POTION.price!==20||CFG.POTION.name!=='하위 HP 물약'||CFG.POTION.healPct!==0.1||CFG.POTION.cooldown!==5) out.errs.push('potion spec');
       const cost1to5=[1,2,3,4,5].map(n=>E.stoneCost(n,1)); if (JSON.stringify(cost1to5)!==JSON.stringify([1,2,3,4,5])) out.errs.push('cost 1..5 '+cost1to5);
-      if (CFG.WEAPONS.STICK.atk!==5||CFG.WEAPONS.STICK.grade!=='BASIC') out.errs.push('stick');
+      if (CFG.WEAPONS.STICK.atk!==5||CFG.WEAPONS.STICK.grade!=='COMMON'||CFG.WEAPONS.STICK.stars!==1) out.errs.push('stick');
       return out;
     })()""")
     check('공식 단위 검증 (EXP표·스탯표·강화 확률/공식/소모량·몬스터·아이템 상수)', fchk['ok'] and len(fchk['errs']) == 0, fchk['errs'][:5])
@@ -103,9 +103,9 @@ with sync_playwright() as p:
     s = st()
     check('새 게임 시작 → 초록샘 마을 / HUD 표시', s['map'] == 'town' and page.is_visible('#hud') and not page.is_visible('#title-screen'))
     check('Lv.1 기본 스탯 HP100/ATK10/DEF2/공속1/이속4/점프2.5', s['lv'] == 1 and s['stats']['hpMax'] == 100 and s['stats']['atkBase'] == 10 and s['stats']['def'] == 2 and s['stats']['atkSpeed'] == 1)
-    check('① 새 게임 시작 시 BASIC 막대기 1개 무료 지급 + 자동 장착 (별 없음, 최종 ATK 15)',
+    check('① 새 게임 시작 시 COMMON ★1 막대기 1개 무료 지급 + 자동 장착 (최종 ATK 15)',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['weapons'][0]['enh'] == 0 and s['equipped'] == s['weapons'][0]['uid']
-          and abs(s['stats']['finalAtk'] - 15) < 1e-9 and ev("SL.CFG.WEAPONS.STICK.grade + '/' + SL.CFG.WEAPONS.STICK.stars") == 'BASIC/0',
+          and abs(s['stats']['finalAtk'] - 15) < 1e-9 and ev("SL.CFG.WEAPONS.STICK.grade + '/' + SL.CFG.WEAPONS.STICK.stars") == 'COMMON/1',
           (len(s['weapons']), s['equipped'], s['stats']['finalAtk']))
     check('메인 퀘스트 1 「초록샘 마을」 자동 완료 → 2 「수상한 슬라임」 활성', s['quests']['mainDone'][0] is True and s['quests']['main'] == 1)
     ev("__SLIME__.UI.closeModal()")
@@ -419,7 +419,16 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.grantStone('common', 1000)")
     ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(150)
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
-    check('대장장이 강화 UI: 성공/실패/파괴 확률 표시', '성공' in page.inner_text('#modal-body') and '파괴' in page.inner_text('#modal-body') and '필요 강화석' in page.inner_text('#modal-body'))
+    # 2026-12-28 5차: 2단계 강화 창 — 1단계(무기 선택) → 강화하기 → 2단계(강화 실행) + 결과 연출
+    def enh_go():
+        if page.is_visible('#btn-pick-go'):
+            page.click('[data-pick]'); page.wait_for_timeout(90)
+            page.click('#btn-pick-go'); page.wait_for_timeout(140)
+        page.click('#btn-do-enhance')
+        page.wait_for_function("() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }", timeout=4500)
+        page.wait_for_timeout(90)
+    page.click('[data-pick]'); page.wait_for_timeout(90); page.click('#btn-pick-go'); page.wait_for_timeout(180)
+    check('대장장이 강화 UI(2단계): 성공/실패/파괴 확률 표시', '성공' in page.inner_text('#modal-body') and '파괴' in page.inner_text('#modal-body') and '필요' in page.inner_text('#modal-body'))
     shot('07_enhance_ui')
     uid = st()['weapons'][0]['uid']
     # +1~+10: Math.random=0 → 항상 성공 (내부 정밀 확률)
@@ -428,7 +437,7 @@ with sync_playwright() as p:
     costs = []
     for n in range(1, 11):
         before = st()['stones']['common']
-        page.click('#btn-do-enhance'); page.wait_for_timeout(120)
+        enh_go()
         after = st()['stones']['common']
         costs.append(before - after)
     s = st()
@@ -440,18 +449,19 @@ with sync_playwright() as p:
     # 실패: roll 0.9999 → +11 실패 (단계 유지)
     ev("Math.random = () => 0.9999")
     before = st()['stones']['common']
-    page.click('#btn-do-enhance'); page.wait_for_timeout(150)
+    enh_go()
     s = st(); w = [x for x in s['weapons'] if x['uid'] == uid][0]
     check('+11 강화 실패 → 단계 유지(+10) · 강화석 소모', w['enh'] == 10 and before - s['stones']['common'] == math.ceil(5 + 1.5 * 6 + 0.15 * 36), (w['enh'], before - s['stones']['common']))
-    check('실패 결과 로그 표시', '실패' in page.inner_text('.m-log'))
+    check('실패 결과 로그 표시', '실패' in page.inner_text('#enh-banner'))
     # 파괴: roll을 [ps, ps+pd) 구간에 넣는다 (+11: ps=?, pd>0)
     res = ev("""(() => { const E=__SLIME__.CFG.Enhance; const n=11; const ps=E.successRate(n), pd=E.destroyRate(n); Math.random = () => (ps + pd*0.5)/100; return {ps, pd}; })()""")
     before = st()['stones']['common']
-    page.click('#btn-do-enhance'); page.wait_for_timeout(150)
+    page.click('#btn-do-enhance'); page.wait_for_timeout(950)
     s = st()
     check('+11 파괴 확률 구간 → 무기 소멸 · 장착 해제 · 강화석 소모', not any(x['uid'] == uid for x in s['weapons']) and s['equipped'] is None and before - s['stones']['common'] == math.ceil(5 + 1.5 * 6 + 0.15 * 36),
           (len(s['weapons']), s['equipped']))
     check('파괴 결과 로그 표시', '파괴' in page.inner_text('.m-log'))
+    page.wait_for_function("() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }", timeout=4500)
     ev("Math.random = window.__origRandom || Math.random")
     ev("__SLIME__.UI.closeModal()")
 

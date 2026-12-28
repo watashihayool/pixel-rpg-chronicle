@@ -206,3 +206,41 @@
   - 물약: 하위 HP 물약 · 20G · 최대 HP 10%(50→60) · 쿨타임 5초(재사용 차단 토스트·슬롯 conic-gradient·남은 초·5초 뒤 재사용)
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `red_jump_telegraph*.png`, `red_shockwave*.png`, `yellow_hp_100.png`, `exchange_3_stones.png`, `synth3_decomp2_*.png`, `potion_cooldown_slot.png`, `boss_sign_recommend_lv10.png`, `quickslot_*.png`, `mobile_quick_slots*.png`.
 - `tests/test_live.py` (GitHub Pages): **39 / 39 PASS** — `?v=20261228d` 10개 · 레드 점프 충격파(웅크림→점프 45.6px→충격파, markFx/shockFx, HP 999→971) · 옐로우 HP 100 · 교환 1→3 · 합성 3→1 · 분해 1→2 · 하위 HP 물약 20G/10%/쿨타임 5초(슬롯 conic-gradient 4.8초) · dock 3버튼 · 단축키 1·2·3 · 맨손 빈 스킬 슬롯 · 강화석 별/선택 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `6667dd4`.
+
+## 2026-12-28 (5차) — 등급 정리(COMMON·RARE…) · 강화석 1:1 매칭 · 2단계 강화 창 + 연출 · 무기 파괴 방지권 · 보스 점프/카운트다운 · 충격파 수정 · 강화석 드랍 · 인벤 6열
+
+### 요청 (꼬룸 문서 `12월 > 28일` 탭 · 15:10 이후 추가 요청 포함)
+① 기본 무기를 COMMON ★1로 · 일반 강화석은 COMMON만 / 정제 강화석은 UNCOMMON만 · UNCOMMON 등급 이름 RARE로 변경
+② 일반 몬스터 리스폰 대기 텍스트 삭제 · 보스는 처치 직후 맵 가운데 `리스폰까지 / 남은 시간 / 5:00` 카운트다운
+③ 킹 슬라임 점프 패턴: 높이 뛰어 화면 밖으로 사라졌다가 플레이어 위치에 빨간 사정 범위 바운더리 → 낙하 · 가끔 충격파 이미지가 잘못되는 버그 수정
+④ 무기 파괴 방지권 500G 판매 + 강화 단계별 필요 장수 · 강화창 2단계 플로우(무기 선택 → 강화 실행) · 성공/실패/파괴(방지)별 강화 연출
+⑤ 몬스터 강화석 드랍: 그린 일반 1 · 옐로우 일반 2 · 레드 일반 3(분열체 전멸 시 1회) · 킹 정제 1
+⑥ 인벤토리 정사각형 슬롯 축소 — 데스크톱 한 줄 6칸
+
+### 수정 파일
+- `js/config.js`
+  - `GRADES`: BASIC 제거 · `COMMON ★1 / RARE ★2 / EPIC ★3 / LEGEND ★4 / MYTHIC ★5`(UNCOMMON→RARE 이름 변경 시 기존 RARE와 겹치지 않도록 위 등급을 한 칸씩 올림) · `GRADE_ORDER` · `gradeForStars()`.
+  - `WEAPONS.STICK`: `grade 'COMMON', stars 1` · `PROVISIONAL.STICK_ENHANCE_STONE/COEFF`.
+  - `weaponStars()` = 별 수 그대로, `canEnhanceWith()` = `it.stars === m` (1:1 매칭).
+  - `PROTECT = { price: 500, need(n): +6~+8 1 · +9~+11 2 · +12~+14 3 · +15~+19 4 · +20+ 5, +1~+5 0 }` · `ITEMS.protect`(무기 파괴 방지권 · 500G · 판매 불가 `noSell`).
+  - `MONSTERS.green/yellow/red/king.stoneDrop` · 강화석 설명을 \"같은 별(등급) 전용\"으로 갱신.
+- `js/engine.js`
+  - `enhanceStonesFor/enhanceWeapon`: `stoneStar !== weaponStar` → 거부(`reason:'star'`). `enhanceWeapon(uid, stone, { protect })` — `roll`이 파괴 구간이고 보호 중이면 `result:'protected'`(무기 유지·필요 장수만 차감), 부족하면 `reason:'protect'`. 성공·실패는 방지권 미차감. `buyProtect()`.
+  - `KING`: `leapHeight 300 · leapTime 0.7 · markTime 1.15 · fallG 1700 · landHalfW 46`. 모드 `compress → leap(화면 밖으로) → mark(빨간 바운더리, targetX 고정) → fall(바운더리 안 52 피해) → shock` · `markTotal/landHalfW/targetX/yOff` 상태.
+  - `grantKillRewards()` 강화석 확정 드랍 + `일반 강화석 +N` 플로팅 · `kingDefeated()` 정제 강화석 1 + 토스트.
+  - `killShard()` \"N초 후 재생성\" · `reviveMonster()` \"등장!\" 텍스트 삭제(리스폰 타이머·규칙 유지).
+  - 레드 점프: `r.jumpFromX → targetX` 보간으로 넉백 중에도 예고 위치에 정확히 착지(점프 중 x 이동·넉백 무시), 착지 충격파·예고 fx에 `owner` 부착 · `clearFx(owner)`로 처치/중단/맵 이탈 시 유령 이펙트 제거.
+  - `debug.state()`에 king `yOff/targetX/markTotal/landHalfW/x`·`fxOwners()` 추가.
+- `js/art.js`: `drawShockFx` 재작성(시간·반지름 0..1 클램프, 빈틈 없는 픽셀 반원 아치 + 바닥 링 + 파편) · `drawShockMark` 재작성(빨간 4변 바운더리 + 진행 채움 + 화살표) · `drawKing` 그림자 높이 비례·`drawLandZone`(빨간 사정 범위 바운더리 34px 높이 · 아래에서 차오르는 채움 · 임박 깜빡임 · 낙하 화살표) · `drawItemIcon('protect')` 파란 방패 아이콘.
+- `js/render.js`: `drawBossRespawnCountdown()`(보스방 맵 가운데 패널 · `리스폰까지/남은 시간/M:SS` · 10초 이하 깜빡임) · `Render.debugCountdown()`.
+- `js/ui.js`: 강화 창 2단계(`enhStep: select → enhance`) — 1단계 장착/다른 무기 카드· 강화하기 · 2단계 확률 3칸·강화석 5종(등급 불일치 비활성)·방지권 토글·강화하기·뒤로가기 · 강화 시도 0.8초 연출 후 성공/실패/파괴/방지 연출(중복 클릭 차단·파괴 시 1단계 복귀) · 무기 창 등급 표기 · 인벤토리 6열 대응·`강화 보조`(방지권) 슬롯·툴팁 · 무기 상인 상점 방지권 행.
+- `js/world.js`: 무기 상인 대사(COMMON ★1 · 방지권 500G).
+- `css/style.css`: 2단계 강화 창·강화석 5버튼·방지권 토글·연출 4종 keyframes(`enhHammerSwing`, `enhFlashGold`, `enhBounceUp`, `enhSparkFly`, `enhShakeSoft`, `enhSmokeUp`, `enhShakeHard`, `enhShardFly`, `enhShieldRing` 등) · `.inv-grid` 6열(모바일 4열)·슬롯 크기 조정.
+- `index.html`: `?v=20261228e`.
+- `tests/test_stone_unarmed_20261228.py`(5차 갱신 51개) · `tests/test_round5_20261228.py`(신규 31개) · `test_full`/`test_fix_20261227`/`test_polish_20261228`/`test_quickslot_potion_20261228`/`test_live` 갱신 · `README.md` · `docs/GAME_DESIGN.md`.
+
+### 검증
+- `verify_formulas.py` ALL PASS
+- `test_stone_unarmed_20261228.py` 51/51 · `test_round5_20261228.py` 31/31 · `test_full.py` 116/116 · `test_fix_20261227.py` 68/68(체크리스트 12/12) · `test_polish_20261228.py` 69/69 · `test_quickslot_potion_20261228.py` 35/35 · `test_red_balance_20261228.py` 18/18 · `test_mobile.py` 13/13
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `r5_enhance_step1/step2`, `r5_enhance_anim_attempt/success/fail/destroy/protected`, `r5_inventory_6col`, `r5_shop_weapon_merchant`, `r5_boss_red_boundary`, `r5_boss_leap_hidden`, `r5_boss_fall`, `r5_boss_shock_0~2`, `r5_boss_countdown_*`, `r5_red_shock_f0~3`, `r5_mobile_*`.
+- `tests/test_live.py`: 라이브 검증 결과는 아래 커밋 기록 참고.

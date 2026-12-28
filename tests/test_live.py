@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228d'
+VER = '?v=20261228e'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,12 +29,13 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228d · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228e · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('① 라이브 새 게임 → BASIC 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15',
-          len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['equipped'] == s['weapons'][0]['uid'] and abs(s['stats']['finalAtk'] - 15) < 1e-9 and page.inner_text('#hud-atk') == '15',
+    check('① 라이브 새 게임 → COMMON ★1 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15',
+          len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['equipped'] == s['weapons'][0]['uid'] and abs(s['stats']['finalAtk'] - 15) < 1e-9 and page.inner_text('#hud-atk') == '15'
+          and page.evaluate("SL.CFG.WEAPONS.STICK.grade + '/' + SL.CFG.WEAPONS.STICK.stars") == 'COMMON/1',
           (len(s['weapons']), s['stats']['finalAtk']))
     check('⑪⑬⑮ 라이브: 메인1 보상(일반 강화석 3개) · 좌하단 키 안내 삭제 · 소통창/스킬 슬롯/HUD 이름 표시',
           s['stones']['common'] == 3 and page.evaluate("document.getElementById('controls-hint') === null") and page.is_visible('#chat-panel') and page.locator('.skill-slot').count() == 2 and page.inner_text('#hud-name') == '게스트' and page.locator('.skill-label').all_inner_texts() == ['평타', '무기 스킬'],
@@ -127,6 +128,18 @@ with sync_playwright() as p:
     page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 450)"); page.wait_for_timeout(200)
     check('⑤ 라이브 블랙 레드 4분열 진행 표시 (처치 0 / 4 · 남은 4마리)', page.is_visible('#boss-red-sub') and page.inner_text('#boss-red-killed') == '0' and page.inner_text('#boss-red-left') == '4', page.inner_text('#boss-red-sub'))
     page.screenshot(path=f'{SHOTS}/live_07_boss_p2_split.png')
+    # ---------- 2026-12-28 5차: 보스 중앙 카운트다운 · 몬스터 강화석 드랍 ----------
+    page.evaluate("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(260)
+    cd_live = json.loads(page.evaluate("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    check('④ 라이브: 킹 처치 후 보스방 가운데 「리스폰까지 / 남은 시간 / 5:00」 카운트다운 표시 (mm:ss)',
+          cd_live is not None and cd_live['lines'][:2] == ['리스폰까지', '남은 시간'] and cd_live['text'] in ('5:00', '4:59'), cd_live)
+    page.screenshot(path=f'{SHOTS}/live_14_boss_countdown.png')
+    page.evaluate("__SLIME__.Engine.debug.warp('meadow', 150)"); page.wait_for_timeout(220)
+    d0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    page.evaluate("__SLIME__.Engine.debug.hurt('green_A', 90)"); page.wait_for_timeout(160)
+    d1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    check('⑦ 라이브: 그린 슬라임 처치 → 일반 강화석 1개 확정 드랍 (기존 보상 유지)', d1['stones']['common'] - d0['stones']['common'] == 1 and d1['items']['slime_green'] - d0['items']['slime_green'] == 1,
+          (d0['stones']['common'], d1['stones']['common']))
     # ---------- 빛나는 전리품 1개 → 강화석 3개 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()"); page.wait_for_timeout(150)
@@ -138,20 +151,27 @@ with sync_playwright() as p:
     exh1 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('⑤ 라이브 빛나는 전리품 1개 → 일반 강화석 3개 교환 (1개 소모) · UI 「강화석 3개」 표시', exh1['items']['shiny_green'] == exh0['items']['shiny_green'] - 1 and exh1['stones']['common'] == exh0['stones']['common'] + 3 and '빛나는 전리품 1개' in exh_txt and '강화석 3개' in exh_txt,
           (exh0['items']['shiny_green'], exh1['items']['shiny_green'], exh1['stones']['common']))
-    page.click('.m-tab[data-tab=\"enhance\"]'); page.wait_for_timeout(150)
+    page.click('.m-tab[data-tab="enhance"]'); page.wait_for_timeout(150)
+    page.click('[data-pick]'); page.wait_for_timeout(120); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     enh_txt = page.inner_text('#modal-body')
     page.screenshot(path=f'{SHOTS}/live_08_enhance.png')
-    check('⑫ 라이브: 강화 UI에 내부 문구 0건 · 플레이어 정보(성공/파괴 확률·필요 강화석)만 표시',
-          all(w not in enh_txt for w in ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(']) and '성공 확률' in enh_txt and '파괴 확률' in enh_txt and '필요 강화석' in enh_txt, enh_txt.replace('\n', ' ')[:90])
-    # ---------- 2026-12-28 2차: 강화석 5종 별·선택 · 합성/분해 · 복습 ----------
-    stones_txt = page.evaluate("""(() => { const rows = [...document.querySelectorAll('.enh-stone')].map(b => b.querySelector('.es-name').textContent + ' ' + b.querySelector('.es-stars').textContent); return rows.join(' | '); })()""")
-    check('① 라이브: 강화 UI 강화석 5종 목록 + 별 표시(★~★★★★★)', all(s in stones_txt for s in ['일반 강화석 ★', '정제 강화석 ★★', '희귀 강화석 ★★★', '영웅 강화석 ★★★★', '전설 강화석 ★★★★★']), stones_txt)
-    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 3, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); window.__oR = Math.random; Math.random = () => 0.0; })")
-    page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(200)
-    page.click('#btn-do-enhance'); page.wait_for_timeout(250)
+    check('⑫ 라이브: 강화 UI(2단계)에 내부 문구 0건 · 성공/실패/파괴 확률·강화석 필요 수·강화하기만 표시',
+          all(w not in enh_txt for w in ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(']) and '성공 확률' in enh_txt and '실패 확률' in enh_txt and '파괴 확률' in enh_txt and '필요' in enh_txt and '강화하기' in enh_txt, enh_txt.replace('\n', ' ')[:90])
+    stone_btn = page.evaluate("""(() => [...document.querySelectorAll('.enh2-stone-btn')].map(b => ({ k: b.dataset.enhStone, dis: b.disabled, tag: b.querySelector('.enh2-sb-tag').textContent })))()""")
+    check('② 라이브: 2단계 강화석 5종 1:1 매칭 — 일반(★1)만 활성 · 나머지 4종 비활성 + 「등급 불일치」',
+          len(stone_btn) == 5 and (not stone_btn[0]['dis']) and stone_btn[0]['tag'] == '사용 가능' and all(b['dis'] and b['tag'] == '등급 불일치' for b in stone_btn[1:]), stone_btn)
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); window.__oR = Math.random; Math.random = () => 0.0; })()")
+    page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(180)
+    page.click('[data-pick]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
+    page.click('#btn-do-enhance'); page.wait_for_timeout(300)
+    att = page.evaluate("document.getElementById('enh-stage').dataset.anim")
+    page.wait_for_function("() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }", timeout=5000)
+    page.wait_for_timeout(100)
     st_u = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("Math.random = window.__oR")
-    check('① 라이브: 일반(★1) 막대기 + 정제(★2) 강화석 실제 강화 성공 (+1 · 정제 3→2 · ATK 15→15.5)', st_u['weapons'][0]['enh'] == 1 and st_u['stones']['uncommon'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9, (st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
+    check('①⑤ 라이브: 강화 시도 연출(anim-attempt) → 일반(★1) 막대기 + 일반 강화석 성공 (+1 · 일반 3→2 · ATK 15→15.5) · 배너 표시',
+          att == 'attempt' and st_u['weapons'][0]['enh'] == 1 and st_u['stones']['common'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9 and '강화 성공! +1' in page.inner_text('#enh-banner'),
+          (att, st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
     synth_txt = page.inner_text('#modal-body')
     page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(200)

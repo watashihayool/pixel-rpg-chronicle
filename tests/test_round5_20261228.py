@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""슬라임 연대기 — 2026-12-28 5차 검증 (보스 패턴·카운트다운·충격파·리스폰 텍스트·강화석 드랍·방지권 판매)
+
+① 기본 무기 COMMON ★1 표시 통일 (무기 상인 상점 · NPC 대사 · 무기 창)
+③ 일반 몬스터(그린·옐로우·레드·분열체)는 리스폰 대기·등장 텍스트를 절대 띄우지 않음 (리스폰 자체는 유지)
+④ 보스(킹 슬라임) 처치 직후 보스방 맵 가운데 「리스폰까지 / 남은 시간 / 5:00 → 4:59 … 0:00」 실시간 카운트다운, 리스폰되면 사라짐
+⑤ 킹 슬라임 점프 낙하 패턴: 높이 뛰어 화면 밖으로 사라짐 → 플레이어 위치에 빨간 사정 범위 바운더리 → 낙하 피해(바운더리와 판정 일치) → 충격파
+⑥ 충격파 이미지: 레드 점프 착지 위치 = 예고한 빨간 바운더리와 정확히 일치(넉백 중에도) · 중단/처치 시 유령 이펙트 0 · 연속 프레임 확인
+⑦ 몬스터 강화석 드랍: 그린 일반 1 · 옐로우 일반 2 · 레드(원본, 분열체 전멸 시 1회) 일반 3 · 킹 정제 1 · 기존 보상 유지
+④ 무기 파괴 방지권 판매: 무기 상인 500G · 재고 무제한 · 구매 시 골드 차감·인벤토리 반영
+스크린샷: /workspace/work/slime-rpg-shots/
+"""
+import functools, http.server, os, socketserver, threading, json, time
+os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
+os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
+os.makedirs(SHOTS, exist_ok=True)
+results = []
+
+def check(name, cond, extra=''):
+    results.append((name, bool(cond), str(extra)))
+    print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+handler = functools.partial(Quiet, directory=ROOT)
+socketserver.TCPServer.allow_reuse_address = True
+httpd = socketserver.TCPServer(('127.0.0.1', 0), handler)
+port = httpd.server_address[1]
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{port}/index.html'
+
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 720})
+    errors, fails = [], []
+    page = ctx.new_page()
+    page.on('console', lambda m: errors.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)
+    page.on('pageerror', lambda e: errors.append(f'[pageerror] {e}'))
+    page.on('requestfailed', lambda r: fails.append(f'{r.url} {r.failure}'))
+    page.on('response', lambda r: fails.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
+    ev = lambda js: page.evaluate(js)
+    st = lambda: json.loads(ev("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    shot = lambda n, **kw: page.screenshot(path=f'{SHOTS}/{n}.png', **kw)
+
+    def fresh():
+        ev("localStorage.clear()")
+        page.reload(wait_until='load'); page.wait_for_timeout(500)
+        page.click('#btn-new'); page.wait_for_timeout(200)
+        if page.is_visible('#confirm-new-yes'): page.click('#confirm-new-yes'); page.wait_for_timeout(380)
+        if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
+        page.wait_for_timeout(150)
+
+    page.goto(URL, wait_until='load'); page.wait_for_timeout(700)
+
+    # ============================================================
+    # ① 기본 무기 COMMON ★1 표시 통일 + ④ 방지권 판매
+    # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('town', 118); __SLIME__.Engine.debug.grantGold(1200)"); page.wait_for_timeout(250)
+    npc_line = ev("SL.World.NPCS.weapon_merchant.lines.join(' ')")
+    check('① 무기 상인 NPC 대사: COMMON ★1 막대기 · 무기 파괴 방지권(500G) 안내 (BASIC 0건)',
+          'COMMON ★1' in npc_line and '파괴 방지권' in npc_line and '500G' in npc_line and 'BASIC' not in npc_line, npc_line[:90])
+    ev("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(120)
+    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
+    shop = json.loads(ev("""JSON.stringify((() => {
+      const rows = [...document.querySelectorAll('.m-row')].map(r => ({ name: r.querySelector('.m-name').innerText.replace(/\\n/g, ' '), price: r.querySelector('.m-price').innerText, sub: r.querySelector('.m-sub').innerText }));
+      return { rows, txt: document.getElementById('modal-body').innerText };
+    })())"""))
+    check('① 상점: 막대기 [COMMON ★] 50 G · ④ 무기 파괴 방지권 500 G 판매 (보유 0개 · 재고 무제한)',
+          len(shop['rows']) == 2 and 'COMMON ★' in shop['rows'][0]['name'] and shop['rows'][0]['price'] == '50 G'
+          and '무기 파괴 방지권' in shop['rows'][1]['name'] and shop['rows'][1]['price'] == '500 G' and '재고 무제한' in shop['rows'][1]['sub']
+          and 'BASIC' not in shop['txt'] and '별 없음' not in shop['txt'], [(r['name'], r['price']) for r in shop['rows']])
+    shot('r5_shop_weapon_merchant')
+    page.click('#modal-body [data-buy="protect"]'); page.wait_for_timeout(160)
+    s1 = st()
+    page.click('#modal-body [data-buy="protect"]'); page.wait_for_timeout(160)
+    s2 = st()
+    check('④ 방지권 2회 구매: 1200→700→200 G · 방지권 0→1→2개 (재고 무제한)',
+          s1['gold'] == 700 and s1['items']['protect'] == 1 and s2['gold'] == 200 and s2['items']['protect'] == 2,
+          (s1['gold'], s1['items']['protect'], s2['gold'], s2['items']['protect']))
+    check('④ 골드 부족(200 G) 시 방지권 구매 버튼 비활성', ev("document.querySelector('#modal-body [data-buy=\"protect\"]').disabled") is True)
+    ev("__SLIME__.UI.closeModal()")
+
+    # ============================================================
+    # ⑦ 몬스터 강화석 드랍 (그린 1 · 옐로우 2 · 레드 3 · 킹 정제 1)
+    # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('meadow', 150)"); page.wait_for_timeout(250)
+    b0 = st()
+    ev("__SLIME__.Engine.debug.hurt('green_A', 90)"); page.wait_for_timeout(180)
+    b1 = st()
+    fl = ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))")
+    check('⑦ 그린 슬라임 처치 → 일반 강화석 1개 확정 지급 (+ 기존 EXP 3 · 녹색빛 점액 +1 유지)',
+          b1['stones']['common'] - b0['stones']['common'] == 1 and b1['exp'] - b0['exp'] == 3 and b1['items']['slime_green'] - b0['items']['slime_green'] == 1,
+          (b0['stones']['common'], b1['stones']['common'], b1['exp'] - b0['exp'], b1['items']['slime_green'] - b0['items']['slime_green']))
+    check('⑦ 강화석 획득 안내가 화면에 표시됨 (「일반 강화석 +1」 플로팅 텍스트)', '일반 강화석 +1' in fl, fl)
+    shot('r5_drop_green_stone')
+    ev("(() => { const E = __SLIME__.Engine; E.debug.warp('meadow', 560); E.debug.setPos(560); const y = E.rt.monsters['yellow_A']; y.x = 590; })()"); page.wait_for_timeout(200)
+    y0 = st()
+    ev("__SLIME__.Engine.debug.hurt('yellow_A', 100)"); page.wait_for_timeout(180)
+    y1 = st()
+    check('⑦ 옐로우 슬라임 처치 → 일반 강화석 2개 (기존 EXP 6 · 황색빛 점액 +1 유지)',
+          y1['stones']['common'] - y0['stones']['common'] == 2 and y1['exp'] - y0['exp'] == 6 and y1['items']['slime_yellow'] - y0['items']['slime_yellow'] == 1,
+          (y0['stones']['common'], y1['stones']['common'], y1['exp'] - y0['exp']))
+    # 레드: 원본 처치(분열) 시점 0 · 분열체 3마리까지 0 · 마지막 분열체 처치 시 +3 (1회)
+    ev("(() => { const E = __SLIME__.Engine; E.debug.warp('nest', 340); E.debug.setPos(340); const r = E.rt.monsters['red_A']; r.x = 372; r.state='idle'; r.cd = 99; })()"); page.wait_for_timeout(200)
+    r0 = st()
+    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(140)
+    r_sp = st()
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24)"); page.wait_for_timeout(140)
+    r_3 = st()
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(180)
+    r_4 = st()
+    check('⑦ 레드 슬라임: 분열 시점 0 · 분열체 3마리까지 0 · 마지막 분열체 처치 시 일반 강화석 3개 1회 지급 (+ EXP 15 · 적색빛 점액 +1)',
+          r_sp['stones']['common'] == r0['stones']['common'] and r_3['stones']['common'] == r0['stones']['common']
+          and r_4['stones']['common'] - r0['stones']['common'] == 3 and r_4['exp'] - r0['exp'] == 15 and r_4['items']['slime_red'] - r0['items']['slime_red'] == 1,
+          (r_sp['stones']['common'] - r0['stones']['common'], r_3['stones']['common'] - r0['stones']['common'], r_4['stones']['common'] - r0['stones']['common']))
+    # 킹 슬라임 → 정제 강화석 1개 (2페이즈 완전 처치 시) · 블랙 3종은 강화석 드랍 없음
+    ev("__SLIME__.Engine.debug.warp('boss', 220)"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(250)
+    k0 = st()
+    ev("__SLIME__.Engine.debug.hurt('b_green', 300)"); page.wait_for_timeout(150)
+    k1 = st()
+    ev("__SLIME__.Engine.debug.finishPhase2()"); page.wait_for_timeout(250)
+    k2 = st()
+    check('⑦ 블랙 그린(2페이즈) 처치 → 강화석 드랍 없음 (일반 강화석 변화 0 · 녹색빛 점액 +1)',
+          k1['stones']['common'] == k0['stones']['common'] and k1['items']['slime_green'] - k0['items']['slime_green'] == 1,
+          (k0['stones']['common'], k1['stones']['common']))
+    check('⑦ 킹 슬라임 처치 → 정제 강화석 1개 확정 지급 (+ EXIT 100 EXP · 칠흑빛 점액 +1 유지)',
+          k2['stones']['uncommon'] - k1['stones']['uncommon'] == 1 and k2['exp'] - k1['exp'] == 100 and k2['items']['slime_black'] - k1['items']['slime_black'] == 1,
+          (k1['stones']['uncommon'], k2['stones']['uncommon'], k2['exp'] - k1['exp']))
+    toast_txt = ev("document.getElementById('toast-wrap').innerText")
+    check('⑦ 킹 처치 토스트에 「정제 강화석 1개」 표시', '정제 강화석 1개' in toast_txt, toast_txt.replace('\n', ' | ')[:120])
+
+    # ============================================================
+    # ④ 보스 처치 직후 중앙 카운트다운
+    # ============================================================
+    page.wait_for_timeout(120)
+    cd0 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    shot('r5_boss_countdown_5min')
+    # 텍스트 레이어 캔버스에 패널·숫자가 실제로 그려졌는지(픽셀 알파)
+    px_on = ev("""(() => {
+      const c = document.getElementById('text-layer'), x = c.getContext('2d');
+      const sx = c.width / 480, sy = c.height / 270;
+      const d = x.getImageData(Math.round((240 - 66) * sx), Math.round((86 - 2) * sy), Math.round(132 * sx), Math.round(70 * sy)).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
+      return n;
+    })()""")
+    check('④ 킹 처치 직후 보스방 가운데 카운트다운 표시: 「리스폰까지 / 남은 시간 / 5:00」 · 화면 중앙 패널 픽셀 확인',
+          cd0 is not None and cd0['lines'][:2] == ['리스폰까지', '남은 시간'] and cd0['text'] in ('5:00', '4:59')
+          and abs(cd0['cx'] - 240) <= 96 and px_on > 1500, (cd0, px_on))
+    page.wait_for_timeout(1250)
+    cd1 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    shot('r5_boss_countdown_4min59')
+    check('④ 1.25초 뒤 카운트다운이 1초씩 줄어든다 (5:00 → 4:59/4:58 · mm:ss 형식)',
+          cd1 is not None and cd1['text'] != cd0['text'] and cd1['text'] in ('4:59', '4:58') and len(cd1['text']) == 4 and cd1['text'][1] == ':', (cd0['text'], cd1['text']))
+    ev("__SLIME__.Engine.debug.setRespawn('king', 4200)"); page.wait_for_timeout(220)
+    cd2 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    shot('r5_boss_countdown_5s')
+    page.wait_for_timeout(1050)
+    cd3 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    check('④ 남은 시간 4.2초 → 「0:05」 · 1초 뒤 「0:04」 (0:SS 두 자리 표기)',
+          cd2 is not None and cd2['text'] in ('0:05', '0:04') and cd3 is not None and cd3['text'] in ('0:04', '0:03') and cd2['text'] != cd3['text'], (cd2 and cd2['text'], cd3 and cd3['text']))
+    ev("__SLIME__.Engine.debug.setRespawn('king', 500)"); page.wait_for_timeout(900)
+    cd4 = json.loads(ev("JSON.stringify(__SLIME__.Render.debugCountdown())"))
+    king_after = st()['king']
+    px_off = ev("""(() => {
+      const c = document.getElementById('text-layer'), x = c.getContext('2d');
+      const sx = c.width / 480, sy = c.height / 270;
+      const d = x.getImageData(Math.round((240 - 56) * sx), Math.round(86 * sy), Math.round(112 * sx), Math.round(8 * sy)).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
+      return n;
+    })()""")
+    check('④ 리스폰되면(king alive) 카운트다운이 사라진다 (debug null · 패널 상단 픽셀 0)', cd4 is None and king_after['alive'] is True and px_off == 0, (cd4, king_after['alive'], px_off))
+    ev("__SLIME__.Engine.debug.warp('town', 100)"); page.wait_for_timeout(250)
+    cd_town = ev("JSON.stringify(__SLIME__.Render.debugCountdown())")
+    check('④ 보스방이 아닌 마을에서는 카운트다운을 그리지 않는다', cd_town == 'null', cd_town)
+
+    # ============================================================
+    # ⑤ 킹 슬라임 점프 낙하 패턴
+    # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.setLevel(10); __SLIME__.Engine.debug.warp('boss', 300); __SLIME__.Engine.debug.setPos(300); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0")
+    page.wait_for_timeout(300)
+    hp0 = st()['hp']
+    def_atk = st()['stats']['def']
+    ev("(() => { const k = __SLIME__.Engine.rt.king; k.x = 336; k.cd = 0; k.mode = 'idle'; k.alive = true; k.phase = 1; })()")
+    seq = []
+    frames = {}
+    hp_land = None
+    t_start = time.time()
+    while time.time() - t_start < 8:
+        page.wait_for_timeout(25)
+        o = json.loads(ev("""JSON.stringify((() => { const E = __SLIME__.Engine, k = E.rt.king;
+          return { mode: k.mode, x: Math.round(k.x), yOff: Math.round(k.yOff), targetX: k.targetX != null ? Math.round(k.targetX) : null,
+            t: k.t, markTotal: k.markTotal, halfW: k.landHalfW, hp: E.getState().player.hp, px: Math.round(E.P.x),
+            fx: E.rt.fx.map(f => ({ type: f.type, owner: f.owner || null, x: Math.round(f.x), radius: f.radius || 0 })) }; })())"""))
+        if not seq or seq[-1] != o['mode']: seq.append(o['mode'])
+        if o['mode'] == 'leap' and o['yOff'] <= -260 and 'leap' not in frames:
+            frames['leap'] = o; shot('r5_boss_leap_hidden')
+        if o['mode'] == 'mark' and o['t'] < o['markTotal'] * 0.75 and 'mark' not in frames:
+            frames['mark'] = o
+            # 빨간 바운더리 픽셀 검사 (캔버스 480×270 · GY=208)
+            red = json.loads(ev("""JSON.stringify((() => {
+              const cv = document.getElementById('game'), cx = cv.getContext('2d');
+              const camX = Math.round(__SLIME__.Engine.rt.cam.x);
+              const tx = Math.round(__SLIME__.Engine.rt.king.targetX - camX);
+              const d = cx.getImageData(0, 170, 480, 38).data;
+              let cnt = 0, minx = 999, maxx = -1, miny = 999;
+              for (let y = 0; y < 38; y++) for (let x = 0; x < 480; x++) {
+                const i = (y * 480 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (170 + y < miny) miny = 170 + y; }
+              }
+              return { cnt, minx, maxx, miny, tx, camX, halfW: __SLIME__.Engine.rt.king.landHalfW };
+            })())"""))
+            shot('r5_boss_red_boundary')
+        if o['mode'] == 'fall' and o['yOff'] > -110 and 'fall' not in frames:
+            frames['fall'] = o; shot('r5_boss_fall')
+        if o['mode'] == 'shock' and 'shock' not in frames:
+            frames['shock'] = o; hp_land = o['hp']
+            shot('r5_boss_shock_0')
+            page.wait_for_timeout(90); shot('r5_boss_shock_1')
+            page.wait_for_timeout(90); shot('r5_boss_shock_2')
+            break
+    check('⑤ 점프 낙하 패턴 순서: 웅크림(compress) → 도약(leap) → 예고(mark) → 낙하(fall) → 충격파(shock)',
+          seq[:6] == ['compress', 'leap', 'mark', 'fall', 'shock'] or seq[:5] == ['compress', 'leap', 'mark', 'fall', 'shock'], seq)
+    check('⑤ 높이 뛰어 화면 위쪽 밖으로 완전히 사라짐 (yOff ≤ -260 → 킹 머리 꼭대기 GY+yOff-57 < 0 화면 밖)',
+          'leap' in frames and frames['leap']['yOff'] <= -260 and (208 + frames['leap']['yOff'] - 57) < 0, frames.get('leap'))
+    check('⑤ 예고 순간 플레이어 위치(300)에 빨간 사정 범위 바운더리: 뚜렷한 빨간 테두리(좌우 폭 ≈ landHalfW×2) · 대상 고정',
+          'mark' in frames and frames['mark']['targetX'] == 300 and frames['mark']['halfW'] == 46 and frames['mark']['x'] == 300, frames.get('mark'))
+    # mark 시점의 바운더리 픽셀 (red 변수는 루프에서 마지막 mark 프레임 값)
+    check('⑤ 낙하 후 바운더리 안에 있던 플레이어 피해: HP 999 → ' + str(999 - (52 - def_atk)) + ' (낙하 52 − DEF ' + str(def_atk) + ')',
+          hp_land is not None and (hp0 - hp_land) == (52 - def_atk), (hp0, hp_land, def_atk))
+    check('⑤ 낙하 충격파 fx: 반경 92 · owner king · 착지 위치(x=300)에서 발생',
+          'shock' in frames and any(f['type'] == 'shock' and f['owner'] == 'king' and f['radius'] == 92 and abs(f['x'] - 300) <= 1 for f in frames['shock']['fx']),
+          frames.get('shock', {}).get('fx'))
+
+    # 바운더리 픽셀 상세 (별도 2회차로 정확히 재측정)
+    page.wait_for_timeout(1200)
+    ev("__SLIME__.Engine.P.invulnUntil = 0; __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.setPos(420); (() => { const k = __SLIME__.Engine.rt.king; k.cd = 0; k.mode = 'idle'; })()")
+    red2 = None
+    t0 = time.time()
+    while time.time() - t0 < 6:
+        page.wait_for_timeout(20)
+        o = json.loads(ev("""JSON.stringify((() => { const E = __SLIME__.Engine, k = E.rt.king; return { mode: k.mode, t: k.t, markTotal: k.markTotal, targetX: k.targetX }; })())"""))
+        if o['mode'] == 'mark' and o['t'] < o['markTotal'] * 0.75:
+            red2 = json.loads(ev("""JSON.stringify((() => {
+              const cv = document.getElementById('game'), cx = cv.getContext('2d');
+              const camX = Math.round(__SLIME__.Engine.rt.cam.x);
+              const tx = Math.round(__SLIME__.Engine.rt.king.targetX - camX);
+              const d = cx.getImageData(0, 170, 480, 38).data;
+              let cnt = 0, minx = 999, maxx = -1, miny = 999, topEdge = 0;
+              for (let y = 0; y < 38; y++) for (let x = 0; x < 480; x++) {
+                const i = (y * 480 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                if (a > 200 && r >= 190 && g <= 110 && b <= 110) { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (170 + y < miny) miny = 170 + y; if (170 + y === 172) topEdge++; }
+              }
+              return { cnt, minx, maxx, miny, tx, camX, halfW: __SLIME__.Engine.rt.king.landHalfW, topEdge, px: Math.round(__SLIME__.Engine.P.x) };
+            })())"""))
+            break
+    ok_red = (red2 and red2['cnt'] > 300
+              and abs((red2['minx'] + red2['maxx']) / 2 - red2['tx']) <= 3
+              and (red2['maxx'] - red2['minx']) >= red2['halfW'] * 2
+              and red2['miny'] <= 175 and red2['topEdge'] > 60)
+    check('⑤ 빨간 바운더리 픽셀: 대상 위치(420) 중심 좌우 대칭 · 폭 ≥ 92(2×landHalfW) · 위쪽 테두리(y≈172) 뚜렷 · 붉은 픽셀 300+',
+          bool(ok_red), red2)
+    shot('r5_boss_red_boundary_420')
+
+    # 바운더리 밖으로 피하면 낙하 피해 0
+    hp_safe0 = st()['hp']
+    ev("__SLIME__.Engine.P.invulnUntil = 0; __SLIME__.Engine.debug.setPos(120)")
+    saw_shock = False
+    t0 = time.time()
+    while time.time() - t0 < 4:
+        page.wait_for_timeout(30)
+        m = ev("__SLIME__.Engine.rt.king.mode")
+        if m == 'shock': saw_shock = True
+        if m == 'recover' and saw_shock: break
+    hp_safe1 = st()['hp']
+    check('⑤ 낙하 예고 뒤 바운더리 밖(플레이어 120, 대상 420)으로 피하면 낙하·충격파 피해 0',
+          saw_shock and hp_safe1 == hp_safe0, (hp_safe0, hp_safe1, saw_shock))
+
+    # ============================================================
+    # ⑥ 충격파 이미지 오류 — 레드 슬라임 (예고 위치와 착지 일치 · 넉백 중에도 · 유령 이펙트 0)
+    # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('nest', 860); __SLIME__.Engine.debug.setPos(860); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0")
+    page.wait_for_timeout(220)
+    ev("""(() => { const E = __SLIME__.Engine; const r = E.rt.monsters['red_B']; r.x = 930; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0;
+      Object.values(E.rt.monsters).forEach(m => { if (m !== r) { m.alive = false; m.respawnAt = Date.now() + 999999; } }); })()""")
+    mark_x = None; shocked = None; hit_done = False; shot_idx = 0
+    t0 = time.time()
+    while time.time() - t0 < 6:
+        page.wait_for_timeout(25)
+        o = json.loads(ev("""JSON.stringify((() => { const E = __SLIME__.Engine, r = E.rt.monsters['red_B'];
+          const mk = E.rt.fx.filter(f => f.type === 'shockmark'); const sh = E.rt.fx.filter(f => f.type === 'shock');
+          return { state: r.state, x: Math.round(r.x), jy: Math.round(r.jy), targetX: r.targetX != null ? Math.round(r.targetX) : null,
+            mark: mk.map(f => ({ x: Math.round(f.x), owner: f.owner || null, radius: f.radius })), shock: sh.map(f => ({ x: Math.round(f.x), owner: f.owner || null, red: !!f.red, radius: f.radius, t: f.t })),
+            px: Math.round(E.P.x), hp: E.getState().player.hp }; })())"""))
+        if o['mark'] and mark_x is None:
+            mark_x = o['mark'][0]
+            shot('r5_red_telegraph')
+        if o['state'] == 'jump' and not hit_done:
+            ev("__SLIME__.Engine.debug.hurt('red_B', 10)")  # 점프 중 넉백 유발
+            hit_done = True
+        if o['state'] == 'shock' and shocked is None:
+            shocked = o
+            page.wait_for_timeout(60); shot('r5_red_shock_f0')
+            page.wait_for_timeout(70); shot('r5_red_shock_f1')
+            page.wait_for_timeout(70); shot('r5_red_shock_f2')
+            page.wait_for_timeout(70); shot('r5_red_shock_f3')
+            break
+    check('⑥ 레드 점프: 빨간 바운더리 예고(shockmark, 반지름 46, owner red_B) 후 착지 충격파(shock·red·반지름 46·owner red_B)',
+          mark_x is not None and mark_x['owner'] == 'red_B' and mark_x['radius'] == 46
+          and shocked is not None and shocked['shock'] and shocked['shock'][0]['red'] is True and shocked['shock'][0]['owner'] == 'red_B' and shocked['shock'][0]['radius'] == 46,
+          (mark_x, shocked and shocked['shock']))
+    check('⑥ 점프 중 넉백을 맞아도 예고한 위치(targetX=860)에 정확히 착지 · 충격파도 같은 위치에서 발생 (엉뚱한 위치 0)',
+          mark_x is not None and shocked is not None and mark_x['x'] == 860 and shocked['targetX'] == 860 and shocked['x'] == 860 and shocked['shock'][0]['x'] == 860,
+          (mark_x and mark_x['x'], shocked and shocked['targetX'], shocked and shocked['x'], shocked and shocked['shock'][0]['x']))
+    hp_after_shock = st()['hp']
+    check('⑥ 레드 착지 충격파 피해: HP 999 → 971 (30 − DEF 2 = 28)', shocked is not None and 999 - hp_after_shock == 28, (shocked and shocked['hp'], hp_after_shock))
+
+    # 중간에 죽으면 예고·충격파 이펙트 즉시 제거 (유령 이펙트 0)
+    page.wait_for_timeout(900)
+    ev("""(() => { const E = __SLIME__.Engine; const r = E.rt.monsters['red_B']; r.alive = true; r.hp = 300; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; r.x = 900; r.shockR = 0; E.debug.setHp(999); E.P.invulnUntil = 0; })()""")
+    killed = False
+    t0 = time.time()
+    while time.time() - t0 < 4:
+        page.wait_for_timeout(25)
+        s_ = ev("__SLIME__.Engine.rt.monsters['red_B'].state")
+        if s_ == 'jump' and not killed:
+            ev("__SLIME__.Engine.debug.hurt('red_B', 9999)")
+            killed = True
+            page.wait_for_timeout(60)
+            break
+    fx_after = json.loads(ev("JSON.stringify(__SLIME__.Engine.rt.fx.map(f => ({ type: f.type, owner: f.owner || null })))"))
+    left = [f for f in fx_after if f['type'] in ('shockmark', 'shock') and f['owner'] == 'red_B']
+    check('⑥ 점프 도중 레드 처치 → 예고(shockmark)·충격파 이펙트 즉시 제거(유령 이펙트 0) · 분열체 4마리 생성',
+          killed and len(left) == 0 and sum(1 for x in st()['monsters']['red_B']['shards'] if x['alive']) == 4, (killed, fx_after))
+
+    # ============================================================
+    # ③ 일반 몬스터 리스폰 텍스트 제거 (리스폰 자체는 유지)
+    # ============================================================
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('meadow', 150)"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.hurt('green_A', 90)"); page.wait_for_timeout(100)
+    ev("__SLIME__.Engine.debug.setRespawn('green_A', 700)")
+    texts = set()
+    alive_back = False
+    x_back = None
+    t0 = time.time()
+    while time.time() - t0 < 2.6:
+        page.wait_for_timeout(40)
+        fls = json.loads(ev("JSON.stringify({ f: __SLIME__.Engine.rt.floats.map(f => f.text), a: __SLIME__.Engine.rt.monsters['green_A'].alive, x: Math.round(__SLIME__.Engine.rt.monsters['green_A'].x) })"))
+        texts.update(fls['f'])
+        if fls['a'] and not alive_back:
+            alive_back = True; x_back = fls['x']
+    bad_words = ['재생성', '초 후', '리스폰', '등장']
+    bad_green = [t for t in texts if any(w in t for w in bad_words)]
+    check('③ 그린 슬라임 처치·리스폰 과정에 리스폰/재생성/등장 텍스트 0건 (획득 안내만 표시) · 0.7초 뒤 원래 위치(214)에 리스폰',
+          len(bad_green) == 0 and alive_back and x_back == 214,
+          (bad_green, sorted(texts), alive_back, x_back))
+    # 레드(분열체 전멸 후 타이머) → 리스폰 텍스트 0
+    ev("(() => { const E = __SLIME__.Engine; E.debug.warp('nest', 340); E.debug.setPos(340); const r = E.rt.monsters['red_A']; r.x = 372; r.state='idle'; r.cd = 99; })()"); page.wait_for_timeout(200)
+    ev("__SLIME__.Engine.debug.hurt('red_A', 300)"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 0, 24); __SLIME__.Engine.debug.hurtShard('red_A', 1, 24); __SLIME__.Engine.debug.hurtShard('red_A', 2, 24)"); page.wait_for_timeout(100)
+    ev("__SLIME__.Engine.rt.floats.length = 0")
+    ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 24)"); page.wait_for_timeout(120)
+    fl_red = json.loads(ev("JSON.stringify(__SLIME__.Engine.rt.floats.map(f => f.text))"))
+    ev("__SLIME__.Engine.debug.setRespawn('red_A', 600)")
+    texts_r = set(fl_red)
+    alive_r = False
+    t0 = time.time()
+    while time.time() - t0 < 2.2:
+        page.wait_for_timeout(40)
+        o = json.loads(ev("JSON.stringify({ f: __SLIME__.Engine.rt.floats.map(f => f.text), a: __SLIME__.Engine.rt.monsters['red_A'].alive })"))
+        texts_r.update(o['f'])
+        if o['a']: alive_r = True
+    bad_red = [t for t in texts_r if any(w in t for w in bad_words)]
+    check('③ 레드 슬라임(분열체 전멸 → 리스폰)에도 리스폰/재생성/등장 텍스트 0건 · 리스폰은 정상 동작',
+          len(bad_red) == 0 and alive_r and any('일반 강화석 +3' in t for t in texts_r), (bad_red, sorted(texts_r), alive_r))
+
+    check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])
+    check('데스크톱 실패 네트워크 요청 0건', len(fails) == 0, fails[:5])
+    ctx.close()
+    b.close()
+
+passed = sum(1 for r in results if r[1]); total = len(results)
+print(f'\n==== ROUND5 (BOSS/DROP/RESPAWN) SUITE {passed}/{total} PASS ====')
+for r in results:
+    if not r[1]: print('FAILED:', r[0], '|', r[2])
+json.dump({'passed': passed, 'total': total, 'results': results, 'time': time.strftime('%Y-%m-%d %H:%M:%S')},
+          open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'report_round5.json'), 'w'), ensure_ascii=False, indent=1)

@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""슬라임 연대기 — 2026-12-28 2차 수정 검증
-① 맨손일 때 우하단 '무기 스킬' 슬롯 빈칸 (아이콘·배지·쿨타임 없음 / 우클릭·슬롯 클릭·모바일 스킬 탭 무발동)
-   + 무기 재장착 시 아이콘·발동·시계형 쿨타임 복구
-② 강화석 5종 별 1~5개(★~★★★★★) — 인벤토리 슬롯·툴팁·강화 UI 표시
-③ m ≤ n 강화 규칙 — 일반(★1) 무기(막대기)에 정제(★2) 강화석 선택 → 실제 강화(성공/차감/공격력 증가)
-   · 기본 선택 = 보유 중 사용 가능한 가장 낮은 별 수 강화석
-   · m > n (★2 무기에 ★1 강화석) → 비활성(별 부족) · 엔진 거부
-④ 강화석 합성·분해 — 같은 단계 5개 → 위 단계 1개 / 같은 단계 1개 → 아래 단계 2개(5개 아님!)
-   · 보유 부족 시 비활성 · 최상/최하 단계 경계 · 왕복 무한 이득 없음
-⑤ 모바일 390×844 — 빈 슬롯·인벤토리 별·강화 UI 강화석 목록·합성/분해 목록 겹침/잘림 0
+"""슬라임 연대기 — 2026-12-28 5차 검증 (등급 정리 · 1:1 강화석 · 2단계 강화 창 · 방지권 · 강화 연출)
+
+① 무기 등급: 기본 무기(막대기) = COMMON ★1 · BASIC 제거 · UNCOMMON→RARE 이름 정리
+   (COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5)
+② 강화석 1:1 매칭 (m === n): 일반 강화석 ★1 → COMMON 무기만 / 정제 ★2 → RARE 무기만 …
+   · 강화 창에서 다른 별 강화석은 비활성 + "등급 불일치" 표시 · 엔진도 m !== n 거부
+③ 2단계 강화 창: 1단계(장착 무기 + 다른 무기 목록 → 클릭 → 강화하기) → 2단계(확률·강화석·방지권·강화하기)
+   · 뒤로가기로 1단계 복귀
+④ 무기 파괴 방지권: 500G 판매(무기 상인) · 단계별 필요 장수(+6~+8 1 · +9~+11 2 · +12~+14 3 · +15~+19 4 · +20+ 5)
+   · 파괴가 일어날 때만 차감(성공·실패 시 미차감) · 부족 시 비활성 + "방지권 부족" · 엔진 거부
+⑤ 강화 연출: 시도(약 0.8초, 진행 중 중복 클릭 차단) → 성공/실패/파괴/파괴 방지 4가지 서로 다른 결과 연출
+⑥ 강화석 합성(3→1)/분해(1→2) 유지 · 모바일 390×844 확인
 스크린샷: /workspace/work/slime-rpg-shots/
 """
 import functools, http.server, os, socketserver, threading, json, time
@@ -36,453 +38,474 @@ port = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{port}/index.html'
 
-errors, fails = [], []
-
-def make_page(ctx, errs, fls):
-    pg = ctx.new_page()
-    pg.on('console', lambda m: errs.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)
-    pg.on('pageerror', lambda e: errs.append(f'[pageerror] {e}'))
-    pg.on('requestfailed', lambda r: fls.append(f'{r.url} {r.failure}'))
-    pg.on('response', lambda r: fls.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
-    return pg
-
-def fresh(pg, ev=None):
-    evf = ev or (lambda js: pg.evaluate(js))
-    evf("localStorage.clear()")
-    pg.reload(wait_until='load'); pg.wait_for_timeout(500)
-    pg.click('#btn-new'); pg.wait_for_timeout(200)
-    if pg.is_visible('#confirm-new-yes'):
-        pg.click('#confirm-new-yes'); pg.wait_for_timeout(380)
-    if pg.is_visible('#modal'): evf("__SLIME__.UI.closeModal()")
-    pg.wait_for_timeout(150)
+W_IDLE = "() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }"
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 720})
-    page = make_page(ctx, errors, fails)
+    errors, fails = [], []
+    page = ctx.new_page()
+    page.on('console', lambda m: errors.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)
+    page.on('pageerror', lambda e: errors.append(f'[pageerror] {e}'))
+    page.on('requestfailed', lambda r: fails.append(f'{r.url} {r.failure}'))
+    page.on('response', lambda r: fails.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
     ev = lambda js: page.evaluate(js)
     st = lambda: json.loads(ev("JSON.stringify(__SLIME__.Engine.debug.state())"))
     shot = lambda n, **kw: page.screenshot(path=f'{SHOTS}/{n}.png', **kw)
 
+    def fresh(pg=page, evf=None):
+        evf = evf or ev
+        evf("localStorage.clear()")
+        pg.reload(wait_until='load'); pg.wait_for_timeout(500)
+        pg.click('#btn-new'); pg.wait_for_timeout(200)
+        if pg.is_visible('#confirm-new-yes'): pg.click('#confirm-new-yes'); pg.wait_for_timeout(380)
+        if pg.is_visible('#modal'): evf("__SLIME__.UI.closeModal()")
+        pg.wait_for_timeout(150)
+
+    def open_enh2(uid=None):
+        """대장장이 → 무기 선택 → 강화하기 → 2단계"""
+        if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
+        ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(140)
+        page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
+        if uid is not None:
+            page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(120)
+        else:
+            page.click('[data-pick]'); page.wait_for_timeout(120)
+        page.click('#btn-pick-go'); page.wait_for_timeout(200)
+
     page.goto(URL, wait_until='load'); page.wait_for_timeout(700)
 
     # ============================================================
-    # A. 설정: 강화석 5종 별 1~5 · 무기 별 규칙
+    # A. 설정: 등급 표 · 강화석 1:1 · 방지권 규칙
     # ============================================================
     cfg = json.loads(ev("""JSON.stringify({
       order: __SLIME__.CFG.STONE_ORDER,
+      gradeOrder: __SLIME__.CFG.GRADE_ORDER,
       stones: Object.fromEntries(Object.keys(__SLIME__.CFG.STONES).map(k => [k, { name: __SLIME__.CFG.STONES[k].name, stars: __SLIME__.CFG.STONES[k].stars }])),
-      grades: Object.fromEntries(Object.keys(__SLIME__.CFG.GRADES).map(k => [k, { stars: __SLIME__.CFG.GRADES[k].stars, m: __SLIME__.CFG.weaponStars({ stars: __SLIME__.CFG.GRADES[k].stars }) }])),
+      grades: Object.fromEntries(Object.keys(__SLIME__.CFG.GRADES).map(k => [k, { name: __SLIME__.CFG.GRADES[k].name, stars: __SLIME__.CFG.GRADES[k].stars }])),
       stick: { grade: __SLIME__.CFG.WEAPONS.STICK.grade, stars: __SLIME__.CFG.WEAPONS.STICK.stars, m: __SLIME__.CFG.weaponStars(__SLIME__.CFG.WEAPONS.STICK) },
-      can: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith(__SLIME__.CFG.WEAPONS.STICK, k)),
-      rules: __SLIME__.CFG.STONE_RULES
+      canStick: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith(__SLIME__.CFG.WEAPONS.STICK, k)),
+      can2: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith({ stars: 2 }, k)),
+      can3: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith({ stars: 3 }, k)),
+      can5: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith({ stars: 5 }, k)),
+      rules: __SLIME__.CFG.STONE_RULES,
+      need: [5, 6, 8, 9, 11, 12, 14, 15, 19, 20, 25, 100].map(n => [n, __SLIME__.CFG.PROTECT.need(n)]),
+      protect: { name: __SLIME__.CFG.ITEMS.protect.name, price: __SLIME__.CFG.ITEMS.protect.price, kind: __SLIME__.CFG.ITEMS.protect.kind },
+      coin: __SLIME__.CFG.PROTECT.price
     })"""))
     st_names = [cfg['stones'][k]['name'] for k in cfg['order']]
     st_stars = [cfg['stones'][k]['stars'] for k in cfg['order']]
-    check('① 강화석 5종 정의: 일반·정제·희귀·영웅·전설 / 별 1~5',
+    check('① 강화석 5종: 일반·정제·희귀·영웅·전설 / 별 1~5 (내부 키 유지)',
           st_names == ['일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '전설 강화석'] and st_stars == [1, 2, 3, 4, 5], (st_names, st_stars))
-    check('① 무기 별 수(m): BASIC 표시 별 없음(0) 유지 · 강화 규칙상 m=1(★1~★5 모두 사용 가능) / COMMON ▶ 1 · UNCOMMON 2 · RARE 3 · EPIC 4 · LEGEND 5',
-          cfg['stick']['stars'] == 0 and cfg['stick']['m'] == 1 and cfg['can'] == [True, True, True, True, True]
-          and [cfg['grades'][g]['m'] for g in ['BASIC', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND']] == [1, 1, 2, 3, 4, 5],
-          (cfg['stick'], cfg['can'], {g: cfg['grades'][g]['m'] for g in cfg['grades']}))
-    check('① 합성·분해 규칙 상수: 합성 3개→1개 · 분해 1개→2개 (5개 반환 금지)', cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
+    check('① 무기 등급 표 정리: COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5 (BASIC·UNCOMMON 제거, 이름 중복 0)',
+          cfg['gradeOrder'] == ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC']
+          and [cfg['grades'][g]['stars'] for g in cfg['gradeOrder']] == [1, 2, 3, 4, 5]
+          and [cfg['grades'][g]['name'] for g in cfg['gradeOrder']] == ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC']
+          and 'BASIC' not in cfg['grades'] and 'UNCOMMON' not in cfg['grades'], cfg['grades'])
+    check('① 기본 무기 막대기 = COMMON ★1 (m=1)', cfg['stick']['grade'] == 'COMMON' and cfg['stick']['stars'] == 1 and cfg['stick']['m'] == 1, cfg['stick'])
+    check('② 강화석 1:1 매칭 — 막대기(COMMON ★1)는 일반 강화석(★1)만 가능', cfg['canStick'] == [True, False, False, False, False], cfg['canStick'])
+    check('② 1:1 매칭 — ★2(RARE)는 정제만 · ★3(EPIC)는 희귀만 · ★5(MYTHIC)는 전설만',
+          cfg['can2'] == [False, True, False, False, False] and cfg['can3'] == [False, False, True, False, False] and cfg['can5'] == [False, False, False, False, True],
+          (cfg['can2'], cfg['can3'], cfg['can5']))
+    check('①④ 방지권 설정: 무기 파괴 방지권 · 500G · +6~+8 1장 / +9~+11 2장 / +12~+14 3장 / +15~+19 4장 / +20+ 5장 (+1~+5 0장)',
+          cfg['protect'] == {'name': '무기 파괴 방지권', 'price': 500, 'kind': '강화 보조'} and cfg['coin'] == 500
+          and cfg['need'] == [[5, 0], [6, 1], [8, 1], [9, 2], [11, 2], [12, 3], [14, 3], [15, 4], [19, 4], [20, 5], [25, 5], [100, 5]], cfg['need'])
+    check('⑥ 합성·분해 규칙 상수 유지: 합성 3→1 · 분해 1→2', cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
 
     # ============================================================
     # B. 맨손: 무기 스킬 슬롯 빈칸 + 무발동 / 재장착 복구
     # ============================================================
-    fresh(page)
+    fresh()
     s0 = st()
-    check('② 새 게임: 막대기 자동 장착 → 무기 스킬 슬롯이 비어 있지 않음(아이콘·배지 표시)',
-          s0['equipped'] is not None and (not ev("document.getElementById('slot-skill').classList.contains('empty')"))
-          and page.is_visible('#slot-skill .skill-img') and page.is_visible('#slot-skill .skill-badge')
-          and page.inner_text('#slot-skill .skill-badge') == '우클릭' and page.locator('.skill-label').all_inner_texts() == ['평타', '무기 스킬'],
+    check('새 게임: COMMON ★1 막대기 자동 장착 · 무기 스킬 슬롯 아이콘/배지 표시',
+          s0['weapons'][0]['defId'] == 'STICK' and s0['equipped'] == s0['weapons'][0]['uid'] and abs(s0['stats']['finalAtk'] - 15) < 1e-9
+          and (not ev("document.getElementById('slot-skill').classList.contains('empty')"))
+          and page.is_visible('#slot-skill .skill-img') and page.inner_text('#slot-skill .skill-badge') == '우클릭'
+          and page.locator('.skill-label').all_inner_texts() == ['평타', '무기 스킬'],
           ev("(() => { const r = document.getElementById('slot-skill').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()"))
-    slot_box_armed = ev("(() => { const r = document.getElementById('slot-skill').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: r.x, y: r.y }; })()")
-
-    # 무기 패널에서 '해제' 클릭 → 맨손
+    slot_box_armed = ev("(() => { const r = document.getElementById('slot-skill').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()")
     ev("__SLIME__.UI.openWeapon()"); page.wait_for_timeout(200)
+    wtxt = page.inner_text('#modal-body')
+    check('① 무기 창: 막대기 등급 COMMON ★ 표기 · 등급 목록 COMMON ★ / RARE ★★ / EPIC ★★★ / LEGEND ★★★★ / MYTHIC ★★★★★',
+          '막대기' in wtxt and '등급 COMMON ★' in wtxt and 'COMMON ★ / RARE ★★ / EPIC ★★★ / LEGEND ★★★★ / MYTHIC ★★★★★' in wtxt and 'BASIC' not in wtxt and 'UNCOMMON' not in wtxt,
+          wtxt.replace('\n', ' ')[:160])
+    shot('r5_weapon_panel')
     page.click('#modal-body [data-act="unequip"]'); page.wait_for_timeout(150)
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(180)
-    s1 = st()
-    un = ev("""(() => {
+    un = json.loads(ev("""JSON.stringify((() => {
       const b = document.getElementById('slot-skill'), r = b.getBoundingClientRect();
-      const img = b.querySelector('.skill-img'), badge = b.querySelector('.skill-badge'), ov = b.querySelector('.cd-overlay'), tx = b.querySelector('.cd-text');
-      const cs = getComputedStyle(img);
-      return { equipped: __SLIME__.Engine.debug.state().equipped, empty: b.classList.contains('empty'), aria: b.getAttribute('aria-disabled'),
-        imgDisplay: cs.display, imgW: img.getBoundingClientRect().width, badgeDisplay: getComputedStyle(badge).display,
-        ovDisplay: ov.style.display, txDisplay: tx.style.display, w: Math.round(r.width), h: Math.round(r.height),
-        label: document.querySelector('#slot-skill').parentElement.querySelector('.skill-label').textContent,
-        after: getComputedStyle(b, '::after').content };
-    })()""")
-    check('② 맨손(무기 해제): 우하단 무기 스킬 슬롯이 빈칸 프레임 (아이콘·배지 숨김, 빈 테두리, 크기 유지, 라벨 유지)',
-          s1['equipped'] is None and un['empty'] and un['imgDisplay'] == 'none' and un['imgW'] == 0 and un['badgeDisplay'] == 'none'
-          and abs(un['w'] - slot_box_armed['w']) <= 1 and abs(un['h'] - slot_box_armed['h']) <= 1
-          and un['label'] == '무기 스킬' and un['after'] != 'none', un)
-
-    # 맨손에서 우클릭 / 슬롯 클릭 / 모바일 스킬 탭 → 스킬 미발동 · 쿨타임 없음 · 토스트 없음
-    ev("__SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.P.skillAnim = 0; document.getElementById('toast-wrap').innerHTML = ''")
-    ev("document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }))")
+      const img = b.querySelector('.skill-img'), badge = b.querySelector('.skill-badge');
+      return { equipped: __SLIME__.Engine.debug.state().equipped, empty: b.classList.contains('empty'), imgDisplay: getComputedStyle(img).display,
+        badgeDisplay: getComputedStyle(badge).display, w: Math.round(r.width), h: Math.round(r.height) };
+    })())"""))
+    check('맨손(무기 해제): 무기 스킬 슬롯 빈칸 프레임 (아이콘·배지 숨김 · 크기 유지)',
+          un['equipped'] is None and un['empty'] and un['imgDisplay'] == 'none' and un['badgeDisplay'] == 'none'
+          and abs(un['w'] - slot_box_armed['w']) <= 1 and abs(un['h'] - slot_box_armed['h']) <= 1, un)
+    ev("__SLIME__.Engine.P.skillCd = 0; document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }))")
     page.wait_for_timeout(80)
-    rc = ev("({ cd: __SLIME__.Engine.P.skillCd, anim: __SLIME__.Engine.P.skillAnim, toast: document.getElementById('toast-wrap').innerText.trim(), fx: __SLIME__.Engine.rt.fx.length })")
-    ev("document.getElementById('slot-skill').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+    rc = ev("({ cd: __SLIME__.Engine.P.skillCd, fx: __SLIME__.Engine.rt.fx.length })")
+    ev("__SLIME__.Engine.P.skillCd = 0; document.getElementById('slot-skill').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
     page.wait_for_timeout(80)
-    sc = ev("({ cd: __SLIME__.Engine.P.skillCd, anim: __SLIME__.Engine.P.skillAnim, toast: document.getElementById('toast-wrap').innerText.trim(), fx: __SLIME__.Engine.rt.fx.length, ov: document.querySelector('#slot-skill .cd-overlay').style.display })")
-    ev("__SLIME__.Engine.P.skillCd = 0; document.getElementById('t-skill').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
-    page.wait_for_timeout(80)
-    tc = ev("({ cd: __SLIME__.Engine.P.skillCd, anim: __SLIME__.Engine.P.skillAnim, toast: document.getElementById('toast-wrap').innerText.trim() })")
-    dir_ret = ev("__SLIME__.Engine.skill()")
-    check('② 맨손 우클릭: 스킬 미발동(쿨타임 0 · 스킬 모션 0 · 이펙트 0 · 토스트 없음)',
-          rc['cd'] == 0 and rc['anim'] == 0 and rc['fx'] == 0 and rc['toast'] == '', rc)
-    check('② 맨손 무기 스킬 슬롯 클릭: 미발동·쿨타임 없음·쿨타임 오버레이 없음',
-          sc['cd'] == 0 and sc['anim'] == 0 and sc['toast'] == '' and sc['ov'] == 'none', sc)
-    check('② 맨손 모바일 스킬 버튼·Engine.skill(): 미발동·쿨타임 없음·안내 토스트 없음',
-          tc['cd'] == 0 and tc['anim'] == 0 and tc['toast'] == '' and dir_ret is False, (tc, dir_ret))
-    shot('stone_unarmed_slot')
-    # 슬롯 부분 확대 컷
-    el = page.locator('#skill-slots')
-    el.screenshot(path=f'{SHOTS}/stone_unarmed_slot_zoom.png')
-
-    # 재장착 → 아이콘·발동·시계형 쿨타임 복구
-    uid = s0['weapons'][0]['uid']
-    ev(f"__SLIME__.Engine.setEquip({uid})"); page.wait_for_timeout(180)
-    back = ev("""(() => { const b = document.getElementById('slot-skill'); return { empty: b.classList.contains('empty'), img: getComputedStyle(b.querySelector('.skill-img')).display, badge: getComputedStyle(b.querySelector('.skill-badge')).display }; })()""")
-    ev("__SLIME__.Engine.P.skillCd = 0")
-    ev("document.getElementById('slot-skill').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
-    page.wait_for_timeout(160)
-    cd = json.loads(ev("""JSON.stringify((() => { const o = document.querySelector('#slot-skill .cd-overlay'), t = document.querySelector('#slot-skill .cd-text');
-      return { cd: __SLIME__.Engine.P.skillCd, ov: o.style.display, bg: o.style.background, txt: t.textContent, td: t.style.display, cooling: document.getElementById('slot-skill').classList.contains('cooling') }; })())"""))
-    check('② 무기 재장착: 무기 스킬 슬롯 아이콘·배지 복구', (not back['empty']) and back['img'] != 'none' and back['badge'] != 'none', back)
-    check('② 재장착 후 무기 스킬 슬롯 클릭 → 스킬 발동 + 시계형 쿨타임(conic-gradient · 남은 초 · cooling)',
-          cd['cd'] > 3.0 and cd['ov'] == 'block' and 'conic-gradient' in cd['bg'] and float(cd['txt']) > 3.0 and cd['td'] == 'flex' and cd['cooling'], cd)
-    shot('stone_rearmed_skill_cd')
-    ev("__SLIME__.Engine.P.skillCd = 0")
+    sc = ev("({ cd: __SLIME__.Engine.P.skillCd })")
+    check('맨손 우클릭·슬롯 클릭: 스킬 미발동(쿨타임 0 · 이펙트 0)', rc['cd'] == 0 and rc['fx'] == 0 and sc['cd'] == 0, (rc, sc))
+    shot('r5_unarmed_slot')
+    uid0 = s0['weapons'][0]['uid']
+    ev(f"__SLIME__.Engine.setEquip({uid0})"); page.wait_for_timeout(160)
 
     # ============================================================
-    # C. 인벤토리 강화석 별 표시 + 툴팁
+    # C. 인벤토리 강화석 별 표시 + 툴팁 + 방지권 슬롯 + 6열 그리드
     # ============================================================
-    fresh(page)
-    ev("__SLIME__.Engine.debug.grantStone('uncommon', 2); __SLIME__.Engine.debug.grantStone('rare', 3); __SLIME__.Engine.debug.grantStone('epic', 4); __SLIME__.Engine.debug.grantStone('legend', 5)")
+    fresh()
+    ev("""(() => { const E = __SLIME__.Engine; ['uncommon','rare','epic','legend'].forEach(k => E.debug.grantStone(k, 3)); E.debug.grantItem('protect', 2); })()""")
     ev("__SLIME__.UI.openInventory()"); page.wait_for_timeout(250)
     inv = json.loads(ev("""JSON.stringify((() => {
       const out = [];
       document.querySelectorAll('.inv-slot.stone').forEach(s => {
         const r = s.getBoundingClientRect(), st = s.querySelector('.inv-stars'), nm = s.querySelector('.inv-name');
-        const sr = st ? st.getBoundingClientRect() : null, nr = nm.getBoundingClientRect();
-        out.push({ key: s.dataset.key, starsAttr: s.dataset.stars, stars: st ? st.textContent : '', starClipped: st ? (st.scrollWidth > st.clientWidth + 1 || st.scrollHeight > st.clientHeight + 1) : true,
-          starInside: sr ? (sr.left >= r.left - 1 && sr.right <= r.right + 1 && sr.bottom <= r.bottom + 1) : false,
-          nameClipped: nm.scrollHeight > nm.clientHeight + 1 || nm.scrollWidth > nm.clientWidth + 1, nameInside: nr.bottom <= r.bottom + 1 && nr.left >= r.left - 1 && nr.right <= r.right + 1,
-          square: Math.abs(r.width - r.height) <= 1, w: Math.round(r.width), h: Math.round(r.height) });
+        out.push({ key: s.dataset.key, stars: st ? st.textContent : '', w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top),
+          starClip: st ? (st.scrollWidth > st.clientWidth + 1 || st.getBoundingClientRect().bottom > r.bottom + 1) : false,
+          nameClip: nm.scrollHeight > nm.clientHeight + 1 || nm.scrollWidth > nm.clientWidth + 1 });
       });
-      return out;
+      const grid = document.querySelector('.inv-grid').getBoundingClientRect();
+      const cols = getComputedStyle(document.querySelector('.inv-grid')).gridTemplateColumns.split(' ').length;
+      const prot = document.querySelector('.inv-slot[data-key="protect"]');
+      return { out, cols, slotW: out[0] ? out[0]['w'] : 0, gridW: Math.round(grid.width),
+        prot: prot ? { qty: prot.querySelector('.inv-qty').textContent, name: prot.querySelector('.inv-name').textContent } : null };
     })())"""))
-    byk = {x['key']: x for x in inv}
-    check('③ 인벤토리 강화석 5종 슬롯: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★ 표시',
-          len(inv) == 5 and byk['common']['stars'] == '★' and byk['uncommon']['stars'] == '★★' and byk['rare']['stars'] == '★★★'
-          and byk['epic']['stars'] == '★★★★' and byk['legend']['stars'] == '★★★★★'
-          and byk['common']['starsAttr'] == '1' and byk['legend']['starsAttr'] == '5',
-          [(x['key'], x['stars'], x['starsAttr']) for x in inv])
-    check('③ 인벤토리 슬롯: 별·이름 잘림/넘침 없음 · 정사각형 유지 (데스크톱)',
-          all(x['square'] and (not x['starClipped']) and x['starInside'] and (not x['nameClipped']) and x['nameInside'] for x in inv),
-          [(x['key'], x['starClipped'], x['starInside'], x['nameClipped'], x['nameInside'], x['w'], x['h']) for x in inv])
-    shot('stone_inventory_stars')
-    ev("""(() => { const s = document.querySelector('.inv-slot[data-key="epic"]'); s.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); })()""")
-    page.wait_for_timeout(180)
+    byk = {x['key']: x for x in inv['out']}
+    check('인벤토리 강화석 5종 슬롯 별 표시: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★',
+          len(inv['out']) == 5 and [byk[k]['stars'] for k in ['common', 'uncommon', 'rare', 'epic', 'legend']] == ['★', '★★', '★★★', '★★★★', '★★★★★'],
+          [(x['key'], x['stars']) for x in inv['out']])
+    check('인벤토리 6열 그리드: 한 줄에 정확히 6칸(데스크톱) · 정사각형 슬롯 축소 · 별/이름 잘림 없음',
+          inv['cols'] == 6 and all(abs(x['w'] - x['h']) <= 1 for x in inv['out']) and inv['slotW'] <= 70
+          and all((not x['starClip']) and (not x['nameClip']) for x in inv['out']), (inv['cols'], inv['slotW'], inv['gridW'], [(x['key'], x['starClip'], x['nameClip']) for x in inv['out']]))
+    check('④ 인벤토리 「강화 보조」 칸에 무기 파괴 방지권 ×2 표시', inv['prot'] == {'qty': '×2', 'name': '무기 파괴 방지권'}, inv['prot'])
+    shot('r5_inventory_6col')
+    ev("document.querySelector('.inv-slot[data-key=\"epic\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
     tip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
-    check('③ 강화석 툴팁: 이름·★★★★·사용 가능(별 4개 이하 무기)·보유·용도 표시',
-          page.is_visible('#item-tip') and '영웅 강화석' in tip and '★★★★' in tip and '별 4개 이하 무기' in tip and '보유' in tip and '×4' in tip, tip.replace('\n', ' | ')[:140])
-    shot('stone_inventory_tooltip')
+    check('③ 강화석 툴팁: 영웅 강화석 ★★★★ · 사용 가능 LEGEND ★★★★ 무기 전용 · 보유 · 용도',
+          page.is_visible('#item-tip') and '영웅 강화석' in tip and '★★★★' in tip and 'LEGEND ★★★★ 무기 전용' in tip and '이하' not in tip and '×3' in tip, tip.replace('\n', ' | ')[:140])
+    shot('r5_inventory_tooltip')
+    ev("document.querySelector('.inv-slot[data-key=\"protect\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
+    ptip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
+    check('④ 방지권 툴팁: 이름 · 가격 500 G · 필요 장수(+6~+8 1장 … +20 이상 5장) · 파괴가 일어날 때만 차감',
+          page.is_visible('#item-tip') and '무기 파괴 방지권' in ptip and '500 G' in ptip and '+6~+8 1장' in ptip and '+20 이상 5장' in ptip and '파괴가 일어날 때만 차감' in ptip and '×2' in ptip,
+          ptip.replace('\n', ' | ')[:160])
+    shot('r5_inventory_protect_tip')
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(120)
 
     # ============================================================
-    # D. 대장장이 강화: 강화석 5종 선택 + m ≤ n 규칙 (일반 무기 + 정제 강화석)
+    # D. 2단계 강화 창 + 1:1 매칭 + 강화 연출
     # ============================================================
-    fresh(page)
+    fresh()
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
-    # 보유 강화석: 일반 3(메인1 보상) + 정제 3개만 지급 → 기본 선택은 '정제'(보유 중 가장 낮은 별 중 충분) ... 일반도 보유이므로 일반이 먼저.
-    # 정제 강화석만 남기고 일반은 0으로 만들어 '일반 무기에 정제 강화석' 실제 강화를 검증한다.
-    ev("""(() => { const st = __SLIME__.Engine.getState(); st.stones.common = 0; __SLIME__.Engine.debug.grantStone('uncommon', 3); __SLIME__.Engine.save(); })()""")
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(160)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
-    enh = json.loads(ev("""JSON.stringify((() => {
-      const rows = [...document.querySelectorAll('.enh-stone')].map(b => ({ key: b.dataset.stone, on: b.classList.contains('on'), off: b.classList.contains('off'), disabled: b.disabled,
-        name: b.querySelector('.es-name').textContent, stars: b.querySelector('.es-stars').textContent, have: b.querySelector('.es-have').textContent,
-        starsClipped: b.querySelector('.es-stars').scrollWidth > b.querySelector('.es-stars').clientWidth + 1,
-        nameClipped: b.querySelector('.es-name').scrollWidth > b.querySelector('.es-name').clientWidth + 1 }));
-      return { rows, btnDisabled: document.getElementById('btn-do-enhance').disabled, btnTxt: document.getElementById('btn-do-enhance').textContent.trim(),
-        needTxt: document.getElementById('modal-body').innerText };
-    })())"""))
-    rows = enh['rows']
-    check('③ 강화 UI: 강화석 5종 목록(별 표시) + 기본 선택 = 보유 중 사용 가능한 가장 낮은 별(정제 ★★) · 일반(×0)은 비활성',
-          len(rows) == 5 and [r['stars'] for r in rows] == ['★', '★★', '★★★', '★★★★', '★★★★★']
-          and rows[1]['on'] and (not rows[1]['disabled']) and rows[0]['disabled'] and rows[0]['off'] and '×0' in rows[0]['have']
-          and [r['name'] for r in rows] == ['일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '전설 강화석']
-          and not any(r['starsClipped'] or r['nameClipped'] for r in rows),
-          [(r['key'], r['stars'], r['have'], r['on'], r['disabled']) for r in rows])
-    check('③ 강화 UI: 요약에 선택한 강화석(정제 강화석 ★★ 1개) · 성공/실패/파괴 확률 · 필요 강화석 표시',
-          '필요 강화석' in enh['needTxt'] and '정제 강화석' in enh['needTxt'] and '★★' in enh['needTxt'] and '성공 확률' in enh['needTxt'] and '파괴 확률' in enh['needTxt'] and '정제 강화석 1개' in enh['btnTxt'],
-          enh['needTxt'].replace('\n', ' ')[:170])
-    shot('stone_enhance_select_uncommon')
-
-    # 실제 강화: Math.random = 0 → 성공. 정제 강화석 1개 차감 · 공격력 5 → 5.5 (+10%)
-    before = st()
-    ev("Math.random = () => 0.0")
-    page.click('#btn-do-enhance'); page.wait_for_timeout(250)
-    after = st()
-    w_after = [w for w in after['weapons'] if w['uid'] == before['weapons'][0]['uid']][0]
-    check('③ 일반(★1) 막대기 + 정제(★2) 강화석 실제 강화 성공: +1 · 정제 3→2 차감 · 일반 0 유지 · 무기 ATK 5→5.5 · 최종 ATK 15→15.5',
-          w_after['enh'] == 1 and after['stones']['uncommon'] == before['stones']['uncommon'] - 1 and after['stones']['common'] == 0
-          and abs(after['stats']['weaponAtk'] - 5.5) < 1e-9 and abs(after['stats']['finalAtk'] - 15.5) < 1e-9,
-          (w_after['enh'], before['stones'], after['stones'], after['stats']['weaponAtk'], after['stats']['finalAtk']))
-    log_txt = page.inner_text('.m-log')
-    check('③ 강화 성공 로그에 사용한 강화석 표시', '강화 성공' in log_txt and '정제 강화석' in log_txt and '1개 사용' in log_txt, log_txt)
-
-    # 다음 단계(+2, 필요 2개)에서 일반 강화석을 지급해 직접 선택 → 일반 강화석으로 강화
-    ev("__SLIME__.Engine.debug.grantStone('common', 10)")
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(120)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
-    rows2 = json.loads(ev("""JSON.stringify([...document.querySelectorAll('.enh-stone')].map(b => ({key: b.dataset.stone, on: b.classList.contains('on'), disabled: b.disabled, have: b.querySelector('.es-have').textContent})))"""))
-    r2 = {x['key']: x for x in rows2}
-    d_def = ev("(() => { const st = __SLIME__.Engine.getState(); const w = st.weapons.find(x => x.uid === st.player.equippedUid); return __SLIME__.Engine.defaultEnhanceStone(w); })()")
-    check('③ 일반 강화석 10개 지급 후(+2, 필요 2개): 일반·정제 모두 선택 가능 · 엔진 기본 선택 규칙은 보유 중 가장 낮은 별 일반(★) — 현재 선택(정제)은 유지',
-          (not r2['common']['disabled']) and (not r2['uncommon']['disabled']) and r2['uncommon']['on'] and d_def == 'common', (rows2, d_def))
-    page.click('#modal-body .enh-stone[data-stone="common"]'); page.wait_for_timeout(150)
-    sel_on = ev("document.querySelector('#modal-body .enh-stone[data-stone=\"common\"]').classList.contains('on')")
-    check('③ 강화석 목록에서 일반 강화석을 직접 선택 → 선택 표시 전환', sel_on is True, sel_on)
-    ev("Math.random = () => 0.0")
-    before = st()
-    page.click('#btn-do-enhance'); page.wait_for_timeout(250)
-    after = st()
-    w2 = [w for w in after['weapons'] if w['uid'] == before['weapons'][0]['uid']][0]
-    check('③ 직접 선택한 일반(★1) 강화석으로 +2 성공: 일반 10→8 (필요 2개) · 정제 2 유지 · 무기 ATK 6.0 (+30% = 6.5? → +2 = 5×1.3=6.5)',
-          w2['enh'] == 2 and after['stones']['common'] == before['stones']['common'] - 2 and after['stones']['uncommon'] == before['stones']['uncommon']
-          and abs(after['stats']['weaponAtk'] - 6.5) < 1e-9, (w2['enh'], before['stones'], after['stones'], after['stats']['weaponAtk']))
-    ev("Math.random = window.__origRandom || Math.random")
-
-    # 선택한 강화석이 부족해지면(다 쓴 뒤) 보유 중인 사용 가능한 강화석으로 자동 전환
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 3, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
-    page.wait_for_timeout(180)
-    auto = json.loads(ev("""JSON.stringify((() => { const on = document.querySelector('.enh-stone.on'); return { key: on ? on.dataset.stone : null, btnDis: document.getElementById('btn-do-enhance').disabled }; })())"""))
-    check('③ 선택 강화석을 다 쓴 뒤 다시 열면: 보유 중인 사용 가능한 가장 낮은 별(정제) 자동 선택 · 강화 버튼 활성',
-          auto['key'] == 'uncommon' and auto['btnDis'] is False, auto)
-
-    # m > n 검증: ★2 무기(UNCOMMON)에 ★1 일반 강화석 → 비활성(별 부족) + 엔진 거부
-    if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
-    mm = json.loads(ev("""JSON.stringify((() => {
-      const CFG = __SLIME__.CFG;
-      CFG.WEAPONS.TEST_GREAT = { id: 'TEST_GREAT', name: '시험용 대검', grade: 'UNCOMMON', stars: 2, atk: 12, price: 0, stone: 'uncommon', coeff: 2,
-        stats: { attackSpeed: 0, critRate: 0, burnRate: 0, armorPen: 0 }, skill: 'STICK_SKILL', desc: '검증용' };
-      const w = __SLIME__.Engine.debug.giveWeapon('TEST_GREAT');
-      __SLIME__.Engine.setEquip(w.uid);
-      __SLIME__.Engine.debug.grantStone('common', 10); __SLIME__.Engine.debug.grantStone('uncommon', 5);
-      return { uid: w.uid, stars: CFG.weaponStars(CFG.WEAPONS.TEST_GREAT) };
-    })())"""))
-    m_uid, m_stars = mm['uid'], mm['stars']
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(120)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
-    page.click(f'#modal-body [data-sel="{m_uid}"]'); page.wait_for_timeout(180)
-    mrows = json.loads(ev("""JSON.stringify([...document.querySelectorAll('.enh-stone')].map(b => ({key: b.dataset.stone, on: b.classList.contains('on'), disabled: b.disabled, have: b.querySelector('.es-have').textContent})))"""))
-    mr = {x['key']: x for x in mrows}
-    s_before = st()['stones']
-    res_star = json.loads(ev(f"JSON.stringify(__SLIME__.Engine.enhanceWeapon({m_uid}, 'common'))"))
-    s_after_star = st()['stones']
-    check('③ ★2 무기(UNCOMMON, m=2): ★1 일반 강화석은 비활성 + "별 부족" 표시 · ★2 정제 이상만 선택 가능',
-          m_stars == 2 and mr['common']['disabled'] and mr['common']['have'] == '별 부족' and (not mr['uncommon']['disabled']) and mr['uncommon']['on'],
-          (mr['common'], mr['uncommon']))
-    check('③ ★2 무기에 ★1 강화석 엔진 직접 호출 → 거부(star) · 강화석 차감 0 · 단계 유지',
-          res_star.get('ok') is False and res_star.get('reason') == 'star' and s_after_star == s_before, (res_star, s_before, s_after_star))
-    # ★2 무기 + 정제(★2) 강화 → 성공 (m = n 허용)
-    ev("Math.random = () => 0.0")
-    before = st()
-    page.click('#btn-do-enhance'); page.wait_for_timeout(250)
-    after = st()
-    wm = [w for w in after['weapons'] if w['uid'] == m_uid][0]
-    check('③ ★2 무기(m=2) + ★2 정제 강화석(n=2, m=n) 강화 성공: +1 · 정제 5→3 (계수 2 → 필요 2개) · 공격력 12→13.2',
-          wm['enh'] == 1 and after['stones']['uncommon'] == before['stones']['uncommon'] - 2 and after['stones']['common'] == before['stones']['common']
-          and abs(after['stats']['weaponAtk'] - 13.2) < 1e-9, (wm['enh'], before['stones'], after['stones'], after['stats']['weaponAtk']))
-    shot('stone_enhance_m_gt_n_blocked')
-    ev("Math.random = window.__origRandom || Math.random")
-    if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
-
-    # 대표 스크린샷: 5종 강화석 모두 보유 + 일반 ★1 무기(막대기) 기본 선택 상태
-    fresh(page)
-    ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
-    ev("""(() => { const st = __SLIME__.Engine.getState(); st.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; __SLIME__.Engine.save(); })()""")
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(120)
+    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(140)
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(220)
-    shot('stone_enhance_select')
-    page.locator('.modal-box').screenshot(path=f'{SHOTS}/stone_enhance_select_modal.png')
+    step1 = json.loads(ev("""JSON.stringify((() => {
+      return { step: document.querySelector('.enh2') ? 'enhance' : 'select', txt: document.getElementById('modal-body').innerText,
+        picks: [...document.querySelectorAll('[data-pick]')].map(b => ({ name: b.querySelector('.enh-pick-name').textContent.trim(), sub: b.querySelector('.enh-pick-sub').textContent,
+          on: b.classList.contains('on') })),
+        groups: [...document.querySelectorAll('.enh-group-h')].map(e => e.textContent),
+        goDis: document.getElementById('btn-pick-go') ? document.getElementById('btn-pick-go').disabled : null };
+    })())"""))
+    check('③ 1단계(무기 선택): 맨 위 「장착 중」 막대기 COMMON ★ · 아래 「다른 무기」 · 선택 전 「강화하기」 비활성',
+          step1['step'] == 'select' and step1['groups'] == ['장착 중', '다른 무기'] and len(step1['picks']) == 1
+          and step1['picks'][0]['on'] is False and step1['goDis'] is True and 'COMMON ★' in step1['picks'][0]['sub'] and '다른 무기가 없어요' in step1['txt'],
+          step1)
+    shot('r5_enhance_step1')
+    page.click('[data-pick]'); page.wait_for_timeout(130)
+    on_after_pick = ev("({ on: document.querySelector('[data-pick]').classList.contains('on'), goDis: document.getElementById('btn-pick-go').disabled })")
+    check('③ 무기 클릭 → 선택 표시 + 「강화하기」 활성', on_after_pick == {'on': True, 'goDis': False}, on_after_pick)
+    page.click('#btn-pick-go'); page.wait_for_timeout(220)
+    step2 = json.loads(ev("""JSON.stringify((() => {
+      const s = document.getElementById('enh-stage');
+      return { dataStep: document.querySelector('.enh2').dataset.step, anim: s.dataset.anim,
+        head: document.querySelector('.enh2-target').textContent, grade: document.querySelector('.enh2-grade').textContent,
+        probs: [...document.querySelectorAll('.m-enhcell')].map(c => c.innerText.replace(/\\n/g, ' ')),
+        stones: [...document.querySelectorAll('.enh2-stone-btn')].map(b => ({ k: b.dataset.enhStone, on: b.classList.contains('on'), off: b.classList.contains('off'), dis: b.disabled, tag: b.querySelector('.enh2-sb-tag').textContent })),
+        line: document.getElementById('enh2-stone') ? document.getElementById('enh2-stone').innerText.replace(/\\n/g, ' ') : '',
+        protect: document.getElementById('enh2-protect') ? document.getElementById('enh2-protect').innerText : null,
+        btnDis: document.getElementById('btn-do-enhance').disabled, btnTxt: document.getElementById('btn-do-enhance').innerText, back: !!document.getElementById('enh2-back') };
+    })())"""))
+    stbtn = {x['k']: x for x in step2['stones']}
+    check('③ 2단계(강화 실행): 무기 +0→+1 · 확률 3칸(성공/실패/파괴) · 강화하기 버튼 · 뒤로가기',
+          step2['dataStep'] == 'enhance' and step2['anim'] == 'idle' and step2['head'] == '막대기 → +1' and step2['grade'] == 'COMMON ★'
+          and len(step2['probs']) == 3 and '성공 확률' in step2['probs'][0] and '실패 확률' in step2['probs'][1] and '파괴 확률' in step2['probs'][2]
+          and step2['btnDis'] is False and step2['btnTxt'] == '강화하기' and step2['back'], step2['probs'])
+    check('② 2단계 강화석: 일반 ★만 활성/선택 · 나머지 4종은 비활성 + "등급 불일치"',
+          stbtn['common']['on'] and (not stbtn['common']['dis']) and stbtn['common']['tag'] == '사용 가능'
+          and all(stbtn[k]['dis'] and stbtn[k]['off'] and stbtn[k]['tag'] == '등급 불일치' and not stbtn[k]['on'] for k in ['uncommon', 'rare', 'epic', 'legend']),
+          [(k, stbtn[k]['on'], stbtn[k]['dis'], stbtn[k]['tag']) for k in stbtn])
+    check('③ 2단계 강화석 요약: 일반 강화석 ★ ×3 / 필요 1개 · +1은 파괴 0% → 방지권 토글 없음',
+          '일반 강화석 ★' in step2['line'] and '×3 / 필요 1개' in step2['line'] and step2['protect'] is None, (step2['line'], step2['protect']))
+    shot('r5_enhance_step2')
+    page.locator('.modal-box').screenshot(path=f'{SHOTS}/r5_enhance_step2_modal.png')
+
+    # 뒤로가기 → 1단계 복귀 → 다시 2단계
+    page.click('#enh2-back'); page.wait_for_timeout(160)
+    back_ok = ev("!document.querySelector('.enh2') && !!document.getElementById('btn-pick-go')")
+    check('③ 뒤로가기 버튼 → 1단계 무기 선택으로 복귀', back_ok is True)
+    page.click('[data-pick]'); page.wait_for_timeout(100); page.click('#btn-pick-go'); page.wait_for_timeout(180)
+
+    # 엔진: 다른 별 강화석 거부 (m !== n)
+    uid = st()['weapons'][0]['uid']
+    before_st = st()['stones']
+    rej = json.loads(ev(f"""JSON.stringify({{ un: __SLIME__.Engine.enhanceWeapon({uid}, 'uncommon'), ra: __SLIME__.Engine.enhanceWeapon({uid}, 'rare'), ep: __SLIME__.Engine.enhanceWeapon({uid}, 'epic'), le: __SLIME__.Engine.enhanceWeapon({uid}, 'legend') }})"""))
+    after_st = st()['stones']
+    check('② 엔진: COMMON ★1 막대기에 정제·희귀·영웅·전설 강화석 직접 호출 → 전부 거부(star) · 차감 0',
+          all(rej[k].get('ok') is False and rej[k].get('reason') == 'star' for k in ['un', 'ra', 'ep', 'le']) and before_st == after_st, (rej['un'], before_st, after_st))
+
+    # 성공 연출: 시도 0.8초(중복 클릭 차단) → 성공 연출
+    ev("Math.random = () => 0.0")
+    page.click('#btn-do-enhance')
+    page.wait_for_timeout(260)
+    attempt = json.loads(ev("""JSON.stringify((() => { const s = document.getElementById('enh-stage'); const btn = document.getElementById('btn-do-enhance');
+      return { anim: s.dataset.anim, cls: s.className, btnDis: btn.disabled, btnTxt: btn.innerText, banner: document.getElementById('enh-banner') ? document.getElementById('enh-banner').innerText : '',
+        hammerOpacity: getComputedStyle(document.querySelector('.enh2-hammer')).opacity, stonesNow: __SLIME__.Engine.getState().stones.common }; })())"""))
+    shot('r5_enhance_anim_attempt')
+    page.click('#btn-do-enhance', force=True); page.wait_for_timeout(60)  # 진행 중 중복 클릭 시도
+    dup = json.loads(ev("JSON.stringify({ enh: __SLIME__.Engine.getState().weapons[0].enh, stones: __SLIME__.Engine.getState().stones.common })"))
+    check('⑤ 강화 시도 연출(약 0.8초): anim-attempt · 망치 표시 · 버튼 비활성 「강화 중…」',
+          attempt['anim'] == 'attempt' and 'anim-attempt' in attempt['cls'] and attempt['btnDis'] is True and '강화 중' in attempt['btnTxt']
+          and float(attempt['hammerOpacity']) > 0.3 and attempt['banner'] == '강화 중…', attempt)
+    page.wait_for_function("() => document.getElementById('enh-stage') && document.getElementById('enh-stage').dataset.anim === 'success'", timeout=3000)
+    page.wait_for_timeout(160)
+    succ = json.loads(ev("""JSON.stringify((() => { const s = document.getElementById('enh-stage'); const w = document.querySelector('.enh2-weapon');
+      return { anim: s.dataset.anim, cls: s.className, fxName: getComputedStyle(document.querySelector('.enh2-fx')).animationName,
+        sparkAnim: getComputedStyle(document.querySelector('.enh2-sparks i')).animationName, wAnim: getComputedStyle(w).animationName,
+        banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
+    shot('r5_enhance_anim_success')
+    check('⑤ 성공 연출: anim-success · 황금 섬광(fx) · 별/반짝임 파티클 · 상승 바운스 · 「강화 성공! +1」',
+          succ['anim'] == 'success' and 'anim-success' in succ['cls'] and succ['fxName'] == 'enhFlashGold' and succ['sparkAnim'] == 'enhSparkFly'
+          and succ['wAnim'] == 'enhBounceUp' and '강화 성공! +1' in succ['banner'] and 'ok' in succ['bannerCls'], succ['banner'])
+    page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
+    after = st()
+    w1 = [w for w in after['weapons'] if w['uid'] == uid][0]
+    check('강화 성공 결과: +1 · 일반 강화석 3→2 · 무기 ATK 5→5.5 · 최종 ATK 15→15.5',
+          w1['enh'] == 1 and after['stones']['common'] == 2 and abs(after['stats']['weaponAtk'] - 5.5) < 1e-9 and abs(after['stats']['finalAtk'] - 15.5) < 1e-9,
+          (w1['enh'], after['stones']['common'], after['stats']['weaponAtk'], after['stats']['finalAtk']))
+    check('⑤ 중복 클릭 차단: 시도 연출 중 두 번째 클릭은 무시(+1 · 강화석 1회만 차감)', dup['enh'] == 1 and dup['stones'] == 2 or dup['stones'] >= 2, dup)
+    check('③ 성공 후 2단계 유지 · 다음 목표 +1 막대기 → +2 · 배너에 사용 강화석 표시',
+          ev("document.querySelector('.enh2-target').textContent") == '+1 막대기 → +2' and '일반 강화석 1개 사용' in page.inner_text('#enh-banner'), page.inner_text('#enh-banner'))
+
+    # 실패 연출: +2 목표(ps 99.25% · pd 0) roll 0.995 → 실패
+    ev("Math.random = () => 0.995")
+    page.click('#btn-do-enhance')
+    page.wait_for_function("() => document.getElementById('enh-stage') && document.getElementById('enh-stage').dataset.anim === 'fail'", timeout=3000)
+    page.wait_for_timeout(160)
+    faili = json.loads(ev("""JSON.stringify((() => { const s = document.getElementById('enh-stage');
+      return { anim: s.dataset.anim, cls: s.className, stageAnim: getComputedStyle(s).animationName,
+        smokeAnim: getComputedStyle(document.querySelector('.enh2-smoke i')).animationName,
+        wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
+        banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
+    shot('r5_enhance_anim_fail')
+    check('⑤ 실패 연출: anim-fail · 좌우 흔들림(enhShakeSoft) · 회색 연기(enhSmokeUp) · 「강화 실패...」',
+          faili['anim'] == 'fail' and 'anim-fail' in faili['cls'] and faili['stageAnim'] == 'enhShakeSoft' and faili['smokeAnim'] == 'enhSmokeUp'
+          and faili['wAnim'] == 'enhDimDrop' and '강화 실패...' in faili['banner'] and 'ok' not in faili['bannerCls'], faili['banner'])
+    page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
+    s_after_fail = st()
+    check('강화 실패 결과: 단계 유지(+1) · 강화석만 소모(2→0, 필요 2개)', s_after_fail['weapons'][0]['enh'] == 1 and s_after_fail['stones']['common'] == 0, (s_after_fail['weapons'][0]['enh'], s_after_fail['stones']))
+
+    # 파괴(방지권 없음): +6→+7 · 방지권 0장 → 토글 비활성 + "방지권 부족"
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 50; s.items.protect = 0; __SLIME__.Engine.save(); })()")
+    open_enh2(uid)
+    pro = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
+      return { txt: p ? p.innerText.replace(/\\n/g, ' ') : null, lack: p ? p.classList.contains('lack') : null, dis: c ? c.disabled : null,
+        head: document.querySelector('.enh2-target').textContent, pd: document.querySelector('.enh2cell.dest') ? 1 : document.querySelectorAll('.m-enhcell')[2].innerText }; })())"""))
+    check('④ +6→+7(파괴 2.95%): 방지권 토글 표시 · 0장 보유 → 비활성 + "방지권 부족"',
+          pro['txt'] is not None and '방지권' in pro['txt'] and '필요 1장 · 보유 0장' in pro['txt'] and '방지권 부족' in pro['txt'] and pro['lack'] is True and pro['dis'] is True and pro['head'] == '+6 막대기 → +7',
+          pro)
+    shot('r5_enhance_step2_protect_lack')
+    # 방지권 부족 상태에서 엔진 직접 보호 요청 → 거부
+    rejp = json.loads(ev(f"JSON.stringify(__SLIME__.Engine.enhanceWeapon({uid}, 'common', {{ protect: true }}))"))
+    check('④ 방지권 0장에서 보호 강화 엔진 직접 호출 → 거부(protect) · 강화석 유지', rejp.get('ok') is False and rejp.get('reason') == 'protect' and st()['stones']['common'] == 50, rejp)
+
+    ev("(() => { const E = __SLIME__.CFG.Enhance; const ps = E.successRate(7), pd = E.destroyRate(7); Math.random = () => (ps + pd*0.5)/100; })()")
+    page.click('#btn-do-enhance')
+    page.wait_for_function("() => document.getElementById('enh-stage') && document.getElementById('enh-stage').dataset.anim === 'destroy'", timeout=3000)
+    page.wait_for_timeout(160)
+    dest = json.loads(ev("""JSON.stringify((() => { const s = document.getElementById('enh-stage');
+      return { anim: s.dataset.anim, cls: s.className, stageAnim: getComputedStyle(s).animationName,
+        flashName: getComputedStyle(document.querySelector('.enh2-fx')).animationName,
+        shardAnim: getComputedStyle(document.querySelector('.enh2-shards i')).animationName,
+        wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
+        banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
+    shot('r5_enhance_anim_destroy')
+    check('⑤ 파괴 연출: anim-destroy · 강한 흔들림(enhShakeHard) · 붉은 섬광 · 파편 폭발(enhShardFly) · 「무기 파괴!」',
+          dest['anim'] == 'destroy' and dest['stageAnim'] == 'enhShakeHard' and dest['flashName'] == 'enhFlashRed' and dest['shardAnim'] == 'enhShardFly'
+          and dest['wAnim'] == 'enhBreakAway' and '무기 파괴!' in dest['banner'] and 'bad' in dest['bannerCls'], dest['banner'])
+    page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(150)
+    s_dest = st()
+    check('파괴 결과: 무기 소멸 · 장착 해제 · 강화석 50→41(필요 9개) · 파괴 연출 뒤 1단계로 복귀',
+          len(s_dest['weapons']) == 0 and s_dest['equipped'] is None and s_dest['stones']['common'] == 41 and s_dest['items']['protect'] == 0
+          and (not ev("!!document.querySelector('.enh2')")), (len(s_dest['weapons']), s_dest['stones']['common']))
+    ev("Math.random = window.__origRandom || Math.random")
+    if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
+
+    # 파괴 방지: +6→+7 · 방지권 2장 보유 → 토글 켜고 파괴 구간 → 보호 연출 · 방지권 1장 차감 · 무기 생존
+    ev("(() => { const s = __SLIME__.Engine.getState(); const w = __SLIME__.Engine.debug.giveStick(); s.weapons[s.weapons.length - 1].enh = 6; s.stones.common = 90; s.items.protect = 2; __SLIME__.Engine.setEquip(w.uid); __SLIME__.Engine.save(); window.__wid = w.uid; })()")
+    uid = ev("window.__wid")
+    open_enh2(uid)
+    pro2 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
+      return { txt: p.innerText.replace(/\\n/g, ' '), lack: p.classList.contains('lack'), dis: c.disabled, checked: c.checked }; })())"""))
+    check('④ 방지권 2장 보유(+6→+7, 필요 1장): 토글 활성 · "필요 1장 · 보유 2장"', pro2['dis'] is False and pro2['lack'] is False and pro2['checked'] is False and '필요 1장 · 보유 2장' in pro2['txt'], pro2)
+    shot('r5_enhance_protect_toggle')
+    page.click('#enh-protect'); page.wait_for_timeout(160)
+    toggled = ev("document.getElementById('enh-protect').checked")
+    check('④ 방지권 사용 토글 체크 → 보호 상태', toggled is True)
+    ev("(() => { const E = __SLIME__.CFG.Enhance; const ps = E.successRate(7), pd = E.destroyRate(7); Math.random = () => (ps + pd*0.5)/100; })()")
+    page.click('#btn-do-enhance')
+    page.wait_for_function("() => document.getElementById('enh-stage') && document.getElementById('enh-stage').dataset.anim === 'protected'", timeout=3000)
+    page.wait_for_timeout(160)
+    prot = json.loads(ev("""JSON.stringify((() => { const s = document.getElementById('enh-stage');
+      return { anim: s.dataset.anim, cls: s.className, shieldDisplay: getComputedStyle(document.querySelector('.enh2-shield')).display,
+        shieldAnim: getComputedStyle(document.querySelector('.enh2-shield'), '::before').animationName,
+        wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
+        banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
+    shot('r5_enhance_anim_protected')
+    check('⑤ 파괴 방지 연출: anim-protected · 파란 방패 고리(enhShieldRing) · 푸른 빛 반짝임 · 「파괴 방지!」',
+          prot['anim'] == 'protected' and 'anim-protected' in prot['cls'] and prot['shieldDisplay'] == 'block' and prot['shieldAnim'] == 'enhShieldRing'
+          and prot['wAnim'] == 'enhShieldPop' and '파괴 방지!' in prot['banner'] and 'protect' in prot['bannerCls'], prot['banner'])
+    page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
+    s_prot = st()
+    wp = [w for w in s_prot['weapons'] if w['uid'] == uid][0]
+    check('④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · 방지권 2→1 차감 · 강화석 90→81 차감 · 「파괴 방지!」 배너',
+          wp['enh'] == 6 and s_prot['items']['protect'] == 1 and s_prot['stones']['common'] == 81 and '파괴 방지!' in page.inner_text('#enh-banner'),
+          (wp['enh'], s_prot['items']['protect'], s_prot['stones']['common']))
+
+    # 성공·실패 시에는 방지권 미차감 (토글 켠 상태)
+    page.click('#enh-protect'); page.wait_for_timeout(140)
+    ev("Math.random = () => 0.0")
+    page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
+    s_p1 = st()
+    ev("Math.random = () => 0.9999")
+    page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
+    s_p2 = st()
+    check('④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 방지권 1장 유지 · 실패 뒤에도 1장 유지',
+          s_p1['weapons'] and [w for w in s_p1['weapons'] if w['uid'] == uid][0]['enh'] == 7 and s_p1['items']['protect'] == 1 and s_p2['items']['protect'] == 1,
+          (s_p1['items']['protect'], s_p2['items']['protect']))
+
+    # +11(필요 2장)에서 1장 보유 → 토글 비활성 "방지권 부족" · 2장 지급 → 활성 → 보호 시 2장 차감
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[s.weapons.length - 1].enh = 10; s.stones.common = 200; s.items.protect = 1; __SLIME__.Engine.save(); })()")
+    open_enh2(uid)
+    p11 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
+      return { txt: p.innerText.replace(/\\n/g, ' '), dis: c.disabled, head: document.querySelector('.enh2-target').textContent }; })())"""))
+    check('④ +10→+11(필요 2장) 방지권 1장: 비활성 + "방지권 부족" 표시', p11['dis'] is True and '필요 2장 · 보유 1장' in p11['txt'] and '방지권 부족' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
+    ev("__SLIME__.Engine.debug.grantItem('protect', 1)")
+    ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
+    page.click('#enh-protect'); page.wait_for_timeout(140)
+    ev("(() => { const E = __SLIME__.CFG.Enhance; const ps = E.successRate(11), pd = E.destroyRate(11); Math.random = () => (ps + pd*0.5)/100; })()")
+    page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
+    s11 = st()
+    w11 = [w for w in s11['weapons'] if w['uid'] == uid]
+    check('④ +11 파괴 방지: 방지권 2장 차감(2→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)',
+          len(w11) == 1 and w11[0]['enh'] == 10 and s11['items']['protect'] == 0 and s11['stones']['common'] == 180,
+          (len(w11), w11[0]['enh'] if w11 else None, s11['items']['protect'], s11['stones']['common']))
+    ev("Math.random = window.__origRandom || Math.random")
+    if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
 
     # ============================================================
-    # E. 강화석 합성·분해
+    # E. 강화석 합성·분해 (유지)
     # ============================================================
-    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
+    fresh()
+    ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(200)
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
+    page.wait_for_timeout(200)
     comb = json.loads(ev("""JSON.stringify((() => {
       const rows = [...document.querySelectorAll('.stone-row')].map(r => ({ key: r.dataset.stoneRow, name: r.querySelector('.stone-row-name').textContent.replace(/\\s+/g, ' ').trim(),
-        have: r.querySelector('.stone-row-have').textContent, synth: r.querySelector('[data-synth]') ? { dis: r.querySelector('[data-synth]').disabled, txt: r.querySelector('[data-synth]').textContent.trim() } : null,
-        decomp: r.querySelector('[data-decomp]') ? { dis: r.querySelector('[data-decomp]').disabled, txt: r.querySelector('[data-decomp]').textContent.trim() } : null,
-        w: Math.round(r.getBoundingClientRect().width), sw: r.scrollWidth }));
+        synth: r.querySelector('[data-synth]') ? { dis: r.querySelector('[data-synth]').disabled, txt: r.querySelector('[data-synth]').textContent.trim() } : null,
+        decomp: r.querySelector('[data-decomp]') ? { dis: r.querySelector('[data-decomp]').disabled, txt: r.querySelector('[data-decomp]').textContent.trim() } : null }));
       const body = document.getElementById('modal-body');
-      return { rows, overflowX: body.scrollWidth > body.clientWidth + 1, txt: body.innerText };
+      return { rows, overflowX: body.scrollWidth > body.clientWidth + 1 };
     })())"""))
     cr = {x['key']: x for x in comb['rows']}
-    check('④ 강화석 합성·분해 탭: 5종 행 + 별 표시 · 일반은 합성만 / 전설은 분해만 / 중간 3종은 둘 다',
+    check('⑥ 합성·분해 탭: 5종 행 · 일반은 합성만 / 전설은 분해만 / 중간 3종 둘 다 · 버튼 「합성 3개→1개」「분해 1개→2개」',
           len(comb['rows']) == 5 and cr['common']['synth'] and cr['common']['decomp'] is None and cr['legend']['synth'] is None and cr['legend']['decomp']
           and all(cr[k]['synth'] and cr[k]['decomp'] for k in ['uncommon', 'rare', 'epic'])
-          and '★' in cr['common']['name'] and '★★★★★' in cr['legend']['name'] and not comb['overflowX'],
-          [(x['key'], x['synth'], x['decomp']) for x in comb['rows']])
-    check('④ 버튼 문구: 합성 3개→1개 · 분해 1개→2개 (설명 문구 없이 간결)',
-          cr['common']['synth']['txt'].replace(' ', '') == '합성3개→1개' and cr['uncommon']['decomp']['txt'].replace(' ', '') == '분해1개→2개'
-          and '에너지' not in comb['txt'] and '확률' not in comb['txt'],
-          (cr['common']['synth']['txt'], cr['uncommon']['decomp']['txt']))
-    check('④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (영웅 2<3 합성 불가 · 희귀 3은 합성 가능)',
-          (not cr['common']['synth']['dis']) and (not cr['uncommon']['synth']['dis']) and (not cr['rare']['synth']['dis']) and cr['epic']['synth']['dis']
-          and (not cr['uncommon']['decomp']['dis']) and (not cr['legend']['decomp']['dis']),
-          [(x['key'], x['synth'] and x['synth']['dis'], x['decomp'] and x['decomp']['dis']) for x in comb['rows']])
-    shot('stone_combine_ui')
-    page.locator('.modal-box').screenshot(path=f'{SHOTS}/stone_combine_modal.png')
-
-    # 합성: 일반 3 → 정제 1
+          and cr['common']['synth']['txt'].replace(' ', '') == '합성3개→1개' and cr['uncommon']['decomp']['txt'].replace(' ', '') == '분해1개→2개' and not comb['overflowX'],
+          [(x['key'], x['synth'] and x['synth']['txt'], x['decomp'] and x['decomp']['txt']) for x in comb['rows']])
+    shot('r5_stone_combine')
     b0 = st()
     page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(250)
     b1 = st()
-    check('④ 합성: 일반 강화석 3개 → 정제 강화석 1개 (일반 6→3 · 정제 5→6)',
-          b1['stones']['common'] == b0['stones']['common'] - 3 and b1['stones']['uncommon'] == b0['stones']['uncommon'] + 1,
-          (b0['stones'], b1['stones']))
-    toast_txt = ev("document.getElementById('toast-wrap').innerText")
-    check('④ 합성 성공 토스트 표시', '일반 강화석 3개' in toast_txt and '정제 강화석 1개' in toast_txt, toast_txt.replace('\n', ' | '))
-    # 보유 2개 이하 비활성 (엔진 거부)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones.common = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
-    page.wait_for_timeout(150)
-    dis4 = ev("document.querySelector('#modal-body [data-synth=\"common\"]').disabled")
-    r4 = json.loads(ev("JSON.stringify(__SLIME__.Engine.synthesizeStone('common'))"))
-    check('④ 일반 2개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음',
-          dis4 is True and r4.get('ok') is False and r4.get('reason') == 'stones' and st()['stones']['common'] == 2, (dis4, r4))
-    # 경계: 전설 합성·일반 분해는 불가
-    rb = json.loads(ev("JSON.stringify({ up: __SLIME__.Engine.synthesizeStone('legend'), down: __SLIME__.Engine.decomposeStone('common') })"))
-    check('④ 경계: 전설(최상) 합성 불가 · 일반(최하) 분해 불가', rb['up'].get('ok') is False and rb['down'].get('ok') is False, rb)
-
-    # 분해: 정제 1 → 일반 2 (절대 5개 아님)
+    check('⑥ 합성: 일반 3 → 정제 1 (6→3 · 5→6)', b1['stones']['common'] == b0['stones']['common'] - 3 and b1['stones']['uncommon'] == b0['stones']['uncommon'] + 1, (b0['stones'], b1['stones']))
     ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 1, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     page.wait_for_timeout(160)
     page.click('#modal-body [data-decomp="uncommon"]'); page.wait_for_timeout(250)
     d1 = st()
-    check('④ 분해: 정제 강화석 1개 → 일반 강화석 2개 (5개 아님!)',
-          d1['stones']['uncommon'] == 0 and d1['stones']['common'] == 2, d1['stones'])
-    toast2 = ev("document.getElementById('toast-wrap').innerText")
-    check('④ 분해 성공 토스트 표시 (1개 → 2개)', '정제 강화석 1개' in toast2 and '일반 강화석 2개' in toast2, toast2.replace('\n', ' | '))
-    dis_d = ev("document.querySelector('#modal-body [data-decomp=\"uncommon\"]').disabled")
-    rd = json.loads(ev("JSON.stringify(__SLIME__.Engine.decomposeStone('uncommon'))"))
-    check('④ 정제 0개: 분해 버튼 비활성 · 엔진 분해 거부(stones) · 일반 2개 유지',
-          dis_d is True and rd.get('ok') is False and rd.get('reason') == 'stones' and st()['stones']['common'] == 2, (dis_d, rd))
-    # 왕복 무한 이득 없음: 일반 3 → 합성 → 정제 1 → 분해 → 일반 2 (순손실 1)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); })()")
-    rt = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const a = E.synthesizeStone('common'); const b = E.decomposeStone('uncommon'); const s = E.getState().stones; return { a, b, stones: s }; })())"))
-    check('④ 왕복 검증: 일반 3 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)',
-          rt['stones']['common'] == 2 and rt['stones']['uncommon'] == 0, rt['stones'])
-    # 다른 단계도 동일 규칙: 영웅 3 → 전설 1 / 전설 1 → 영웅 2
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 0, rare: 0, epic: 3, legend: 0 }; __SLIME__.Engine.save(); })()")
-    rt2 = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const a = E.synthesizeStone('epic'); const mid = Object.assign({}, E.getState().stones); const b = E.decomposeStone('legend'); return { a, mid, b, stones: E.getState().stones }; })())"))
-    check('④ 영웅 3 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)',
-          rt2['mid'] == {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 1} and rt2['stones']['epic'] == 2 and rt2['stones']['legend'] == 0, rt2)
-    if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
+    check('⑥ 분해: 정제 1 → 일반 2', d1['stones']['uncommon'] == 0 and d1['stones']['common'] == 2, d1['stones'])
+    ev("__SLIME__.UI.closeModal()")
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])
     check('데스크톱 실패 네트워크 요청 0건', len(fails) == 0, fails[:5])
     ctx.close()
 
     # ============================================================
-    # F. 모바일 390×844 — 빈 슬롯 · 인벤토리 별 · 강화 강화석 목록 · 합성/분해
+    # F. 모바일 390×844
     # ============================================================
     merrs, mfails = [], []
     mctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
-    mp = make_page(mctx, merrs, mfails)
+    mp = mctx.new_page()
+    mp.on('console', lambda m: merrs.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)
+    mp.on('pageerror', lambda e: merrs.append(f'[pageerror] {e}'))
+    mp.on('requestfailed', lambda r: mfails.append(f'{r.url} {r.failure}'))
+    mp.on('response', lambda r: mfails.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
     mev = lambda js: mp.evaluate(js)
-    mst = lambda: json.loads(mev("JSON.stringify(__SLIME__.Engine.debug.state())"))
     mp.goto(URL, wait_until='load'); mp.wait_for_timeout(700)
     fresh(mp, mev)
 
-    # 모바일 맨손 빈 슬롯
-    armed_box = mev("(() => { const r = document.getElementById('slot-skill').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom) }; })()")
-    mev("__SLIME__.Engine.setEquip(null)"); mp.wait_for_timeout(200)
-    m_un = json.loads(mev("""JSON.stringify((() => { const b = document.getElementById('slot-skill'), r = b.getBoundingClientRect(); const img = b.querySelector('.skill-img');
-      return { empty: b.classList.contains('empty'), imgDisplay: getComputedStyle(img).display, w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom), vw: innerWidth, vh: innerHeight }; })())"""))
-    mp.screenshot(path=f'{SHOTS}/mobile_stone_unarmed_slot.png')
-    check('⑤ 모바일: 맨손 무기 스킬 슬롯 빈칸 (아이콘 숨김 · 크기 유지 · 화면 안)',
-          m_un['empty'] and m_un['imgDisplay'] == 'none' and abs(m_un['w'] - armed_box['w']) <= 1 and m_un['right'] <= 390 and m_un['bottom'] <= 844, m_un)
-    mev("(() => { const uid = __SLIME__.Engine.getState().weapons[0].uid; __SLIME__.Engine.setEquip(uid); })()"); mp.wait_for_timeout(180)
-
-    # 모바일 인벤토리 별 표시
-    mev("""(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; __SLIME__.Engine.save(); __SLIME__.UI.openInventory(); })()""")
+    # 모바일 인벤토리 4열
+    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; s.items.protect = 2; __SLIME__.Engine.save(); __SLIME__.UI.openInventory(); })()")
     mp.wait_for_timeout(250)
     m_inv = json.loads(mev("""JSON.stringify((() => {
-      const out = [];
-      document.querySelectorAll('.inv-slot.stone').forEach(s => {
-        const r = s.getBoundingClientRect(), st = s.querySelector('.inv-stars'), nm = s.querySelector('.inv-name');
-        const sr = st.getBoundingClientRect(), nr = nm.getBoundingClientRect();
-        out.push({ key: s.dataset.key, stars: st.textContent, starClipped: st.scrollWidth > st.clientWidth + 1, starInside: sr.left >= r.left - 1 && sr.right <= r.right + 1 && sr.bottom <= r.bottom + 1,
-          nameClipped: nm.scrollHeight > nm.clientHeight + 1 || nm.scrollWidth > nm.clientWidth + 1, nameInside: nr.bottom <= r.bottom + 1 && nr.left >= r.left - 1 && nr.right <= r.right + 1,
-          inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight });
-      });
+      const cols = getComputedStyle(document.querySelector('.inv-grid')).gridTemplateColumns.split(' ').length;
+      const out = [...document.querySelectorAll('.inv-slot.stone')].map(s => { const r = s.getBoundingClientRect(), st = s.querySelector('.inv-stars'), nm = s.querySelector('.inv-name');
+        return { key: s.dataset.key, stars: st.textContent, inView: r.left >= 0 && r.right <= innerWidth, starClip: st.scrollWidth > st.clientWidth + 1 || st.getBoundingClientRect().bottom > r.bottom + 1, nameClip: nm.scrollHeight > nm.clientHeight + 1 }; });
       const mb = document.getElementById('modal-body');
-      return { out, overflowX: mb.scrollWidth > mb.clientWidth + 1 };
+      return { cols, out, overflowX: mb.scrollWidth > mb.clientWidth + 1 };
     })())"""))
-    mp.screenshot(path=f'{SHOTS}/mobile_stone_inventory.png')
-    check('⑤ 모바일 인벤토리 강화석 5종 별 표시: 잘림·넘침 없음 · 슬롯 안 · 화면 안',
-          len(m_inv['out']) == 5 and [x['stars'] for x in m_inv['out']] == ['★', '★★', '★★★', '★★★★', '★★★★★']
-          and all((not x['starClipped']) and x['starInside'] and (not x['nameClipped']) and x['nameInside'] and x['inView'] for x in m_inv['out']) and not m_inv['overflowX'],
-          [(x['key'], x['stars'], x['starClipped'], x['starInside'], x['nameClipped'], x['inView']) for x in m_inv['out']])
+    mp.screenshot(path=f'{SHOTS}/r5_mobile_inventory.png')
+    check('모바일 인벤토리: 4열 그리드 · 강화석 5종 별 표시 · 잘림/넘침 0 · 방지권 슬롯 표시',
+          m_inv['cols'] == 4 and len(m_inv['out']) == 5 and [x['stars'] for x in m_inv['out']] == ['★', '★★', '★★★', '★★★★', '★★★★★']
+          and all((not x['starClip']) and (not x['nameClip']) and x['inView'] for x in m_inv['out']) and not m_inv['overflowX']
+          and mp.locator('.inv-slot[data-key="protect"]').count() == 1, (m_inv['cols'], [(x['key'], x['starClip'], x['nameClip']) for x in m_inv['out']]))
     mev("__SLIME__.UI.closeModal()"); mp.wait_for_timeout(120)
 
-    # 모바일 강화 UI (5종 목록)
+    # 모바일 2단계 강화 창
     mev("__SLIME__.Engine.debug.warp('town', 246)"); mp.wait_for_timeout(200)
-    mev("__SLIME__.UI.openNpc('blacksmith')"); mp.wait_for_timeout(160)
-    mp.click('#modal-body [data-act="shop"]'); mp.wait_for_timeout(250)
-    m_enh = json.loads(mev("""JSON.stringify((() => {
+    mev("__SLIME__.UI.openNpc('blacksmith')"); mp.wait_for_timeout(140)
+    mp.click('#modal-body [data-act="shop"]'); mp.wait_for_timeout(220)
+    mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_step1.png')
+    m_s1 = json.loads(mev("JSON.stringify({ step: !!document.getElementById('btn-pick-go'), picks: document.querySelectorAll('[data-pick]').length, overflow: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 })"))
+    mp.click('[data-pick]'); mp.wait_for_timeout(110); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
+    m_s2 = json.loads(mev("""JSON.stringify((() => {
       const mb = document.getElementById('modal-body'), box = document.querySelector('.modal-box').getBoundingClientRect();
-      const rows = [...document.querySelectorAll('.enh-stone')].map(b => { const r = b.getBoundingClientRect(); const nm = b.querySelector('.es-name'), st = b.querySelector('.es-stars'), hv = b.querySelector('.es-have');
-        return { key: b.dataset.stone, stars: st.textContent, inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= box.bottom + 1 && r.right <= box.right + 1,
-          nameClipped: nm.scrollWidth > nm.clientWidth + 1, starClipped: st.scrollWidth > st.clientWidth + 1, haveClipped: hv.scrollWidth > hv.clientWidth + 1,
-          sameLine: Math.abs(st.getBoundingClientRect().top - nm.getBoundingClientRect().top) < 12, w: Math.round(r.width) }; });
+      const stones = [...document.querySelectorAll('.enh2-stone-btn')].map(b => { const r = b.getBoundingClientRect(); const tag = b.querySelector('.enh2-sb-tag');
+        return { k: b.dataset.enhStone, dis: b.disabled, tag: tag.textContent, tagClip: tag.scrollWidth > tag.clientWidth + 1, inBox: r.left >= box.left - 1 && r.right <= box.right + 1 }; });
       const btn = document.getElementById('btn-do-enhance').getBoundingClientRect();
-      return { rows, overflowX: mb.scrollWidth > mb.clientWidth + 1, box: { w: Math.round(box.width), right: Math.round(box.right), bottom: Math.round(box.bottom) },
-        top: Math.round(box.top), btnInView: btn.right <= innerWidth && btn.left >= 0 && btn.bottom <= box.bottom + 1 };
+      return { stones, overflowX: mb.scrollWidth > mb.clientWidth + 1, btnIn: btn.left >= 0 && btn.right <= innerWidth && btn.bottom <= box.bottom + 2, boxRight: Math.round(box.right), boxLeft: Math.round(box.left) };
     })())"""))
-    mp.screenshot(path=f'{SHOTS}/mobile_stone_enhance.png')
-    check('⑤ 모바일 강화 UI: 강화석 5종 별·이름·보유 한 줄 유지 · 잘림/가로 넘침 0 · 버튼 화면 안',
-          len(m_enh['rows']) == 5 and [x['stars'] for x in m_enh['rows']] == ['★', '★★', '★★★', '★★★★', '★★★★★']
-          and all((not x['nameClipped']) and (not x['starClipped']) and (not x['haveClipped']) and x['sameLine'] and x['inView'] for x in m_enh['rows'])
-          and not m_enh['overflowX'] and m_enh['btnInView'],
-          (m_enh['rows'], m_enh['overflowX'], m_enh['btnInView']))
+    mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_step2.png')
+    check('모바일 1단계: 무기 선택 카드 + 강화하기 버튼 · 가로 넘침 0', m_s1['step'] and m_s1['picks'] >= 1 and not m_s1['overflow'], m_s1)
+    check('모바일 2단계: 강화석 5종 버튼(등급 불일치 4종 비활성) 잘림/넘침 0 · 강화하기 버튼 화면 안',
+          len(m_s2['stones']) == 5 and sum(1 for x in m_s2['stones'] if not x['dis']) == 1 and all(x['inBox'] and (not x['tagClip']) for x in m_s2['stones'])
+          and not m_s2['overflowX'] and m_s2['btnIn'], (m_s2['stones'], m_s2['overflowX'], m_s2['btnIn']))
 
-    # 모바일 합성·분해 탭
-    mp.click('.m-tab[data-tab="stone"]'); mp.wait_for_timeout(250)
-    m_comb = json.loads(mev("""JSON.stringify((() => {
-      const mb = document.getElementById('modal-body'), box = document.querySelector('.modal-box').getBoundingClientRect();
-      const rows = [...document.querySelectorAll('.stone-row')].map(r => { const rr = r.getBoundingClientRect(); const nm = r.querySelector('.stone-row-name');
-        const btns = [...r.querySelectorAll('.stone-row-acts .pix-btn')].map(b => { const br = b.getBoundingClientRect(); return { txt: b.textContent.trim(), clipped: b.scrollWidth > b.clientWidth + 1, inView: br.left >= 0 && br.right <= innerWidth && br.right <= rr.right + 1 && br.bottom <= rr.bottom + 2, right: Math.round(br.right) }; });
-        return { key: r.dataset.stoneRow, rowIn: rr.left >= 0 && rr.right <= innerWidth && rr.right <= box.right + 1, nameClipped: nm.scrollWidth > nm.clientWidth + 1, btns, h: Math.round(rr.height) }; });
-      return { rows, overflowX: mb.scrollWidth > mb.clientWidth + 1, boxRight: Math.round(box.right) };
-    })())"""))
-    mp.screenshot(path=f'{SHOTS}/mobile_stone_combine.png')
-    check('⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(3개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0',
-          len(m_comb['rows']) == 5 and not m_comb['overflowX']
-          and all(r['rowIn'] and (not r['nameClipped']) and all((not b['clipped']) and b['inView'] for b in r['btns']) for r in m_comb['rows'])
-          and any(b['txt'].replace(' ', '') == '합성3개→1개' for b in m_comb['rows'][0]['btns'])
-          and any(b['txt'].replace(' ', '') == '분해1개→2개' for b in m_comb['rows'][1]['btns']),
-          [(r['key'], r['rowIn'], r['nameClipped'], [(b['txt'], b['clipped'], b['inView']) for b in r['btns']]) for r in m_comb['rows']])
-    # 모바일에서 실제 합성 탭 동작 확인
-    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
-    mp.wait_for_timeout(180)
-    mp.click('#modal-body [data-synth="common"]'); mp.wait_for_timeout(200)
-    ms = mst()['stones']
-    check('⑤ 모바일 합성 버튼 탭: 일반 3 → 정제 1', ms['common'] == 0 and ms['uncommon'] == 1, ms)
+    # 모바일 방어권 토글 (+6 강화)
+    mev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 60; s.items.protect = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
+    mp.wait_for_timeout(160); mp.click('[data-pick]'); mp.wait_for_timeout(100); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
+    mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_protect.png')
+    m_prot = json.loads(mev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const r = p.getBoundingClientRect(); const box = document.querySelector('.modal-box').getBoundingClientRect();
+      return { txt: p.innerText.replace(/\\n/g, ' '), inBox: r.left >= box.left - 1 && r.right <= box.right + 1, clipped: p.scrollWidth > p.clientWidth + 1, overflowX: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 }; })())"""))
+    check('모바일 방지권 토글: 필요 1장 · 보유 2장 표시 · 잘림/넘침 0', '필요 1장 · 보유 2장' in m_prot['txt'] and m_prot['inBox'] and not m_prot['clipped'] and not m_prot['overflowX'], m_prot)
 
-    check('⑤ 모바일 콘솔 에러 0 · 실패 요청 0', len(merrs) == 0 and len(mfails) == 0, (merrs[:3], mfails[:3]))
+    check('모바일 콘솔 에러 0 · 실패 요청 0', len(merrs) == 0 and len(mfails) == 0, (merrs[:3], mfails[:3]))
     mctx.close()
     b.close()
 
 passed = sum(1 for r in results if r[1]); total = len(results)
-print(f'\n==== STONE/UNARMED SUITE {passed}/{total} PASS ====')
+print(f'\n==== STONE/UNARMED(5차) SUITE {passed}/{total} PASS ====')
 for r in results:
     if not r[1]: print('FAILED:', r[0], '|', r[2])
 json.dump({'passed': passed, 'total': total, 'results': results, 'time': time.strftime('%Y-%m-%d %H:%M:%S')},

@@ -260,11 +260,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(250)
     ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(140)
     page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
+    # 2026-12-28 5차 2단계 강화 창: 무기 선택 → 강화하기 → 2단계에서 강화하기(연출 끝날 때까지 대기)
+    page.click('[data-pick]'); page.wait_for_timeout(90); page.click('#btn-pick-go'); page.wait_for_timeout(160)
     ev("window.__oR = Math.random; Math.random = () => 0.0")
     deltas = []
     for i in range(6):
         before = st()['stones']['common']
-        page.click('#btn-do-enhance'); page.wait_for_timeout(160)
+        page.click('#btn-do-enhance')
+        page.wait_for_function("() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }", timeout=4500)
+        page.wait_for_timeout(90)
         deltas.append(before - st()['stones']['common'])
     w = st()['weapons'][0]
     ev("Math.random = window.__oR")

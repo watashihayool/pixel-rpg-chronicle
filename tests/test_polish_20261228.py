@@ -384,8 +384,8 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.hurtShard('b_red', 0, 50); __SLIME__.Engine.debug.hurtShard('b_red', 1, 50); __SLIME__.Engine.debug.hurtShard('b_red', 2, 50); __SLIME__.Engine.debug.hurtShard('b_red', 3, 50)")
     page.wait_for_timeout(250)
     s3 = st()
-    check('⑪ 메인 3 「초원의 왕」 완료 보상: +150 G · 정제 강화석 +3 · 희귀 강화석 +2',
-          s3['gold'] - sb3['gold'] == 150 and s3['stones']['uncommon'] - sb3['stones']['uncommon'] == 3 and s3['stones']['rare'] - sb3['stones']['rare'] == 2 and s3['quests']['mainDone'][2] is True,
+    check('⑪ 메인 3 「초원의 왕」 완료 보상: +150 G · 정제 강화석 +3 · 희귀 강화석 +2 (+ 킹 처치 드랍 정제 강화석 1 = 정제 +4)',
+          s3['gold'] - sb3['gold'] == 150 and s3['stones']['uncommon'] - sb3['stones']['uncommon'] == 4 and s3['stones']['rare'] - sb3['stones']['rare'] == 2 and s3['quests']['mainDone'][2] is True,
           (s3['gold'] - sb3['gold'], s3['stones']))
     # 메인 4: 봉인된 길 개방
     ev("__SLIME__.Engine.debug.setPos(590)"); page.wait_for_timeout(300)
@@ -404,7 +404,9 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.openWeapon()"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openQuests()"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openInventory()"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
-    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150); texts.append(page.inner_text('#modal-body'))
+    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
+    page.click('[data-pick]'); page.wait_for_timeout(100); page.click('#btn-pick-go'); page.wait_for_timeout(160)
+    texts.append(page.inner_text('#modal-body'))
     shot('polish_12_enhance_clean')
     ev("__SLIME__.UI.openEnhance('exchange')"); page.wait_for_timeout(150); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
@@ -416,8 +418,8 @@ with sync_playwright() as p:
     banned = ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(', '드롭률', '추후 설계', '추후 기능', '5% 확률', '100 / (1', 'n(n−1)', '강화 공식']
     hits = [w for w in banned if w in all_ui]
     check('⑫ 플레이어 화면(무기·퀘스트·인벤·강화·교환·상점·NPC 대화·HUD)에 내부 개발 문구 0건', len(hits) == 0, hits)
-    check('⑫ 강화 UI에는 플레이어에게 필요한 정보만: 성공/실패/파괴 확률·필요 강화석·공격력 변화·강화 버튼 유지',
-          all(w in texts[4] for w in ['성공', '파괴', '필요 강화석', '무기 공격력', '강화하기']) and '확률' in texts[4], texts[4].replace('\n', ' ')[:130])
+    check('⑫ 강화 UI(2단계)에는 플레이어에게 필요한 정보만: 성공/실패/파괴 확률·강화석 필요 수·강화하기 버튼',
+          all(w in texts[4] for w in ['성공 확률', '실패 확률', '파괴 확률', '필요', '강화하기']) and '확률' in texts[4], texts[4].replace('\n', ' ')[:130])
     check('⑫ 교환 UI 1개→3개 표시 유지', '빛나는 전리품 1개' in texts[5] and '강화석 3개' in texts[5])
 
     # ============================================================

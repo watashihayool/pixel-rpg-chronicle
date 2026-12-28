@@ -1,186 +1,226 @@
 {
- "passed": 44,
- "total": 44,
+ "passed": 51,
+ "total": 51,
  "results": [
   [
-   "① 강화석 5종 정의: 일반·정제·희귀·영웅·전설 / 별 1~5",
+   "① 강화석 5종: 일반·정제·희귀·영웅·전설 / 별 1~5 (내부 키 유지)",
    true,
    "(['일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '전설 강화석'], [1, 2, 3, 4, 5])"
   ],
   [
-   "① 무기 별 수(m): BASIC 표시 별 없음(0) 유지 · 강화 규칙상 m=1(★1~★5 모두 사용 가능) / COMMON ▶ 1 · UNCOMMON 2 · RARE 3 · EPIC 4 · LEGEND 5",
+   "① 무기 등급 표 정리: COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5 (BASIC·UNCOMMON 제거, 이름 중복 0)",
    true,
-   "({'grade': 'BASIC', 'stars': 0, 'm': 1}, [True, True, True, True, True], {'BASIC': 1, 'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 4, 'LEGEND': 5})"
+   "{'COMMON': {'name': 'COMMON', 'stars': 1}, 'RARE': {'name': 'RARE', 'stars': 2}, 'EPIC': {'name': 'EPIC', 'stars': 3}, 'LEGEND': {'name': 'LEGEND', 'stars': 4}, 'MYTHIC': {'name': 'MYTHIC', 'stars': 5}}"
   ],
   [
-   "① 합성·분해 규칙 상수: 합성 3개→1개 · 분해 1개→2개 (5개 반환 금지)",
+   "① 기본 무기 막대기 = COMMON ★1 (m=1)",
+   true,
+   "{'grade': 'COMMON', 'stars': 1, 'm': 1}"
+  ],
+  [
+   "② 강화석 1:1 매칭 — 막대기(COMMON ★1)는 일반 강화석(★1)만 가능",
+   true,
+   "[True, False, False, False, False]"
+  ],
+  [
+   "② 1:1 매칭 — ★2(RARE)는 정제만 · ★3(EPIC)는 희귀만 · ★5(MYTHIC)는 전설만",
+   true,
+   "([False, True, False, False, False], [False, False, True, False, False], [False, False, False, False, True])"
+  ],
+  [
+   "①④ 방지권 설정: 무기 파괴 방지권 · 500G · +6~+8 1장 / +9~+11 2장 / +12~+14 3장 / +15~+19 4장 / +20+ 5장 (+1~+5 0장)",
+   true,
+   "[[5, 0], [6, 1], [8, 1], [9, 2], [11, 2], [12, 3], [14, 3], [15, 4], [19, 4], [20, 5], [25, 5], [100, 5]]"
+  ],
+  [
+   "⑥ 합성·분해 규칙 상수 유지: 합성 3→1 · 분해 1→2",
    true,
    "{'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}"
   ],
   [
-   "② 새 게임: 막대기 자동 장착 → 무기 스킬 슬롯이 비어 있지 않음(아이콘·배지 표시)",
+   "새 게임: COMMON ★1 막대기 자동 장착 · 무기 스킬 슬롯 아이콘/배지 표시",
    true,
    "[52, 52]"
   ],
   [
-   "② 맨손(무기 해제): 우하단 무기 스킬 슬롯이 빈칸 프레임 (아이콘·배지 숨김, 빈 테두리, 크기 유지, 라벨 유지)",
+   "① 무기 창: 막대기 등급 COMMON ★ 표기 · 등급 목록 COMMON ★ / RARE ★★ / EPIC ★★★ / LEGEND ★★★★ / MYTHIC ★★★★★",
    true,
-   "{'equipped': None, 'empty': True, 'aria': 'true', 'imgDisplay': 'none', 'imgW': 0, 'badgeDisplay': 'none', 'ovDisplay': 'none', 'txDisplay': 'none', 'w': 52, 'h': 52, 'label': '무기 스킬', 'after': '\"\"'}"
+   "Lv.1 기본 ATK 10 무기 ATK +5 최종 ATK 15 DEF 2 공속 1/초 치명 0% 화상 0% 관통 0% 장착: 막대기 무기 공격력 +5 최종 공격력 15 우클릭 스킬 — 메가 스매시: 전방을 크게 내려찍어 공격력 200% 피해 (모든 적 타격) · 쿨다운 3.5초 보유 무"
   ],
   [
-   "② 맨손 우클릭: 스킬 미발동(쿨타임 0 · 스킬 모션 0 · 이펙트 0 · 토스트 없음)",
+   "맨손(무기 해제): 무기 스킬 슬롯 빈칸 프레임 (아이콘·배지 숨김 · 크기 유지)",
    true,
-   "{'cd': 0, 'anim': 0, 'toast': '', 'fx': 0}"
+   "{'equipped': None, 'empty': True, 'imgDisplay': 'none', 'badgeDisplay': 'none', 'w': 52, 'h': 52}"
   ],
   [
-   "② 맨손 무기 스킬 슬롯 클릭: 미발동·쿨타임 없음·쿨타임 오버레이 없음",
+   "맨손 우클릭·슬롯 클릭: 스킬 미발동(쿨타임 0 · 이펙트 0)",
    true,
-   "{'cd': 0, 'anim': 0, 'toast': '', 'fx': 0, 'ov': 'none'}"
+   "({'cd': 0, 'fx': 0}, {'cd': 0})"
   ],
   [
-   "② 맨손 모바일 스킬 버튼·Engine.skill(): 미발동·쿨타임 없음·안내 토스트 없음",
+   "인벤토리 강화석 5종 슬롯 별 표시: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★",
    true,
-   "({'cd': 0, 'anim': 0, 'toast': ''}, False)"
+   "[('common', '★'), ('uncommon', '★★'), ('rare', '★★★'), ('epic', '★★★★'), ('legend', '★★★★★')]"
   ],
   [
-   "② 무기 재장착: 무기 스킬 슬롯 아이콘·배지 복구",
+   "인벤토리 6열 그리드: 한 줄에 정확히 6칸(데스크톱) · 정사각형 슬롯 축소 · 별/이름 잘림 없음",
    true,
-   "{'empty': False, 'img': 'block', 'badge': 'block'}"
+   "(6, 65, 418, [('common', False, False), ('uncommon', False, False), ('rare', False, False), ('epic', False, False), ('legend', False, False)])"
   ],
   [
-   "② 재장착 후 무기 스킬 슬롯 클릭 → 스킬 발동 + 시계형 쿨타임(conic-gradient · 남은 초 · cooling)",
+   "④ 인벤토리 「강화 보조」 칸에 무기 파괴 방지권 ×2 표시",
    true,
-   "{'cd': 3.333300000000001, 'ov': 'block', 'bg': 'conic-gradient(rgba(10, 8, 18, 0.06) 0deg, rgba(10, 8, 18, 0.06) 17.1deg, rgba(10, 8, 18, 0.86) 17.1deg, rgba(10, 8, 18, 0.86) 360deg)', 'txt': '3.3', 'td': 'flex', 'cooling': True}"
+   "{'qty': '×2', 'name': '무기 파괴 방지권'}"
   ],
   [
-   "③ 인벤토리 강화석 5종 슬롯: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★ 표시",
+   "③ 강화석 툴팁: 영웅 강화석 ★★★★ · 사용 가능 LEGEND ★★★★ 무기 전용 · 보유 · 용도",
    true,
-   "[('common', '★', '1'), ('uncommon', '★★', '2'), ('rare', '★★★', '3'), ('epic', '★★★★', '4'), ('legend', '★★★★★', '5')]"
+   "영웅 강화석 | 강화석 ★★★★ | 별 4개(LEGEND) 무기 전용 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요. | 보유 | ×3 | 사용 가능 | LEGEND ★★★★ 무기 전용 | 용도 | 대장장이에게 무기 강화 재료로 사용"
   ],
   [
-   "③ 인벤토리 슬롯: 별·이름 잘림/넘침 없음 · 정사각형 유지 (데스크톱)",
+   "④ 방지권 툴팁: 이름 · 가격 500 G · 필요 장수(+6~+8 1장 … +20 이상 5장) · 파괴가 일어날 때만 차감",
    true,
-   "[('common', False, True, False, True, 99, 99), ('uncommon', False, True, False, True, 99, 99), ('rare', False, True, False, True, 99, 99), ('epic', False, True, False, True, 99, 99), ('legend', False, True, False, True, 99, 99)]"
+   "무기 파괴 방지권 | 강화 보조 | +6 이상 강화에서 무기가 파괴될 때 대신 사라지고 무기를 지켜 줘요. 강화 단계가 높을수록 더 많이 필요하고, 파괴가 일어날 때만 차감돼요. | 보유 | ×2 | 가격 | 500 G | 필요 장수 | +6~+8 1장 · +9~+11 2장 · +12~"
   ],
   [
-   "③ 강화석 툴팁: 이름·★★★★·사용 가능(별 4개 이하 무기)·보유·용도 표시",
+   "③ 1단계(무기 선택): 맨 위 「장착 중」 막대기 COMMON ★ · 아래 「다른 무기」 · 선택 전 「강화하기」 비활성",
    true,
-   "영웅 강화석 | 강화석 ★★★★ | 별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 3개를 받을 수 있어요. | 보유 | ×4 | 사용 가능 | 별 4개 이하 무기 | 용도 | 대장장이에게 무기 강화 재료로 사용 | 단축"
+   "{'step': 'select', 'txt': '무기 강화\\n빛나는 전리품 교환\\n강화석 합성·분해\\n강화할 무기 선택\\n장착 중\\n막대기 장착 중\\nCOMMON ★ · 공격력 +5\\n다른 무기\\n다른 무기가 없어요.\\n강화하기', 'picks': [{'name': '막대기 장착 중', 'sub': 'COMMON ★ · 공격력 +5', 'on': False}], 'groups': ['장착 중', '다른 무기'], 'goDis': True}"
   ],
   [
-   "③ 강화 UI: 강화석 5종 목록(별 표시) + 기본 선택 = 보유 중 사용 가능한 가장 낮은 별(정제 ★★) · 일반(×0)은 비활성",
+   "③ 무기 클릭 → 선택 표시 + 「강화하기」 활성",
    true,
-   "[('common', '★', '×0 / 1개', False, True), ('uncommon', '★★', '×3', True, False), ('rare', '★★★', '×0 / 1개', False, True), ('epic', '★★★★', '×0 / 1개', False, True), ('legend', '★★★★★', '×0 / 1개', False, True)]"
+   "{'on': True, 'goDis': False}"
   ],
   [
-   "③ 강화 UI: 요약에 선택한 강화석(정제 강화석 ★★ 1개) · 성공/실패/파괴 확률 · 필요 강화석 표시",
+   "③ 2단계(강화 실행): 무기 +0→+1 · 확률 3칸(성공/실패/파괴) · 강화하기 버튼 · 뒤로가기",
    true,
-   "무기 강화 빛나는 전리품 교환 강화석 합성·분해 강화할 무기 막대기 (장착) 사용할 강화석 일반 강화석 ★ ×0 / 1개 정제 강화석 ★★ ×3 희귀 강화석 ★★★ ×0 / 1개 영웅 강화석 ★★★★ ×0 / 1개 전설 강화석 ★★★★★ ×0 / 1개 대상: 막대기 → +1 등급 BASIC 성공 확률 1"
+   "['성공 확률 100%', '실패 확률 0%', '파괴 확률 0%']"
   ],
   [
-   "③ 일반(★1) 막대기 + 정제(★2) 강화석 실제 강화 성공: +1 · 정제 3→2 차감 · 일반 0 유지 · 무기 ATK 5→5.5 · 최종 ATK 15→15.5",
+   "② 2단계 강화석: 일반 ★만 활성/선택 · 나머지 4종은 비활성 + \"등급 불일치\"",
    true,
-   "(1, {'common': 0, 'uncommon': 3, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 0, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}, 5.5, 15.5)"
+   "[('common', True, False, '사용 가능'), ('uncommon', False, True, '등급 불일치'), ('rare', False, True, '등급 불일치'), ('epic', False, True, '등급 불일치'), ('legend', False, True, '등급 불일치')]"
   ],
   [
-   "③ 강화 성공 로그에 사용한 강화석 표시",
+   "③ 2단계 강화석 요약: 일반 강화석 ★ ×3 / 필요 1개 · +1은 파괴 0% → 방지권 토글 없음",
    true,
-   "★ +1 강화 성공! — 정제 강화석 1개 사용"
+   "('일반 강화석 ★ ×3 / 필요 1개', None)"
   ],
   [
-   "③ 일반 강화석 10개 지급 후(+2, 필요 2개): 일반·정제 모두 선택 가능 · 엔진 기본 선택 규칙은 보유 중 가장 낮은 별 일반(★) — 현재 선택(정제)은 유지",
+   "③ 뒤로가기 버튼 → 1단계 무기 선택으로 복귀",
    true,
-   "([{'key': 'common', 'on': False, 'disabled': False, 'have': '×10'}, {'key': 'uncommon', 'on': True, 'disabled': False, 'have': '×2'}, {'key': 'rare', 'on': False, 'disabled': True, 'have': '×0 / 2개'}, {'key': 'epic', 'on': False, 'disabled': True, 'have': '×0 / 2개'}, {'key': 'legend', 'on': False, 'disabled': True, 'have': '×0 / 2개'}], 'common')"
+   ""
   ],
   [
-   "③ 강화석 목록에서 일반 강화석을 직접 선택 → 선택 표시 전환",
+   "② 엔진: COMMON ★1 막대기에 정제·희귀·영웅·전설 강화석 직접 호출 → 전부 거부(star) · 차감 0",
    true,
-   "True"
+   "({'ok': False, 'reason': 'star', 'stone': 'uncommon', 'stoneStar': 2, 'needStar': 1}, {'common': 3, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 3, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
   ],
   [
-   "③ 직접 선택한 일반(★1) 강화석으로 +2 성공: 일반 10→8 (필요 2개) · 정제 2 유지 · 무기 ATK 6.0 (+30% = 6.5? → +2 = 5×1.3=6.5)",
+   "⑤ 강화 시도 연출(약 0.8초): anim-attempt · 망치 표시 · 버튼 비활성 「강화 중…」",
    true,
-   "(2, {'common': 10, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 8, 'uncommon': 2, 'rare': 0, 'epic': 0, 'legend': 0}, 6.5)"
+   "{'anim': 'attempt', 'cls': 'enh2-stage anim-attempt', 'btnDis': True, 'btnTxt': '강화 중…', 'banner': '강화 중…', 'hammerOpacity': '0.806815', 'stonesNow': 2}"
   ],
   [
-   "③ 선택 강화석을 다 쓴 뒤 다시 열면: 보유 중인 사용 가능한 가장 낮은 별(정제) 자동 선택 · 강화 버튼 활성",
+   "⑤ 성공 연출: anim-success · 황금 섬광(fx) · 별/반짝임 파티클 · 상승 바운스 · 「강화 성공! +1」",
    true,
-   "{'key': 'uncommon', 'btnDis': False}"
+   "강화 성공! +1 — 일반 강화석 1개 사용"
   ],
   [
-   "③ ★2 무기(UNCOMMON, m=2): ★1 일반 강화석은 비활성 + \"별 부족\" 표시 · ★2 정제 이상만 선택 가능",
+   "강화 성공 결과: +1 · 일반 강화석 3→2 · 무기 ATK 5→5.5 · 최종 ATK 15→15.5",
    true,
-   "({'key': 'common', 'on': False, 'disabled': True, 'have': '별 부족'}, {'key': 'uncommon', 'on': True, 'disabled': False, 'have': '×8'})"
+   "(1, 2, 5.5, 15.5)"
   ],
   [
-   "③ ★2 무기에 ★1 강화석 엔진 직접 호출 → 거부(star) · 강화석 차감 0 · 단계 유지",
+   "⑤ 중복 클릭 차단: 시도 연출 중 두 번째 클릭은 무시(+1 · 강화석 1회만 차감)",
    true,
-   "({'ok': False, 'reason': 'star', 'stone': 'common', 'stoneStar': 1, 'needStar': 2}, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0})"
+   "{'enh': 1, 'stones': 2}"
   ],
   [
-   "③ ★2 무기(m=2) + ★2 정제 강화석(n=2, m=n) 강화 성공: +1 · 정제 5→3 (계수 2 → 필요 2개) · 공격력 12→13.2",
+   "③ 성공 후 2단계 유지 · 다음 목표 +1 막대기 → +2 · 배너에 사용 강화석 표시",
    true,
-   "(1, {'common': 10, 'uncommon': 8, 'rare': 0, 'epic': 0, 'legend': 0}, {'common': 10, 'uncommon': 6, 'rare': 0, 'epic': 0, 'legend': 0}, 13.200000000000001)"
+   "강화 성공! +1 — 일반 강화석 1개 사용"
   ],
   [
-   "④ 강화석 합성·분해 탭: 5종 행 + 별 표시 · 일반은 합성만 / 전설은 분해만 / 중간 3종은 둘 다",
+   "⑤ 실패 연출: anim-fail · 좌우 흔들림(enhShakeSoft) · 회색 연기(enhSmokeUp) · 「강화 실패...」",
    true,
-   "[('common', {'dis': False, 'txt': '합성 3개→1개'}, None), ('uncommon', {'dis': False, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('rare', {'dis': False, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('epic', {'dis': True, 'txt': '합성 3개→1개'}, {'dis': False, 'txt': '분해 1개→2개'}), ('legend', None, {'dis': False, 'txt': '분해 1개→2개'})]"
+   "강화 실패... 단계 유지 — 일반 강화석 2개 사용"
   ],
   [
-   "④ 버튼 문구: 합성 3개→1개 · 분해 1개→2개 (설명 문구 없이 간결)",
+   "강화 실패 결과: 단계 유지(+1) · 강화석만 소모(2→0, 필요 2개)",
    true,
-   "('합성 3개→1개', '분해 1개→2개')"
+   "(1, {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0})"
   ],
   [
-   "④ 초기 상태(일반 6 · 정제 5 · 희귀 3 · 영웅 2 · 전설 1): 보유 부족 버튼 비활성 (영웅 2<3 합성 불가 · 희귀 3은 합성 가능)",
+   "④ +6→+7(파괴 2.95%): 방지권 토글 표시 · 0장 보유 → 비활성 + \"방지권 부족\"",
    true,
-   "[('common', False, None), ('uncommon', False, False), ('rare', False, False), ('epic', True, False), ('legend', None, False)]"
+   "{'txt': '무기 파괴 방지권 필요 1장 · 보유 0장 (방지권 부족)', 'lack': True, 'dis': True, 'head': '+6 막대기 → +7', 'pd': '파괴 확률\\n2.95%'}"
   ],
   [
-   "④ 합성: 일반 강화석 3개 → 정제 강화석 1개 (일반 6→3 · 정제 5→6)",
+   "④ 방지권 0장에서 보호 강화 엔진 직접 호출 → 거부(protect) · 강화석 유지",
+   true,
+   "{'ok': False, 'reason': 'protect', 'need': 1, 'have': 0}"
+  ],
+  [
+   "⑤ 파괴 연출: anim-destroy · 강한 흔들림(enhShakeHard) · 붉은 섬광 · 파편 폭발(enhShardFly) · 「무기 파괴!」",
+   true,
+   "무기 파괴! — 일반 강화석 9개 사용"
+  ],
+  [
+   "파괴 결과: 무기 소멸 · 장착 해제 · 강화석 50→41(필요 9개) · 파괴 연출 뒤 1단계로 복귀",
+   true,
+   "(0, 41)"
+  ],
+  [
+   "④ 방지권 2장 보유(+6→+7, 필요 1장): 토글 활성 · \"필요 1장 · 보유 2장\"",
+   true,
+   "{'txt': '무기 파괴 방지권 필요 1장 · 보유 2장', 'lack': False, 'dis': False, 'checked': False}"
+  ],
+  [
+   "④ 방지권 사용 토글 체크 → 보호 상태",
+   true,
+   ""
+  ],
+  [
+   "⑤ 파괴 방지 연출: anim-protected · 파란 방패 고리(enhShieldRing) · 푸른 빛 반짝임 · 「파괴 방지!」",
+   true,
+   "파괴 방지! 방지권 1장으로 무기를 지켰어요 — 일반 강화석 9개 사용"
+  ],
+  [
+   "④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · 방지권 2→1 차감 · 강화석 90→81 차감 · 「파괴 방지!」 배너",
+   true,
+   "(6, 1, 81)"
+  ],
+  [
+   "④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 방지권 1장 유지 · 실패 뒤에도 1장 유지",
+   true,
+   "(1, 1)"
+  ],
+  [
+   "④ +10→+11(필요 2장) 방지권 1장: 비활성 + \"방지권 부족\" 표시",
+   true,
+   "{'txt': '무기 파괴 방지권 필요 2장 · 보유 1장 (방지권 부족)', 'dis': True, 'head': '+10 막대기 → +11'}"
+  ],
+  [
+   "④ +11 파괴 방지: 방지권 2장 차감(2→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)",
+   true,
+   "(1, 10, 0, 180)"
+  ],
+  [
+   "⑥ 합성·분해 탭: 5종 행 · 일반은 합성만 / 전설은 분해만 / 중간 3종 둘 다 · 버튼 「합성 3개→1개」「분해 1개→2개」",
+   true,
+   "[('common', '합성 3개→1개', None), ('uncommon', '합성 3개→1개', '분해 1개→2개'), ('rare', '합성 3개→1개', '분해 1개→2개'), ('epic', '합성 3개→1개', '분해 1개→2개'), ('legend', None, '분해 1개→2개')]"
+  ],
+  [
+   "⑥ 합성: 일반 3 → 정제 1 (6→3 · 5→6)",
    true,
    "({'common': 6, 'uncommon': 5, 'rare': 3, 'epic': 2, 'legend': 1}, {'common': 3, 'uncommon': 6, 'rare': 3, 'epic': 2, 'legend': 1})"
   ],
   [
-   "④ 합성 성공 토스트 표시",
-   true,
-   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 3개 → 정제 강화석 1개"
-  ],
-  [
-   "④ 일반 2개: 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음",
-   true,
-   "(True, {'ok': False, 'reason': 'stones', 'need': 3, 'stone': 'common'})"
-  ],
-  [
-   "④ 경계: 전설(최상) 합성 불가 · 일반(최하) 분해 불가",
-   true,
-   "{'up': {'ok': False, 'reason': 'stone'}, 'down': {'ok': False, 'reason': 'stone'}}"
-  ],
-  [
-   "④ 분해: 정제 강화석 1개 → 일반 강화석 2개 (5개 아님!)",
+   "⑥ 분해: 정제 1 → 일반 2",
    true,
    "{'common': 2, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
-  ],
-  [
-   "④ 분해 성공 토스트 표시 (1개 → 2개)",
-   true,
-   "메인 퀘스트 완료: 「초록샘 마을」 → 다음 「수상한 슬라임」 · 보상: 일반 강화석 3개 | 초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭) | 일반 강화석 3개 → 정제 강화석 1개 | 정제 강화석 1개 → 일반 강화석 2개"
-  ],
-  [
-   "④ 정제 0개: 분해 버튼 비활성 · 엔진 분해 거부(stones) · 일반 2개 유지",
-   true,
-   "(True, {'ok': False, 'reason': 'stones', 'need': 1, 'stone': 'uncommon'})"
-  ],
-  [
-   "④ 왕복 검증: 일반 3 → 합성(정제 1) → 분해(일반 2) = 일반 2개 (이득 없음 · 5개 반환 금지)",
-   true,
-   "{'common': 2, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 0}"
-  ],
-  [
-   "④ 영웅 3 → 전설 1 합성 · 전설 1 → 영웅 2 분해 (모든 단계 동일 규칙)",
-   true,
-   "{'a': {'ok': True, 'from': 'epic', 'to': 'legend', 'used': 3, 'got': 1}, 'mid': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 0, 'legend': 1}, 'b': {'ok': True, 'from': 'legend', 'to': 'epic', 'used': 1, 'got': 2}, 'stones': {'common': 0, 'uncommon': 0, 'rare': 0, 'epic': 2, 'legend': 0}}"
   ],
   [
    "데스크톱 콘솔 에러 0건",
@@ -193,35 +233,30 @@
    "[]"
   ],
   [
-   "⑤ 모바일: 맨손 무기 스킬 슬롯 빈칸 (아이콘 숨김 · 크기 유지 · 화면 안)",
+   "모바일 인벤토리: 4열 그리드 · 강화석 5종 별 표시 · 잘림/넘침 0 · 방지권 슬롯 표시",
    true,
-   "{'empty': True, 'imgDisplay': 'none', 'w': 46, 'h': 46, 'right': 382, 'bottom': 704, 'vw': 390, 'vh': 844}"
+   "(4, [('common', False, False), ('uncommon', False, False), ('rare', False, False), ('epic', False, False), ('legend', False, False)])"
   ],
   [
-   "⑤ 모바일 인벤토리 강화석 5종 별 표시: 잘림·넘침 없음 · 슬롯 안 · 화면 안",
+   "모바일 1단계: 무기 선택 카드 + 강화하기 버튼 · 가로 넘침 0",
    true,
-   "[('common', '★', False, True, False, True), ('uncommon', '★★', False, True, False, True), ('rare', '★★★', False, True, False, True), ('epic', '★★★★', False, True, False, True), ('legend', '★★★★★', False, True, False, True)]"
+   "{'step': True, 'picks': 1, 'overflow': False}"
   ],
   [
-   "⑤ 모바일 강화 UI: 강화석 5종 별·이름·보유 한 줄 유지 · 잘림/가로 넘침 0 · 버튼 화면 안",
+   "모바일 2단계: 강화석 5종 버튼(등급 불일치 4종 비활성) 잘림/넘침 0 · 강화하기 버튼 화면 안",
    true,
-   "([{'key': 'common', 'stars': '★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'uncommon', 'stars': '★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'rare', 'stars': '★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'epic', 'stars': '★★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}, {'key': 'legend', 'stars': '★★★★★', 'inView': True, 'nameClipped': False, 'starClipped': False, 'haveClipped': False, 'sameLine': True, 'w': 342}], False, True)"
+   "([{'k': 'common', 'dis': False, 'tag': '사용 가능', 'tagClip': False, 'inBox': True}, {'k': 'uncommon', 'dis': True, 'tag': '등급 불일치', 'tagClip': False, 'inBox': True}, {'k': 'rare', 'dis': True, 'tag': '등급 불일치', 'tagClip': False, 'inBox': True}, {'k': 'epic', 'dis': True, 'tag': '등급 불일치', 'tagClip': False, 'inBox': True}, {'k': 'legend', 'dis': True, 'tag': '등급 불일치', 'tagClip': False, 'inBox': True}], False, True)"
   ],
   [
-   "⑤ 모바일 합성·분해: 5행 + 합성/분해 버튼(3개→1개 / 1개→2개) 화면 안 · 글자 잘림/겹침 0",
+   "모바일 방지권 토글: 필요 1장 · 보유 2장 표시 · 잘림/넘침 0",
    true,
-   "[('common', True, False, [('합성 3개→1개', False, True)]), ('uncommon', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('rare', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('epic', True, False, [('합성 3개→1개', False, True), ('분해 1개→2개', False, True)]), ('legend', True, False, [('분해 1개→2개', False, True)])]"
+   "{'txt': '무기 파괴 방지권 필요 1장 · 보유 2장', 'inBox': True, 'clipped': False, 'overflowX': False}"
   ],
   [
-   "⑤ 모바일 합성 버튼 탭: 일반 3 → 정제 1",
-   true,
-   "{'common': 0, 'uncommon': 1, 'rare': 0, 'epic': 0, 'legend': 0}"
-  ],
-  [
-   "⑤ 모바일 콘솔 에러 0 · 실패 요청 0",
+   "모바일 콘솔 에러 0 · 실패 요청 0",
    true,
    "([], [])"
   ]
  ],
- "time": "2026-12-28 15:00:17"
+ "time": "2026-12-28 15:38:29"
 }

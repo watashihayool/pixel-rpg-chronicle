@@ -174,6 +174,28 @@
     }
   }
 
+  /* ---------- 보스 리스폰 카운트다운 (보스방 맵 가운데) ---------- */
+  function mmss(ms) {
+    const rem = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(rem / 60), sec = rem % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function drawBossRespawnCountdown(king, now, camX) {
+    if (!king || king.phase !== 1 || king.alive || !(king.respawnAt > 0)) return;
+    const left = king.respawnAt - now;
+    const cx = Math.round(CFG.MAPS.boss.w / 2 - camX);
+    const bw = 112, bh = 66, by = 86;
+    tg.fillStyle = 'rgba(18,14,28,0.82)';
+    tg.fillRect(cx - bw / 2, by, bw, bh);
+    tg.strokeStyle = '#ffd94a'; tg.lineWidth = 1.6;
+    tg.strokeRect(cx - bw / 2 + 0.8, by + 0.8, bw - 1.6, bh - 1.6);
+    const urgent = left <= 10000;
+    const pulse = urgent && (Math.floor(now / 250) % 2 === 0);
+    textOut('리스폰까지', cx, by + 13, 8.8, '#ffd94a', 'center', true);
+    textOut('남은 시간', cx, by + 27, 7.8, '#fff6d8', 'center', true);
+    textOut(mmss(left), cx, by + 48, 19, pulse ? '#ffcf6a' : '#ffffff', 'center', true);
+  }
+
   /* ---------- 타이틀 장면 ---------- */
   function drawTitle(t) {
     Art.drawSky(g, null, t, 'meadow');
@@ -422,6 +444,8 @@
       textOut(f.text, x, y, f.size || 7, f.color, 'center', true);
       tg.globalAlpha = 1;
     });
+    // 보스(킹 슬라임) 리스폰 카운트다운 — 보스방 맵 가운데
+    if (mapId === 'boss') drawBossRespawnCountdown(rt.king, now, camX);
     tg.setTransform(1, 0, 0, 1, 0, 0);
   }
 
@@ -457,6 +481,13 @@
       Art.drawItemIcon(cx, key, 0, 0, 1);
       iconCache[key] = c.toDataURL();
       return iconCache[key];
+    },
+    debugCountdown: function () {
+      const E = global.SL.Engine, k = E.rt.king, st = E.getState();
+      if (!st || st.player.map !== 'boss' || !k) return null;
+      if (k.phase !== 1 || k.alive || !(k.respawnAt > 0)) return null;
+      const left = k.respawnAt - Date.now();
+      return { text: mmss(left), lines: ['리스폰까지', '남은 시간', mmss(left)], leftMs: left, cx: Math.round(CFG.MAPS.boss.w / 2 - Math.round(E.rt.cam.x)), y: 86, bw: 112, bh: 66 };
     },
   };
 })(window);

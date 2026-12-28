@@ -46,8 +46,10 @@
 - EXP: 그린 3 · 옐로우 6 · 레드 15 · 킹 100(2페이즈 완료 시) · 분열체 0 · 블랙 3종 0.
 
 ## 6. 무기 시스템
-- `CFG.GRADES` — BASIC(0★) · COMMON(1★, 일반 강화석, 계수 1) · UNCOMMON(2★, 정제, 2) · RARE(3★, 희귀, 3) · EPIC(4★, 영웅, 5) · LEGEND(5★, 전설, 8). 상위 등급은 상수/구조만 있고 획득 수단 없음(무기 뽑기권 보류).
-- `CFG.WEAPONS.STICK` — BASIC · atk +5 · 가격 PROVISIONAL · 강화 가능 · 고유 스킬 `STICK_SKILL` · 추가 능력 `PROVISIONAL.STICK_ADVANCED_STATS`(전부 0, 미정).
+- `CFG.GRADES`(2026-12-28 5차) — COMMON(1★, 일반 강화석, 계수 1) · RARE(2★, 정제, 2) · EPIC(3★, 희귀, 3) · LEGEND(4★, 영웅, 5) · MYTHIC(5★, 전설, 8). BASIC 없음 · UNCOMMON은 이름을 RARE로 바꾸고 기존 RARE와 겹치지 않게 위 등급 이름을 한 칸씩 올림. 상위 등급은 상수/구조만 있고 획득 수단 없음(무기 뽑기권 보류).
+- `CFG.WEAPONS.STICK` — COMMON ★1 · atk +5 · 가격 PROVISIONAL · 강화 가능 · 고유 스킬 `STICK_SKILL` · 추가 능력 `PROVISIONAL.STICK_ADVANCED_STATS`(전부 0, 미정).
+- **강화석 1:1 매칭**: `canEnhanceWith(def, stone)` = `stone.stars === weaponStars(def)` — 일반 ★1은 COMMON ★1 전용, 정제 ★2는 RARE ★2 전용, 희귀 ★3은 EPIC ★3, 영웅 ★4는 LEGEND ★4, 전설 ★5는 MYTHIC ★5 전용. 엔진은 `m !== n`이면 `reason:'star'`로 거부.
+- **무기 파괴 방지권(`CFG.PROTECT`, `CFG.ITEMS.protect`)**: 500 G · 무기 상인 무제한 판매. `need(n)` = +1~+5 0장 · +6~+8 1장 · +9~+11 2장 · +12~+14 3장 · +15~+19 4장 · +20+ 5장. 파괴 구간 굴림에서 보호 중이면 `result:'protected'`(무기 단계 유지 · 필요 장수만 차감 · 성공/실패 시 미차감).
 - `playerStats()` — 최종 ATK = 레벨 ATK + `Enhance.weaponAtk(5, enh)`. 추가 능력은 `Enhance.bonusStat(기본값, enh, 확률형여부)`로 강화 반영.
 - `dealDamage()` — 치명타 확률 굴림 시 ×1.5, 방어력 관통은 `몬스터DEF × (1 − 관통%/100)` 만큼 무시(몬스터 DEF는 기획서상 없어 0), 화상 확률 성공 시 3초간 초당 최종 ATK 5% 지속 피해(`tickBurn`, 0.5초 단위).
 
@@ -66,11 +68,12 @@
 
 - 굴림은 `roll = Math.random()*100`. `roll < Ps` 성공(+1) · `roll < Ps+Pd` 파괴(무기 삭제·장착 해제) · 그 외 실패(유지). 강화석은 세 결과 모두 소모. `Ps/Pd/Pf`는 버림 전 정밀값으로 판정합니다.
 - 키스톤을 막기 위해 단계 제한은 없습니다.
-- UI(대장장이 패널)는 다음 단계 n의 성공/실패/파괴 확률(`fixed2`), 공격력 변화(`+n → +n+1`), 누적 증가율, 필요/보유 강화석, 결과 로그를 표시합니다. 강화는 대장장이 곁(52px)에서만 실행됩니다.
-- BASIC 막대기의 강화석 종류/계수는 미정이므로 `PROVISIONAL.BASIC_ENHANCE_STONE='common'`, `BASIC_ENHANCE_COEFF=1`로 분리하고 UI에 "임시 설정(기획서 12절)"이라 표기.
+- UI(대장장이 패널)는 2단계입니다(2026-12-28 5차): ① 무기 선택(장착 중 / 다른 무기 → 클릭 → 강화하기) → ② 강화 실행(성공/실패/파괴 확률 3칸 · 같은 별 강화석(다른 별은 `등급 불일치` 비활성) · +6 이상 방지권 토글 · 강화하기 · 뒤로가기). 강화하기를 누르면 약 0.8초 시도 연출(중복 클릭 차단) 후 성공/실패/파괴/파괴 방지 연출이 각각 다르게 재생됩니다. 강화는 대장장이 곁(52px)에서만 실행됩니다.
+- 막대기의 강화석 종류/계수는 미정이므로 `PROVISIONAL.STICK_ENHANCE_STONE='common'`, `STICK_ENHANCE_COEFF=1`로 분리.
 
 ## 8. 아이템·재화
-- `CFG.ITEMS` — slime_green(3G) · slime_yellow(6G) · slime_red(15G) · slime_black(임시 100G, `protectedMin:1`) · shiny_*(30/60/150/1000G, `shiny:true`, `stone` 매핑).
+- `CFG.ITEMS` — slime_green(3G) · slime_yellow(6G) · slime_red(15G) · slime_black(임시 100G, `protectedMin:1`) · shiny_*(30/60/150/1000G, `shiny:true`, `stone` 매핑) · protect(무기 파괴 방지권 500G, `noSell`).
+- **강화석 확정 드랍(5차)**: 그린 일반 1 · 옐로우 일반 2 · 레드(분열체 4마리 전멸 시 1회) 일반 3 · 킹 정제 1. 2페이즈 블랙 3종은 강화석 없음.
 - 5% 빛나는 전리품: `grantKillRewards()`에서 `Math.random() < 0.05` → `addItem(ITEMS[drop].shinyDrop, 1)`. 분열체는 `grantKillRewards`를 타지 않아 판정 없음(원본 사이클 완료 시 1회). 킹은 완전 처치 시 1회.
 - 판매: `Engine.sellItem(key, qty)` — `itemSellable()`은 보호 수량(`protectedMin`)을 뺀 초과분만 허용(칠흑빛 점액 최소 1개 보호). 빛나는 전리품은 일반 판매가 ×10(30/60/150/1000G).
 - 교환: `Engine.exchangeShiny(key)` — **빛나는 전리품 1개(`PROVISIONAL.SHINY_EXCHANGE_INPUT`) 소모 → `SHINY_STONE_FAMILY[key]` 강화석 10개(`SHINY_EXCHANGE_STONES`) 지급**. 교환과 판매는 같은 재고를 나눠 쓰므로 1개당 둘 중 하나만 선택 가능.
@@ -94,3 +97,11 @@
 
 ## 13. 방향성 체크
 사냥(고정 위치 개체·개별 리스폰) · 성장(레벨·무기 구매·무한 강화) · 수집(점액·빛나는 전리품·강화석·무기) · 탐험(사냥터 4곳+마을, 이전보다 강한 몬스터·보스)의 네 축을 그대로 구현.
+
+
+## 9. 보스·연출 메모 (2026-12-28 5차)
+- 킹 슬라임 점프: `compress(0.45s) → leap(0.7s, 도약 300px — 화면 위쪽 밖으로 완전히 사라짐) → mark(1.15s, targetX=플레이어 위치 고정 · 반폭 46px 빨간 사각 바운더리 아래에서 차오름) → fall(중력 1700, 바운더리 안이면 52 피해) → shock(반경 92 충격파)`.
+- 보스 리스폰 카운트다운: 보스방(`mapId==='boss'`)에서 `king.phase===1 && !alive && respawnAt>0`일 때 맵 가운데(x=336, world) 패널에 `리스폰까지 / 남은 시간 / M:SS`(ceil 기준, 5:00 → 4:59 → … → 0:00). 리스폰되면 사라짐.
+- 일반 몬스터는 리스폰·재등장 텍스트를 띄우지 않는다.
+- 충격파 fx는 `owner`(몬스터 id / 'king')를 가지며 처치·중단·맵 이탈 시 `clearFx(owner)`로 즉시 제거. 레드 점프는 `jumpFromX → targetX` 보간이라 넉백 중에도 예고한 위치에 정확히 착지한다.
+- 인벤토리: 데스크톱 `.inv-grid` 6열(`repeat(6, minmax(0,1fr))`), 모바일 4열.
