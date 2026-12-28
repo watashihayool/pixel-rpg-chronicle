@@ -24,9 +24,11 @@
   const P = {
     x: 70, y: GY, vx: 0, vy: 0, w: 12, h: 20,
     facing: 1, onGround: true,
-    attackCd: 0, skillCd: 0, potionCd: 0,
+    attackCd: 0, skillCd: 0, potionCd: 0, capsuleCd: 0,
     attackAnim: 0, skillAnim: 0, hurtAnim: 0,
     knockT: 0, invulnUntil: 0, animT: 0, moving: false,
+    // 2026-12-29 라운드 13: 화면 이탈 무적 보호막 · 신속 물약 버프
+    shieldUntil: 0, away: false, speedUntil: 0,
   };
 
   /* 런타임 */
@@ -53,7 +55,10 @@
     worldPubSeen: {},      // 공유 월드 상태 마지막 발행 JSON (변경분만 발행)
     death: null,           // 사망 연출 상태 { phase, t, total, motionTotal, lost, lostText }
     reviveT: 0,            // 부활 모션 남은 시간
-    cutscene: null,        // 보스 페이즈 전환 컷신 상태 { kind: 'p1to2'|'p2to3', t, total } (라운드 12)
+    cutscene: null,        // 보스 페이즈 전환 컷신 상태 { kind: 'p1to2'|'p2to3', t, total } (라운드 12 · 3초)
+    snoozeEvent: false,    // 포탈지기 스누즈가 포탈을 막고 대화 중 (라운드 13)
+    snoozeArmed: true,     // 스누즈 이벤트 재발동 가능
+    snoozeStand: false,    // 스누즈가 일어선 상태 (연출)
   };
   // 사망·부활 상수 (2026-12-28 6차 추가 요청)
   const DEATH = {
@@ -241,47 +246,58 @@
   }
   function shardDefForType(type) { return type === 'b_red' ? CFG.MONSTERS.b_shard : CFG.MONSTERS.shard; }
 
+  function newQuestState() {
+    return {
+      main: 0,
+      mainDone: CFG.MAIN_QUESTS.map(function () { return false; }),
+      mainProg: CFG.MAIN_QUESTS.map(function () { return 0; }),
+      subs: CFG.SUB_QUESTS.reduce(function (o, q) { o[q.id] = 'locked'; return o; }, {}),
+    };
+  }
+
   function newGame() {
     state = {
       version: CFG.VERSION,
+      questVersion: CFG.SAVE_QUEST_VERSION,
       createdAt: Date.now(),
-      player: { lv: 1, exp: 0, hp: CFG.PLAYER.baseHp, gold: 0, potions: 0, map: 'town', x: 70, facing: 1, equippedUid: null },
+      player: {
+        lv: 1, exp: 0, hp: CFG.PLAYER.baseHp, gold: 0, potions: 0, map: 'town', x: 70, facing: 1, equippedUid: null,
+        armor: { head: null, body: null, legs: null, feet: null }, title: null,
+      },
       items: {}, stones: { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 },
-      weapons: [], nextUid: 1,
+      weapons: [], armors: [], nextUid: 1,
+      titles: [],
       quickSlots: [null, null, null],
       monsters: freshMonsters(),
       king: { phase: 1, alive: true, hp: CFG.MONSTERS.king.hp, respawnAt: 0 },
-      quests: {
-        main: 0, mainDone: [false, false, false, false],
-        subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' },
-        subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 },
+      quests: newQuestState(),
+      flags: {
+        visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false,
+        diedOnce: false, scrollBoughtOnce: false, sylviaIntro1: false, sylviaIntro2: false, guardShown: false,
       },
-      flags: { visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, starterStick: true },
-      stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0 },
+      stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 },
       settings: { mute: false },
     };
     Object.keys(CFG.ITEMS).forEach(function (k) { state.items[k] = 0; });
-    // ① COMMON ★1 막대기(STICK) 1개 무료 지급 + 자동 장착 (상점 무제한 구매는 그대로 유지)
-    const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
-    state.weapons.push(starter);
-    state.player.equippedUid = starter.uid;
+    // 2026-12-29 라운드 13: 막대기 ★ 는 메인 퀘스트 1 「마커스에게 말을 걸어보자!」 보상으로 지급된다 (기본 지급 없음)
     resetRuntime();
     buildRuntimes();
     P.hp = CFG.PLAYER.baseHp;
     enterMap('town', 70, { silent: true, facing: 1 });
-    completeMain(0);
     save();
   }
 
   function resetRuntime() {
     P.vx = 0; P.vy = 0; P.facing = 1; P.onGround = true;
-    P.attackCd = 0; P.skillCd = 0; P.potionCd = 0;
+    P.attackCd = 0; P.skillCd = 0; P.potionCd = 0; P.capsuleCd = 0;
     P.attackAnim = 0; P.skillAnim = 0; P.hurtAnim = 0; P.knockT = 0; P.invulnUntil = 0;
+    P.shieldUntil = 0; P.away = false; P.speedUntil = 0;
     rt.projectiles.length = 0; rt.fx.length = 0; rt.floats.length = 0;
     rt.input.left = false; rt.input.right = false; rt.jumpReq = false;
     rt.hitstop = 0; rt.bubble = null; rt.townHealAcc = 0;
     rt.occ = {}; rt.occInit = false; rt.bossDispawnAt = 0;
     rt.cutscene = null;
+    rt.snoozeEvent = false; rt.snoozeArmed = true; rt.snoozeStand = false;
   }
 
   /* ---------- 런타임 생성 ---------- */
@@ -445,27 +461,38 @@
       return validQuickId(id) ? id : null;
     });
     state.weapons = Array.isArray(state.weapons) ? state.weapons : [];
-    state.nextUid = state.nextUid || (state.weapons.reduce(function (m, w) { return Math.max(m, w.uid || 0); }, 0) + 1);
+    state.armors = Array.isArray(state.armors) ? state.armors : [];
+    state.nextUid = state.nextUid || 1;
+    state.weapons.forEach(function (w) { state.nextUid = Math.max(state.nextUid, (w.uid || 0) + 1); });
+    state.armors.forEach(function (a) { state.nextUid = Math.max(state.nextUid, (a.uid || 0) + 1); });
+    state.player.armor = Object.assign({ head: null, body: null, legs: null, feet: null }, state.player.armor || {});
+    // 장착 중인 보호구가 없어진 경우 정리
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
+      const uid = state.player.armor[sl];
+      if (uid != null && !state.armors.some(function (a) { return a.uid === uid && CFG.ARMORS[a.defId] && CFG.ARMORS[a.defId].slot === sl; })) state.player.armor[sl] = null;
+    });
+    state.titles = Array.isArray(state.titles) ? state.titles.filter(function (t) { return !!CFG.TITLES[t]; }) : [];
+    if (state.player.title && state.titles.indexOf(state.player.title) < 0) state.player.title = state.titles[0] || null;
     if (!state.monsters) state.monsters = freshMonsters();
     if (!state.king) state.king = { phase: 1, alive: true, hp: CFG.MONSTERS.king.hp, respawnAt: 0 };
-    state.quests = Object.assign({ main: 0, mainDone: [false, false, false, false], subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' }, subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 } }, state.quests || {});
-    state.quests.mainDone = Array.isArray(state.quests.mainDone) ? state.quests.mainDone.slice(0, CFG.MAIN_QUESTS.length) : [];
-    while (state.quests.mainDone.length < CFG.MAIN_QUESTS.length) state.quests.mainDone.push(false);
-    state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
-    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, starterStick: false }, state.flags || {});
-    // 12.28: 구 세이브에서 봉인된 길이 이미 열려 있던 경우(pathOpen) 경호원 통과 해금도 유지된다
+    // 2026-12-29 라운드 13: 기존 메인/서브 퀘스트 삭제 → 새 퀘스트(메인 11 + 서브 2)로 깔끔히 교체
+    if (state.questVersion !== CFG.SAVE_QUEST_VERSION) {
+      state.quests = newQuestState();
+      state.questVersion = CFG.SAVE_QUEST_VERSION;
+    } else {
+      const nq = newQuestState();
+      const old = state.quests || {};
+      state.quests = nq;
+      state.quests.main = clamp(old.main | 0, 0, CFG.MAIN_QUESTS.length);
+      CFG.MAIN_QUESTS.forEach(function (q, i) { state.quests.mainDone[i] = !!(old.mainDone && old.mainDone[i]); state.quests.mainProg[i] = (old.mainProg && old.mainProg[i]) | 0; });
+      CFG.SUB_QUESTS.forEach(function (q) { if (old.subs && old.subs[q.id]) state.quests.subs[q.id] = old.subs[q.id]; });
+      state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
+    }
+    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, diedOnce: false, scrollBoughtOnce: false, sylviaIntro1: false, sylviaIntro2: false, guardShown: false }, state.flags || {});
     if (state.flags.pathOpen && !state.flags.gateUnlocked) state.flags.gateUnlocked = true;
     state.flags.visited = Object.assign({ town: true }, state.flags.visited || {});
-    // ① 기존 세이브(막대기 무료 지급 이전) 호환: 무기가 하나도 없으면 COMMON ★1 막대기 1개 지급·장착
-    if (!state.flags.starterStick) {
-      if (state.weapons.length === 0) {
-        const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
-        state.weapons.push(starter);
-        state.player.equippedUid = starter.uid;
-      }
-      state.flags.starterStick = true;
-    }
-    state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0 }, state.stats || {});
+    state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 }, state.stats || {});
+    state.stats.killed = Object.assign({ green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, state.stats.killed || {});
     state.settings = Object.assign({ mute: false }, state.settings || {});
     resetRuntime();
     buildRuntimes();
@@ -475,7 +502,7 @@
     enterMap(mapId, state.player.x || 70, { silent: true, keepFacing: true });
     Audio.setMuted(!!state.settings.mute);
     autoAdvanceMain();
-    if (legacyProtect > 0 || legacyShard > 0) save();   // 마이그레이션 결과를 즉시 저장 (이후 새로고침에도 유지)
+    if (legacyProtect > 0 || legacyShard > 0) save();
     return true;
   }
 
@@ -484,35 +511,103 @@
     if (!state || state.player.equippedUid == null) return null;
     return state.weapons.find(function (w) { return w.uid === state.player.equippedUid; }) || null;
   }
+  // 2026-12-29 라운드 13: 보호구(머리/몸통/다리/발) 장착 및 칭호
+  function equippedArmor(slot) {
+    if (!state || !state.player.armor) return null;
+    const uid = state.player.armor[slot];
+    if (uid == null) return null;
+    return state.armors.find(function (a) { return a.uid === uid; }) || null;
+  }
+  function equippedArmors() {
+    const out = {};
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) { out[sl] = equippedArmor(sl); });
+    return out;
+  }
+  function titleOf() { return (state && state.player.title && CFG.TITLES[state.player.title]) || null; }
+  function titlePrefix() { return CFG.titlePrefix(state && state.player.title); }
+  // 채팅·이름표·상태 창의 표시 이름: [모험가] 전하율
+  function displayName() { const p = titlePrefix(); return (p ? p + ' ' : '') + playerName(); }
+  function armorBonus() {
+    const o = { addHp: 0, movePct: 0, critPct: 0, shieldPct: 0 };
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
+      const a = equippedArmor(sl); if (!a) return;
+      const def = CFG.ARMORS[a.defId]; if (!def) return;
+      if (def.addHp) o.addHp += CFG.Enhance.addHp(def.addHp, a.enh);
+      if (def.moveSpeedPct) o.movePct += CFG.Enhance.moveSpeedPct(def.moveSpeedPct, a.enh);
+      if (def.critPct) o.critPct += CFG.Enhance.critPct(def.critPct, a.enh);
+      if (def.shieldPct) o.shieldPct += CFG.Enhance.shieldPct(def.shieldPct, a.enh);
+    });
+    return o;
+  }
+  function weaponEffects(w) {
+    const def = CFG.WEAPONS[w.defId];
+    const eff = (def && def.effects) || {};
+    const o = { burnRate: 0, poisonRate: 0, freezeRate: 0, stunRate: 0, lifestealPct: 0, shield: null };
+    if (eff.burn) o.burnRate = CFG.Enhance.procPct('burn', eff.burn.chance || eff.burn.base || 0, w.enh);
+    if (eff.poison) o.poisonRate = CFG.Enhance.procPct('poison', eff.poison.chance || eff.poison.base || 0, w.enh);
+    if (eff.freeze) o.freezeRate = CFG.Enhance.procPct('freeze', eff.freeze.chance || eff.freeze.base || 0, w.enh);
+    if (eff.stun) o.stunRate = CFG.Enhance.procPct('stun', eff.stun.chance || eff.stun.base || 0, w.enh);
+    if (eff.lifesteal) o.lifestealPct = eff.lifesteal.pct || 0;
+    if (eff.shield) o.shield = { reduce: CFG.Enhance.shieldPct(eff.shield.base || 0, w.enh), duration: eff.shield.duration || 0 };
+    return o;
+  }
   function playerStats() {
     const lv = state.player.lv;
     const base = CFG.statsAt(lv);
     const w = equippedWeapon();
-    let wAtk = 0, atkSpeedBonus = 0, critRate = 0, burnRate = 0, armorPen = 0;
+    let wAtk = 0, atkSpeedBonus = 0, critRate = 0, armorPen = 0;
+    let burnRate = 0, poisonRate = 0, freezeRate = 0, stunRate = 0, lifestealPct = 0, shield = null;
     if (w) {
       const def = CFG.WEAPONS[w.defId];
-      const ws = Object.assign({}, def.stats, w.stats || {});
-      wAtk = CFG.Enhance.weaponAtk(def.atk, w.enh);
-      atkSpeedBonus = ws.attackSpeed ? CFG.Enhance.bonusStat(ws.attackSpeed, w.enh, false) : 0;
-      critRate = ws.critRate ? CFG.Enhance.bonusStat(ws.critRate, w.enh, true) : 0;
-      burnRate = ws.burnRate ? CFG.Enhance.bonusStat(ws.burnRate, w.enh, true) : 0;
-      armorPen = ws.armorPen ? CFG.Enhance.bonusStat(ws.armorPen, w.enh, false) : 0;
+      const ws = Object.assign({}, def.stats || {}, w.stats || {});
+      wAtk = CFG.Enhance.weaponAtk(def.addAtk != null ? def.addAtk : def.atk, w.enh);
+      atkSpeedBonus = ws.attackSpeed ? ws.attackSpeed : 0;
+      armorPen = ws.armorPen ? ws.armorPen : 0;
+      if (ws.critRate) critRate += CFG.Enhance.critPct(ws.critRate, w.enh);
+      if (ws.burnRate) burnRate += CFG.Enhance.procPct('burn', ws.burnRate, w.enh);
+      const we = weaponEffects(w);
+      burnRate += we.burnRate; poisonRate = we.poisonRate; freezeRate = we.freezeRate; stunRate = we.stunRate;
+      lifestealPct = we.lifestealPct; shield = we.shield;
     }
+    const ab = armorBonus();
     const atkSpeed = CFG.PLAYER.atkSpeed + atkSpeedBonus;
     const finalAtk = base.atk + wAtk;
+    // 치명타 확률: 장비 기본 + 강화 추가 합산 · 최종 상한 30%
+    const critRaw = critRate + ab.critPct;
+    const crit = Math.min(CFG.PLAYER.critCap, critRaw);
+    const hpMax = base.hp + ab.addHp;
+    const now = Date.now();
+    const speedBuff = now < (P.speedUntil || 0);
+    const moveSpeed = CFG.PLAYER.moveSpeed * (1 + ab.movePct / 100) * (speedBuff ? CFG.PROVISIONAL.SPEED_POTION_MULT : 1);
+    const ttl = titleOf();
     return {
-      lv: lv, hpMax: base.hp, atkBase: base.atk, weaponAtk: wAtk, finalAtk: finalAtk,
-      atkSpeed: atkSpeed, critRate: Math.min(100, critRate), burnRate: Math.min(100, burnRate), armorPen: armorPen,
+      lv: lv, hpMax: hpMax, baseHp: base.hp, armorAddHp: ab.addHp,
+      atkBase: base.atk, weaponAtk: wAtk, finalAtk: finalAtk,
+      atkSpeed: atkSpeed, critRate: crit, critRaw: critRaw, critCap: CFG.PLAYER.critCap, critMult: CFG.PLAYER.critMult,
+      burnRate: Math.min(100, burnRate), poisonRate: Math.min(100, poisonRate), freezeRate: Math.min(100, freezeRate), stunRate: Math.min(100, stunRate),
+      armorPen: armorPen, lifestealPct: lifestealPct, shield: shield,
+      armorMovePct: ab.movePct, movePct: ab.movePct, moveSpeed: moveSpeed, speedBuff: speedBuff,
+      slimeDmgMult: ttl ? ttl.slimeDmgMult : 1,
       expNeed: CFG.expNeed(lv),
     };
   }
+  // 골드 획득(누적 획득 골드 통계 포함)
+  function addGold(n) { if (!state || !(n > 0)) return; state.player.gold += n; state.stats.goldEarned = (state.stats.goldEarned || 0) + n; }
+  // HP 회복(누적 회복 HP량 통계 포함)
+  function healHp(amount) {
+    const s = playerStats();
+    const before = state.player.hp;
+    state.player.hp = Math.min(s.hpMax, before + amount);
+    const healed = state.player.hp - before;
+    if (healed > 0) state.stats.hpHealed = (state.stats.hpHealed || 0) + healed;
+    return healed;
+  }
   function weaponDisplay(w) {
-    const def = CFG.WEAPONS[w.defId];
-    return (w.enh > 0 ? '+' + w.enh + ' ' : '') + def.name;
+    return CFG.weaponDisplayName(w);
   }
   function weaponAtkDisplay(w) {
     const def = CFG.WEAPONS[w.defId];
-    return fmt2(CFG.Enhance.weaponAtk(def.atk, w.enh));
+    return fmt2(CFG.Enhance.weaponAtk(def.addAtk != null ? def.addAtk : def.atk, w.enh));
   }
 
   /* ---------- 맵 이동 ---------- */
@@ -663,6 +758,8 @@
     rt.hitstop = 0;
     rt.cutscene = null;
     rt.portalLock = Date.now() + 700;
+    if (mapId === 'meadow') { rt.snoozeArmed = true; rt.snoozeEvent = false; }
+    if (mapId !== 'meadow') rt.snoozeStand = false;
     resetMapMonsters(mapId);
     state.flags.visited[mapId] = true;
     autoAdvanceMain();
@@ -689,22 +786,16 @@
     enterMap(pt.to, enterX, { facing: pt.side === 'right' ? 1 : -1 });
   }
 
-  /* ---------- 퀘스트 ----------
-   * 메인 퀘스트는 순서 고정: 앞선 퀘스트를 완료하지 않았으면 다음 퀘스트는
-   * 완료 처리하지 않는다. 다만 목표 달성 "기록"은 flags/stats에 남아 있고,
-   * 앞선 퀘스트가 끝나는 순간 이미 달성한 조건을 반영해 자동으로 이어서 진행한다.
+  /* ---------- 퀘스트 (라운드 13: 메인 11단계 + 서브 2개 전면 교체) ----------
+   *  · 각 메인 퀘스트는 ‘진행 중일 때’ 일어난 행동만 진행도(quests.mainProg[i])로 센다.
+   *  · NPC 해금: m1 완료 전 다른 NPC 불가 · 알데릭(m3 후) · 실비아(m4 후) · 브론(m5 후)
    */
-  function isMainGoalMet(idx) {
-    if (!state) return false;
-    if (idx === 0) return true;
-    if (idx === 1) {
-      const maps = CFG.MAIN_QUESTS[1].explore || ['meadow', 'swamp', 'nest'];
-      return maps.every(function (m) { return !!(state.flags.visited && state.flags.visited[m]); });
-    }
-    if (idx === 2) return !!(state.flags.kingSlain || (state.stats.killed && state.stats.killed.king > 0));
-    if (idx === 3) return !!state.flags.pathOpen;
-    return false;
+  function mainGoalMet(idx) {
+    const q = CFG.MAIN_QUESTS[idx];
+    if (!q) return false;
+    return (state.quests.mainProg[idx] || 0) >= (q.goal.count || 1);
   }
+  function isMainGoalMet(idx) { return mainGoalMet(idx); }
   let mainAdvancing = false;
   function autoAdvanceMain() {
     if (!state) return;
@@ -713,32 +804,57 @@
     try {
       while (state.quests.main < CFG.MAIN_QUESTS.length) {
         if (state.quests.mainDone[state.quests.main]) { state.quests.main++; continue; }
-        if (!isMainGoalMet(state.quests.main)) break;
+        if (!mainGoalMet(state.quests.main)) break;
         if (!completeMain(state.quests.main)) break;
       }
       if (state.quests.main >= CFG.MAIN_QUESTS.length) state.flags.mainCleared = true;
     } finally { mainAdvancing = false; }
   }
+  /* 현재 진행 중인 메인 퀘스트 목표에 진행도 기록 — kind/세부 대상이 일치할 때만 */
+  function questProg(kind, detail, amount) {
+    if (!state) return false;
+    const idx = state.quests.main;
+    const q = CFG.MAIN_QUESTS[idx];
+    if (!q || !q.goal || q.goal.type !== kind) return false;
+    if (detail != null && q.goal.target != null && detail !== q.goal.target) return false;
+    if (detail != null && q.goal.item != null && detail !== q.goal.item) return false;
+    if (detail != null && q.goal.npc != null && detail !== q.goal.npc) return false;
+    if (detail != null && q.goal.defId != null && detail !== q.goal.defId) return false;
+    const before = state.quests.mainProg[idx] || 0;
+    state.quests.mainProg[idx] = Math.min(q.goal.count || 1, before + (amount == null ? 1 : amount));
+    if (state.quests.mainProg[idx] !== before) { autoAdvanceMain(); return true; }
+    return false;
+  }
+  function grantTitle(id) {
+    if (!CFG.TITLES[id]) return;
+    if (state.titles.indexOf(id) < 0) state.titles.push(id);
+    if (id === 'adventurer' && !state.player.title) state.player.title = id;   // 모험가 칭호 자동 장착
+  }
   function grantMainReward(rw) {
     if (!rw || !state) return;
-    if (rw.gold) state.player.gold += rw.gold;
+    if (rw.gold) addGold(rw.gold);
     if (rw.potions) state.player.potions += rw.potions;
     if (rw.stones) Object.keys(rw.stones).forEach(function (k) { state.stones[k] = (state.stones[k] || 0) + rw.stones[k]; });
+    if (rw.items) Object.keys(rw.items).forEach(function (k) { state.items[k] = (state.items[k] || 0) + rw.items[k]; });
+    if (rw.weapon) {
+      // 막대기 ★ 는 보상으로 받은 뒤 플레이어가 직접 장착해야 한다 (m2 몽둥이 마스터)
+      state.weapons.push({ uid: state.nextUid++, defId: rw.weapon, enh: 0 });
+    }
+    if (rw.title) grantTitle(rw.title);
     if (rw.exp) gainExp(rw.exp);
   }
   function completeMain(idx) {
     if (!state || state.quests.mainDone[idx]) return false;
-    // 순서 엄격 유지: 현재 진행 중인 메인 퀘스트가 아니면 완료 처리하지 않는다
-    if (idx !== state.quests.main || !isMainGoalMet(idx)) return false;
+    if (idx !== state.quests.main || !mainGoalMet(idx)) return false;
     state.quests.mainDone[idx] = true;
     state.quests.main = idx + 1;
     const q = CFG.MAIN_QUESTS[idx];
     grantMainReward(q.reward);
-    const rtxt = CFG.rewardText(q.reward);
+    const rtxt = CFG.questRewardLabel(q);
     if (idx < CFG.MAIN_QUESTS.length - 1) {
-      toast('메인 퀘스트 완료: 「' + q.title + '」 → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」' + (rtxt ? ' · 보상: ' + rtxt : ''));
+      toast('메인 퀘스트 완료: 「' + q.title + '」' + (rtxt ? ' · 보수: ' + rtxt : '') + ' → 다음 「' + CFG.MAIN_QUESTS[idx + 1].title + '」');
     } else {
-      toast('지역 1 메인 퀘스트 완료! 「새로운 길」이 열렸어요. (다음 지역은 아직 준비 중)' + (rtxt ? ' · 보상: ' + rtxt : ''));
+      toast('메인 퀘스트 완료! 「' + q.title + '」' + (rtxt ? ' · 보수: ' + rtxt : '') + ' (스테이지 2 준비 중)');
       state.flags.mainCleared = true;
     }
     sfx('quest');
@@ -746,46 +862,52 @@
     if (!mainAdvancing) autoAdvanceMain();
     return true;
   }
-  function refreshSubReady() {
-    CFG.SUB_QUESTS.forEach(function (q) {
-      if (state.quests.subs[q.id] !== 'active') return;
-      if (q.type === 'collect' && state.items[q.item] >= q.count) state.quests.subs[q.id] = 'ready';
-      if (q.type === 'kill' && state.quests.subProg[q.id] >= q.count) state.quests.subs[q.id] = 'ready';
-      if (q.type === 'visit' && state.quests.subProg[q.id] >= 1) state.quests.subs[q.id] = 'ready';
-    });
+  // NPC 해금 규칙 (라운드 13)
+  function npcLocked(npcId) {
+    if (!state) return false;
+    if (npcId === 'weapon_merchant' || npcId === 'snooze') return false;
+    if (!state.quests.mainDone[0]) return true;          // 마커스에게 먼저 말을 걸어야 한다
+    if (npcId === 'loot_merchant') return state.quests.main < 3;   // m3(그린 5) 완료 후
+    if (npcId === 'potion_merchant') return state.quests.main < 4; // m4(슬라임 오타쿠) 완료 후
+    if (npcId === 'blacksmith') return state.quests.main < 5;      // m5(양손에 포션!) 완료 후
+    return false;
   }
+  /* ---------- 서브 퀘스트 (실비아의 신약 개발 1·2) ---------- */
+  function refreshSubReady() { /* 라운드 13: 서브 퀘스트는 ‘보여주기’ 방식 — 별도 준비 상태 없음 */ }
   function findSub(id) { return CFG.SUB_QUESTS.find(function (q) { return q.id === id; }); }
-  function npcSubQuest(npcId) {
-    const list = CFG.SUB_QUESTS.filter(function (q) { return q.npc === npcId; });
-    for (let i = 0; i < list.length; i++) if (state.quests.subs[list[i].id] !== 'done') return list[i];
+  function npcSubQuest() { return null; }
+  function acceptSub() { return false; }
+  function reportSub() { return false; }
+  function subUnlockedPotion(id) { return state && state.quests.subs[id] === 'done'; }
+  /* 실비아 대화 이벤트 판정: 신규 대사(intro) 또는 빛나는 점액 보여주기(show) */
+  function sylviaEvent() {
+    if (!state) return null;
+    const lv = state.player.lv;
+    for (let i = 0; i < CFG.SUB_QUESTS.length; i++) {
+      const q = CFG.SUB_QUESTS[i];
+      const stt = state.quests.subs[q.id];
+      if (stt === 'locked' && lv >= q.reqLv) return { type: 'intro', id: q.id };
+      if (stt === 'active' && (state.items[q.item] || 0) >= 1) return { type: 'show', id: q.id };
+    }
     return null;
   }
-  function acceptSub(id) {
-    if (state.quests.subs[id] !== 'available') return false;
-    state.quests.subs[id] = 'active';
-    state.quests.subProg[id] = 0;
-    refreshSubReady();
+  function sylviaIntro(id) {
     const q = findSub(id);
+    if (!q || state.quests.subs[id] !== 'locked') return false;
+    state.quests.subs[id] = 'active';
+    state.flags[id === 'sq1' ? 'sylviaIntro1' : 'sylviaIntro2'] = true;
     toast('서브 퀘스트 수령: 「' + q.title + '」');
     sfx('quest'); save();
     return true;
   }
-  function reportSub(id) {
-    if (state.quests.subs[id] !== 'ready') return false;
+  // 빛나는 점액 보여주기 — 소모하지 않고 그대로 돌려준다 (회수) · 상점 해금
+  function sylviaShow(id) {
     const q = findSub(id);
-    if (q.type === 'collect') {
-      if (state.items[q.item] < q.count) return false;
-      state.items[q.item] -= q.count;
-    }
+    if (!q || state.quests.subs[id] !== 'active') return { ok: false, reason: 'state' };
+    if ((state.items[q.item] || 0) < 1) return { ok: false, reason: 'item' };
     state.quests.subs[id] = 'done';
-    state.player.gold += q.reward;
-    // 같은 NPC의 다음 서브 퀘스트 해금
-    const list = CFG.SUB_QUESTS.filter(function (x) { return x.npc === q.npc; });
-    const idx = list.findIndex(function (x) { return x.id === id; });
-    if (idx >= 0 && list[idx + 1] && state.quests.subs[list[idx + 1].id] === 'locked') state.quests.subs[list[idx + 1].id] = 'available';
-    toast('보고 완료: 「' + q.title + '」 — 보상 ' + fmt2(q.reward) + 'G');
-    sfx('coin'); save();
-    return true;
+    sfx('quest'); save();
+    return { ok: true, id: id, unlockPotion: q.unlockPotion, item: q.item };
   }
 
   /* ---------- 아이템 / 경험치 ---------- */
@@ -867,7 +989,6 @@
   }
 
   function attack() {
-    if (rt.cutscene) return false;
     if (P.attackCd > 0) return false;
     const s = playerStats();
     P.attackCd = 1 / s.atkSpeed;
@@ -892,7 +1013,6 @@
   }
 
   function skill() {
-    if (rt.cutscene) return false;
     if (P.skillCd > 0) return false;
     const w = equippedWeapon();
     if (!w) return false; // 맨손: 무기 스킬 없음 — 발동·쿨타임·안내 없이 빈칸
@@ -921,25 +1041,31 @@
   }
 
   function dealDamage(t, baseDmg) {
+    if (rt.cutscene) return false;   // 페이즈 전환 컷신 동안 킹 슬라임(보스 측) 무적
     const s = playerStats();
     let dmg = baseDmg, crit = false;
-    if (s.critRate > 0 && Math.random() * 100 < s.critRate) { dmg *= 1.5; crit = true; }
-    // 방어력 관통: 몬스터 방어력(기획서상 0) * (1 - 관통%)
+    // 2026-12-29 라운드 13: 치명타 대미지 500% (×5) · 확률 상한 30%
+    if (s.critRate > 0 && Math.random() * 100 < s.critRate) { dmg *= CFG.PLAYER.critMult; crit = true; }
     const mdef = 0;
     dmg = Math.max(1, dmg - mdef * (1 - s.armorPen / 100));
     let holder, cxp, cyp;
     if (t.kind === 'monster') { holder = t.rt; }
     else if (t.kind === 'shard') { holder = t.rt.shards[t.idx]; }
     else { holder = rt.king; }
+    // 칭호 「슬라임 박사」: 슬라임 몬스터에게 가하는 대미지 1.1배
+    const isSlime = (t.kind === 'king') || !!(t.rt && t.rt.def && (t.rt.def.slime || t.rt.def.black || t.rt.def.isShard));
+    if (isSlime && s.slimeDmgMult && s.slimeDmgMult !== 1) dmg *= s.slimeDmgMult;
+    dmg = Math.round(dmg * 100) / 100;
     if (holder.hpGhost == null) holder.hpGhost = holder.hp;
     if (holder.hpGhost < holder.hp) holder.hpGhost = holder.hp;
+    const applied = Math.min(dmg, Math.max(0, holder.hp));
     holder.hp -= dmg; holder.hitFlash = 0.16;
-    holder.lastHitBy = localHitBy();   // 막타 귀속 기록 (마지막으로 피해를 입힌 플레이어)
+    state.stats.dmgDealt = (state.stats.dmgDealt || 0) + applied;
+    holder.lastHitBy = localHitBy();
     cxp = t.rect.x + t.rect.w / 2; cyp = t.rect.y - 2;
     pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: -32 });
     addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.22, crit: !!crit });
     sfx(crit ? 'crit' : 'hit');
-    // 확실한 타격 피드백: 공격 방향으로 넉백 (보스는 약하게, 벽 경계는 updateMonsterAI 에서 clamp)
     const kdir = P.facing >= 0 ? 1 : -1;
     if (t.kind === 'monster') {
       const isBoss = !!t.rt.def.black;
@@ -949,9 +1075,25 @@
       const sh = t.rt.shards[t.idx];
       sh.knockVx = kdir * 150; sh.knockT = 0.15;
     }
-    // 화상 확률: 3초 지속, 초당 공격력의 5%
-    if (s.burnRate > 0 && !holder.burn && Math.random() * 100 < s.burnRate) {
-      holder.burn = { dps: s.finalAtk * 0.05, until: Date.now() + 3000, acc: 0 };
+    // 흡혈 (무기 고유 — 대미지 비례 HP 회복)
+    if (s.lifestealPct > 0) {
+      const heal = Math.max(1, Math.floor(applied * s.lifestealPct / 100));
+      if (healHp(heal) > 0) pushFloat(P.x, P.y - 28, '+' + fmt2(heal) + ' HP', '#7ee36b');
+    }
+    // 상태 이상 프레임워크 (2026-12-29): 화상 · 맹독 · 빙화 · 기절 — 같은 상태 이상은 중첩 없이 지속시간 갱신
+    const nowT = Date.now();
+    if (s.burnRate > 0 && holder.hp > 0 && Math.random() * 100 < s.burnRate) {
+      holder.burn = { pct: CFG.STATUS_RULES.burnPctPerSec, until: nowT + CFG.STATUS_RULES.burnSeconds * 1000, acc: 0 };
+    }
+    if (s.poisonRate > 0 && holder.hp > 0 && Math.random() * 100 < s.poisonRate) {
+      holder.poison = { pct: CFG.STATUS_RULES.poisonPctPerSec, until: nowT + CFG.STATUS_RULES.poisonSeconds * 1000, acc: 0 };
+    }
+    if (s.freezeRate > 0 && holder.hp > 0 && Math.random() * 100 < s.freezeRate) {
+      holder.freezeUntil = nowT + CFG.STATUS_RULES.freezeLockSec * 1000;   // 3초 행동 불가 (이후 약화 33%는 프레임워크)
+      holder.slowUntil = holder.freezeUntil + 3000;
+    }
+    if (s.stunRate > 0 && holder.hp > 0 && Math.random() * 100 < s.stunRate) {
+      holder.stunUntil = nowT + 800;
     }
     if (holder.hp <= 0) {
       holder.hp = 0;
@@ -964,16 +1106,26 @@
   }
 
   function tickBurn(holder, dt, onZero) {
-    if (!holder.burn) return;
-    if (Date.now() > holder.burn.until) { holder.burn = null; return; }
-    holder.burn.acc += dt;
-    while (holder.burn.acc >= 0.5) {
-      holder.burn.acc -= 0.5;
-      const d = holder.burn.dps * 0.5;
-      holder.hp -= d;
-      pushFloat(P.x + (Math.random() * 16 - 8), P.y - 44, '🔥' + fmt2(Math.round(d * 100) / 100), '#ff9a3c');
-      if (holder.hp <= 0) { holder.hp = 0; holder.burn = null; onZero(); return; }
+    if (!holder.burn && !holder.poison) return;
+    const mx = holder.maxHp || holder.def && holder.def.hp || 1;
+    const now = Date.now();
+    let dead = false;
+    function tick(st, icon, color) {
+      if (!st) return;
+      if (now > st.until) return;
+      st.acc += dt;
+      while (st.acc >= 0.5) {
+        st.acc -= 0.5;
+        const d = mx * st.pct * 0.5;
+        holder.hp -= d;
+        pushFloat(P.x + (Math.random() * 16 - 8), P.y - 44, icon + fmt2(Math.round(d * 100) / 100), color);
+        if (holder.hp <= 0) { holder.hp = 0; dead = true; return; }
+      }
     }
+    if (holder.burn) { tick(holder.burn, '🔥', '#ff9a3c'); if (now > holder.burn.until) holder.burn = null; }
+    if (dead) { holder.burn = null; holder.poison = null; onZero(); return; }
+    if (holder.poison) { tick(holder.poison, '☠', '#9cff7a'); if (now > holder.poison.until) holder.poison = null; }
+    if (dead) { holder.burn = null; holder.poison = null; onZero(); }
   }
 
   /* ---------- 몬스터 처치 ---------- */
@@ -998,16 +1150,8 @@
     else if (r.type === 'b_yellow') statKey = 'yellow';
     else if (r.type === 'b_red') statKey = 'red';
     if (state.stats.killed[statKey] != null) state.stats.killed[statKey]++;
-    // 서브 퀘스트 (일반 그린/레드만)
-    if (r.type === 'green' || r.type === 'red') {
-      CFG.SUB_QUESTS.forEach(function (q) {
-        if (q.type === 'kill' && q.target === r.type && state.quests.subs[q.id] === 'active') {
-          state.quests.subProg[q.id] = (state.quests.subProg[q.id] || 0) + 1;
-          refreshSubReady();
-          if (state.quests.subs[q.id] === 'ready') toast('퀘스트 목표 달성: 「' + q.title + '」 — ' + W.NPCS[q.npc].name + '에게 보고하세요');
-        }
-      });
-    }
+    // 2026-12-29 라운드 13: 메인 퀘스트 진행 (그린 5 · 옐로우 5 · 레드 20[분열체] · 킹 1)
+    if (r.type === 'green' || r.type === 'yellow' || r.type === 'red' || r.type === 'shard') questProg('kill', r.type, 1);
   }
 
   function killMonster(r) {
@@ -1049,9 +1193,11 @@
   function killShard(r, idx) {
     const sh = r.shards[idx];
     const hitBy = sh.lastHitBy || r.lastHitBy || localHitBy();
-    sh.alive = false; sh.hp = 0; sh.burn = null;
+    sh.alive = false; sh.hp = 0; sh.burn = null; sh.poison = null;
     if (state.stats.killed.shard != null) state.stats.killed.shard++;
     grantShardRewards(r, sh);
+    // 메인 퀘스트 「1 = 4」 — 레드 슬라임(분열체 기준) 20마리 처치
+    if (!r.def.black) questProg('kill', 'shard', 1);
     sfx('hit');
     const allDead = r.shards.every(function (s) { return !s.alive; });
     if (allDead) {
@@ -1089,11 +1235,14 @@
    *  · 컷신 동안: 몬스터·플레이어 갱신 정지, 조작(이동·점프·공격·스킬· 물약) 및 피격 차단(무적)
    *  · 페이즈 상태 자체는 컷신 시작 시점에 이미 바뀌므로(세이브·새로고침 호환) 컷신 중 종료되도 안전하다.
    */
+  /* 2026-12-29 라운드 13: 페이즈 전환 컷신 약 3초 (p1to2 · p2to3)
+   *  · 컷신 동안 킹 슬라임(및 보스 측 몬스터)은 무적 · 공격하지 않는다 (update에서 보스/몬스터 갱신 정지)
+   *  · 플레이어는 이동·점프·회복(물약)·재장비 등 재정비 가능 (입력 잠금 해제)
+   */
   function beginCutscene(kind) {
-    const total = CFG.CUTSCENE[kind] || 2.0;
+    const total = CFG.CUTSCENE[kind] || 3.0;
     rt.cutscene = { kind: kind, t: 0, total: total };
-    rt.input.left = false; rt.input.right = false; rt.jumpReq = false;
-    P.invulnUntil = Date.now() + total * 1000 + 400;
+    P.invulnUntil = Math.max(P.invulnUntil, Date.now() + total * 1000 + 300);
   }
   function endCutscene() {
     const c = rt.cutscene;
@@ -1231,7 +1380,8 @@
     }
     sfx('levelup');
     state.flags.kingSlain = true;
-    announceKingDefeat(by.name);   // (막타 플레이어 이름)이/가 “킹 슬라임” 격퇴!
+    if (isLocalHit(by)) questProg('kill', 'king', 1);   // 메인 퀘스트 「KING OF SLIME」
+    announceKingDefeat(by.name);
     autoAdvanceMain();
     save();
   }
@@ -1334,6 +1484,10 @@
     const mw = mapWidth(r.map);
     r.hitFlash = Math.max(0, r.hitFlash - dt);
     r.cd = Math.max(0, r.cd - dt);
+    // 상태 이상 프레임워크(2026-12-29): 빙화·기절 동안 행동 불가 (남은 시간만 감소)
+    const nowF = Date.now();
+    if (r.freezeUntil && nowF < r.freezeUntil) { r.vx = 0; return; }
+    if (r.stunUntil && nowF < r.stunUntil) { r.vx = 0; return; }
     // 점프 오프셋 물리
     if (r.jy < 0 || r.jvy < 0) {
       r.jy += r.jvy * dt; r.jvy += 900 * dt;
@@ -1531,9 +1685,20 @@
   }
 
   /* ---------- 플레이어 피격 ---------- */
+  // 2026-12-29 라운드 13: 화면 이탈 보호막 — 화면을 벗어난 동안 + 복귀 후 3초간 무적
+  function shieldActive() { return P.away || Date.now() < (P.shieldUntil || 0); }
+  function onVisibilityHidden() {
+    P.away = true;
+    P.shieldUntil = Date.now() + 1000 * 60 * 60 * 24;
+  }
+  function onVisibilityVisible() {
+    P.away = false;
+    P.shieldUntil = Date.now() + CFG.PROVISIONAL.SHIELD_AFTER_RETURN_MS;
+  }
   function hurtPlayer(rawAtk, srcX) {
     const now = Date.now();
     if (rt.death || rt.cutscene) return false;
+    if (shieldActive()) return false;             // 화면 이탈·복귀 3초 보호막
     if (now < P.invulnUntil) return false;
     if (state.player.map === 'town') return false;
     // 2026-12-28 6차: 방어력 감산 없음 — 몬스터 공격력이 그대로 HP에서 깎인다
@@ -1581,6 +1746,7 @@
   function onPlayerDeath() {
     if (rt.death) return;
     state.stats.deaths = (state.stats.deaths || 0) + 1;
+    state.flags.diedOnce = true;   // 라운드 13: 첫 사망 → 1-1 포탈지기 스누즈가 포탈을 막고 마을 귀환서를 판매
     state.player.hp = 0;
     rt.input.left = false; rt.input.right = false;
     rt.projectiles.length = 0;
@@ -1621,10 +1787,40 @@
   }
 
   /* ---------- 포탈 · 봉인된 길 ---------- */
+  /* 2026-12-29 라운드 13: 포탈지기 스누즈 (1-1 초원 왼쪽 포탈 옆)
+   *  · 플레이어가 처음으로 죽은 뒤(flags.diedOnce) 포탈 쪽으로 다가오면 일어서서 막고 대화를 시작한다.
+   *  · 대화가 끝나면(endSnoozeEvent) 비켜 주고, 스누즈 곁을 벗어나면 다시 막을 준비를 한다.
+   */
+  function updateSnooze(now) {
+    const n = W.NPCS.snooze;
+    if (!n) return;
+    if (!state.flags.diedOnce) { rt.snoozeStand = false; return; }
+    if (rt.snoozeEvent) {
+      // 대화 중에는 스누즈가 플레이어를 막는다 (플레이어가 있던 쪽에 머무르게)
+      if (rt.snoozeSide > 0) { if (P.x < n.x + 10) P.x = n.x + 10; }
+      else if (rt.snoozeSide < 0) { if (P.x > n.x - 10) P.x = n.x - 10; }
+      return;
+    }
+    if (!rt.snoozeArmed) {
+      if (Math.abs(P.x - n.x) >= 66) rt.snoozeArmed = true;
+      return;
+    }
+    if (Math.abs(P.x - n.x) <= 22) {
+      rt.snoozeArmed = false;
+      rt.snoozeStand = true;
+      rt.snoozeEvent = true;
+      rt.snoozeSide = P.x >= n.x ? 1 : -1;
+      rt.input.left = false; rt.input.right = false;
+      if (global.SL.UI && global.SL.UI.onSnoozeBlock) global.SL.UI.onSnoozeBlock();
+    }
+  }
+  function endSnoozeEvent() { rt.snoozeEvent = false; return true; }
+
   function checkPortals(now) {
     const mapId = state.player.map;
     const mw = mapWidth(mapId);
     const portals = mapData(mapId).portals || [];
+    if (mapId === 'meadow') updateSnooze(now);
     if (now < rt.portalLock) return;
     for (let i = 0; i < portals.length; i++) {
       const pt = portals[i];
@@ -1650,14 +1846,17 @@
     if (!state) return { ok: false, reason: 'state' };
     if (state.flags.gateUnlocked || state.flags.pathOpen) {
       state.flags.gateUnlocked = true; state.flags.pathOpen = true;
+      questProg('show_token', 'guard', 1); autoAdvanceMain();
       return { ok: true, already: true, used: 0, remain: state.items.slime_black || 0 };
     }
     if ((state.items.slime_black || 0) < 1) return { ok: false, reason: 'items', need: 1, have: state.items.slime_black || 0 };
     state.items.slime_black -= 1;
     state.flags.gateUnlocked = true;
     state.flags.pathOpen = true;
+    state.flags.guardShown = true;
     addFx({ type: 'shock', x: 628, y: GY, t: 0, life: 0.5, radius: 70 });
     refreshSubReady();
+    questProg('show_token', 'guard', 1);   // 메인 「진정한 모험가」
     autoAdvanceMain();
     sfx('quest'); shake(0.7);
     save();
@@ -1681,6 +1880,7 @@
     const price = CFG.POTION.price;
     if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
     state.player.gold -= price; state.player.potions++;
+    questProg('buy', 'potion', 1);   // 메인 「양손에 포션!」 — 하위 HP 물약 2개 구매
     sfx('coin'); save();
     return { ok: true };
   }
@@ -1692,22 +1892,104 @@
     sfx('coin'); toast(CFG.ITEMS[CFG.PROTECT_KEY].name + '을 구매했어요!'); save();
     return { ok: true, ticket: CFG.PROTECT_KEY };
   }
+  /* ---------- 보호구 구매(마커스 무기 상점) · 라운드 13 ---------- */
+  function buyArmor(defId) {
+    const def = CFG.ARMORS[defId];
+    if (!def) return { ok: false, reason: 'item' };
+    const price = def.price;
+    if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
+    state.player.gold -= price;
+    const a = { uid: state.nextUid++, defId: defId, enh: 0 };
+    state.armors.push(a);
+    sfx('equip'); toast(def.name + '을 구매했어요! (' + def.slotName + ' 보호구)');
+    save();
+    return { ok: true, armor: a };
+  }
+  /* ---------- 신약 물약(실비아 서브 퀘스트 보상 해금) · 귀환서 ---------- */
+  function buyCapsule() {
+    if (state.quests.subs.sq2 !== 'done') return { ok: false, reason: 'locked' };
+    const price = CFG.ITEMS.capsule_potion.price;
+    if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
+    state.player.gold -= price;
+    state.items.capsule_potion = (state.items.capsule_potion || 0) + 1;
+    sfx('coin'); save();
+    return { ok: true };
+  }
+  function buySpeedPotion() {
+    if (state.quests.subs.sq1 !== 'done') return { ok: false, reason: 'locked' };
+    const price = CFG.ITEMS.speed_potion.price;
+    if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
+    state.player.gold -= price;
+    state.items.speed_potion = (state.items.speed_potion || 0) + 1;
+    sfx('coin'); save();
+    return { ok: true };
+  }
+  function buyReturnScroll() {
+    const price = CFG.PROVISIONAL.RETURN_SCROLL_PRICE;
+    if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
+    state.player.gold -= price;
+    state.items.return_scroll = (state.items.return_scroll || 0) + 1;
+    state.flags.scrollBoughtOnce = true;
+    sfx('coin'); save();
+    return { ok: true };
+  }
+  /* ---------- 소비·이동 아이템 사용 ---------- */
   function usePotion() {
-    if (rt.cutscene) return false;
     if (P.potionCd > 0) { toast('하위 HP 물약 쿨타임 중 — ' + Math.ceil(P.potionCd) + '초 남았어요.'); sfx('deny'); return false; }
     if (state.player.potions <= 0) { toast('하위 HP 물약이 없어요. 물약 상인에게서 구매하세요.'); sfx('deny'); return false; }
     const s = playerStats();
     if (state.player.hp >= s.hpMax) { toast('체력이 이미 가득 찼어요.'); return false; }
     const heal = Math.max(1, Math.floor(s.hpMax * CFG.POTION.healPct));
-    state.player.hp = Math.min(s.hpMax, state.player.hp + heal);
+    const healed = healHp(heal);
     state.player.potions--;
     P.potionCd = CFG.POTION.cooldown;
-    pushFloat(P.x, P.y - 28, '+' + fmt2(heal) + ' HP', '#7ee36b');
+    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b');
     sfx('potion'); save();
     return true;
   }
+  // 하위 캡슐형 HP 물약 — 최대 HP 5% 회복 · 쿨타임 2초 (별도 쿨타임)
+  function useCapsule() {
+    if (P.capsuleCd > 0) { toast('하위 캡슐형 HP 물약 쿨타임 중 — ' + Math.ceil(P.capsuleCd) + '초 남았어요.'); sfx('deny'); return false; }
+    if ((state.items.capsule_potion || 0) <= 0) { toast('하위 캡슐형 HP 물약이 없어요.'); sfx('deny'); return false; }
+    const s = playerStats();
+    if (state.player.hp >= s.hpMax) { toast('체력이 이미 가득 찼어요.'); return false; }
+    const heal = Math.max(1, Math.floor(s.hpMax * CFG.POTION_EXTRA.capsule.healPct));
+    const healed = healHp(heal);
+    state.items.capsule_potion--;
+    P.capsuleCd = CFG.POTION_EXTRA.capsule.cooldown;
+    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b');
+    sfx('potion'); save();
+    return true;
+  }
+  // 하위 신속 물약 — 5분간 이동속도 ×1.2
+  function useSpeedPotion() {
+    if ((state.items.speed_potion || 0) <= 0) { toast('하위 신속 물약이 없어요.'); sfx('deny'); return false; }
+    state.items.speed_potion--;
+    P.speedUntil = Date.now() + CFG.POTION_EXTRA.speed.duration * 1000;
+    toast('하위 신속 물약 효과! 5분간 이동속도 ×' + CFG.POTION_EXTRA.speed.mult + ' (현재 ' + fmt2(playerStats().moveSpeed) + 'px/s)');
+    sfx('potion'); save();
+    return true;
+  }
+  // 초록샘 마을 귀환서 — 사용 즉시 초록샘 마을로 이동 · 보스룸(왕의 영역)에서는 사용 불가
+  function useReturnScroll() {
+    if (state.player.map === 'boss') { toast('보스룸에서는 사용할 수 없어요.'); sfx('deny'); return false; }
+    if ((state.items.return_scroll || 0) <= 0) { toast('초록샘 마을 귀환서가 없어요.'); sfx('deny'); return false; }
+    state.items.return_scroll--;
+    enterMap('town', DEATH.townSpawnX, { silent: true, facing: 1 });
+    P.invulnUntil = Math.max(P.invulnUntil, Date.now() + 800);
+    toast('초록샘 마을 귀환서를 사용했습니다! 초록샘 마을로 이동했습니다.');
+    sfx('portal'); save();
+    return true;
+  }
+  function useConsumable(key) {
+    if (key === 'potion') return usePotion();
+    if (key === 'capsule_potion') return useCapsule();
+    if (key === 'speed_potion') return useSpeedPotion();
+    if (key === 'return_scroll') return useReturnScroll();
+    return false;
+  }
   /* ---------- 단축키 슬롯 (1·2·3) ---------- */
-  // 아이디 규칙: 물약 'potion' · 전리품/빛나는 전리품 CFG.ITEMS 키 · 강화석 CFG.STONES 키
+  // 아이디 규칙: 물약 'potion' · 소비/이동 아이템 CFG.ITEMS 키 · 전리품/빛나는 전리품 CFG.ITEMS 키 · 강화석 CFG.STONES 키
   function validQuickId(id) {
     return !!(id && (id === 'potion' || CFG.ITEMS[id] || CFG.STONES[id]));
   }
@@ -1728,10 +2010,10 @@
     const id = state.quickSlots ? state.quickSlots[idx] : null;
     if (!id) return { ok: false, reason: 'empty' };
     if (quickSlotCount(id) <= 0) { toast('보유한 아이템이 없습니다.'); sfx('deny'); return { ok: false, reason: 'none' }; }
-    if (id === 'potion') {
-      const used = usePotion();
-      if (used) return { ok: true, used: 'potion' };
-      return { ok: false, reason: P.potionCd > 0 ? 'cd' : 'potion' };
+    if (id === 'potion' || id === 'capsule_potion' || id === 'speed_potion' || id === 'return_scroll') {
+      const used = useConsumable(id);
+      if (used) return { ok: true, used: id };
+      return { ok: false, reason: id === 'potion' && P.potionCd > 0 ? 'cd' : 'potion' };
     }
     toast('사용할 수 있는 아이템이 아닙니다.'); sfx('deny');
     return { ok: false, reason: 'unusable' };
@@ -1750,7 +2032,8 @@
     const n = Math.min(qty == null ? max : qty, max);
     if (n <= 0) return { ok: false, reason: 'none' };
     state.items[key] -= n;
-    state.player.gold += it.price * n;
+    addGold(it.price * n);
+    questProg('sell', key, n);   // 메인 「슬라임 오타쿠」 — 녹색빛 점액 5개 판매
     sfx('coin'); save();
     return { ok: true, qty: n, gold: it.price * n };
   }
@@ -1765,6 +2048,7 @@
     state.items[key] -= need;
     const stone = ex.stone;
     state.stones[stone] = (state.stones[stone] || 0) + gain;
+    questProg('exchange', null, 1);   // 메인 「반짝반짝 눈이부셔」
     sfx('enhanceOk');
     toast(CFG.STONES[stone].name + ' ' + fmt2(gain) + '개로 교환했어요!');
     save();
@@ -1794,6 +2078,7 @@
       state.items[p.key] -= p.used;
       state.stones[p.stone] = (state.stones[p.stone] || 0) + p.gain;
     });
+    questProg('exchange', null, plan.reduce(function (s, p) { return s + Math.floor(p.used / (CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT || 1)); }, 0));
     const summary = plan.map(function (p) {
       return CFG.ITEMS[p.key].name + ' ' + p.used + '개 교환 → ' + CFG.STONES[p.stone].name + ' ' + '★'.repeat(CFG.STONES[p.stone].stars) + ' ' + p.gain + '개';
     }).join(' / ');
@@ -1802,16 +2087,16 @@
     save();
     return { ok: true, stage: stageId, plan: plan, summary: summary };
   }
-  // 강화에 쓸 수 있는 강화석: 무기 별 수(m)와 강화석 별 수(n)가 같은 것만 (1:1 매칭)
-  function enhanceStonesFor(w) {
-    const def = CFG.WEAPONS[w.defId];
-    const m = CFG.weaponStars(def);
-    if (!m) return [];
-    return Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars === m; });
+  // 강화에 쓸 수 있는 강화석: 장비 별 수(m)와 강화석 별 수(n)가 같은 것만 (1:1 매칭)
+  function enhanceStonesForStars(stars) {
+    if (!stars) return [];
+    return Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars === stars; });
   }
+  function enhanceStonesFor(w) { return enhanceStonesForStars(CFG.weaponStars(w && CFG.WEAPONS[w.defId])); }
+  function enhDefOf(kind, item) { return kind === 'armor' ? CFG.ARMORS[item.defId] : CFG.WEAPONS[item.defId]; }
   function enhanceCostFor(w) {
-    const def = CFG.WEAPONS[w.defId];
-    const coeff = def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF;
+    const def = CFG.WEAPONS[w.defId] || CFG.ARMORS[w.defId];
+    const coeff = def && def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF;
     return CFG.Enhance.stoneCost(w.enh + 1, coeff);
   }
   function defaultEnhanceStone(w) {
@@ -1824,63 +2109,78 @@
     return pick || keys[0];
   }
   function protectNeed(n) { return CFG.PROTECT.need(n); }
-  /* 12.28 최종: 등급별 방지권 — 무기 별 수 이상인 적용 가능 방지권 기준 */
-  function pickProtectTicket(weaponStars) { return CFG.PROTECT.pick(state.items, weaponStars); }
-  function applicableProtectCount(weaponStars) { return CFG.PROTECT.countApplicable(state.items, weaponStars); }
-  /* opts: { protect: boolean } — 방지권은 파괴 판정이 실제로 났을 때만 1장 차감한다.
-   *  성공·실패 시에는 소모하지 않는다. 성공/실패/파괴 확률·강화석 소모·비용 공식은 기존과 동일(불변). */
-  function enhanceWeapon(uid, stoneType, opts) {
+  function pickProtectTicket(itemStars) { return CFG.PROTECT.pick(state.items, itemStars); }
+  function applicableProtectCount(itemStars) { return CFG.PROTECT.countApplicable(state.items, itemStars); }
+  /* ============================================================
+   * 강화 실행 (라운드 13 — +30 전면 개편 · 무기/보호구 공통)
+   *  · 목표 강화 단계 n 기준 성공/실패/파괴 확률표 (합 100%)
+   *  · 강화석 소모량·등급 배율은 기존 유지 · 별 수가 같은 강화석만 사용
+   *  · 방지권: 파괴 판정이 실제로 났을 때만 need(n)장 소모 · 보존 시 실패 처리(단계 유지)
+   *    필요 장수: +6~10 1장 · +11~15 2장 · +16~20 3장 · +21~25 4장 · +26~30 5장
+   * ============================================================ */
+  function enhanceEquipment(kind, uid, stoneType, opts) {
     opts = opts || {};
-    const w = state.weapons.find(function (x) { return x.uid === uid; });
-    if (!w) return { ok: false, reason: 'weapon' };
-    const def = CFG.WEAPONS[w.defId];
-    const stone = stoneType || defaultEnhanceStone(w);
+    const list = kind === 'armor' ? state.armors : state.weapons;
+    const item = list.find(function (x) { return x.uid === uid; });
+    if (!item) return { ok: false, reason: 'weapon' };
+    const def = enhDefOf(kind, item);
+    if (!def) return { ok: false, reason: 'weapon' };
+    if ((item.enh | 0) >= CFG.Enhance.MAX) return { ok: false, reason: 'max', max: CFG.Enhance.MAX };
+    const stone = stoneType || defaultEnhanceStone(item);
     if (!stone || !CFG.STONES[stone]) return { ok: false, reason: 'stone' };
     const stoneStar = CFG.STONES[stone].stars;
-    const weaponStar = CFG.weaponStars(def);
-    // 무기 별 수(m)과 강화석 별 수(n)가 정확히 같을 때만 강화 가능 (1:1 매칭)
-    if (stoneStar !== weaponStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: weaponStar };
-    const n = w.enh + 1;
-    const cost = enhanceCostFor(w);
+    const itemStar = CFG.weaponStars(def);
+    if (stoneStar !== itemStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: itemStar };
+    const prev = item.enh | 0;
+    const n = prev + 1;
+    const cost = enhanceCostFor(item);
     if ((state.stones[stone] || 0) < cost) return { ok: false, reason: 'stones', need: cost, stone: stone };
-    // 내부 계산은 버림 전 정밀값 사용
     const ps = CFG.Enhance.successRate(n);
     const pd = CFG.Enhance.destroyRate(n);
     const pf = CFG.Enhance.failRate(n);
-    const canDestroy = pd > 0;                       // +6 이상에서만 파괴 판정이 있다
-    const need = CFG.PROTECT.need(n);                // +1~+5 0장 · +6~+10 1장 · +11~+15 2장 · +16~+20 3장
+    const canDestroy = pd > 0;
+    const need = CFG.PROTECT.need(n);
     const useProtect = !!(opts.protect && canDestroy && need > 0);
     let tickets = null;
     if (useProtect) {
-      tickets = CFG.PROTECT.take(state.items, weaponStar, need);   // 적용 가능한 가장 낮은 등급부터 need장
+      tickets = CFG.PROTECT.take(state.items, itemStar, need);
       if (!tickets) {
-        return { ok: false, reason: 'protect', need: need, have: applicableProtectCount(weaponStar), message: '사용할 수 있는 파괴 방지권이 부족합니다. (보유 ' + applicableProtectCount(weaponStar) + '장 / 필요 ' + need + '장)' };
+        return { ok: false, reason: 'protect', need: need, have: applicableProtectCount(itemStar), message: '사용할 수 있는 파괴 방지권이 부족합니다. (보유 ' + applicableProtectCount(itemStar) + '장 / 필요 ' + need + '장)' };
       }
     }
     state.stones[stone] -= cost;
     const roll = Math.random() * 100;
     let result, protectUsed = 0, message = '';
     if (roll < ps) {
-      w.enh = n; result = 'success'; message = '강화에 성공했습니다!';
+      item.enh = n; result = 'success'; message = '강화 성공!';
     } else if (roll < ps + pd) {
       if (useProtect && tickets) {
-        // 방지권 발동: 적용 가능한 가장 낮은 등급부터 정확히 need장 소모, 무기 보존·강화 수치 유지, 실패 처리
         tickets.forEach(function (tk) { state.items[tk] = Math.max(0, (state.items[tk] || 0) - 1); });
         protectUsed = need;
         result = 'protected';
-        message = '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.';
+        message = '파괴 방지권이 사용되어 장비가 보존되었습니다.';
       } else {
         result = 'destroy';
-        message = '무기가 파괴되었습니다.';
-        state.weapons = state.weapons.filter(function (x) { return x.uid !== uid; });
-        if (state.player.equippedUid === uid) state.player.equippedUid = null;
+        message = '강화 실패... 장비가 파괴되었습니다.';
+        if (kind === 'armor') {
+          state.armors = state.armors.filter(function (x) { return x.uid !== uid; });
+          if (state.player.armor[def.slot] === uid) state.player.armor[def.slot] = null;
+          const s2 = playerStats(); state.player.hp = Math.min(state.player.hp, s2.hpMax);
+        } else {
+          state.weapons = state.weapons.filter(function (x) { return x.uid !== uid; });
+          if (state.player.equippedUid === uid) state.player.equippedUid = null;
+        }
       }
-    } else { result = 'fail'; message = '강화에 실패했습니다.'; }
+    } else { result = 'fail'; message = '강화 실패... 강화 단계가 유지됩니다.'; }
+    // 메인 「강해져버린 몽둥이」 — 막대기 1회 강화 성공
+    if (result === 'success' && kind === 'weapon') questProg('enhance', item.defId, 1);
     sfx(result === 'success' ? 'enhanceOk' : (result === 'destroy' || result === 'protected') ? 'destroy' : 'enhanceFail');
     save();
-    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll,
-      protectKey: result === 'protected' ? tickets[0] : null, protectKeys: result === 'protected' ? tickets.slice() : [], protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message };
+    return { ok: true, kind: kind, result: result, n: n, prev: prev, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll,
+      protectKey: result === 'protected' ? tickets[0] : null, protectKeys: result === 'protected' ? tickets.slice() : [], protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message, defId: item.defId };
   }
+  function enhanceWeapon(uid, stoneType, opts) { return enhanceEquipment('weapon', uid, stoneType, opts); }
+  function enhanceArmor(uid, stoneType, opts) { return enhanceEquipment('armor', uid, stoneType, opts); }
   // 강화석 합성: 같은 단계 3개 → 바로 위 단계 1개 (12.28: count개 입력 지원 — 3의 배수로 내림해 소비)
   //   synthesizeStone('common')          → 3개 소비 → 정제 1개 (기존 호출 호환)
   //   synthesizeStone('common', 10)      → 9개 소비 → 정제 3개 (남는 1개는 유지)
@@ -1953,8 +2253,34 @@
   function setEquip(uid) {
     const has = state.weapons.some(function (w) { return w.uid === uid; });
     state.player.equippedUid = has ? uid : null;
+    const w = has ? state.weapons.find(function (x) { return x.uid === uid; }) : null;
+    // 메인 「몽둥이 마스터」 — 막대기 장착
+    if (w) questProg('equip', w.defId, 1);
     sfx('equip'); save();
     return true;
+  }
+  /* ---------- 보호구 장착 · 칭호 장착 (라운드 13) ---------- */
+  function setEquipArmor(uid) {
+    const a = state.armors.find(function (x) { return x.uid === uid; });
+    if (!a) return false;
+    const def = CFG.ARMORS[a.defId];
+    if (!def) return false;
+    state.player.armor[def.slot] = uid;
+    sfx('equip'); save();
+    return true;
+  }
+  function unequipArmor(slot) {
+    if (!state.player.armor || state.player.armor[slot] == null) return false;
+    state.player.armor[slot] = null;
+    const s = playerStats(); state.player.hp = Math.min(state.player.hp, s.hpMax);
+    sfx('equip'); save();
+    return true;
+  }
+  function setTitle(id) {
+    if (id == null) { state.player.title = null; save(); return true; }
+    if (state.titles.indexOf(id) < 0) return false;
+    state.player.title = id;
+    save(); return true;
   }
 
   /* ---------- NPC 근접/클릭 ---------- */
@@ -1988,14 +2314,16 @@
     const s = playerStats();
     if (P.knockT > 0) P.knockT -= dt;
     else {
-      const dir = (rt.input.right ? 1 : 0) - (rt.input.left ? 1 : 0);
-      P.vx = dir * CFG.PLAYER.moveSpeed;
+      let dir = (rt.input.right ? 1 : 0) - (rt.input.left ? 1 : 0);
+      // 2026-12-29 라운드 13: 메인 「몽둥이 마스터」 — 막대기를 장착하기 전에는 이동할 수 없다
+      if (movementLocked()) dir = 0;
+      P.vx = dir * s.moveSpeed;
     }
     if (P.vx > 1) P.facing = 1; else if (P.vx < -1) P.facing = -1;
     P.moving = Math.abs(P.vx) > 1;
     if (rt.jumpReq) {
       rt.jumpReq = false;
-      if (P.onGround) { P.vy = -CFG.PLAYER.jumpVel; P.onGround = false; sfx('jump'); addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.22 }); }
+      if (P.onGround && !movementLocked()) { P.vy = -CFG.PLAYER.jumpVel; P.onGround = false; sfx('jump'); addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.22 }); }
     }
     const wasAir = !P.onGround;
     const prevY = P.y;
@@ -2010,6 +2338,12 @@
     P.onGround = false;
     if (P.y >= GY) { P.y = GY; P.vy = 0; P.onGround = true; }
     if (wasAir && P.onGround) addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.2 });
+  }
+
+  function movementLocked() {
+    if (!state) return false;
+    // 메인 2 「몽둥이 마스터」 진행 중(막대기 미장착)에는 이동 불가
+    return state.quests.main === 1 && !state.quests.mainDone[1] && !equippedWeapon();
   }
 
   function updateProjectiles(dt) {
@@ -2059,9 +2393,20 @@
       return;
     }
     if (rt.reviveT > 0) rt.reviveT = Math.max(0, rt.reviveT - dt);
-    // 보스 페이즈 전환 컷신(라운드 12): 무적 · 조작 잠금 · 몬스터/플레이어 갱신 정지, 컷신 연출만 진행
+    // 플레이 타임 누적 (HH:MM:SS 통계)
+    state.stats.playTime = (state.stats.playTime || 0) + dt;
+    // 보스 페이즈 전환 컷신(라운드 13 · 약 3초): 킹 슬라임은 무적·공격 안 함 · 플레이어는 이동·회복 등 재정비 가능
     if (rt.cutscene) {
       updateCutscene(dt);
+      P.attackCd = Math.max(0, P.attackCd - dt);
+      P.skillCd = Math.max(0, P.skillCd - dt);
+      P.potionCd = Math.max(0, P.potionCd - dt);
+      P.capsuleCd = Math.max(0, P.capsuleCd - dt);
+      P.attackAnim = Math.max(0, P.attackAnim - dt);
+      P.skillAnim = Math.max(0, P.skillAnim - dt);
+      P.hurtAnim = Math.max(0, P.hurtAnim - dt);
+      P.animT += dt;
+      updatePhysics(dt);
       updateFx(dt);
       updateCamera(dt);
       publishSharedState();
@@ -2075,6 +2420,7 @@
     P.attackCd = Math.max(0, P.attackCd - dt);
     P.skillCd = Math.max(0, P.skillCd - dt);
     P.potionCd = Math.max(0, P.potionCd - dt);
+    P.capsuleCd = Math.max(0, P.capsuleCd - dt);
     P.attackAnim = Math.max(0, P.attackAnim - dt);
     P.skillAnim = Math.max(0, P.skillAnim - dt);
     P.hurtAnim = Math.max(0, P.hurtAnim - dt);
@@ -2117,6 +2463,12 @@
         name: playerName(), profileUid: profile.uid, saveKey: profile.saveKey, hitstop: rt.hitstop,
         lv: state.player.lv, exp: state.player.exp, hp: state.player.hp, gold: state.player.gold, potions: state.player.potions,
         equipped: state.player.equippedUid, weapons: JSON.parse(JSON.stringify(state.weapons)),
+        armors: JSON.parse(JSON.stringify(state.armors)), equippedArmor: Object.assign({}, state.player.armor),
+        titles: state.titles.slice(), title: state.player.title, displayName: displayName(),
+        shield: { active: shieldActive(), away: !!P.away, until: P.shieldUntil || 0 },
+        snooze: { event: !!rt.snoozeEvent, armed: !!rt.snoozeArmed, stand: !!rt.snoozeStand },
+        capsuleCd: P.capsuleCd || 0, potionCd: P.potionCd || 0, speedUntil: P.speedUntil || 0, movementLocked: movementLocked(),
+        fullStats: JSON.parse(JSON.stringify(state.stats)),
         quickSlots: (state.quickSlots || [null, null, null]).slice(),
         items: Object.assign({}, state.items), stones: Object.assign({}, state.stones),
         stats: s, quests: JSON.parse(JSON.stringify(state.quests)), flags: JSON.parse(JSON.stringify(state.flags)),
@@ -2237,6 +2589,19 @@
       for (let t = 0; t < (trials || 1000); t++) for (let i = 0; i < (units || 20); i++) { tot++; if (rnd() < DEATH.lossRate) lost++; }
       return { trials: trials || 1000, units: units || 20, total: tot, lost: lost, rate: lost / tot, p: DEATH.lossRate };
     },
+    setTitle: function (id) { return setTitle(id); },
+    setEquipArmor: function (uid) { return setEquipArmor(uid); },
+    unequipArmor: function (slot) { return unequipArmor(slot); },
+    grantArmor: function (defId) { const a = { uid: state.nextUid++, defId: defId, enh: 0 }; state.armors.push(a); save(); return a; },
+    setEnhArmor: function (uid, n) { const a = state.armors.find(function (x) { return x.uid === uid; }); if (a) { a.enh = n; save(); } },
+    // 퀘스트 진행을 직접 조작 (테스트·검증용)
+    setMainProg: function (n) { const i = state.quests.main; if (i < CFG.MAIN_QUESTS.length) { state.quests.mainProg[i] = n; autoAdvanceMain(); } return state.quests.main; },
+    finishMain: function (n) { let guard = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && guard++ < 20) { if (n != null && state.quests.main >= n) break; const i = state.quests.main; state.quests.mainProg[i] = CFG.MAIN_QUESTS[i].goal.count || 1; autoAdvanceMain(); if (state.quests.main === i) break; } return state.quests.main; },
+    addGold: function (n) { addGold(n); save(); },
+    setMain: function (i) { state.quests.main = i; save(); },
+    setAway: function (on) { if (on) onVisibilityHidden(); else onVisibilityVisible(); },
+    setSylviaDone: function (id) { state.quests.subs[id] = 'done'; save(); },
+    setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },
     applyDeathLoss: function (randFn) { return applyDeathItemLoss(randFn); },
   };
 
@@ -2244,18 +2609,23 @@
     P: P, rt: rt,
     getState: function () { return state; },
     setProfile: setProfile, playerName: playerName, getProfile: function () { return Object.assign({}, profile); },
+    displayName: displayName, titleOf: titleOf, titlePrefix: titlePrefix,
     newGame: newGame, loadGame: loadGame, save: save, hasSave: hasSave, resetSave: resetSave,
     enterMap: enterMap,
     update: update, updateCamera: updateCamera,
-    attack: attack, skill: skill, usePotion: usePotion,
+    attack: attack, skill: skill, usePotion: usePotion, useCapsule: useCapsule, useSpeedPotion: useSpeedPotion, useReturnScroll: useReturnScroll, useConsumable: useConsumable,
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
+    equippedArmor: equippedArmor, equippedArmors: equippedArmors, armorBonus: armorBonus, weaponEffects: weaponEffects,
     profits: null,
-    buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny, exchangeShinyStage: exchangeShinyStage, submitGate: submitGate,
+    buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, buyArmor: buyArmor, buyCapsule: buyCapsule, buySpeedPotion: buySpeedPotion, buyReturnScroll: buyReturnScroll,
+    sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny, exchangeShinyStage: exchangeShinyStage, submitGate: submitGate,
     setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
-    enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
+    enhanceWeapon: enhanceWeapon, enhanceArmor: enhanceArmor, enhanceEquipment: enhanceEquipment, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceStonesForStars: enhanceStonesForStars, enhanceCostFor: enhanceCostFor, setEquip: setEquip, setEquipArmor: setEquipArmor, unequipArmor: unequipArmor, setTitle: setTitle,
     protectNeed: protectNeed, pickProtectTicket: pickProtectTicket, applicableProtectCount: applicableProtectCount, migrateProtectItems: migrateProtectItems, migrateShardItems: migrateShardItems,
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone, decompTargets: decompTargets,
-    acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
+    acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, mainGoalMet: mainGoalMet, refreshSubReady: refreshSubReady, questProg: questProg,
+    npcLocked: npcLocked, sylviaEvent: sylviaEvent, sylviaIntro: sylviaIntro, sylviaShow: sylviaShow,
+    onVisibilityHidden: onVisibilityHidden, onVisibilityVisible: onVisibilityVisible, shieldActive: shieldActive, movementLocked: movementLocked, endSnoozeEvent: endSnoozeEvent,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,
     bossCenter: bossCenter, KING: KING, SIZES: SIZES, GY: GY, DEATH: DEATH,
     publishSharedState: publishSharedState, sharedWorldSnapshot: sharedWorldSnapshot, applyRemoteWorld: applyRemoteWorld,

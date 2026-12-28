@@ -896,9 +896,43 @@
     traveler:{ hair: '#2a3a5a', hairHi: '#3d5280', hairDk: '#18233a', skin: '#e8c09a', skinDk: '#c99a72', tunic: '#3a6a8a', tunicHi: '#5a8cae', tunicDk: '#264a62', pants: '#4a4038', pantsDk: '#332c26', boots: '#3a2a1e', bootsHi: '#5a4230', sole: '#20160e', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#d97a3a', scarfHi: '#f09a5a', scarfDk: '#a85a26', eye: '#1c1a24', blush: '#e89a8a', mouth: '#a0564a', glove: '#f0d0b0', hat: 'brim', cape: '#d97a3a' },
     /* 12.28: 경호원 — 강철빛 갑옷 · 남색 제복 */
     guard:   { hair: '#3a3f4a', hairHi: '#5a6272', hairDk: '#252a33', skin: '#e8c09a', skinDk: '#c99a72', tunic: '#4a5a78', tunicHi: '#6a7fa8', tunicDk: '#2f3c55', pants: '#343a4a', pantsDk: '#232836', boots: '#2a2620', bootsHi: '#4a4438', sole: '#1c1814', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#9fb6c8', scarfHi: '#d8e4ee', scarfDk: '#6f879a', eye: '#1c1a24', blush: '#d98a7a', mouth: '#8a5a3a', glove: '#9fb6c8', hat: 'brim', cape: '#2f3c55' },
+    /* 2026-12-29 라운드 13: 포탈지기 스누즈 — 초록 망토의 졸린 포탈지기 */
+    snooze:  { hair: '#4a3a2a', hairHi: '#6a563e', hairDk: '#2e2318', skin: '#ffd9b0', skinDk: '#e8b48a', tunic: '#3f8a5a', tunicHi: '#5fb07a', tunicDk: '#2a5e3c', pants: '#4a4038', pantsDk: '#332c26', boots: '#3a2a1e', bootsHi: '#5a4230', sole: '#20160e', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#9cff7a', scarfHi: '#d8ffc0', scarfDk: '#4f9a5a', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#ffe9c8', hat: 'cap' },
   };
 
-  function drawNpc(ctx, look, x, footY, t) {
+  /* 포탈지기 스누즈 — 앉아 있는(졸고 있는) 픽셀 아트 / 일어선 모습 */
+  function drawSnooze(ctx, x, footY, t, stand) {
+    if (stand) {
+      const c = NPC_LOOKS.snooze;
+      drawChibi(ctx, x, footY, 1, c, { t: t, step: 0, air: false, moving: false, bob: 0, hat: c.hat, apron: c.apron, cape: c.cape });
+      return;
+    }
+    // 앉아서 쿨쿨 자는 모습 (본체 16×12 + 고개 갸우뚱 + 콧물 방울)
+    R(ctx, x - 8, footY - 9, 16, 9, '#2a2030');
+    R(ctx, x - 7, footY - 8, 14, 8, '#3f8a5a');
+    R(ctx, x - 6, footY - 7, 5, 4, '#5fb07a');
+    R(ctx, x + 2, footY - 5, 5, 5, '#2a5e3c');
+    R(ctx, x - 7, footY - 2, 14, 2, '#4a4038');
+    // 머리 (숙인 모습)
+    R(ctx, x - 5, footY - 17, 10, 9, '#2a2030');
+    R(ctx, x - 4, footY - 16, 8, 7, '#ffd9b0');
+    R(ctx, x - 4, footY - 16, 8, 3, '#4a3a2a');
+    R(ctx, x - 5, footY - 17, 10, 2, '#3f8a5a');
+    R(ctx, x + 3, footY - 17, 4, 2, '#2a5e3c');
+    // 감은 눈
+    R(ctx, x - 3, footY - 11, 2, 1, '#1c1a24');
+    R(ctx, x + 1, footY - 11, 2, 1, '#1c1a24');
+    // 갸우뚱 bob
+    const bob = Math.sin(t * 2.2) > 0 ? 0 : 1;
+    R(ctx, x + 5, footY - 21 - bob, 3, 1, '#dff6ff'); R(ctx, x + 6, footY - 23 - bob, 2, 2, '#bfe6ff');
+    // Zzz
+    const zt = Math.floor(t * 1.4) % 3;
+    R(ctx, x + 8, footY - 26 - zt * 2, 3, 3, '#fff2a8');
+    R(ctx, x + 10, footY - 30 - zt, 2, 2, '#ffd94a');
+  }
+
+  function drawNpc(ctx, look, x, footY, t, opt) {
+    if (look === 'snooze') { drawSnooze(ctx, x, footY, t, !!(opt && opt.stand)); return; }
     const c = NPC_LOOKS[look] || NPC_LOOKS.villager;
     drawChibi(ctx, x, footY, 1, c, { t: t, step: 0, air: false, moving: false, bob: 0, hat: c.hat, beard: c.beard, apron: c.apron, cape: c.cape });
   }
@@ -940,6 +974,11 @@
       // 꽃밭 울타리
       for (let i = 0; i < 16; i++) { R(ctx, x + 12 + i * 4, footY - 8, 1, 8, '#8a6a4a'); R(ctx, x + 12 + i * 4, footY - 6, 4, 1, '#8a6a4a'); }
       R(ctx, x + 14, footY - 9, 2, 2, '#ff8ab0'); R(ctx, x + 22, footY - 9, 2, 2, '#ffd94a'); R(ctx, x + 30, footY - 9, 2, 2, '#ff8ab0');
+    } else if (look === 'snooze') {
+      // 포탈지기 의자 + 작은 포탈 안내판
+      R(ctx, x - 10, footY - 7, 20, 2, '#6b4226'); R(ctx, x - 9, footY - 5, 2, 5, '#4a2e18'); R(ctx, x + 7, footY - 5, 2, 5, '#4a2e18');
+      R(ctx, x + 12, footY - 18, 10, 8, '#3a2414'); R(ctx, x + 13, footY - 17, 8, 6, '#5c3b22'); R(ctx, x + 14, footY - 15, 6, 1, '#fff2a8'); R(ctx, x + 14, footY - 13, 4, 1, '#ffd94a');
+      R(ctx, x + 16, footY - 10, 2, 10, '#3a2414');
     }
   }
 
@@ -1294,6 +1333,42 @@
     } else if (key === 'gift') {
       px(2, 5, 12, 2, OL); px(2, 7, 12, 8, OL); px(3, 6, 10, 6, '#c94f3d'); px(3, 8, 10, 5, '#c94f3d');
       px(7, 8, 2, 5, '#ffd23f'); px(3, 7, 10, 1, '#e8715c'); px(6, 3, 4, 3, OL); px(7, 4, 2, 2, '#ffd23f');
+    } else if (key === 'capsule_potion') {
+      // 캡슐형 HP 물약 (빨간 위·흰 아래 반반 캡슐)
+      px(5, 2, 6, 12, OL); px(4, 4, 8, 8, OL); px(5, 1, 6, 2, OL);
+      px(6, 3, 4, 1, '#ff8a8a'); px(6, 4, 4, 4, '#ff5a5a'); px(6, 8, 4, 4, '#ffffff'); px(6, 12, 4, 1, '#d8e4ee');
+      px(7, 4, 2, 2, '#ffd0c8'); px(7, 9, 2, 2, '#d8ecf8');
+    } else if (key === 'return_scroll') {
+      // 마을 귀환서 (두루마리 + 초록 마을 문양)
+      px(3, 2, 10, 2, OL); px(2, 4, 12, 9, OL); px(3, 13, 10, 2, OL);
+      px(4, 3, 8, 1, '#e8d8a8'); px(3, 5, 10, 7, '#fff2c8'); px(4, 12, 8, 1, '#d8c08a');
+      px(4, 2, 2, 1, '#8a5a2a'); px(10, 14, 2, 1, '#8a5a2a');
+      px(6, 6, 4, 4, '#3fa23a'); px(7, 7, 2, 2, '#9cff7a'); px(5, 8, 1, 2, '#6fd45a'); px(10, 8, 1, 2, '#6fd45a');
+    } else if (key === 'speed_potion') {
+      // 신속 물약 (노란 약병 + 번개)
+      px(6, 0, 4, 2, OL); px(7, 0, 2, 2, '#c9961a');
+      px(5, 2, 6, 2, OL); px(4, 4, 8, 2, OL); px(3, 6, 10, 9, OL); px(4, 7, 8, 7, '#fff6c8');
+      px(4, 9, 8, 5, '#ffd23f'); px(5, 10, 5, 1, '#fff2a8'); px(7, 8, 2, 4, '#ffffff'); px(5, 11, 2, 2, '#fff2a8'); px(9, 12, 2, 2, '#c9961a');
+    } else if (key === 'helmet') {
+      // 안전모 (노란 머리 보호구)
+      px(4, 2, 8, 2, OL); px(2, 4, 12, 2, OL); px(1, 6, 14, 5, OL); px(3, 11, 10, 2, OL);
+      px(5, 3, 6, 1, '#ffe066'); px(3, 5, 10, 2, '#ffd23f'); px(2, 7, 12, 3, '#e5b832'); px(4, 11, 8, 1, '#b98a12');
+      px(7, 4, 2, 6, '#fff2a8'); px(5, 6, 6, 1, '#c9961a');
+    } else if (key === 'vest') {
+      // 안전제일 조끼 (주황 조끼 + 반사띠)
+      px(4, 1, 8, 2, OL); px(2, 3, 12, 3, OL); px(1, 6, 14, 8, OL); px(3, 14, 10, 1, OL);
+      px(5, 2, 6, 1, '#ffb04a'); px(3, 4, 10, 2, '#ff9a2e'); px(2, 6, 12, 7, '#f07a1a'); px(4, 13, 8, 1, '#c05a10');
+      px(7, 2, 2, 12, '#ffe066'); px(2, 7, 12, 1, '#ffe066'); px(2, 11, 12, 1, '#ffe066'); px(5, 5, 2, 2, '#fff2a8');
+    } else if (key === 'pants') {
+      // 작업복 바지 (남색 바지)
+      px(4, 1, 8, 2, OL); px(3, 3, 10, 4, OL); px(3, 7, 4, 7, OL); px(9, 7, 4, 7, OL);
+      px(4, 2, 8, 2, '#5a7ab0'); px(4, 4, 8, 2, '#3f5a8a'); px(4, 7, 2, 6, '#34496e'); px(10, 7, 2, 6, '#34496e');
+      px(4, 4, 8, 1, '#c9961a'); px(7, 5, 2, 1, '#a87a1a'); px(4, 12, 2, 1, '#2a3a5a'); px(10, 12, 2, 1, '#2a3a5a');
+    } else if (key === 'sneakers') {
+      // 낡은 운동화 (흰 신발 + 빨간 스트라이프)
+      px(3, 4, 7, 3, OL); px(2, 7, 12, 5, OL); px(3, 12, 10, 1, OL);
+      px(4, 5, 5, 2, '#f0f0f0'); px(3, 8, 10, 3, '#e8e8e8'); px(3, 11, 10, 1, '#b8b8b8');
+      px(5, 8, 6, 1, '#e2503c'); px(9, 9, 3, 1, '#e2503c'); px(4, 6, 2, 1, '#d0d0d0'); px(3, 11, 10, 1, '#9a9a9a');
     }
   }
 
@@ -1362,7 +1437,7 @@
   }
 
   global.SL.Art = {
-    R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawBossCutscene, drawPlayer, drawNpc, drawNpcProps,
+    R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawBossCutscene, drawPlayer, drawNpc, drawNpcProps, drawSnooze,
     drawSky, drawHills, drawGround, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon,

@@ -16,8 +16,9 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const playing = UI.screen() === 'game';
-      const paused = !playing || UI.isModalOpen() || (UI.isDialogueOpen && UI.isDialogueOpen());
-      if (playing && !paused && UI.attackHeld()) Engine.attack();
+      // 2026-12-29 라운드 13: 인벤토리/장비/상태/퀘스트/상점·대화 창을 열어도 시간·쿨타임·점프 물리·몬스터가 계속 진행된다
+      const paused = !playing;
+      if (playing && !UI.isModalOpen() && !(UI.isDialogueOpen && UI.isDialogueOpen()) && UI.attackHeld()) Engine.attack();
       Engine.update(dt, paused);
       Render.draw();
       if (playing) UI.updateHud();
@@ -25,7 +26,10 @@
     }
     requestAnimationFrame(frame);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && UI.screen() === 'game') Engine.save();
+      if (UI.screen() !== 'game') return;
+      // 2026-12-29 라운드 13: 화면 이탈 동안 무적 보호막 · 복귀 후 3초 유지
+      if (document.hidden) { Engine.onVisibilityHidden(); Engine.save(); }
+      else Engine.onVisibilityVisible();
     });
     window.addEventListener('beforeunload', function () {
       if (UI.screen() === 'game') Engine.save();

@@ -323,7 +323,7 @@
       const n = W.NPCS[id];
       if (!n) return;
       Art.drawNpcProps(g, n.look, Math.round(n.x - camX), GY, t);
-      Art.drawNpc(g, n.look, Math.round(n.x - camX), GY, t);
+      Art.drawNpc(g, n.look, Math.round(n.x - camX), GY, t, { stand: id === 'snooze' ? !!rt.snoozeStand : false });
     });
 
     // 몬스터
@@ -393,6 +393,23 @@
       g.restore();
     } else {
       Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
+    }
+    // 2026-12-29 라운드 13: 화면 이탈 · 복귀 후 3초 무적 보호막 (시각적 돔)
+    if (!death && E.shieldActive && E.shieldActive()) {
+      const psx = Math.round(P.x - camX), psy = Math.round(P.y - 10);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      g.save();
+      g.strokeStyle = 'rgba(120,200,255,' + (0.55 + pulse * 0.35).toFixed(2) + ')';
+      g.lineWidth = 1.4;
+      g.beginPath(); g.ellipse(psx, psy, 16 + pulse, 20 + pulse, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = 'rgba(140,210,255,' + (0.14 + pulse * 0.08).toFixed(2) + ')';
+      g.beginPath(); g.ellipse(psx, psy, 16 + pulse, 20 + pulse, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e8f6ff';
+      for (let i = 0; i < 4; i++) {
+        const a = t * 1.8 + i * Math.PI / 2;
+        g.fillRect(Math.round(psx + Math.cos(a) * 15), Math.round(psy + Math.sin(a) * 18), 2, 2);
+      }
+      g.restore();
     }
     // 이펙트
     rt.fx.forEach(function (fx) { drawFx(g, fx, camX); });
@@ -475,8 +492,8 @@
       textOut(pl.name || '모험가', x, GY - 35.5, 6.2, '#d8f0ff', 'center', true);
       if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 41);
     });
-    // 내 캐릭터 머리 위 이름표 (배경 박스 없이 얇은 외곽선만)
-    const myName = E.playerName();
+    // 내 캐릭터 머리 위 이름표 (칭호 포함 — [모험가] 전하율)
+    const myName = E.displayName ? E.displayName() : E.playerName();
     const mySX = P.x - camX;
     textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
     if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);

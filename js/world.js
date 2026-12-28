@@ -1,54 +1,50 @@
 /* ============================================================
  * js/world.js : 지역(맵) 정의 — 바닥/포탈/NPC/몬스터 고정 스폰
- *  · 2026-12-28 6차: 공중 지형(플랫폼) 완전 제거 — 모든 맵이 바닥 평지
- *  · 2026-12-28 6차: 레벨 안내 표지판 삭제
- *  · 2026-12-28 12.28 업데이트: NPC 4인 이름 통일(마커스·브론·실비아·알데릭),
- *    대화(greet/bye) 추가, BOSS 왕의 영역 끝에 경호원 NPC 배치
+ *  2026-12-29 라운드 13 (모험의 숲 RPG 0.12v):
+ *   · 1-1 초원 포탈 앞에 포탈지기 스누즈(앉아 있음 → 첫 사망 후 포탈을 막고 마을 귀환서 판매)
+ *   · 퀘스트 전면 교체로 마을 주민·여행자 제거, 마커스·알데릭·실비아·브론·경호원·스누즈만 유지
  * ============================================================ */
 (function (global) {
   'use strict';
   const CFG = global.SL.CFG;
   const GY = CFG.VIEW.GROUND_Y; // 208
 
-  /* NPC 6명 + 경호원 (기획서 9절 / 12.28 업데이트 2장) */
   const NPCS = {
     weapon_merchant: {
       id: 'weapon_merchant', name: '마커스', role: 'shop', x: 118, look: 'weapon', shopTitle: '마커스의 무기 상점',
       greet: ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?'],
       bye: '방문해 줘서 고맙네!',
-      lines: ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?', '막대기 50G와 무기 파괴 방지권 500G를 재고 무제한으로 판매하고 있지!'],
+      lines: ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?'],
     },
     blacksmith: {
       id: 'blacksmith', name: '브론', role: 'smith', x: 246, look: 'smith', shopTitle: '브론의 대장간',
       greet: ['나는 초록샘 마을의 최고 대장간 브론일세!'],
       bye: '다음에 또 오라고! 크하하!',
-      lines: ['나는 초록샘 마을의 최고 대장간 브론일세!', '무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.'],
+      lines: ['나는 초록샘 마을의 최고 대장간 브론일세!'],
     },
     loot_merchant: {
       id: 'loot_merchant', name: '알데릭', role: 'loot', x: 382, look: 'loot', shopTitle: '알데릭의 전리품 상점',
       greet: ['슬라임의 전리품… 나한테 팔아!'],
       bye: '헤헤… 또 얻게 되면 나한테 줘…',
-      lines: ['슬라임의 전리품… 나한테 팔아!', '점액은 내가 다 사지. 빛나는 전리품은 값이 10배야!'],
+      lines: ['슬라임의 전리품… 나한테 팔아!'],
     },
     potion_merchant: {
       id: 'potion_merchant', name: '실비아', role: 'potion', x: 516, look: 'potion', shopTitle: '실비아의 물약 상점',
-      greet: ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'],
-      bye: '방문해 주셔서 감사합니다! 또 오세요~',
-      lines: ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?', '하위 HP 물약은 20골드! 최대 HP의 10%를 회복하고 쿨타임은 5초예요.'],
+      greet: ['안녕하세요~ 저는 실비아에요~'],
+      bye: '그러면 다음에 또 오세요~ 이왕이면 안다치는게 좋지만!',
+      lines: ['안녕하세요~ 저는 실비아에요~'],
     },
-    villager: {
-      id: 'villager', name: '마을 주민', role: 'quest', x: 668, look: 'villager',
-      lines: ['요즘 초원 슬라임들이 평소와 다르게 공격적이래요…'],
-    },
-    traveler: {
-      id: 'traveler', name: '여행자', role: 'quest', x: 806, look: 'traveler',
-      lines: ['여기저기 돌아다니는 여행자예요. 습지 쪽 길을 알고 있어요.'],
-    },
-    /* 12.28: 다음 마을 입구 경호원 — 칠흑빛 점액(모험가의 증표) 1개 제출 시 통과 */
     guard: {
       id: 'guard', name: '경호원', role: 'guard', x: 606, look: 'guard', map: 'boss',
-      greet: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표, 칠흑빛 점액을 가진 자만 통과할 수 있어.'],
-      lines: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표, 칠흑빛 점액을 가진 자만 통과할 수 있어.'],
+      greet: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
+      lines: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
+    },
+    /* 2026-12-29 라운드 13: 1-1 초원 포탈 앞 포탈지기 스누즈 (앉아 있다가 첫 사망 후 포탈을 막고 마을 귀환서 판매) */
+    snooze: {
+      id: 'snooze', name: '포탈지기 스누즈', role: 'snooze', x: 46, look: 'snooze', map: 'meadow',
+      greet: ['쿨쿨… (자는 것 같다)'],
+      bye: '당신의 모험에 행운이 있기를!',
+      lines: ['쿨쿨… (자는 것 같다)'],
     },
   };
 
@@ -57,7 +53,7 @@
     town: {
       id: 'town',
       w: CFG.MAPS.town.w,
-      npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'villager', 'traveler'],
+      npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant'],
       portals: [
         { side: 'right', to: 'meadow', label: '1-1 초원 →' },
       ],
@@ -67,13 +63,12 @@
         { x: 246, y: GY - 66, text: '브론', npc: true },
         { x: 382, y: GY - 66, text: '알데릭', npc: true },
         { x: 516, y: GY - 66, text: '실비아', npc: true },
-        { x: 668, y: GY - 66, text: '마을 주민', npc: true },
-        { x: 806, y: GY - 66, text: '여행자', npc: true },
       ],
     },
     meadow: {
       id: 'meadow',
       w: CFG.MAPS.meadow.w,
+      npcs: ['snooze'],
       portals: [
         { side: 'left', to: 'town', label: '← 초록샘 마을' },
         { side: 'right', to: 'swamp', label: '1-2 습지 →' },
@@ -133,7 +128,6 @@
     },
   };
 
-  /* 모든 몬스터 ID 목록 (고정) */
   const MONSTER_IDS = [];
   Object.values(MAP_DATA).forEach(function (m) {
     if (m.spawns) m.spawns.forEach(function (s) { MONSTER_IDS.push(s.id); });

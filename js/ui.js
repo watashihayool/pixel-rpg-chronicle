@@ -24,9 +24,10 @@
   let forgeNearOverride = false;
   let exchangeOpen = {};        // stageId -> true/false (아코디언 펼침)
   let enhSelUid = null;
+  let enhSelKind = 'weapon';
   let enhSelStone = null;
   let enhProtect = false;       // 무기 파괴 방지권 사용 토글
-  let enhLog = { text: '', cls: '' };
+  let enhLog = { lines: [], cls: '' };
   let enhAnim = null;           // { phase: 'attempt'|'success'|'fail'|'destroy'|'protected', res }
   let enhBusy = false;
   let enhTimers = [];
@@ -45,6 +46,12 @@
   function f2(v) { return CFG.Fmt.num(v); }
   function fprob(v) { return CFG.Fmt.prob(v); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // 라운드 13: 인벤토리가 카드형 상세로 바뀌어 별도 아이템 툴팁은 쓰지 않는다 (기존 호출 호환용)
+  let tipEl = null, tipAnchor = null;
+  function hideItemTip() {
+    if (!tipEl || tipEl.classList.contains('hidden')) return false;
+    tipEl.classList.add('hidden'); tipAnchor = null; return true;
+  }
   function ico(key) {
     if (!iconCache[key]) iconCache[key] = Render.iconURL(key);
     return '<img class="ico" src="' + iconCache[key] + '" alt="">';
@@ -229,7 +236,7 @@
     if (e.button === 2) { e.preventDefault(); Engine.skill(); return; }
     if (e.button !== 0) return;
     const w = canvasWorldXY(e);
-    { const cid = Engine.npcAtWorld(w.x, w.y); if (cid) { openNpc(cid); return; } }
+    // 2026-12-29 라운드 13: NPC 상호작용은 가까이 다가섰을 때만 (원거리 클릭 불가)
     const nearId = Engine.rt.nearbyNpc;
     if (nearId) { openNpc(nearId); return; }
     if (st.player.map === 'town') return;
@@ -403,7 +410,7 @@
   function doNewGame() {
     closeModal();
     Engine.newGame();
-    enterGameScreen('초록샘 마을에서 모험이 시작된다! 막대기가 기본 장착되어 있어. (NPC 클릭/탭)');
+    enterGameScreen('초록샘 마을에서 모험이 시작된다! 마커스에게 말을 걸어보자. (가까이 다가가 대화)');
   }
   function continueGame() {
     if (!Engine.loadGame()) { toast('저장된 모험이 없어요.'); return; }
@@ -416,6 +423,8 @@
     Render.setTitle(false);
     Render.resizeText();
     if (Net && Net.user()) startNetSession();
+    const st0 = Engine.getState();
+    seenMainIdx = st0 ? st0.quests.main : -1;
     if (msg) toast(msg);
     updateHud();
     updateSkillSlots();
@@ -472,19 +481,27 @@
     if (shopCtx && shopCtx.kind === 'forge') {
       if (synthSel && synthSel.result) { synthSel.result = null; resetSynthSel(); buildForge(); return; }
       if (synthSel && synthSel.picker) { synthSel.picker = null; buildForge(); return; }
-      if (forgeScreen === 'weaponEnhance') { forgeScreen = 'weaponSelect'; enhAnim = null; enhLog = { text: '', cls: '' }; buildForge(); return; }
-      if (forgeScreen === 'weaponSelect') { forgeScreen = 'root'; forgeType = 'weapon'; buildForge(); return; }
+      if (forgeScreen === 'weaponEnhance' || forgeScreen === 'armorEnhance') { forgeScreen = forgeScreen === 'armorEnhance' ? 'armorSelect' : 'weaponSelect'; enhAnim = null; enhLog = { lines: [], cls: '' }; buildForge(); return; }
+      if (forgeScreen === 'weaponSelect' || forgeScreen === 'armorSelect') { forgeScreen = 'root'; forgeType = 'weapon'; buildForge(); return; }
       if (forgeScreen === 'exchange' || forgeScreen === 'synth') { forgeScreen = 'root'; buildForge(); return; }
       if (forgeTab === 'stone') { forgeTab = 'enhance'; forgeScreen = 'root'; buildForge(); return; }
-      const npcId = shopCtx.npcId;
+      const npcId = shopCtx.npcId, bm = shopCtx.beforeMain;
       closeModal();
+      if (afterModalNpcClose(npcId, bm)) return;
       startFarewell(npcId);
       return;
     }
     if (shopCtx && shopCtx.kind === 'shop') {
-      const npcId = shopCtx.npcId;
+      const npcId = shopCtx.npcId, bm = shopCtx.beforeMain;
       closeModal();
+      if (afterModalNpcClose(npcId, bm)) return;
       startFarewell(npcId);
+      return;
+    }
+    if (shopCtx && shopCtx.kind === 'snooze') {
+      const wasFirst = shopCtx.beforeMain === 'first';
+      closeModal();
+      afterSnoozeShop(wasFirst);
       return;
     }
     closeModal();
@@ -534,17 +551,215 @@
   }
 
   /* ============================================================
-   * 패널: 무기
+   * 패널: 장비 (X) — 무기 / 보호구 (2026-12-29 라운드 13)
    * ============================================================ */
+  let equipTab = 'weapon';       // 'weapon' | 'armor'
+  let equipSort = 'grade';       // 'grade' | 'enh' | 'acquire' | 'name'
+  let equipOpen = {};            // kind:uid -> true (▼ 상세 펼침)
+  let equipArmorSlot = null;     // 'head' | 'body' | 'legs' | 'feet' | null
+
   function openWeapon() {
-    openModal('무기');
+    openModal('장비');
     activePanel = 'weapon';
     if (el.modalBox) el.modalBox.dataset.panel = 'weapon';
-    buildWeapon();
+    equipTab = 'weapon'; equipSort = 'grade'; equipOpen = {}; equipArmorSlot = null;
+    buildEquipment();
+  }
+  function equipKindDef(kind, item) { return kind === 'armor' ? CFG.ARMORS[item.defId] : CFG.WEAPONS[item.defId]; }
+  function equipKindName(kind, item) { return kind === 'armor' ? CFG.armorDisplayName(item) : CFG.weaponDisplayName(item); }
+  function equipKindIcon(kind, item) { return kind === 'armor' ? item.defId : 'stick'; }
+
+  // 정렬 — 선택한 기준 먼저, 같으면 [등급 → 강화 → 획득 → 가나다] 중 선택 기준을 제외한 우선순위
+  function cmpEquip(kind, key, a, b) {
+    const da = equipKindDef(kind, a), db = equipKindDef(kind, b);
+    if (key === 'grade') {
+      const g = (db.stars || 0) - (da.stars || 0);
+      if (g) return g;
+      return CFG.GRADE_ORDER.indexOf(db.grade) - CFG.GRADE_ORDER.indexOf(da.grade);
+    }
+    if (key === 'enh') return (b.enh | 0) - (a.enh | 0);
+    if (key === 'acquire') return (a.uid | 0) - (b.uid | 0);              // 먼저 획득한 것 먼저
+    if (key === 'name') return String(da.name).localeCompare(String(db.name), 'ko');
+    return 0;
+  }
+  function sortEquipList(kind, list, mode) {
+    const arr = list.slice();
+    arr.sort(function (a, b) {
+      let d = cmpEquip(kind, mode, a, b);
+      if (d) return d;
+      const order = ['grade', 'enh', 'acquire', 'name'];
+      for (let i = 0; i < order.length; i++) {
+        if (order[i] === mode) continue;
+        d = cmpEquip(kind, order[i], a, b);
+        if (d) return d;
+      }
+      return 0;
+    });
+    return arr;
+  }
+  function equippedEffectHTML(kind, item) {
+    const def = equipKindDef(kind, item);
+    const lines = CFG.equipStatLines(kind, def, item.enh);
+    const rows = [];
+    lines.forEach(function (l) {
+      let t = l.curText;
+      if (l.key === 'atk') t = '추가 ATK +' + f2(l.curVal) + ' (' + l.curText.replace('추가 공격력 증가율 ', '') + ')';
+      rows.push('<div class="eq-stat" data-stat="' + l.key + '">' + esc(t) + '</div>');
+    });
+    if (kind === 'weapon') {
+      const ws = Object.assign({}, def.stats || {}, item.stats || {});
+      if (ws.attackSpeed) rows.push('<div class="eq-stat" data-stat="attackSpeed">공격 속도 +' + f2(ws.attackSpeed) + '/초</div>');
+      if (ws.critRate) rows.push('<div class="eq-stat" data-stat="critRate">치명타 확률 +' + f2(ws.critRate) + '%</div>');
+      if (ws.armorPen) rows.push('<div class="eq-stat" data-stat="armorPen">방어력 관통 +' + f2(ws.armorPen) + '%</div>');
+    }
+    return rows.join('') || '<div class="m-note">능력치 없음</div>';
+  }
+  function weaponSkillHTML(w) {
+    const def = CFG.WEAPONS[w.defId];
+    const s = Engine.playerStats();
+    const sk = CFG.SKILLS[def.skill];
+    const atkCd = 1 / Math.max(0.1, s.atkSpeed);
+    let h = '<div class="eq-sec"><div class="eq-h">무기 스킬</div>';
+    h += '<div class="eq-skill"><span>평타 (좌클릭)</span><b>쿨타임 : ' + f2(atkCd) + '초</b></div>';
+    h += '<div class="eq-skill"><span>스킬 (우클릭)</span><b>쿨타임 : ' + (sk ? sk.cooldown : 0) + '초</b></div>';
+    if (sk) h += '<div class="m-note">' + esc(sk.name) + ' — ' + esc(sk.desc) + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function equipEffectDetailHTML(kind, def, enh) {
+    const lines = CFG.equipStatLines(kind, def, enh);
+    let h = '<div class="eq-detail-lines"><div class="eq-detail-cur">';
+    lines.forEach(function (l) { h += '<div>' + esc(l.curText) + '</div>'; });
+    h += '</div>';
+    if ((enh | 0) < CFG.Enhance.MAX && lines.length) {
+      h += '<div class="eq-detail-next"><small>다음 강화(+' + ((enh | 0) + 1) + ')</small>';
+      lines.forEach(function (l) { h += '<div>' + esc(l.nextText) + '</div>'; });
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function equipRowHTML(kind, item, onEquip) {
+    const def = equipKindDef(kind, item);
+    const open = !!equipOpen[kind + ':' + item.uid];
+    const sk = kind === 'weapon' ? CFG.SKILLS[def.skill] : null;
+    const detail = '<div class="eq-detail">' + equipEffectDetailHTML(kind, def, item.enh) +
+      (sk ? '<div class="m-note">스킬 — ' + esc(sk.name) + ': ' + esc(sk.desc) + ' · 쿨타임 ' + sk.cooldown + '초</div>' : '') +
+      '<div class="m-note">' + esc(def.desc || '') + '</div></div>';
+    return '<div class="eq-row' + (onEquip ? ' on' : '') + (open ? ' open' : '') + '" data-eq-uid="' + item.uid + '" data-eq-kind="' + kind + '">' +
+      '<img class="eq-ico" src="' + Render.iconURL(equipKindIcon(kind, item)) + '" alt="">' +
+      '<div class="eq-main"><div class="eq-name">' + esc(equipKindName(kind, item)) + (onEquip ? '<span class="m-tag on">장착 중</span>' : '') + '</div>' +
+      '<div class="eq-sub">' + esc(def.slotName || '무기') + ' · 강화 +' + (item.enh | 0) + ' · ' + CFG.starsOf(def.stars || 1) + '</div></div>' +
+      '<div class="eq-act"><button type="button" class="pix-btn small" data-eq-act="' + (onEquip ? 'unequip' : 'equip') + '" data-eq-uid="' + item.uid + '" data-eq-kind="' + kind + '">' + (onEquip ? '해제' : '장착') + '</button>' +
+      '<button type="button" class="eq-caret" data-eq-toggle="' + kind + ':' + item.uid + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? '▲' : '▼') + '</button></div>' +
+      (open ? detail : '') + '</div>';
+  }
+  function equipSortBarHTML() {
+    return '<div class="forge-sorts" id="equip-sorts"><span class="fs-label">정렬</span>' +
+      [['grade', '등급순'], ['enh', '강화순'], ['acquire', '획득순'], ['name', '가나다']].map(function (x) {
+        return '<button type="button" class="fs-btn' + (equipSort === x[0] ? ' on' : '') + '" data-eq-sort="' + x[0] + '" aria-pressed="' + (equipSort === x[0] ? 'true' : 'false') + '">' + x[1] + '</button>';
+      }).join('') + '</div>';
+  }
+  function armorSilhouetteHTML(eqs) {
+    let h = '<div class="armor-sil">' +
+      '<svg class="armor-person" viewBox="0 0 24 44" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="9" y="1" width="6" height="2"/><rect x="7" y="3" width="10" height="8"/><rect x="8" y="11" width="8" height="1"/>' +
+      '<rect x="6" y="12" width="12" height="12"/><rect x="3" y="13" width="3" height="9"/><rect x="18" y="13" width="3" height="9"/>' +
+      '<rect x="6" y="24" width="12" height="2"/><rect x="7" y="26" width="4" height="10"/><rect x="13" y="26" width="4" height="10"/>' +
+      '<rect x="7" y="36" width="4" height="2"/><rect x="13" y="36" width="4" height="2"/>' +
+      '<rect x="6" y="38" width="6" height="4"/><rect x="12" y="38" width="6" height="4"/></svg>' +
+      '<div class="armor-slots">';
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
+      const a = eqs[sl];
+      h += '<button type="button" class="armor-slot' + (equipArmorSlot === sl ? ' on' : '') + (a ? ' filled' : '') + '" data-armor-slot="' + sl + '" aria-label="' + CFG.ARMOR_SLOTS[sl] + ' 보호구">' +
+        '<small>' + CFG.ARMOR_SLOTS[sl] + '</small>' +
+        (a ? '<img src="' + Render.iconURL(a.defId) + '" alt=""><b>' + esc(CFG.armorDisplayName(a)) + '</b>' : '<span>비어 있음</span>') + '</button>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+  function buildEquipment() {
+    const st = Engine.getState();
+    if (!st) return;
+    let html = '<div class="m-tabs eq-tabs"><button type="button" class="m-tab ' + (equipTab === 'weapon' ? 'on' : '') + '" data-eq-tab="weapon" id="eq-tab-weapon">무기</button>' +
+      '<button type="button" class="m-tab ' + (equipTab === 'armor' ? 'on' : '') + '" data-eq-tab="armor" id="eq-tab-armor">보호구</button></div>';
+    if (equipTab === 'weapon') {
+      const eq = Engine.equippedWeapon();
+      if (eq) {
+        const def = CFG.WEAPONS[eq.defId];
+        html += '<div class="eq-top" id="eq-top-weapon"><div class="eq-top-h"><img class="eq-ico lg" src="' + Render.iconURL('stick') + '" alt=""><div><div class="eq-top-name">' + esc(Engine.weaponDisplay(eq)) + '</div><div class="eq-top-sub">무기 등급 ' + CFG.starsOf(def.stars || 1) + '</div></div></div>' +
+          '<div class="eq-sec"><div class="eq-h">장착 효과</div>' + equippedEffectHTML('weapon', eq) + '</div>' + weaponSkillHTML(eq) + '</div>';
+      } else {
+        html += '<div class="eq-top" id="eq-top-weapon"><div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(Engine.playerStats().atkBase) + '로 공격해요.</div></div>';
+      }
+      html += '<div class="eq-divider"></div>';
+      html += equipSortBarHTML();
+      const others = st.weapons.filter(function (w) { return !eq || w.uid !== eq.uid; });
+      const sorted = sortEquipList('weapon', others, equipSort);
+      html += '<div class="eq-list" id="eq-weapon-list">';
+      if (eq) html += equipRowHTML('weapon', eq, true);
+      if (!st.weapons.length) html += '<div class="m-note">보유한 무기가 없어요. 마커스에게 말을 걸어 막대기를 받아 보세요.</div>';
+      else html += sorted.map(function (w) { return equipRowHTML('weapon', w, false); }).join('');
+      html += '</div>';
+    } else {
+      const eqs = Engine.equippedArmors();
+      html += '<div class="armor-fig" id="armor-figure">' + armorSilhouetteHTML(eqs) + '</div>';
+      if (equipArmorSlot) {
+        const slot = equipArmorSlot;
+        const list = st.armors.filter(function (a) { return CFG.ARMORS[a.defId] && CFG.ARMORS[a.defId].slot === slot; });
+        const eq = eqs[slot];
+        html += '<div class="forge-subhead"><button type="button" class="pix-btn small" id="eq-armor-back">← 부위 선택</button><span class="m-h">' + CFG.ARMOR_SLOTS[slot] + ' 보호구</span></div>';
+        html += equipSortBarHTML();
+        const others = list.filter(function (a) { return !eq || a.uid !== eq.uid; });
+        const sorted = sortEquipList('armor', others, equipSort);
+        html += '<div class="eq-list" id="eq-armor-list">';
+        if (eq) html += equipRowHTML('armor', eq, true);
+        if (!list.length) html += '<div class="m-note">보유한 ' + CFG.ARMOR_SLOTS[slot] + ' 보호구가 없어요. 마커스의 무기 상점에서 구매하세요.</div>';
+        else html += sorted.map(function (a) { return equipRowHTML('armor', a, false); }).join('');
+        html += '</div>';
+      } else {
+        html += '<div class="m-note" style="text-align:center;margin-top:.4em">머리 · 몸통 · 다리 · 발 부위를 클릭하면 보호구 목록이 열려요.</div>';
+      }
+    }
+    html += '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>';
+    el.modalBody.innerHTML = html;
+    bindEquipment();
+  }
+  function bindEquipment() {
+    const st = Engine.getState();
+    el.modalBody.querySelectorAll('[data-eq-tab]').forEach(function (b) {
+      b.onclick = function () { equipTab = b.dataset.eqTab; equipArmorSlot = null; equipOpen = {}; buildEquipment(); };
+    });
+    el.modalBody.querySelectorAll('[data-eq-sort]').forEach(function (b) {
+      b.onclick = function () { equipSort = b.dataset.eqSort; buildEquipment(); };
+    });
+    el.modalBody.querySelectorAll('[data-armor-slot]').forEach(function (b) {
+      b.onclick = function () { equipArmorSlot = b.dataset.armorSlot; buildEquipment(); };
+    });
+    const ab = $('eq-armor-back');
+    if (ab) ab.onclick = function () { equipArmorSlot = null; buildEquipment(); };
+    el.modalBody.querySelectorAll('[data-eq-act]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        const uid = +b.dataset.eqUid, kind = b.dataset.eqKind;
+        if (b.dataset.eqAct === 'equip') {
+          if (kind === 'armor') Engine.setEquipArmor(uid); else Engine.setEquip(uid);
+        } else {
+          if (kind === 'armor') { const it = st.armors.find(function (x) { return x.uid === uid; }); if (it) Engine.unequipArmor(CFG.ARMORS[it.defId].slot); }
+          else Engine.setEquip(null);
+        }
+        updateHud();
+        if (modalOpen && activePanel === 'weapon') buildEquipment();
+      };
+    });
+    el.modalBody.querySelectorAll('[data-eq-toggle]').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); const k = b.dataset.eqToggle; equipOpen[k] = !equipOpen[k]; buildEquipment(); };
+    });
+    el.modalBody.querySelectorAll('[data-foot-close]').forEach(function (b) { b.onclick = function () { onModalCloseRequest(); }; });
   }
 
   /* ============================================================
-   * 패널: 상태 (2026-12-28 7차 신설 — 독 아이콘 Z)
+   * 패널: 상태 (Z) — 라운드 13 개편 (상단 박스 유지 · 6개 작은 박스 삭제 · 칭호/장착무기/장착보호구/통계)
    * ============================================================ */
   function personSilhouetteSVG() {
     return '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
@@ -554,10 +769,22 @@
       '<rect x="4" y="9" width="8" height="1"/><rect x="3" y="10" width="10" height="1"/><rect x="2" y="11" width="12" height="1"/>' +
       '<rect x="1" y="12" width="14" height="1"/><rect x="1" y="13" width="14" height="1"/><rect x="0" y="14" width="16" height="1"/><rect x="0" y="15" width="16" height="1"/></svg>';
   }
+  let statusKillOpen = false, statusStageOpen = false;
+  function fmtPlayTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(h) + ':' + p(m) + ':' + p(s);
+  }
+  function fmtDate(ms) {
+    const d = new Date(ms || Date.now());
+    return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+  }
   function openStatus() {
     openModal('상태');
     activePanel = 'status';
-    if (el.modalBox) el.modalBox.dataset.panel = 'status';
+    if (el.modalBox) { el.modalBox.dataset.panel = 'status'; el.modalBox.classList.add('modal-box-status'); }
+    statusKillOpen = false; statusStageOpen = false;
     buildStatus();
   }
   function buildStatus() {
@@ -571,79 +798,104 @@
     const expNeed = isMax ? null : CFG.expNeed(s.lv);
     const expPct = isMax ? 100 : Math.min(100, (st.player.exp / expNeed) * 100);
     const expTxt = isMax ? 'EXP MAX LEVEL' : ('EXP ' + f2(st.player.exp) + ' / ' + f2(expNeed));
-    const killed = st.stats.killed || {};
-    const totalKills = Object.keys(killed).reduce(function (n, k) { return n + (killed[k] || 0); }, 0);
+    // 칭호
+    let titleHTML = '';
+    if (!st.titles.length) titleHTML = '<div class="m-note">아직 보유한 칭호가 없습니다.</div>';
+    else {
+      titleHTML = '<div class="title-list" id="title-list">';
+      st.titles.forEach(function (tid) {
+        const T = CFG.TITLES[tid]; if (!T) return;
+        const on = st.player.title === tid;
+        titleHTML += '<button type="button" class="title-row' + (on ? ' on' : '') + '" data-title="' + tid + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="title-name">' + esc(T.prefix) + ' ' + esc(T.name) + '</span>' +
+          '<span class="title-desc">' + esc(T.desc) + '</span>' +
+          '<span class="title-act">' + (on ? '장착 중' : '장착') + '</span></button>';
+      });
+      titleHTML += '</div><div class="m-note">최대 1개 장착 · 이름 앞에 표시: ' + esc(Engine.displayName()) + '</div>';
+    }
+    // 장착 무기
     let eqHTML;
     if (eq) {
       const def = CFG.WEAPONS[eq.defId];
-      const sk = CFG.SKILLS[def.skill];
       eqHTML = '<div class="status-eq"><img src="' + Render.iconURL('stick') + '" alt="">' +
-        '<div class="se-main"><div class="se-name">' + esc(Engine.weaponDisplay(eq)) + ' <span class="se-grade">' + esc(def.grade) + ' ' + '★'.repeat(def.stars || 1) + '</span></div>' +
-        '<div class="se-sub">무기 공격력 +' + esc(Engine.weaponAtkDisplay(eq)) + ' · 등급 ' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</div>' +
-        (sk ? '<div class="se-sub">우클릭 스킬 — ' + esc(sk.name) + ' (쿨다운 ' + sk.cooldown + '초)</div>' : '') +
-        '</div></div>';
-    } else {
-      eqHTML = '<div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(s.atkBase) + '로 공격해요.</div>';
+        '<div class="se-main"><div class="se-name">' + esc(Engine.weaponDisplay(eq)) + '</div>' +
+        '<div class="se-sub">' + esc(equippedEffectHTML('weapon', eq).replace(/<[^>]+>/g, ' · ').replace(/^ · /, '')) + '</div></div></div>';
+    } else eqHTML = '<div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(s.atkBase) + '로 공격해요.</div>';
+    // 장착 보호구
+    const eqs = Engine.equippedArmors();
+    let armorHTML = '<div class="status-armors" id="status-armors">';
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
+      const a = eqs[sl];
+      armorHTML += '<div class="status-armor" data-slot="' + sl + '"><small>' + CFG.ARMOR_SLOTS[sl] + '</small>' +
+        (a ? '<img src="' + Render.iconURL(a.defId) + '" alt=""><b>' + esc(CFG.armorDisplayName(a)) + '</b><span>' + esc(equippedEffectHTML('armor', a).replace(/<[^>]+>/g, ' · ').replace(/^ · /, '')) + '</span>' : '<span class="m-note">비어 있음</span>') + '</div>';
+    });
+    armorHTML += '</div>';
+    // 통계
+    const killed = st.stats.killed || {};
+    const totalKills = Object.keys(killed).reduce(function (n, k) { return n + (killed[k] || 0); }, 0);
+    const uniqWeapons = {};
+    st.weapons.forEach(function (w) { uniqWeapons[w.defId] = true; });
+    const uniqN = Object.keys(uniqWeapons).length;
+    const playT = fmtPlayTime(st.stats.playTime || 0);
+    let statsHTML = '<div class="status-stats" id="status-stats">' +
+      '<div class="st-line"><span>플레이 타임</span><b id="stat-playtime">' + playT + '</b></div>' +
+      '<div class="st-line"><span>첫 플레이</span><b id="stat-firstplay">' + fmtDate(st.createdAt) + '</b></div>' +
+      '<div class="st-line"><span>누적 획득 골드</span><b id="stat-gold">' + f2(st.stats.goldEarned || 0) + 'G</b></div>' +
+      '<div class="st-line"><span>누적 회복 HP량</span><b id="stat-healed">' + f2(st.stats.hpHealed || 0) + '</b></div>' +
+      '<div class="st-line"><span>누적 가한 대미지</span><b id="stat-dmg">' + f2(st.stats.dmgDealt || 0) + '</b></div>' +
+      '<div class="st-line"><span>보유 무기 (중복 제외)</span><b id="stat-weapons">' + uniqN + '개</b></div>' +
+      '<button type="button" class="st-line st-toggle" id="stat-kills-toggle" data-stat-toggle="kills" aria-expanded="' + (statusKillOpen ? 'true' : 'false') + '"><span>처치 몬스터</span><b>' + totalKills + '마리 <em>' + (statusKillOpen ? '▲' : '▼') + '</em></b></button>';
+    if (statusKillOpen) {
+      statsHTML += '<div class="st-sub" id="stat-stage1">' +
+        '<button type="button" class="st-line st-toggle sub" id="stat-stage-toggle" data-stat-toggle="stage" aria-expanded="' + (statusStageOpen ? 'true' : 'false') + '"><span>스테이지 1</span><b>' + totalKills + '마리 <em>' + (statusStageOpen ? '▲' : '▼') + '</em></b></button>';
+      if (statusStageOpen) {
+        statsHTML += '<div class="st-sub2" id="stat-mobs">' +
+          '<div class="st-line"><span>그린 슬라임</span><b>' + (killed.green || 0) + '마리</b></div>' +
+          '<div class="st-line"><span>옐로우 슬라임</span><b>' + (killed.yellow || 0) + '마리</b></div>' +
+          '<div class="st-line"><span>레드 슬라임 (분열체)</span><b>' + (killed.shard || 0) + '마리</b></div>' +
+          '<div class="st-line"><span>킹 슬라임</span><b>' + (killed.king || 0) + '마리</b></div></div>';
+      }
+      statsHTML += '</div><div class="st-line st-stage2"><span>스테이지 2</span><b class="m-note">준비 중</b></div>';
     }
+    statsHTML += '</div>';
+
     el.modalBody.innerHTML = '<div class="status-panel" id="status-panel">' +
       '<div class="status-hero">' +
         '<div class="status-avatar" aria-hidden="true">' + personSilhouetteSVG() + '</div>' +
-        '<div class="status-id"><div class="status-name" id="status-name">' + esc(Engine.playerName()) + '</div>' +
+        '<div class="status-id"><div class="status-name" id="status-name">' + esc(Engine.displayName()) + '</div>' +
           '<div class="status-lv" id="status-lv">Lv.' + s.lv + ' · ' + esc(CFG.MAPS[st.player.map].name) + '</div>' +
           '<div class="status-bar hp" id="status-hp"><i style="width:' + hpPct + '%"></i><span>HP ' + f2(hp) + ' / ' + f2(hpMax) + '</span></div>' +
           '<div class="status-bar exp" id="status-exp"><i style="width:' + expPct + '%"></i><span>' + expTxt + '</span></div>' +
         '</div>' +
       '</div>' +
-      '<div class="status-grid" id="status-grid">' +
-        '<div class="status-cell"><small>최종 ATK</small><b id="status-atk">' + f2(s.finalAtk) + '</b></div>' +
-        '<div class="status-cell"><small>골드</small><b id="status-gold">' + f2(st.player.gold) + ' G</b></div>' +
-        '<div class="status-cell"><small>기본 ATK / 무기 ATK</small><b>' + f2(s.atkBase) + ' / +' + f2(s.weaponAtk) + '</b></div>' +
-        '<div class="status-cell"><small>공격 속도</small><b>' + f2(s.atkSpeed) + '/초</b></div>' +
-        '<div class="status-cell"><small>치명타</small><b>' + f2(s.critRate) + '%</b></div>' +
-        '<div class="status-cell"><small>화상 / 관통</small><b>' + f2(s.burnRate) + '% / ' + f2(s.armorPen) + '%</b></div>' +
-      '</div>' +
+      '<div class="m-sec"><div class="m-h">칭호</div>' + titleHTML + '</div>' +
       '<div class="m-sec"><div class="m-h">장착 무기</div>' + eqHTML + '</div>' +
-      '<div class="m-sec"><div class="m-h">통계</div><div class="status-stats" id="status-stats">' +
-        '처치 합계 <b>' + totalKills + '</b> 마리 (그린 ' + (killed.green || 0) + ' · 옐로우 ' + (killed.yellow || 0) + ' · 레드 ' + (killed.red || 0) + ' · 분열체 ' + (killed.shard || 0) + ' · 킹 ' + (killed.king || 0) + ')<br>' +
-        '사망 <b>' + (st.stats.deaths || 0) + '</b>회 · 보유 무기 <b>' + st.weapons.length + '</b>개 · 보유 물약 <b>' + f2(st.player.potions || 0) + '</b>개 · 골드 <b>' + f2(st.player.gold) + ' G</b>' +
-      '</div></div>' +
+      '<div class="m-sec"><div class="m-h">장착 보호구</div>' + armorHTML + '</div>' +
+      '<div class="m-sec"><div class="m-h">통계</div>' + statsHTML + '</div>' +
+      '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>' +
     '</div>';
-  }
-  function buildWeapon() {
-    const st = Engine.getState();
-    const s = Engine.playerStats();
-    const eq = Engine.equippedWeapon();
-    const sk = CFG.SKILLS.STICK_SKILL;
-    let rows = '';
-    if (!st.weapons.length) {
-      rows = '<div class="m-note">보유한 무기가 없어요. 초록샘 마을의 <b>마커스</b>(무기 상점)에게서 <b>막대기</b>(기본 공격력 +5)를 구매하세요.</div>';
-    } else {
-      st.weapons.forEach(function (w) {
-        const def = CFG.WEAPONS[w.defId];
-        const ws = Object.assign({}, def.stats, w.stats || {});
-        const on = st.player.equippedUid === w.uid;
-        rows += '<div class="m-row">' + ico('stick') +
-          '<div class="m-main"><div class="m-name">' + def.name + (w.enh > 0 ? ' +' + w.enh : '') + (on ? '<span class="m-tag on">장착 중</span>' : '') + '</div>' +
-          '<div class="m-sub">공격력 +' + Engine.weaponAtkDisplay(w) + ' · 등급 ' + def.grade + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + ' · 추가 능력: 공속 +' + f2(CFG.Enhance.bonusStat(ws.attackSpeed, w.enh)) + ' / 치명 ' + f2(CFG.Enhance.bonusStat(ws.critRate, w.enh, true)) + '% / 화상 ' + f2(CFG.Enhance.bonusStat(ws.burnRate, w.enh, true)) + '% / 관통 ' + f2(CFG.Enhance.bonusStat(ws.armorPen, w.enh)) + '%</div></div>' +
-          '<div class="m-act">' + (on ? '<button class="pix-btn" data-act="unequip">해제</button>' : '<button class="pix-btn" data-uid="' + w.uid + '" data-act="equip">장착</button>') + '</div></div>';
-      });
-    }
-    const eqInfo = eq
-      ? '<div class="m-enhbox"><div class="m-statline"><span>장착: <b>' + Engine.weaponDisplay(eq) + '</b></span><span>무기 공격력 <b>+' + Engine.weaponAtkDisplay(eq) + '</b></span><span>최종 공격력 <b>' + f2(s.finalAtk) + '</b></span></div>' +
-        '<div class="m-note">우클릭 스킬 — <b>' + sk.name + '</b>: ' + sk.desc + ' · 쿨다운 ' + sk.cooldown + '초</div></div>'
-      : '<div class="m-enhbox"><div class="m-note">맨손 상태입니다. 기본 공격력 ' + f2(s.atkBase) + '로 공격합니다.</div></div>';
-    el.modalBody.innerHTML =
-      '<div class="m-statline"><span>Lv.<b>' + s.lv + '</b></span><span>기본 ATK <b>' + f2(s.atkBase) + '</b></span><span>무기 ATK <b>+' + f2(s.weaponAtk) + '</b></span><span>최종 ATK <b>' + f2(s.finalAtk) + '</b></span><span>공속 <b>' + f2(s.atkSpeed) + '/초</b></span><span>치명 <b>' + f2(s.critRate) + '%</b></span><span>화상 <b>' + f2(s.burnRate) + '%</b></span><span>관통 <b>' + f2(s.armorPen) + '%</b></span></div>' +
-      eqInfo + '<div class="m-sec"><div class="m-h">보유 무기</div>' + rows + '</div>' +
-      '<div class="m-note" style="margin-top:.5em">무기 등급: ' + CFG.GRADE_ORDER.map(function (g) { const G = CFG.GRADES[g]; return G.name + ' ' + '★'.repeat(G.stars); }).join(' / ') + '</div>';
-    el.modalBody.querySelectorAll('[data-act="equip"]').forEach(function (b) { b.onclick = function () { Engine.setEquip(+b.dataset.uid); buildWeapon(); }; });
-    el.modalBody.querySelectorAll('[data-act="unequip"]').forEach(function (b) { b.onclick = function () { Engine.setEquip(null); buildWeapon(); }; });
+    el.modalBody.querySelectorAll('[data-title]').forEach(function (b) {
+      b.onclick = function () {
+        const id = b.dataset.title;
+        Engine.setTitle(st.player.title === id ? null : id);
+        updateHud(); buildStatus();
+      };
+    });
+    el.modalBody.querySelectorAll('[data-stat-toggle]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.statToggle === 'kills') statusKillOpen = !statusKillOpen;
+        else statusStageOpen = !statusStageOpen;
+        buildStatus();
+      };
+    });
+    el.modalBody.querySelectorAll('[data-foot-close]').forEach(function (b) { b.onclick = function () { onModalCloseRequest(); }; });
   }
 
   /* ============================================================
-   * 패널: 인벤토리 — 정사각형 슬롯 그리드 + 우클릭/길게 누르기 설명
+   * 패널: 인벤토리 — 9열 · 4카테고리(전리품/회복/강화/이동) · 카드형 상세 (라운드 13)
    * ============================================================ */
-  const LOOT_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
+  const INV_CATS = ['전리품', '회복 아이템', '강화 아이템', '이동 아이템'];
+  let invFold = { '전리품': true, '회복 아이템': true, '강화 아이템': true, '이동 아이템': true };   // true = 접힘(▼)
 
   function openInventory() {
     openModal('인벤토리');
@@ -652,248 +904,216 @@
     buildInventory();
   }
   function stoneStars(k) { const it = CFG.STONES[k]; return it ? '★'.repeat(it.stars || 0) : ''; }
-  function buildInventory() {
-    const st = Engine.getState();
-    const lootKeys = LOOT_ORDER.filter(function (k) { return (st.items[k] || 0) > 0; });
-    const stoneKeys = Object.keys(CFG.STONES).filter(function (k) { return (st.stones[k] || 0) > 0; });
-    const hasPotion = (st.player.potions || 0) > 0 || (st.quickSlots || []).indexOf('potion') >= 0;
-    const protectKeys = CFG.PROTECT.order.filter(function (k) { return (st.items[k] || 0) > 0; });
-    let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b> · 물약 <b>' + f2(st.player.potions) + '개</b></div>';
-    if (!hasPotion && !lootKeys.length && !stoneKeys.length && !protectKeys.length) {
-      html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
-    } else {
-      if (hasPotion) {
-        const pn = st.player.potions || 0;
-        html += '<div class="m-h">소비 아이템</div><div class="inv-grid">' +
-          '<button type="button" class="inv-slot potion" data-key="potion" data-kind="potion" aria-label="' + esc(CFG.POTION.name) + '">' +
-          '<span class="inv-qty">×' + pn + '</span>' +
-          '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL('potion') + '" alt=""></span>' +
-          '<span class="inv-name">' + esc(CFG.POTION.name) + '</span></button></div>';
-      }
-      if (lootKeys.length) {
-        html += '<div class="m-h">전리품</div><div class="inv-grid">';
-        lootKeys.forEach(function (k) {
-          const it = CFG.ITEMS[k], n = st.items[k];
-          html += '<button type="button" class="inv-slot' + (it.shiny ? ' shiny' : '') + '" data-key="' + k + '" data-kind="item" aria-label="' + esc(it.name) + '">' +
-            '<span class="inv-qty">×' + n + '</span>' +
-            '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
-            '<span class="inv-name">' + esc(it.name) + '</span></button>';
-        });
-        html += '</div>';
-      }
-      if (stoneKeys.length) {
-        html += '<div class="m-sec"><div class="m-h">강화석</div><div class="inv-grid">';
-        stoneKeys.forEach(function (k) {
-          const it = CFG.STONES[k], n = st.stones[k];
-          html += '<button type="button" class="inv-slot stone" data-key="' + k + '" data-kind="stone" data-stars="' + (it.stars || 0) + '" aria-label="' + esc(it.name) + ' 별 ' + (it.stars || 0) + '개">' +
-            '<span class="inv-qty">×' + n + '</span>' +
-            '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
-            '<span class="inv-stars" aria-hidden="true">' + stoneStars(k) + '</span>' +
-            '<span class="inv-name">' + esc(it.name) + '</span></button>';
-        });
-        html += '</div></div>';
-      }
-      if (protectKeys.length) {
-        html += '<div class="m-sec"><div class="m-h">강화 보조 — 무기 파괴 방지권</div><div class="inv-grid">';
-        protectKeys.forEach(function (k) {
-          const it = CFG.ITEMS[k], n = st.items[k];
-          html += '<button type="button" class="inv-slot protect" data-key="' + k + '" data-kind="protect" data-stars="' + (it.stars || 0) + '" aria-label="' + esc(it.name) + ' ×' + n + '">' +
-            '<span class="inv-qty">×' + n + '</span>' +
-            '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
-            '<span class="inv-name">' + esc(it.name) + '</span></button>';
-        });
-        html += '</div></div>';
-      }
-    }
-    html += '<div class="m-note inv-hint" style="margin-top:.55em">아이템을 <b>우클릭</b>(모바일은 길게 누르기)하면 자세한 설명을 볼 수 있어요.</div>';
-    el.modalBody.innerHTML = html;
-    el.modalBody.querySelectorAll('.inv-slot').forEach(function (b) {
-      const key = b.dataset.key, kind = b.dataset.kind;
-      b.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); showItemTip(key, kind, b); });
-      let lp = null, suppress = false;
-      b.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        suppress = false;
-        clearTimeout(lp);
-        lp = setTimeout(function () { lp = null; suppress = true; showItemTip(key, kind, b); }, 420);
-      });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
-        b.addEventListener(ev, function () { if (lp) { clearTimeout(lp); lp = null; } });
-      });
-      b.addEventListener('click', function (e) {
-        e.preventDefault();
-        if (suppress) { suppress = false; return; }
-        showItemTip(key, kind, b);
-      });
-    });
-  }
-
-  /* ---------- 아이템 설명 툴팁 ---------- */
-  let tipEl = null, tipAnchor = null;
-  function ensureTip() {
-    if (tipEl) return tipEl;
-    tipEl = document.createElement('div');
-    tipEl.id = 'item-tip';
-    tipEl.className = 'item-tip hidden';
-    tipEl.setAttribute('role', 'tooltip');
-    document.body.appendChild(tipEl);
-    document.addEventListener('pointerdown', function (e) {
-      if (!tipEl || tipEl.classList.contains('hidden')) return;
-      if (tipEl.contains(e.target)) return;
-      if (e.target.closest && e.target.closest('.inv-slot')) return;
-      hideItemTip();
-    }, true);
-    return tipEl;
-  }
-  function hideItemTip() {
-    if (!tipEl || tipEl.classList.contains('hidden')) return false;
-    tipEl.classList.add('hidden');
-    tipAnchor = null;
-    return true;
-  }
-  function quickButtonsHTML(key) {
+  function invQuickBtnsHTML(key) {
     const qs = (Engine.getState().quickSlots || []);
-    let h = '<div class="tip-quick">';
+    let h = '<div class="ic-quick" data-quick-for="' + esc(key) + '">';
     for (let i = 0; i < 3; i++) {
-      const inIt = qs[i] === key;
-      h += '<button type="button" class="tip-qbtn' + (inIt ? ' on' : '') + '" data-qslot="' + i + '">' + (inIt ? '해제' : '단축키 ' + (i + 1)) + '</button>';
+      const on = qs[i] === key;
+      h += '<button type="button" class="ic-qbtn' + (on ? ' on' : '') + '" data-qslot="' + i + '" data-qkey="' + esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (i + 1) + '</button>';
     }
     return h + '</div>';
   }
-  function itemTipHTML(key, kind) {
-    const st = Engine.getState();
-    if (kind === 'potion') {
-      const it = CFG.POTION;
-      return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL('potion') + '" alt="">' +
-        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '소비 아이템') + '</div></div></div>' +
-        '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-        '<div class="tip-row"><span>보유</span><b>×' + f2(st.player.potions || 0) + '</b></div>' +
-        '<div class="tip-row"><span>회복</span><b>최대 HP의 ' + f2(CFG.POTION.healPct * 100) + '%</b></div>' +
-        '<div class="tip-row"><span>쿨타임</span><b>' + CFG.POTION.cooldown + '초</b></div>' +
-        '<div class="tip-row"><span>가격</span><b>' + f2(it.price) + ' G</b></div>' + quickButtonsHTML(key);
-    }
-    if (kind === 'protect' || key === 'protectTicket' || String(key).indexOf('protect_') === 0 || key === 'protect') {
-      const pk = (String(key).indexOf('protect_') === 0 && CFG.ITEMS[key]) ? key : CFG.PROTECT_KEY;
-      const it = CFG.ITEMS[pk];
-      if (it) {
-        const prStars = CFG.PROTECT.starsOf(pk);
-        const priceTxt = it.price != null ? (f2(it.price) + ' G (마커스의 무기 상점 · 판매 불가)') : '비매품 (획득처·가격 추후 결정)';
-        return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(pk) + '" alt=""><div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + ' · 무기 파괴 방지권 ' + '★'.repeat(prStars) + '</div></div></div>' +
-          '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-          '<div class="tip-row"><span>보유</span><b>×' + f2(st.items[pk] || 0) + '</b></div>' +
-          '<div class="tip-row"><span>적용 가능 무기</span><b>' + esc(it.appliesText || '') + '</b></div>' +
-          '<div class="tip-row"><span>필요 장수</span><b>+6~+10 1장 · +11~+15 2장 · +16~+20 3장</b></div>' +
-          '<div class="tip-row"><span>소모</span><b>실제 파괴 판정 시에만 적용 가능한 가장 낮은 등급부터 필요 장수만큼 (성공·실패 시 미소모)</b></div>' +
-          '<div class="tip-row"><span>가격</span><b>' + priceTxt + '</b></div>';
-      }
-    }
-    if (kind === 'stone') {
-      const it = CFG.STONES[key];
-      const g = CFG.gradeForStars(it.stars);
-      return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
-        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화석') + ' <span class="tip-stars">' + stoneStars(key) + '</span></div></div></div>' +
-        '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-        '<div class="tip-row"><span>보유</span><b>×' + f2(st.stones[key] || 0) + '</b></div>' +
-        '<div class="tip-row"><span>사용 가능</span><b>' + (g ? g.name + ' ' + '★'.repeat(it.stars) : '★' + it.stars) + ' 무기 전용</b></div>' +
-        '<div class="tip-row"><span>용도</span><b>브론의 대장간에서 무기 강화 재료로 사용</b></div>' + quickButtonsHTML(key);
-    }
-    const it = CFG.ITEMS[key];
-    let html = '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
-      '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '전리품') + '</div></div></div>' +
-      '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-      '<div class="tip-row"><span>보유</span><b>×' + f2(st.items[key] || 0) + '</b></div>' +
-      '<div class="tip-row"><span>판매가</span><b>' + f2(it.price) + ' G' + (it.shiny ? ' (일반 판매가 ×10)' : '') + '</b></div>';
-    if (it.shiny && CFG.PROVISIONAL.SHINY_EXCHANGE[key]) {
-      const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
-      html += '<div class="tip-row"><span>브론의 대장간 교환</span><b>1개 → ' + esc(CFG.STONES[ex.stone].name) + ' ' + f2(ex.qty) + '개</b></div>';
-    }
-    html += quickButtonsHTML(key);
-    return html;
+  function invCardHTML(o) {
+    // o: { key, kind, name, icon, qty, desc, rows:[[label,value]], usable }
+    let h = '<div class="inv-card inv-' + o.kind + '" data-key="' + esc(o.key) + '" data-kind="' + o.kind + '">' +
+      '<div class="ic-head"><img class="ic-ico" src="' + Render.iconURL(o.icon || o.key) + '" alt="">' +
+      '<div class="ic-title"><span class="ic-name">' + esc(o.name) + '</span><span class="ic-qty">×' + f2(o.qty) + '</span></div></div>' +
+      '<div class="ic-desc">' + esc(o.desc || '') + '</div>' +
+      '<div class="ic-rows">' + (o.rows || []).map(function (r) {
+        return '<div class="ic-row"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
+      }).join('') + '</div>';
+    if (o.usable) h += '<button type="button" class="pix-btn small ic-use" data-use="' + esc(o.key) + '">사용</button>';
+    h += invQuickBtnsHTML(o.key) + '</div>';
+    return h;
   }
-  function bindTipQuick(tip, key, kind) {
-    tip.querySelectorAll('[data-qslot]').forEach(function (b) {
+  function buildInventory() {
+    const st = Engine.getState();
+    if (!st) return;
+    // 카테고리별 아이템 목록
+    const healList = [];
+    if ((st.player.potions || 0) > 0 || (st.quickSlots || []).indexOf('potion') >= 0) {
+      healList.push({ key: 'potion', kind: 'potion', name: CFG.POTION.name, icon: 'potion', qty: st.player.potions || 0, desc: CFG.POTION.desc, usable: true,
+        rows: [['보유', '×' + f2(st.player.potions || 0)], ['회복', '최대 HP의 ' + f2(CFG.POTION.healPct * 100) + '%'], ['쿨타임', CFG.POTION.cooldown + '초']] });
+    }
+    if ((st.items.capsule_potion || 0) > 0 || (st.quickSlots || []).indexOf('capsule_potion') >= 0) {
+      healList.push({ key: 'capsule_potion', kind: 'potion', name: CFG.ITEMS.capsule_potion.name, icon: 'capsule_potion', qty: st.items.capsule_potion || 0, desc: CFG.ITEMS.capsule_potion.desc, usable: true,
+        rows: [['보유', '×' + f2(st.items.capsule_potion || 0)], ['회복', '최대 HP의 ' + f2(CFG.POTION_EXTRA.capsule.healPct * 100) + '%'], ['쿨타임', CFG.POTION_EXTRA.capsule.cooldown + '초']] });
+    }
+    const starOfKey = function (k) { return CFG.STONES[k] ? CFG.STONES[k].stars : CFG.PROTECT.starsOf(k); };
+    healList.sort(function (a, b) { return (CFG.ITEMS[b.key] ? CFG.ITEMS[b.key].rarity || 1 : CFG.POTION.rarity || 1) - (CFG.ITEMS[a.key] ? CFG.ITEMS[a.key].rarity || 1 : CFG.POTION.rarity || 1); });
+
+    const enhList = [];
+    CFG.PROTECT_ORDER.forEach(function (k) {
+      if ((st.items[k] || 0) > 0) {
+        const it = CFG.ITEMS[k];
+        enhList.push({ key: k, kind: 'protect', name: it.name, icon: k, qty: st.items[k], stars: it.stars, desc: it.desc,
+          rows: [['보유', '×' + f2(st.items[k])], ['대상', (it.appliesText || (CFG.starsOf(it.stars) + ' 이하')) + ' 장비']] });
+      }
+    });
+    CFG.STONE_ORDER.forEach(function (k) {
+      if ((st.stones[k] || 0) > 0) {
+        const it = CFG.STONES[k];
+        enhList.push({ key: k, kind: 'stone', name: it.name, icon: k, qty: st.stones[k], stars: it.stars, desc: it.desc,
+          rows: [['보유', '×' + f2(st.stones[k])], ['대상', CFG.starsOf(it.stars) + ' 장비'], ['사용', '대장간에서 사용 가능']] });
+      }
+    });
+    enhList.sort(function (a, b) { return (b.stars - a.stars) || ((a.kind === 'protect' ? 0 : 1) - (b.kind === 'protect' ? 0 : 1)); });
+
+    const lootList = [];
+    CFG.LOOT_ORDER.forEach(function (k) {
+      if ((st.items[k] || 0) > 0) {
+        const it = CFG.ITEMS[k];
+        lootList.push({ key: k, kind: 'loot', name: it.name, icon: k, qty: st.items[k], desc: it.desc || '',
+          rows: [['보유', '×' + f2(st.items[k])], ['판매가', f2(it.price) + ' G']] });
+      }
+    });
+    const moveList = [];
+    CFG.MOVE_ITEM_ORDER.forEach(function (k) {
+      const it = CFG.ITEMS[k];
+      if (!it) return;
+      if ((st.items[k] || 0) > 0 || (st.quickSlots || []).indexOf(k) >= 0) {
+        const rows = [['보유', '×' + f2(st.items[k] || 0)]];
+        if (k === 'return_scroll') rows.push(['효과', '초록샘 마을로 이동'], ['주의', '보스룸 사용 불가']);
+        else rows.push(['효과', '5분간 이동속도 ×' + CFG.POTION_EXTRA.speed.mult]);
+        moveList.push({ key: k, kind: 'move', name: it.name, icon: k, qty: st.items[k] || 0, desc: it.desc, usable: true, rows: rows });
+      }
+    });
+    const cats = { '전리품': lootList, '회복 아이템': healList, '강화 아이템': enhList, '이동 아이템': moveList };
+    let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b> · 물약 <b>' + f2(st.player.potions) + '개</b></div>';
+    const totalItems = lootList.length + healList.length + enhList.length + moveList.length;
+    if (!totalItems) html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
+    INV_CATS.forEach(function (cat) {
+      const list = cats[cat] || [];
+      const folded = !!invFold[cat];
+      html += '<section class="inv-cat" data-cat="' + cat + '">' +
+        '<button type="button" class="inv-cat-head" data-inv-cat="' + cat + '" aria-expanded="' + (!folded ? 'true' : 'false') + '">' +
+        '<span class="inv-cat-name">' + cat + '</span><span class="inv-cat-n">' + list.length + '종</span>' +
+        '<span class="inv-cat-caret" aria-hidden="true">' + (folded ? '▼' : '▲') + '</span></button>';
+      if (!folded) {
+        if (!list.length) html += '<div class="inv-cat-empty m-note">해당하는 아이템이 없어요.</div>';
+        else {
+          html += '<div class="inv-grid inv-grid-9">';
+          list.forEach(function (o) { html += invCardHTML(o); });
+          html += '</div>';
+        }
+      }
+      html += '</section>';
+    });
+    el.modalBody.innerHTML = html + '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>';
+    // 이벤트
+    el.modalBody.querySelectorAll('[data-inv-cat]').forEach(function (b) {
+      b.onclick = function () { const c = b.dataset.invCat; invFold[c] = !invFold[c]; buildInventory(); };
+    });
+    el.modalBody.querySelectorAll('[data-use]').forEach(function (b) {
       b.onclick = function (e) {
-        e.preventDefault(); e.stopPropagation();
-        const i = +b.dataset.qslot;
-        const qs = Engine.getState().quickSlots || [];
-        Engine.setQuickSlot(i, qs[i] === key ? null : key);
-        tip.innerHTML = itemTipHTML(key, kind);
-        bindTipQuick(tip, key, kind);
-        updateQuickSlots();
+        e.stopPropagation();
+        const k = b.dataset.use;
+        Engine.useConsumable(k);
+        updateHud(); buildInventory();
       };
     });
-  }
-  function showItemTip(key, kind, anchor) {
-    const tip = ensureTip();
-    tip.innerHTML = itemTipHTML(key, kind);
-    bindTipQuick(tip, key, kind);
-    tip.classList.remove('hidden');
-    tip.style.left = '0px'; tip.style.top = '0px';
-    const tr = tip.getBoundingClientRect();
-    const ar = anchor.getBoundingClientRect();
-    let left = ar.left + ar.width / 2 - tr.width / 2;
-    left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, left));
-    let top = ar.top - tr.height - 10;
-    if (top < 8) top = Math.min(window.innerHeight - tr.height - 8, ar.bottom + 10);
-    top = Math.max(8, top);
-    tip.style.left = Math.round(left) + 'px';
-    tip.style.top = Math.round(top) + 'px';
-    tipAnchor = anchor;
+    el.modalBody.querySelectorAll('.ic-qbtn').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        const i = +b.dataset.qslot, key = b.dataset.qkey;
+        const qs = Engine.getState().quickSlots || [];
+        Engine.setQuickSlot(i, qs[i] === key ? null : key);
+        updateQuickSlots(); buildInventory();
+      };
+    });
+    el.modalBody.querySelectorAll('[data-foot-close]').forEach(function (b) { b.onclick = function () { onModalCloseRequest(); }; });
   }
 
   /* ============================================================
-   * 패널: 퀘스트 (메인 퀘스트 보상 표시 포함)
+   * 패널: 퀘스트 — 라운드 13 (현재 메인 1개 + 이전 메인 ▼ · 서브 아코디언)
    * ============================================================ */
+  let questPrevOpen = false;
+  let questSubOpen = {};
   function mainProgressText(i, st) {
-    if (i === 1) {
-      const fields = [['meadow', '1-1 초원'], ['swamp', '1-2 습지'], ['nest', '1-3 붉은 둥지']];
-      const vis = st.flags.visited || {};
-      const done = fields.filter(function (f) { return !!vis[f[0]]; }).length;
-      return '초원 지대 탐사 ' + done + ' / 3 — ' + fields.map(function (f) { return f[1] + (vis[f[0]] ? ' ✓' : ' ✗'); }).join(' · ');
+    const q = CFG.MAIN_QUESTS[i];
+    if (!q) return '';
+    const g = q.goal || {};
+    const need = g.count || 1;
+    const prog = Math.min(need, (st.quests.mainProg && st.quests.mainProg[i]) || 0);
+    if (g.type === 'kill') {
+      const nm = { green: '그린 슬라임', yellow: '옐로우 슬라임', shard: '레드 슬라임 (분열체)', king: '킹 슬라임' }[g.target] || g.target;
+      return nm + ' ' + prog + ' / ' + need + '마리';
     }
-    if (i === 2) {
-      const slain = !!(st.flags.kingSlain || (st.stats.killed && st.stats.killed.king > 0));
-      return (slain ? '킹 슬라임 처치 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '킹 슬라임 처치 · 칠흑빛 점액 ' + f2(st.items.slime_black || 0) + '개 보유');
-    }
-    if (i === 3) {
-      return st.flags.pathOpen ? '봉인된 길 개방 기록 있음 — 이전 퀘스트를 완료하면 자동 진행' : '봉인된 길 열기 · 칠흑빛 점액 ' + f2(st.items.slime_black || 0) + '개';
-    }
-    return '';
+    if (g.type === 'sell') return (CFG.ITEMS[g.item] ? CFG.ITEMS[g.item].name : g.item) + ' ' + prog + ' / ' + need + '개 판매';
+    if (g.type === 'buy') return CFG.POTION.name + ' ' + prog + ' / ' + need + '개 구매';
+    if (g.type === 'exchange') return '빛나는 전리품 강화석 교환 ' + prog + ' / ' + need;
+    if (g.type === 'enhance') return '막대기 강화 ' + prog + ' / ' + need + '회';
+    if (g.type === 'equip') return '장비 창(X)에서 막대기 장착하기';
+    if (g.type === 'talk') return '마커스에게 말 걸기';
+    if (g.type === 'show_token') return '경호원에게 모험가의 증표(칠흑빛 점액) 보여주기 · 보유 ' + f2(st.items.slime_black || 0) + '개';
+    return prog + ' / ' + need;
   }
-  function subProgressText(q, st) {
-    const status = st.quests.subs[q.id];
-    if (status === 'ready') return '목표 달성! NPC에게 보고하세요.';
-    if (status === 'done') return '완료 · 보상 ' + f2(q.reward) + 'G 수령';
-    if (status === 'available') return '수령 대기 — ' + W.NPCS[q.npc].name + '에게 말을 거세요';
-    if (q.type === 'kill') return '진행 ' + Math.min(q.count, st.quests.subProg[q.id] || 0) + ' / ' + q.count + ' 처치';
-    if (q.type === 'collect') return '보유 ' + (st.items[q.item] || 0) + ' / ' + q.count + ' (' + CFG.ITEMS[q.item].name + ')';
-    if (q.type === 'visit') return '1-2 습지 방문 대기';
+  function subStatusText(q, st) {
+    const stt = st.quests.subs[q.id];
+    if (stt === 'done') return '완료 — ' + q.rewardLabel;
+    if (stt === 'active') return '진행 중 — ' + (CFG.ITEMS[q.item] ? CFG.ITEMS[q.item].name : q.item) + ' 보유 ' + f2(st.items[q.item] || 0) + ' / 1';
+    if (stt === 'locked') return 'Lv.' + q.reqLv + '+ 실비아와 대화하면 시작';
     return '';
   }
   function openQuests() {
     openModal('퀘스트');
     activePanel = 'quests';
     if (el.modalBox) el.modalBox.dataset.panel = 'quests';
+    questPrevOpen = false;
+    questSubOpen = {};
+    buildQuests();
+  }
+  function buildQuests() {
     const st = Engine.getState();
-    let html = '<div class="m-h">메인 퀘스트 <span class="m-tag warn">자동 진행</span></div>';
-    CFG.MAIN_QUESTS.forEach(function (q, i) {
-      const done = st.quests.mainDone[i], cur = st.quests.main === i;
-      const cls = done ? 'done' : cur ? 'cur' : '';
-      const rw = CFG.rewardText(q.reward);
-      html += '<div class="m-quest-item ' + cls + '"><b>' + (i + 1) + '. ' + q.title + '</b>' + (done ? ' <span class="m-tag on">완료</span>' : cur ? ' <span class="m-tag warn">진행 중</span>' : ' <span class="m-tag off">잠금</span>') +
-        '<div class="q-desc">' + q.desc + '</div>' + (cur ? '<div class="q-prog">▶ ' + mainProgressText(i, st) + '</div>' : '') +
-        (rw ? '<div class="q-reward">보상: ' + rw + (done ? ' <span class="q-done">(수령 완료)</span>' : '') + '</div>' : '') + '</div>';
-    });
-    if (st.quests.main >= CFG.MAIN_QUESTS.length) html += '<div class="m-note">지역 1 메인 퀘스트를 모두 완료했습니다! 다음 지역은 준비 중입니다.</div>';
-    html += '<div class="m-sec"><div class="m-h">서브 퀘스트 <span class="m-tag">NPC 수령·보고</span></div>';
+    if (!st) return;
+    const cur = st.quests.main;
+    let html = '';
+    const doneCount = st.quests.mainDone.filter(Boolean).length;
+    html += '<button type="button" class="q-acc-head" id="quest-prev-toggle" data-quest-toggle="prev" aria-expanded="' + (questPrevOpen ? 'true' : 'false') + '">' +
+      '<span>이전 메인 퀘스트</span><em>' + (questPrevOpen ? '▲' : '▼') + '</em></button>';
+    if (questPrevOpen) {
+      html += '<div class="q-prev-list" id="quest-prev-list">';
+      if (!doneCount) html += '<div class="m-note">완료한 메인 퀘스트가 없습니다.</div>';
+      CFG.MAIN_QUESTS.forEach(function (q, i) {
+        if (!st.quests.mainDone[i]) return;
+        html += '<div class="m-quest-item done q-main-item"><b>[메인] ' + esc(q.title) + '</b> <span class="m-tag on">완료</span>' +
+          '<div class="q-desc">내용 : ' + esc(q.desc) + '</div>' +
+          '<div class="q-reward">보수 : ' + esc(CFG.questRewardLabel(q)) + ' <span class="q-done">(수령 완료)</span></div></div>';
+      });
+      html += '</div>';
+    }
+    if (cur >= CFG.MAIN_QUESTS.length) {
+      html += '<div class="m-quest-item cur q-main-item"><b>[메인] 모든 메인 퀘스트 완료!</b><div class="q-desc">스테이지 2는 준비 중입니다.</div></div>';
+    } else {
+      const q = CFG.MAIN_QUESTS[cur];
+      html += '<div class="m-quest-item cur q-main-item" id="quest-current"><b>[메인] ' + esc(q.title) + '</b> <span class="m-tag warn">진행 중</span>' +
+        '<div class="q-desc">내용 : ' + esc(q.desc) + '</div>' +
+        '<div class="q-reward">보수 : ' + esc(CFG.questRewardLabel(q)) + '</div>' +
+        '<div class="q-prog">▶ ' + esc(mainProgressText(cur, st)) + '</div></div>';
+    }
+    html += '<div class="m-sec"><div class="m-h">서브 퀘스트</div>';
     CFG.SUB_QUESTS.forEach(function (q) {
-      const status = st.quests.subs[q.id];
-      const cls = status === 'done' ? 'done' : status === 'ready' ? 'cur' : '';
-      const tag = status === 'done' ? '<span class="m-tag on">완료</span>' : status === 'ready' ? '<span class="m-tag warn">보고 가능</span>' : status === 'active' ? '<span class="m-tag warn">진행 중</span>' : status === 'available' ? '<span class="m-tag">수령 가능</span>' : '<span class="m-tag off">잠금</span>';
-      html += '<div class="m-quest-item ' + cls + '"><b>' + q.title + '</b> ' + tag + ' <span class="m-note">(' + W.NPCS[q.npc].name + ')</span><div class="q-desc">' + q.desc + '</div><div class="q-prog">' + subProgressText(q, st) + '</div><div class="q-reward">보상: ' + q.reward + ' G</div></div>';
+      const open = !!questSubOpen[q.id];
+      const stt = st.quests.subs[q.id];
+      html += '<div class="q-sub' + (open ? ' open' : '') + (stt === 'done' ? ' done' : '') + '" data-sub="' + q.id + '">' +
+        '<button type="button" class="q-acc-head q-sub-head" data-quest-sub="' + q.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span>[서브] ' + esc(q.title) + '</span><em>' + (open ? '▲' : '▼') + '</em></button>';
+      if (open) {
+        html += '<div class="q-sub-body"><div class="q-desc">내용 : ' + esc(q.desc) + '</div>' +
+          '<div class="q-reward">보수 : ' + esc(q.rewardLabel) + '</div>' +
+          '<div class="q-prog">' + esc(subStatusText(q, st)) + '</div></div>';
+      }
+      html += '</div>';
     });
     html += '</div>';
+    html += '<div class="m-foot"><button type="button" class="pix-btn" data-foot-close>닫기</button></div>';
     el.modalBody.innerHTML = html;
+    const pt = $('quest-prev-toggle');
+    if (pt) pt.onclick = function () { questPrevOpen = !questPrevOpen; buildQuests(); };
+    el.modalBody.querySelectorAll('[data-quest-sub]').forEach(function (b) {
+      b.onclick = function () { const id = b.dataset.questSub; questSubOpen[id] = !questSubOpen[id]; buildQuests(); };
+    });
+    el.modalBody.querySelectorAll('[data-foot-close]').forEach(function (b) { b.onclick = function () { onModalCloseRequest(); }; });
   }
 
   /* ============================================================
@@ -915,12 +1135,12 @@
     opts = opts || {};
     clearEnhTimers();
     openModal('브론의 대장간');
-    shopCtx = { npcId: 'blacksmith', kind: 'forge' };
+    shopCtx = { npcId: 'blacksmith', kind: 'forge', beforeMain: Engine.getState().quests.main };
     forgeTab = opts.tab === 'stone' ? 'stone' : 'enhance';
     forgeScreen = 'root'; forgeType = 'weapon';
     forgeNearOverride = !!opts.near;
-    enhSelUid = null; enhSelStone = null; enhProtect = false;
-    enhLog = { text: '', cls: '' }; enhAnim = null; enhBusy = false;
+    enhSelUid = null; enhSelKind = 'weapon'; enhSelStone = null; enhProtect = false;
+    enhLog = { lines: [], cls: '' }; enhAnim = null; enhBusy = false;
     exchangeOpen = {};
     resetSynthSel();
     buildForge();
@@ -938,71 +1158,73 @@
     }
     return out;
   }
-  function weaponPickHTML(w, st) {
-    const def = CFG.WEAPONS[w.defId];
-    const on = enhSelUid === w.uid;
-    const eq = st.player.equippedUid === w.uid;
-    return '<button type="button" class="enh-pick' + (on ? ' on' : '') + '" data-pick="' + w.uid + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-      '<img class="enh-pick-ico" src="' + Render.iconURL('stick') + '" alt="">' +
-      '<span class="enh-pick-main"><span class="enh-pick-name">' + esc(Engine.weaponDisplay(w)) + (eq ? ' <em class="enh-eq">장착 중</em>' : '') + '</span>' +
-      '<span class="enh-pick-sub">' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + ' · 공격력 +' + Engine.weaponAtkDisplay(w) + '</span></span>' +
-      '</button>';
+  function equipPickHTML(kind, item) {
+    const def = equipKindDef(kind, item);
+    const on = enhSelKind === kind && enhSelUid === item.uid;
+    const st = Engine.getState();
+    const eq = kind === 'armor' ? (st.player.armor[def.slot] === item.uid) : (st.player.equippedUid === item.uid);
+    const sub = kind === 'armor'
+      ? (def.slotName + ' · 강화 +' + (item.enh | 0) + ' · ' + CFG.equipStatLines(kind, def, item.enh).map(function (l) { return l.curText; }).join(' · '))
+      : ('강화 +' + (item.enh | 0) + ' · 추가 ATK +' + Engine.weaponAtkDisplay(item));
+    return '<button type="button" class="enh-pick' + (on ? ' on' : '') + '" data-pick-uid="' + item.uid + '" data-pick-kind="' + kind + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<img class="enh-pick-ico" src="' + Render.iconURL(kind === 'armor' ? item.defId : 'stick') + '" alt="">' +
+      '<span class="enh-pick-main"><span class="enh-pick-name">' + esc(equipKindName(kind, item)) + (eq ? ' <em class="enh-eq">장착 중</em>' : '') + '</span>' +
+      '<span class="enh-pick-sub">' + esc(sub) + '</span></span></button>';
   }
-  /* 장비 정렬 — 장착 장비는 항상 최상단, 나머지는 선택한 기준(레어도 · 강화도 · 최신 획득) */
-  function sortedWeapons(list, mode) {
-    const arr = list.slice();
-    const stars = function (w) { return CFG.weaponStars(CFG.WEAPONS[w.defId]); };
-    if (mode === 'rarity') arr.sort(function (a, b) { return (stars(b) - stars(a)) || (b.enh - a.enh) || (b.uid - a.uid); });
-    else if (mode === 'enhance') arr.sort(function (a, b) { return (b.enh - a.enh) || (b.uid - a.uid); });
-    else arr.sort(function (a, b) { return b.uid - a.uid; });
-    return arr;
-  }
-  /* [강화] 탭 최상위 화면 — 검(무기 강화) · 흉갑(방어구 강화) 정사각형 픽셀 아이콘 버튼 */
+  /* [강화] 탭 최상위 화면 — 검(무기 강화) · 흉갑(보호구 강화) 정사각형 픽셀 아이콘 버튼 */
   function buildEnhanceRootHTML() {
-    let html = '<div class="forge-types forge-types-root">' +
+    return '<div class="forge-types forge-types-root">' +
       '<button type="button" class="forge-type forge-type-big" data-forge-type="weapon" id="forge-type-weapon">' + uiIco('sword') + '<span>무기 강화</span></button>' +
-      '<button type="button" class="forge-type forge-type-big" data-forge-type="armor" id="forge-type-armor">' + uiIco('armor') + '<span>방어구 강화</span></button>' +
+      '<button type="button" class="forge-type forge-type-big" data-forge-type="armor" id="forge-type-armor">' + uiIco('armor') + '<span>보호구 강화</span></button>' +
       '</div>';
-    if (forgeType === 'armor') html += '<div class="forge-soon" id="forge-armor-soon"><b>방어구 강화는 준비 중입니다.</b></div>';
-    return html;
   }
-  function buildForgeWeaponSelect(st) {
-    const eq = Engine.equippedWeapon();
-    const others = st.weapons.filter(function (w) { return !eq || w.uid !== eq.uid; });
-    const sorted = sortedWeapons(others, forgeSort);
-    let html = '<div class="m-h">무기를 선택해주세요</div>';
+  function buildForgeSelect(st, kind) {
+    const list = kind === 'armor' ? st.armors : st.weapons;
+    const sorter = function (arr) {
+      const out = arr.slice();
+      out.sort(function (a, b) {
+        const da = equipKindDef(kind, a), db = equipKindDef(kind, b);
+        if (forgeSort === 'rarity') return ((db.stars || 0) - (da.stars || 0)) || (b.enh - a.enh) || (a.uid - b.uid);
+        if (forgeSort === 'enhance') return (b.enh - a.enh) || (a.uid - b.uid);
+        return a.uid - b.uid;
+      });
+      return out;
+    };
+    const eqUid = kind === 'weapon' ? st.player.equippedUid : null;
+    const others = list.filter(function (x) { return eqUid == null || x.uid !== eqUid; });
+    const sorted = sorter(others);
+    let html = '<div class="m-h">' + (kind === 'armor' ? '보호구를 선택해주세요' : '무기를 선택해주세요') + '</div>';
     html += '<div class="forge-sorts" id="forge-sorts"><span class="fs-label">정렬</span>' +
-      [['rarity', '레어도 순'], ['enhance', '강화도 순'], ['recent', '최신 획득 순']].map(function (x) {
+      [['rarity', '등급순'], ['enhance', '강화순'], ['recent', '획득순']].map(function (x) {
         return '<button type="button" class="fs-btn' + (forgeSort === x[0] ? ' on' : '') + '" data-sort="' + x[0] + '" aria-pressed="' + (forgeSort === x[0] ? 'true' : 'false') + '">' + x[1] + '</button>';
       }).join('') + '</div>';
-    html += '<div class="enh-picks" id="forge-weapon-list">';
-    if (eq) html += weaponPickHTML(eq, st);
-    html += sorted.map(function (w) { return weaponPickHTML(w, st); }).join('');
+    html += '<div class="enh-picks" id="forge-' + kind + '-list">';
+    if (kind === 'weapon') { const eq = Engine.equippedWeapon(); if (eq) html += equipPickHTML('weapon', eq); }
+    html += sorted.map(function (x) { return equipPickHTML(kind, x); }).join('');
     html += '</div>';
-    html += '<div class="enh2-actions"><button type="button" class="pix-btn primary" id="btn-pick-go" ' + (enhSelUid == null ? 'disabled' : '') + '>강화하기</button></div>';
+    html += '<div class="enh2-actions"><button type="button" class="pix-btn primary" id="btn-pick-go" ' + ((enhSelKind !== kind || enhSelUid == null) ? 'disabled' : '') + '>강화하기</button></div>';
     return html;
   }
   function buildEnhanceStep2(st, near) {
-    let w = st.weapons.find(function (x) { return x.uid === enhSelUid; });
+    const kind = enhSelKind || 'weapon';
+    const list = kind === 'armor' ? st.armors : st.weapons;
+    const w = list.find(function (x) { return x.uid === enhSelUid; });
     const anim = enhAnim && enhAnim.phase ? enhAnim.phase : 'idle';
-    // 파괴된 무기는 엔진에서 이미 사라졌지만, 파괴 연출이 끝날 때까지는 저장해 둔 정보로 화면을 그린다
     const snap = (!w && enhAnim && enhAnim.snap) ? enhAnim.snap : null;
-    if (!w && !snap) { forgeScreen = 'weaponSelect'; return buildForgeWeaponSelect(st); }
-    const def = CFG.WEAPONS[w ? w.defId : snap.defId];
-    // 연출 중에는 시도 직전 강화 단계를 그대로 보여 준다
+    if (!w && !snap) { forgeScreen = kind === 'armor' ? 'armorSelect' : 'weaponSelect'; return buildForgeSelect(st, kind); }
+    const def = kind === 'armor' ? CFG.ARMORS[w ? w.defId : snap.defId] : CFG.WEAPONS[w ? w.defId : snap.defId];
     const enhBefore = (anim !== 'idle' && enhAnim.snap) ? enhAnim.snap.enh : (w ? w.enh : snap.enh);
-    const dispName = def.name + (enhBefore > 0 ? ' +' + enhBefore : '');
+    const baseName = def.name + ' ' + CFG.starsOf(def.stars || 1);
     const m = CFG.weaponStars(def);
     const n = enhBefore + 1;
-    const cost = CFG.Enhance.stoneCost(n, def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF);
+    const coeff = def.coeff != null ? def.coeff : 1;
+    const cost = CFG.Enhance.stoneCost(n, coeff);
     const keys = Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars === m; });
     if (!enhSelStone || !CFG.STONES[enhSelStone] || CFG.STONES[enhSelStone].stars !== m) enhSelStone = keys[0] || null;
     const selKey = enhSelStone, sel = selKey ? CFG.STONES[selKey] : null;
     const ownedRaw = selKey ? (st.stones[selKey] || 0) : 0;
     const owned = anim !== 'idle' ? ownedRaw + cost : ownedRaw;
     const ps = CFG.Enhance.successRate(n), pf = CFG.Enhance.failRate(n), pd = CFG.Enhance.destroyRate(n);
-    // 12.28 최종: 등급별 무기 파괴 방지권 — 파괴 판정(확률>0, +6 이상)일 때만 노출.
-    //   need = +6~+10 1장 · +11~+15 2장 · +16~+20 3장, 실제 파괴 판정 시에만 적용 가능한 가장 낮은 등급부터 need장 소모
     const canDestroy = pd > 0;
     const protNeed = CFG.PROTECT.need(n);
     const resAdd = (anim !== 'idle' && enhAnim && enhAnim.res && enhAnim.res.protected) ? (enhAnim.res.protectUsed || protNeed) : 0;
@@ -1010,73 +1232,65 @@
     const hasProtect = protCount >= protNeed;
     const useProtect = canDestroy && enhProtect;
     const busy = enhBusy;
-    const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || hasProtect);
-    let html = '<div class="enh2" data-step="enhance" data-anim="' + anim + '">';
-    html += '<div class="enh2-head"><button type="button" class="pix-btn small" id="enh2-back" ' + (busy ? 'disabled' : '') + '>← 무기 선택</button>' +
-      '<span class="enh2-target">' + esc(dispName) + ' 강화</span><span class="enh2-grade">' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</span></div>';
+    const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || hasProtect) && enhBefore < CFG.Enhance.MAX;
+    const lines = CFG.equipStatLines(kind, def, enhBefore);
+    let html = '<div class="enh2 enh-v012" data-step="enhance" data-anim="' + anim + '" data-kind="' + kind + '">';
+    html += '<div class="enh2-head"><button type="button" class="pix-btn small" id="enh2-back" ' + (busy ? 'disabled' : '') + '>← ' + (kind === 'armor' ? '보호구 선택' : '무기 선택') + '</button>' +
+      '<span class="enh2-target" id="enh-title">' + esc(baseName) + '</span><span class="enh2-grade" id="enh-cur">현재 강화 : +' + enhBefore + '</span></div>';
     html += '<div class="enh2-stage' + (anim !== 'idle' ? ' anim-' + anim : '') + '" id="enh-stage" data-anim="' + anim + '">' +
       '<div class="enh2-fx" aria-hidden="true"></div>' +
-      '<img class="enh2-weapon" src="' + Render.iconURL('stick') + '" alt="">' +
+      '<img class="enh2-weapon" src="' + Render.iconURL(kind === 'armor' ? (w ? w.defId : snap.defId) : 'stick') + '" alt="">' +
       '<div class="enh2-hammer" aria-hidden="true"></div>' +
       '<div class="enh2-sparks" aria-hidden="true">' + enhFxSpans('spark', 9, 0.3) + '</div>' +
       '<div class="enh2-smoke" aria-hidden="true">' + enhFxSpans('smoke', 6, 0.9) + '</div>' +
       '<div class="enh2-shards" aria-hidden="true">' + enhFxSpans('shard', 10, 0.5) + '</div>' +
       '<div class="enh2-shield" aria-hidden="true"></div>' +
       '</div>';
-    const bannerTxt = busy && anim === 'attempt' ? '강화 중…' : (enhLog.text || '');
-    if (bannerTxt) html += '<div class="enh2-banner m-log ' + (enhLog.cls || '') + '" id="enh-banner">' + esc(bannerTxt) + '</div>';
-    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 확률</small><b>' + fprob(ps) + '%</b></div>' +
-      '<div class="m-enhcell fail"><small>실패 확률</small><b>' + fprob(pf) + '%</b></div>' +
-      '<div class="m-enhcell dest"><small>파괴 확률</small><b>' + fprob(pd) + '%</b></div></div>';
-    // 현재 효과 → 강화 효과 (ATK +5 → ATK +6 (+1)) — 기존 강화 공식 그대로 · 라운드 12: 표시 1자리 내림
-    const curAtk = CFG.Fmt.num(CFG.Enhance.weaponAtk(def.atk, enhBefore));
-    const nextAtk = CFG.Fmt.num(CFG.Enhance.weaponAtk(def.atk, n));
-    const diffAtk = CFG.Fmt.num(def.atk * (CFG.Enhance.atkPct(n) - CFG.Enhance.atkPct(enhBefore)) / 100);
-    html += '<div class="enh2-ecmp" id="enh2-effect">' +
-      '<div class="enh2-ecell cur"><small>현재 효과</small><b>ATK +' + curAtk + '</b></div>' +
-      '<div class="enh2-ecell next"><small>강화 효과</small><b>ATK +' + nextAtk + ' <span class="enh2-ediff">(+' + diffAtk + ')</span></b></div>' +
-      '</div>';
-    // 강화 재료 — 강화석: 같은 별 수(1:1)만 사용 가능 — 다른 별은 '등급 불일치'로 비활성
+    if (enhLog && enhLog.lines && enhLog.lines.length) {
+      html += '<div class="enh2-banner m-log ' + (enhLog.cls || '') + '" id="enh-banner">' + enhLog.lines.map(function (t, i) { return '<div class="enh-res-line' + (i === 0 ? ' head' : '') + '">' + esc(t) + '</div>'; }).join('') + '</div>';
+    } else if (busy) {
+      html += '<div class="enh2-banner m-log" id="enh-banner">강화 중…</div>';
+    }
+    html += '<div class="enh-cmp" id="enh-compare">';
+    html += '<div class="enh-cmp-col cur"><div class="enh-cmp-h">현재 효과</div>' + (lines.length ? lines.map(function (l) { return '<div class="enh-cmp-line" data-stat="' + l.key + '">' + esc(l.curText) + '</div>'; }).join('') : '<div class="m-note">능력치 없음</div>') + '</div>';
+    html += '<div class="enh-cmp-col next"><div class="enh-cmp-h">다음 강화 효과' + (enhBefore < CFG.Enhance.MAX ? ' (+' + n + ')' : '') + '</div>' +
+      (enhBefore >= CFG.Enhance.MAX ? '<div class="m-note">최대 강화(+' + CFG.Enhance.MAX + ')입니다.</div>' : lines.map(function (l) { return '<div class="enh-cmp-line" data-stat="' + l.key + '">' + esc(l.nextText) + '</div>'; }).join('')) + '</div>';
+    html += '</div>';
+    html += '<div class="enh-prob-h">강화 확률' + (enhBefore >= CFG.Enhance.MAX ? ' — 최대 강화' : ' (+' + n + ' 목표)') + '</div>';
+    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 : </small><b id="enh-ps">' + fprob(ps) + '%</b></div>' +
+      '<div class="m-enhcell fail"><small>실패 : </small><b id="enh-pf">' + fprob(pf) + '%</b></div>' +
+      '<div class="m-enhcell dest"><small>파괴 : </small><b id="enh-pd">' + fprob(pd) + '%</b></div></div>';
     html += '<div class="enh2-mat-h">강화 재료</div>';
     html += '<div class="enh2-stones">';
     CFG.STONE_ORDER.forEach(function (k) {
       const it = CFG.STONES[k];
       const match = it.stars === m;
       const on = match && k === selKey;
-      const haveShown = (st.stones[k] || 0) + (anim !== 'idle' && on ? cost : 0);
       html += '<button type="button" class="enh2-stone-btn' + (on ? ' on' : '') + (match ? '' : ' off') + '" data-enh-stone="' + k + '"' + (match && !busy ? '' : ' disabled') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        '<img src="' + Render.iconURL(k) + '" alt="">' +
-        '<span class="enh2-sb-stars">' + stoneStars(k) + '</span>' +
-        '<span class="enh2-sb-tag">' + (match ? (haveShown >= cost ? '사용 가능' : '부족') : '등급 불일치') + '</span></button>';
+        '<img src="' + Render.iconURL(k) + '" alt=""><span class="enh2-sb-stars">' + stoneStars(k) + '</span>' +
+        '<span class="enh2-sb-tag">' + (match ? ((st.stones[k] || 0) >= cost ? '사용 가능' : '부족') : '등급 불일치') + '</span></button>';
     });
     html += '</div>';
-    if (sel) {
-      html += '<div class="enh2-line' + (owned >= cost ? '' : ' lack') + '" id="enh2-stone"><img class="enh-stone-ico" src="' + Render.iconURL(selKey) + '" alt="">' +
-        '<span class="enh2-stone-name">' + esc(sel.name) + ' <span class="stars-inline">' + stoneStars(selKey) + '</span></span>' +
-        '<span class="enh2-stone-have">보유 ' + owned + '개 / 필요 ' + cost + '개</span></div>';
-    }
-    if (canDestroy) {
+    html += '<div class="enh2-line' + (owned >= cost ? '' : ' lack') + '" id="enh2-stone"><img class="enh-stone-ico" src="' + Render.iconURL(selKey || 'common') + '" alt="">' +
+      '<span class="enh2-stone-name">' + (sel ? (esc(sel.name) + ' <span class="stars-inline">' + stoneStars(selKey) + '</span>') : '') + '</span>' +
+      '<span class="enh2-stone-have">필요 강화석 : <b id="enh-need">' + cost + '개</b> · 보유 강화석 : <b id="enh-have">' + owned + '개</b></span></div>';
+    if (canDestroy || enhBefore >= CFG.Enhance.MAX) {
       const lackCheck = useProtect && !hasProtect;
-      const protStatus = (useProtect && hasProtect) ? ('소모 예정: ' + protNeed + '장') : ('보유 ' + protCount + '장 · 필요 ' + protNeed + '장');
+      const protStatus = (useProtect && hasProtect) ? ('소모 예정 : ' + protNeed + '장') : ('보유 ' + protCount + '장 · 필요 ' + protNeed + '장');
       const lackMsg = protCount === 0 ? '사용할 수 있는 파괴 방지권이 없습니다.' : ('적용 가능한 방지권이 부족합니다. (보유 ' + protCount + '장 / 필요 ' + protNeed + '장)');
       html += '<div class="enh2-protect-box" id="enh2-protect-box">' +
-        '<div class="enh2-prot-head"><span class="enh2-p-label">무기 파괴 방지권</span><span class="enh2-prot-pick" id="enh2-prot-pick">' + protStatus + '</span></div>' +
+        '<div class="enh2-prot-head"><span class="enh2-p-label">파괴 방지권 (' + CFG.starsOf(m) + ' 장비)</span><span class="enh2-prot-pick" id="enh2-prot-pick">' + protStatus + '</span></div>' +
         '<label class="enh2-protect' + (lackCheck ? ' lack' : '') + (busy ? ' busy' : '') + '" id="enh2-protect"><input type="checkbox" id="enh-protect" ' + (useProtect ? 'checked' : '') + (busy ? ' disabled' : '') + '>' +
         '<span class="enh2-p-label">파괴 방지권 사용</span><span class="enh2-protect-info">' + protStatus + '</span></label>';
-      if (lackCheck) {
-        html += '<div class="enh2-prot-note lack" id="enh2-prot-note">' + lackMsg + ' 체크를 해제하면 방지권 없이 강화할 수 있어요.</div>';
-      } else if (useProtect && hasProtect) {
-        html += '<div class="enh2-prot-note" id="enh2-prot-note">파괴 판정 시 무기 파괴 방지권 ' + protNeed + '장 소모 (성공·실패 시 미소모)</div>';
-      } else if (!hasProtect) {
-        html += '<div class="enh2-prot-note" id="enh2-prot-note">' + lackMsg + '</div>';
-      }
+      if (lackCheck) html += '<div class="enh2-prot-note lack" id="enh2-prot-note">' + lackMsg + ' 체크를 해제하면 방지권 없이 강화할 수 있어요.</div>';
+      else if (useProtect && hasProtect) html += '<div class="enh2-prot-note" id="enh2-prot-note">파괴 판정 시 파괴 방지권 ' + protNeed + '장 소모 (성공·실패 시 미소모 · 방지 시 실패 처리·단계 유지)</div>';
+      else if (!hasProtect) html += '<div class="enh2-prot-note" id="enh2-prot-note">' + lackMsg + '</div>';
       html += '</div>';
     }
-    html += '<div class="enh2-actions"><button type="button" class="pix-btn primary" id="btn-do-enhance" ' + (canDo ? '' : 'disabled') + '>' + (busy && anim === 'attempt' ? '강화 중…' : '강화하기') + '</button></div>';
+    html += '<div class="enh2-actions"><button type="button" class="pix-btn primary" id="btn-do-enhance" ' + (canDo ? '' : 'disabled') + '>' + (busy && anim === 'attempt' ? '강화 중…' : (enhBefore >= CFG.Enhance.MAX ? '최대 강화 (+' + CFG.Enhance.MAX + ')' : '강화하기')) + '</button></div>';
     html += '</div>';
     return html;
   }
-
   /* ---------- 강화석 [강화석] 탭 메뉴 / 교환 / 분해 합성 ---------- */
   function buildStoneMenuHTML() {
     return '<div class="m-h">강화석</div>' +
@@ -1259,15 +1473,17 @@
     if (!st) return;
     let html = '<div class="m-tabs forge-tabs"><button type="button" class="m-tab ' + (forgeTab === 'enhance' ? 'on' : '') + '" data-tab="enhance">강화</button><button type="button" class="m-tab ' + (forgeTab === 'stone' ? 'on' : '') + '" data-tab="stone">강화석</button></div>';
     if (forgeTab === 'enhance') {
-      if (forgeScreen === 'weaponSelect') {
+      if (forgeScreen === 'weaponSelect' || forgeScreen === 'armorSelect') {
         const near = nearBlacksmith();
+        const kind = forgeScreen === 'armorSelect' ? 'armor' : 'weapon';
         if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">브론에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 브론 곁)</div>';
-        if (!st.weapons.length) {
-          html += '<div class="m-note">강화할 무기가 없어요. 무기 상인에게서 막대기를 먼저 구매하세요.</div>';
+        const list = kind === 'armor' ? st.armors : st.weapons;
+        if (!list.length) {
+          html += '<div class="m-note">' + (kind === 'armor' ? '강화할 보호구가 없어요. 마커스의 무기 상점에서 보호구를 먼저 구매하세요.' : '강화할 무기가 없어요. 마커스의 무기 상점에서 막대기를 먼저 구매하세요.') + '</div>';
         } else {
-          html += buildForgeWeaponSelect(st);
+          html += buildForgeSelect(st, kind);
         }
-      } else if (forgeScreen === 'weaponEnhance') {
+      } else if (forgeScreen === 'weaponEnhance' || forgeScreen === 'armorEnhance') {
         const near = nearBlacksmith();
         if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">브론에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 브론 곁)</div>';
         html += buildEnhanceStep2(st, near);
@@ -1292,7 +1508,7 @@
         if (enhBusy) return;
         forgeTab = b.dataset.tab;
         forgeScreen = 'root';
-        if (forgeTab === 'enhance') { enhAnim = null; enhLog = { text: '', cls: '' }; }
+        if (forgeTab === 'enhance') { enhAnim = null; enhLog = { lines: [], cls: '' }; }
         buildForge();
       };
     });
@@ -1300,30 +1516,31 @@
       b.onclick = function () {
         if (enhBusy) return;
         forgeType = b.dataset.forgeType;
-        if (forgeType === 'weapon') forgeScreen = 'weaponSelect';
+        enhSelKind = forgeType; enhSelUid = null;
+        forgeScreen = forgeType === 'armor' ? 'armorSelect' : 'weaponSelect';
         buildForge();
       };
     });
     el.modalBody.querySelectorAll('[data-sort]').forEach(function (b) {
       b.onclick = function () { forgeSort = b.dataset.sort; buildForge(); };
     });
-    el.modalBody.querySelectorAll('[data-pick]').forEach(function (b) {
+    el.modalBody.querySelectorAll('[data-pick-uid]').forEach(function (b) {
       b.onclick = function () {
         if (enhBusy) return;
-        enhSelUid = +b.dataset.pick; enhSelStone = null; enhLog = { text: '', cls: '' };
+        enhSelKind = b.dataset.pickKind || 'weapon'; enhSelUid = +b.dataset.pickUid; enhSelStone = null; enhLog = { lines: [], cls: '' };
         buildForge();
       };
     });
     const go = $('btn-pick-go');
     if (go) go.onclick = function () {
       if (enhSelUid == null) return;
-      forgeScreen = 'weaponEnhance'; enhSelStone = null; enhAnim = null; enhLog = { text: '', cls: '' };
+      forgeScreen = enhSelKind === 'armor' ? 'armorEnhance' : 'weaponEnhance'; enhSelStone = null; enhAnim = null; enhLog = { lines: [], cls: '' };
       buildForge();
     };
     const back = $('enh2-back');
     if (back) back.onclick = function () {
       if (enhBusy) return;
-      forgeScreen = 'weaponSelect'; enhAnim = null; enhLog = { text: '', cls: '' };
+      forgeScreen = enhSelKind === 'armor' ? 'armorSelect' : 'weaponSelect'; enhAnim = null; enhLog = { lines: [], cls: '' };
       buildForge();
     };
     const pcb = $('enh-protect');
@@ -1456,48 +1673,54 @@
   }
   function onEnhanceAttempt() {
     if (enhBusy) return;
-    if (!nearBlacksmith()) { enhLog = { text: '브론 곁에서만 강화할 수 있어요.', cls: 'bad' }; buildForge(); return; }
+    if (!nearBlacksmith()) { enhLog = { lines: ['브론 곁에서만 강화할 수 있어요.'], cls: 'bad' }; buildForge(); return; }
+    const kind = enhSelKind || 'weapon';
     const _st = Engine.getState();
-    const _w = _st.weapons.find(function (x) { return x.uid === enhSelUid; });
+    const _list = kind === 'armor' ? _st.armors : _st.weapons;
+    const _w = _list.find(function (x) { return x.uid === enhSelUid; });
     const _snap = _w ? { defId: _w.defId, enh: _w.enh } : null;
-    const res = Engine.enhanceWeapon(enhSelUid, enhSelStone, { protect: enhProtect });
+    const res = Engine.enhanceEquipment(kind, enhSelUid, enhSelStone, { protect: enhProtect });
     if (!res.ok) {
-      if (res.reason === 'stones') enhLog = { text: '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)', cls: 'bad' };
-      else if (res.reason === 'star') enhLog = { text: '이 무기와 같은 별 수의 강화석만 쓸 수 있어요.', cls: 'bad' };
-      else if (res.reason === 'protect') enhLog = { text: res.message || '사용할 수 있는 파괴 방지권이 부족합니다.', cls: 'bad' };
-      else if (res.reason === 'weapon') enhLog = { text: '강화할 무기가 없어요.', cls: 'bad' };
-      else enhLog = { text: '강화할 수 없어요.', cls: 'bad' };
+      let msg = '강화할 수 없어요.';
+      if (res.reason === 'stones') msg = '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)';
+      else if (res.reason === 'star') msg = '이 장비와 같은 별 수의 강화석만 쓸 수 있어요.';
+      else if (res.reason === 'protect') msg = res.message || '사용할 수 있는 파괴 방지권이 부족합니다.';
+      else if (res.reason === 'max') msg = '이미 최대 강화(+' + CFG.Enhance.MAX + ')입니다.';
+      else if (res.reason === 'weapon') msg = '강화할 장비가 없어요.';
+      enhLog = { lines: [msg], cls: 'bad' };
       buildForge(); return;
     }
     enhBusy = true;
-    enhAnim = { phase: 'attempt', res: res, snap: _snap };
-    enhLog = { text: '', cls: '' };
+    enhAnim = { phase: 'attempt', res: res, snap: _snap, kind: kind };
+    enhLog = { lines: [], cls: '' };
     buildForge();
     clearEnhTimers();
-    // 1단계: 강화 시도 연출 (약 0.8초 — 망치 내려치기 · 빛 모으기 · 흔들림, 진행 중 클릭 차단)
+    // 1단계: 강화 시도 연출 (약 0.8초)
     enhTimers.push(setTimeout(function () {
       if (!enhAnim || !enhAnim.res) return;
       const r2 = enhAnim.res;
-      const nm = CFG.STONES[r2.stone].name;
+      const def = kind === 'armor' ? CFG.ARMORS[r2.defId] : CFG.WEAPONS[r2.defId];
+      const nameS = def.name + ' ' + CFG.starsOf(def.stars || 1);
+      const lines = CFG.equipStatLines(kind, def, r2.result === 'success' ? r2.n : r2.prev);
       if (r2.result === 'success') {
-        enhLog = { text: '강화에 성공했습니다! (+' + r2.n + ' · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'ok' };
-        toast('강화에 성공했습니다! +' + r2.n);
+        enhLog = { lines: ['강화 성공!', nameS + ' +' + r2.prev + ' → +' + r2.n].concat(lines.map(function (l) { return l.curText; })), cls: 'ok' };
+        toast('강화 성공! ' + nameS + ' +' + r2.n);
       } else if (r2.result === 'protected') {
-        enhLog = { text: '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (무기 파괴 방지권 ' + r2.protectUsed + '장 소비 · +' + (r2.n - 1) + ' 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'protect' };
-        toast('파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.');
+        enhLog = { lines: ['강화 실패...', '파괴 방지권이 사용되어 장비가 보존되었습니다.', '강화 단계는 유지됩니다.'], cls: 'protect' };
+        toast('강화 실패... 파괴 방지권이 사용되어 장비가 보존되었습니다.');
       } else if (r2.result === 'destroy') {
-        enhLog = { text: '무기가 파괴되었습니다… (' + nm + ' ' + r2.cost + '개 사용)', cls: 'bad' };
-        toast('무기가 파괴되었습니다…');
+        enhLog = { lines: ['강화 실패...', '장비가 파괴되었습니다.'], cls: 'bad' };
+        toast('강화 실패... 장비가 파괴되었습니다.');
       } else {
-        enhLog = { text: '강화에 실패했습니다. (단계 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: '' };
-        toast('강화에 실패했습니다. 단계는 유지됩니다.');
+        enhLog = { lines: ['강화 실패...', '강화 단계가 유지됩니다.'], cls: '' };
+        toast('강화 실패... 강화 단계가 유지됩니다.');
       }
-      enhAnim = { phase: r2.result, res: r2, snap: enhAnim.snap };
+      enhAnim = { phase: r2.result, res: r2, snap: enhAnim.snap, kind: kind };
       buildForge();
-      // 2단계: 결과별 연출이 끝나면 다시 조작 가능 (파괴된 무기는 선택 화면으로 복귀)
+      // 2단계: 결과 연출이 끝나면 다시 조작 가능 (파괴된 장비는 선택 화면으로 복귀)
       enhTimers.push(setTimeout(function () {
         enhBusy = false; enhAnim = null;
-        if (r2.result === 'destroy') { enhSelUid = null; forgeScreen = 'weaponSelect'; }
+        if (r2.result === 'destroy') { enhSelUid = null; forgeScreen = kind === 'armor' ? 'armorSelect' : 'weaponSelect'; }
         buildForge();
       }, 1300));
     }, 800));
@@ -1661,58 +1884,241 @@
     startDialogue(npcId, [npc.bye || '안녕히 가세요!'], function () { endDialogue(); });
   }
 
-  /* ---------- 경호원 (12.28): 칠흑빛 점액 1개 제출 → 다음 마을 입장 해금 ---------- */
+  /* ---------- 경호원 — 모험가의 증표(칠흑빛 점액) 보여주기 / 봉인된 길 (라운드 13) ---------- */
   function openGuardDialogue() {
     const st = Engine.getState();
     if (!st) return;
     const unlocked = !!(st.flags.gateUnlocked || st.flags.pathOpen);
-    if (unlocked) {
+    const have = st.items.slime_black || 0;
+    if (unlocked && st.quests.main !== 10 && !st.flags.guardShown) {
       startDialogue('guard', ['이미 자격을 확인했군. 통과하게.'], function () { endDialogue(); });
       return;
     }
-    const have = st.items.slime_black || 0;
-    const intro = ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표, 칠흑빛 점액을 가진 자만 통과할 수 있어.'];
     if (have < 1) {
-      startDialogue('guard', intro.concat(['칠흑빛 점액이 없군. 준비가 되면 다시 오게.']), function () {
-        showDialogueActions([{ id: 'guard-close-btn', label: '닫기', act: function () { endDialogue(); } }]);
+      const lines = ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.', '증표가 없군. 준비가 되면 다시 오게.'];
+      startDialogue('guard', lines, function () {
+        if (st.quests.main === 10) showDialogueActions([{ id: 'guard-close-btn', label: '닫기', act: function () { endDialogue(); } }]);
+        else endDialogue();
       });
-    } else {
-      startDialogue('guard', intro.concat(['칠흑빛 점액 1개를 제출하겠는가? 제출하면 통과시켜 주지.']), function () {
-        showDialogueActions([
-          { id: 'guard-submit-btn', label: '제출하고 입장', primary: true, act: onGuardSubmit },
-          { id: 'guard-cancel-btn', label: '취소', act: function () { startDialogue('guard', ['마음이 바뀌면 다시 오게.'], function () { endDialogue(); }); } },
-        ]);
-      });
+      return;
     }
+    startDialogue('guard', ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.', '칠흑빛 점액… 모험가의 증표를 가져왔군! 보여주겠는가?'], function () {
+      showDialogueActions([
+        { id: 'guard-submit-btn', label: '보여주기', primary: true, act: onGuardSubmit },
+        { id: 'guard-cancel-btn', label: '취소', act: function () { startDialogue('guard', ['마음이 바뀌면 다시 오게.'], function () { endDialogue(); }); } },
+      ]);
+    });
   }
   function onGuardSubmit() {
     withLock(function () {
       const r = Engine.submitGate();
       if (!r.ok) {
-        toast('칠흑빛 점액이 부족해요. (1개 필요)'); Audio.play('deny');
-        startDialogue('guard', ['칠흑빛 점액이 없군. 준비가 되면 다시 오게.'], function () { endDialogue(); });
+        toast('모험가의 증표(칠흑빛 점액)가 부족해요. (1개 필요)'); Audio.play('deny');
+        startDialogue('guard', ['증표가 없군. 준비가 되면 다시 오게.'], function () { endDialogue(); });
         return;
       }
-      startDialogue('guard', ['좋아, 통과하게.'], function () {
+      updateHud();
+      startDialogue('guard', ['훌륭하다! 진정한 모험가로 인정하지. 다음 지역으로 가는 길을 열어 주마.'], function () {
         endDialogue();
         toast('경호원이 길을 열어 주었습니다! 다음 지역은 준비 중입니다.');
       });
     });
   }
 
+  /* ---------- 포탈지기 스누즈 — 초록샘 마을 귀환서 판매 (라운드 13) ---------- */
+  let snoozeShopFirst = false;
+  function runSnoozeTalk() {
+    const st = Engine.getState();
+    if (!st) return;
+    if (!st.flags.diedOnce) {
+      startDialogue('snooze', ['쿨쿨… (자는 것 같다)'], function () { endDialogue(); Engine.endSnoozeEvent(); });
+      return;
+    }
+    snoozeShopFirst = !st.flags.scrollBoughtOnce;
+    if (snoozeShopFirst) {
+      startDialogue('snooze', ['이봐, 젊은 모험가.', '위험한 상황이거나 빨리 이동해야 할 때, 있지 않아?', '내가 그 때 유용한 물건이 있거든. 사용하자마자 이 마을로 이동이 된다고. 게으름뱅이인 나에게 안성맞춤이지.', '구매하겠어?'], function () {
+        endDialogue(); openSnoozeShop();
+      });
+    } else {
+      startDialogue('snooze', ['마을 귀환서가 필요한거지?'], function () { endDialogue(); openSnoozeShop(); });
+    }
+  }
+  function onSnoozeBlock() {
+    if (dlg || modalOpen) return;
+    runSnoozeTalk();
+  }
+  function openSnoozeShop() {
+    openModal('포탈지기 스누즈');
+    shopCtx = { npcId: 'snooze', kind: 'snooze', beforeMain: snoozeShopFirst ? 'first' : 'again' };
+    buildSnoozeShop();
+  }
+  function buildSnoozeShop() {
+    const st = Engine.getState();
+    const it = CFG.ITEMS.return_scroll;
+    const price = CFG.PROVISIONAL.RETURN_SCROLL_PRICE;
+    let html = '<div class="m-gold">보유 골드 : <b>' + f2(st.player.gold) + ' G</b></div>';
+    html += '<div class="m-row"><img class="ico" src="' + Render.iconURL('return_scroll') + '" alt=""><div class="m-main"><div class="m-name">' + esc(it.name) + '<span class="m-tag on">보유 ' + f2(st.items.return_scroll || 0) + '개</span></div><div class="m-sub">초록샘 마을로 즉시 이동 · 보스룸 사용 불가</div></div>' +
+      '<div class="m-act"><span class="m-price">가격 ' + f2(price) + 'G</span><button type="button" class="pix-btn primary" data-buy="scroll" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>';
+    html += '<div class="m-foot"><button type="button" class="pix-btn" id="shop-close-btn">닫기</button></div>';
+    el.modalBody.innerHTML = html;
+    el.modalBody.querySelectorAll('[data-buy="scroll"]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.disabled) return;
+        withLock(function () {
+          const r = Engine.buyReturnScroll();
+          if (!r.ok) { toast('골드가 부족해요. (' + f2(r.need) + ' G 필요)'); Audio.play('deny'); }
+          buildSnoozeShop();
+        });
+      };
+    });
+    const sc = $('shop-close-btn');
+    if (sc) sc.onclick = function () { onModalCloseRequest(); };
+  }
+  function afterSnoozeShop(wasFirst) {
+    const st = Engine.getState();
+    const bought = !!(st && st.flags.scrollBoughtOnce);
+    let lines;
+    if (wasFirst && bought) lines = ['필요할 때 언제나 와.', '당신의 모험에 행운이 있기를!'];
+    else if (wasFirst) lines = ['당신의 모험에 행운이 있기를!'];
+    else lines = ['…행운이 있기를!'];
+    startDialogue('snooze', lines, function () { endDialogue(); Engine.endSnoozeEvent(); });
+  }
+
+  /* ---------- 상점·대장간 마감 후 퀘스트 연출 대사 (라운드 13) ---------- */
+  function afterModalNpcClose(npcId, beforeMain) {
+    const st = Engine.getState();
+    if (!st) return false;
+    if (npcId === 'loot_merchant' && beforeMain === 3 && st.quests.main >= 4) {
+      startDialogue('loot_merchant', ['헤헤… 다음에 또 팔아줘~'], function () { endDialogue(); });
+      return true;
+    }
+    if (npcId === 'potion_merchant' && beforeMain === 4 && st.quests.main >= 5 && !st.flags.sylviaGiftShown) {
+      st.flags.sylviaGiftShown = true;
+      startDialogue('potion_merchant', ['처음 보는 분이신 것 같은데 선물로 빛나는 전리품을 하나 드릴게요!', '빛나는 녹색빛 점액을 획득했다!', '빛나는 전리품은 몬스터가 쓰러질 때 20번에 한번 꼴로 나오는 귀한 물건이에요!', '무기를 강화시켜주는 강화석으로 만들 수 있죠. 한번 브론에게 가보세요!', '그러면 다음에 또 오세요~ 이왕이면 안다치는게 좋지만!'], function () { endDialogue(); });
+      return true;
+    }
+    if (npcId === 'blacksmith' && beforeMain === 5 && st.quests.main >= 6) {
+      startDialogue('blacksmith', ['일반 강화석★을 획득했다!'], function () { endDialogue(); });
+      return true;
+    }
+    if (npcId === 'blacksmith' && beforeMain === 6 && st.quests.main >= 7) {
+      startDialogue('blacksmith', ['크하하하하! 성공이라고!', '무기를 강화하려면 언제든 날 찾아와라!'], function () { endDialogue(); });
+      return true;
+    }
+    return false;
+  }
+
   /* ============================================================
-   * NPC 대화 / 상점
+   * NPC 대화 / 상점 (라운드 13 — 새 퀘스트 대사 반영)
    * ============================================================ */
   function openNpc(npcId) {
     const npc = W.NPCS[npcId];
     if (!npc) return;
-    if (npc.role === 'quest') { openModal(npc.name); buildNpcDialog(npcId); return; }
-    if (npc.role === 'guard') { openGuardDialogue(); return; }
-    const lines = (npc.greet && npc.greet.length) ? npc.greet.slice() : (npc.lines ? npc.lines.slice(0, 1) : []);
-    startDialogue(npcId, lines, function () {
-      endDialogue();
-      openShopScreen(npcId);
-    });
+    const st = Engine.getState();
+    if (!st) return;
+    // 2026-12-29 라운드 13: NPC 상호작용은 반드시 플레이어가 가까이 다가섰을 때만 가능 (원거리 클릭·단축키 불가)
+    const npcMap = npc.map || 'town';
+    if (st.player.map !== npcMap || Math.abs(npc.x - Engine.P.x) > 42) {
+      toast('가까이 다가가야 말을 걸 수 있어요.');
+      return;
+    }
+    if (Engine.npcLocked && Engine.npcLocked(npcId)) {
+      if (!st.quests.mainDone[0]) toast('마커스에게 먼저 말을 걸어보자!');
+      else toast('아직 ' + npc.name + '에게 말을 걸 수 없어요.');
+      Audio.play('deny');
+      return;
+    }
+    if (npcId === 'snooze') { runSnoozeTalk(); return; }
+    if (npcId === 'guard') { openGuardDialogue(); return; }
+    if (npcId === 'weapon_merchant') { marcusTalk(); return; }
+    if (npcId === 'loot_merchant') { aldricTalk(); return; }
+    if (npcId === 'potion_merchant') { sylviaTalk(); return; }
+    if (npcId === 'blacksmith') { bronTalk(); return; }
+    const lines = (npc.greet && npc.greet.length) ? npc.greet.slice() : [];
+    startDialogue(npcId, lines, function () { endDialogue(); openShopScreen(npcId); });
+  }
+  function marcusTalk() {
+    const st = Engine.getState();
+    const m = st.quests.main;
+    if (m === 0) {
+      startDialogue('weapon_merchant', ['음? 못보던 얼굴인데. 이 마을에는 왜 온거지?', '하하하! 그 꼴로 모험을 떠난다니!', '…그대의 모험의 대한 열정은 눈빛으로도 느껴지는군.', '이 막대기라도 가져가지! 공짜로 주마!', '막대기★를 획득했다!'], function () {
+        endDialogue();
+        Engine.questProg('talk', 'weapon_merchant', 1);
+        updateHud();
+      });
+      return;
+    }
+    if (m === 1) {
+      startDialogue('weapon_merchant', ['음? 막대기를 아직 장착하지 않았군.', '장비 창(X)에서 막대기를 장착해보게!'], function () { endDialogue(); });
+      return;
+    }
+    startDialogue('weapon_merchant', ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?'], function () { endDialogue(); openShop('weapon_merchant'); });
+  }
+  function aldricTalk() {
+    const st = Engine.getState();
+    if (st.quests.main === 3) {
+      startDialogue('loot_merchant', ['넌 뭐야… 처음보는데…', '그, 그건…! 그린 슬라임의 점액??', '그거 나한테 팔면 안돼? 내가 슬라임을 엄청 좋아하거든~'], function () {
+        endDialogue(); openShop('loot_merchant');
+      });
+      return;
+    }
+    startDialogue('loot_merchant', ['슬라임의 전리품… 나한테 팔아!'], function () { endDialogue(); openShop('loot_merchant'); });
+  }
+  function sylviaTalk() {
+    const st = Engine.getState();
+    const m = st.quests.main;
+    if (m === 4 && !st.flags.sylviaM5Intro) {
+      st.flags.sylviaM5Intro = true;
+      startDialogue('potion_merchant', ['안녕하세요~ 저는 실비아에요~', 'HP 물약을 팔고 있어요! 새로운 물약도 개발중이랍니다~', '물약, 필요하시죠? 한번 구매해보세요~'], function () {
+        endDialogue(); openShop('potion_merchant');
+      });
+      return;
+    }
+    const ev = Engine.sylviaEvent();
+    if (ev && ev.type === 'intro') {
+      const q = Engine.findSub(ev.id);
+      const lines = ev.id === 'sq1'
+        ? ['하아~', '요즘 신약을 개발하는데, 아이디어가 안떠올라요…', '혹시 빛나는 황색빛 점액을 구해다 주실 수 있나요?', '뭔가 엄청난 영감을 줄 것 같아요!']
+        : ['하아~', '하아아아아~~', '신약을 더 개발해야 하는데, 그때만큼의 아이디어가 안떠올라요…', '혹시 빛나는 적색빛 점액을 구해다 주실 수 있나요?', '뭔가 더 엄청나고 신비로 영감을 줄 것 같아요!'];
+      startDialogue('potion_merchant', lines, function () {
+        endDialogue();
+        Engine.sylviaIntro(ev.id);
+        toast('서브 퀘스트 수령: 「' + q.title + '」');
+      });
+      return;
+    }
+    if (ev && ev.type === 'show') {
+      const lines = ev.id === 'sq1'
+        ? ['오! 이게 바로 빛나는 황색빛 점액…!', '옐로우 슬라임이 날리는 투사체의 원리를 알 수 있을지도…', '…', '!!!', '영감이… 떠올랐어요!', '신약은 바로바로… 하위 신속 물약!', '이걸 마시면 옐로우 슬라임의 투사체처럼 우리도 빨라지는 거예요!']
+        : ['오오오!!! 이게 바로 빛나는 적색빛 점액…!', '엄청 작게까지 분열되는 기능이 있군요…', '…', '!!!', '영감이… 떠올랐어요!', '제 2의 신약은 바로바로… 하위 캡슐형 HP 물약!', '작게 들고 다닐 수 있는 캡슐형 물약이예요! 더 빠르고 간단하게!'];
+      startDialogue('potion_merchant', lines, function () {
+        endDialogue();
+        const r = Engine.sylviaShow(ev.id);
+        if (r.ok) {
+          toast('「' + Engine.findSub(ev.id).title + '」 완료! ' + (r.unlockPotion === 'speed_potion' ? '하위 신속 물약' : '하위 캡슐형 HP 물약') + ' 상점 해금!');
+          Audio.play('quest');
+        }
+      });
+      return;
+    }
+    startDialogue('potion_merchant', ['안녕하세요~ 저는 실비아에요~'], function () { endDialogue(); openShop('potion_merchant'); });
+  }
+  function bronTalk() {
+    const st = Engine.getState();
+    const m = st.quests.main;
+    if (m === 5) {
+      startDialogue('blacksmith', ['너! 꽤 귀한 것을 가지고 있는걸!', '그걸 나 브론님께서 강화석으로 바꿔주도록 하지!'], function () {
+        endDialogue(); openForge({ tab: 'stone', near: true });
+      });
+      return;
+    }
+    if (m === 6) {
+      startDialogue('blacksmith', ['내가 방금 주긴 했지만… 그 강화석 한번 줘볼래?', '내가 너가 지닌 막대기를 더 강하게 만들어주지!'], function () {
+        endDialogue(); openForge({ tab: 'enhance', near: true });
+      });
+      return;
+    }
+    startDialogue('blacksmith', ['나는 초록샘 마을의 최고 대장간 브론일세!'], function () { endDialogue(); openForge({ near: true }); });
   }
   function openShopScreen(npcId) {
     const npc = W.NPCS[npcId];
@@ -1723,32 +2129,9 @@
   function buildNpcDialog(npcId) {
     const npc = W.NPCS[npcId];
     const st = Engine.getState();
-    let body = '';
-    if (npc.role === 'quest') {
-      const q = Engine.npcSubQuest(npcId);
-      if (!q) {
-        body = '<div class="dlg-text">' + npc.lines[0] + '<br>지금은 부탁할 일이 없어요. 도와줘서 고마워요!</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
-      } else {
-        const status = st.quests.subs[q.id];
-        if (status === 'available') {
-          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br>“' + q.desc + '”<br>보상: <b>' + f2(q.reward) + ' G</b></div>' +
-            '<div class="dlg-btns"><button class="pix-btn primary" data-act="accept" data-q="' + q.id + '">퀘스트 수령</button><button class="pix-btn" data-act="close">닫기</button></div>';
-        } else if (status === 'active') {
-          body = '<div class="dlg-text">진행 중인 부탁이 있어요.<br><b>' + q.title + '</b> — ' + q.desc + '<br>▶ ' + subProgressText(q, st) + '</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
-        } else if (status === 'ready') {
-          body = '<div class="dlg-text">' + npc.lines[0] + '<br><br><b>' + q.title + '</b> — 목표를 달성했네요! 보고해 주세요.<br>보상: <b>' + f2(q.reward) + ' G</b></div>' +
-            '<div class="dlg-btns"><button class="pix-btn primary" data-act="report" data-q="' + q.id + '">보고하기 (+' + f2(q.reward) + 'G)</button><button class="pix-btn" data-act="close">닫기</button></div>';
-        } else {
-          body = '<div class="dlg-text">' + npc.lines[0] + '</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
-        }
-      }
-    }
+    let body = '<div class="dlg-text">' + npc.lines[0] + '</div><div class="dlg-btns"><button class="pix-btn" data-act="close">닫기</button></div>';
     el.modalBody.innerHTML = '<div class="dlg"><img class="dlg-portrait" src="' + portraitURL(npc.look) + '" alt=""><div class="dlg-main"><div class="dlg-name">' + npc.name + '</div>' + body + '</div></div>';
     el.modalBody.querySelectorAll('[data-act="close"]').forEach(function (b) { b.onclick = closeModal; });
-    const acc = el.modalBody.querySelector('[data-act="accept"]');
-    if (acc) acc.onclick = function () { Engine.acceptSub(acc.dataset.q); buildNpcDialog(npcId); };
-    const rep = el.modalBody.querySelector('[data-act="report"]');
-    if (rep) rep.onclick = function () { Engine.reportSub(rep.dataset.q); buildNpcDialog(npcId); };
   }
 
   function shopTitleOf(npc) { return npc.shopTitle || (npc.name + '의 상점'); }
@@ -1756,7 +2139,7 @@
     const npc = W.NPCS[npcId];
     if (!npc) return;
     openModal(shopTitleOf(npc));
-    shopCtx = { npcId: npcId, kind: 'shop' };
+    shopCtx = { npcId: npcId, kind: 'shop', beforeMain: Engine.getState().quests.main };
     buildShop(npcId);
   }
   function buildShop(npcId) {
@@ -1766,20 +2149,38 @@
       const price = CFG.PROVISIONAL.STICK_PRICE;
       const pk = CFG.PROTECT_KEY;
       const pr = CFG.ITEMS[pk], pprice = pr.price, phave = st.items[pk] || 0;
-      html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">공격력 +5 · 고유 스킬 「메가 스매시」</div></div>' +
+      html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">' + esc(CFG.weaponDisplayName({ defId: 'STICK', enh: 0 })) + '</div><div class="m-sub">추가 공격력 +5 · 고유 스킬 「메가 스매시」</div></div>' +
         '<div class="m-act"><span class="m-price">' + f2(price) + ' G</span><button type="button" class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag">무기 파괴 방지권</span><span class="m-tag on">보유 ' + f2(phave) + '개</span></div><div class="m-sub">' + esc(pr.appliesText) + ' · +6~+10 1장 · +11~+15 2장 · +16~+20 3장</div></div>' +
+        '<div class="m-row">' + ico(pk) + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag">무기 파괴 방지권</span><span class="m-tag on">보유 ' + f2(phave) + '개</span></div><div class="m-sub">' + esc(pr.desc) + ' · +6~10 1장 · +11~15 2장 · +16~20 3장 · +21~25 4장 · +26~30 5장</div></div>' +
         '<div class="m-act"><span class="m-price">' + f2(pprice) + ' G</span><button type="button" class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>';
+      // 보호구 4종 (라운드 13)
+      CFG.ARMOR_ORDER.forEach(function (k) {
+        const a = CFG.ARMORS[k];
+        const haveN = st.armors.filter(function (x) { return x.defId === k; }).length;
+        const statTxt = a.addHp ? ('추가 HP ' + a.addHp) : ('추가 이동속도 ' + a.moveSpeedPct + '%');
+        html += '<div class="m-row" data-armor-row="' + k + '"><img class="ico" src="' + Render.iconURL(k) + '" alt=""><div class="m-main"><div class="m-name">' + esc(a.name) + ' ' + CFG.starsOf(a.stars) + '<span class="m-tag">' + a.slotName + ' 보호구</span>' + (haveN ? '<span class="m-tag on">보유 ' + haveN + '개</span>' : '') + '</div><div class="m-sub">' + statTxt + ' · ' + esc(a.desc) + '</div></div>' +
+          '<div class="m-act"><span class="m-price">' + f2(a.price) + ' G</span><button type="button" class="pix-btn primary" data-buy-armor="' + k + '" ' + (st.player.gold >= a.price ? '' : 'disabled') + '>구매</button></div></div>';
+      });
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
       html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + f2(st.player.potions) + '개</span></div><div class="m-sub">최대 HP의 ' + f2(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초</div></div>' +
         '<div class="m-act"><span class="m-price">' + f2(price) + ' G</span><button type="button" class="pix-btn primary" data-buy="potion" ' + (st.player.gold < price ? 'disabled' : '') + '>구매</button></div></div>';
+      if (st.quests.subs.sq1 === 'done') {
+        const sp = CFG.ITEMS.speed_potion, sprice = sp.price;
+        html += '<div class="m-row" data-potion-row="speed_potion">' + ico('speed_potion') + '<div class="m-main"><div class="m-name">' + esc(sp.name) + '<span class="m-tag on">보유 ' + f2(st.items.speed_potion || 0) + '개</span></div><div class="m-sub">5분간 이동속도 ×' + CFG.POTION_EXTRA.speed.mult + '</div></div>' +
+          '<div class="m-act"><span class="m-price">' + f2(sprice) + ' G</span><button type="button" class="pix-btn primary" data-buy="speed_potion" ' + (st.player.gold < sprice ? 'disabled' : '') + '>구매</button></div></div>';
+      }
+      if (st.quests.subs.sq2 === 'done') {
+        const cp = CFG.ITEMS.capsule_potion, cprice = cp.price;
+        html += '<div class="m-row" data-potion-row="capsule_potion">' + ico('capsule_potion') + '<div class="m-main"><div class="m-name">' + esc(cp.name) + '<span class="m-tag on">보유 ' + f2(st.items.capsule_potion || 0) + '개</span></div><div class="m-sub">최대 HP의 ' + f2(CFG.POTION_EXTRA.capsule.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION_EXTRA.capsule.cooldown + '초</div></div>' +
+          '<div class="m-act"><span class="m-price">' + f2(cprice) + ' G</span><button type="button" class="pix-btn primary" data-buy="capsule_potion" ' + (st.player.gold < cprice ? 'disabled' : '') + '>구매</button></div></div>';
+      }
     } else if (npcId === 'loot_merchant') {
-      LOOT_ORDER.forEach(function (k) {
+      CFG.LOOT_ORDER.forEach(function (k) {
         const it = CFG.ITEMS[k];
         const have = st.items[k] || 0;
         const sellable = Engine.itemSellable(k);
-        let sub = '개당 ' + f2(it.price) + ' G' + (it.shiny === true ? ' (×10)' : '');
+        const sub = '개당 ' + f2(it.price) + ' G' + (it.shiny === true ? ' (×10)' : '');
         html += '<div class="m-row" data-loot-row="' + k + '">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have > 0 ? 'on' : 'off') + '">×' + f2(have) + '</span></div><div class="m-sub">' + sub + '</div></div>' +
           '<div class="m-act"><button type="button" class="pix-btn" data-sell="' + k + '" data-qty="1" ' + (sellable > 0 ? '' : 'disabled') + '>1개</button>' +
           '<button type="button" class="pix-btn" data-sell="' + k + '" data-qty="all" ' + (sellable > 0 ? '' : 'disabled') + '>전부(' + f2(sellable) + ')</button></div></div>';
@@ -1792,13 +2193,31 @@
         if (b.disabled) return;
         withLock(function () {
           let r;
-          if (b.dataset.buy === 'stick') r = Engine.buyStick();
-          else if (b.dataset.buy === 'protect') r = Engine.buyProtect();
+          const what = b.dataset.buy;
+          if (what === 'stick') r = Engine.buyStick();
+          else if (what === 'protect') r = Engine.buyProtect();
+          else if (what === 'speed_potion') r = Engine.buySpeedPotion();
+          else if (what === 'capsule_potion') r = Engine.buyCapsule();
           else r = Engine.buyPotion();
           if (!r.ok) {
             if (r.reason === 'gold') toast('골드가 부족해요. (' + f2(r.need) + ' G 필요)');
             Audio.play('deny');
           }
+          updateHud();
+          buildShop(npcId);
+        });
+      };
+    });
+    el.modalBody.querySelectorAll('[data-buy-armor]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.disabled) return;
+        withLock(function () {
+          const r = Engine.buyArmor(b.dataset.buyArmor);
+          if (!r.ok) {
+            if (r.reason === 'gold') toast('골드가 부족해요. (' + f2(r.need) + ' G 필요)');
+            Audio.play('deny');
+          }
+          updateHud();
           buildShop(npcId);
         });
       };
@@ -1812,6 +2231,7 @@
           const r = Engine.sellItem(k, qty);
           if (r.ok) toast(CFG.ITEMS[k].name + ' ' + f2(r.qty) + '개 판매 → +' + f2(r.gold) + ' G');
           else { toast('판매할 아이템이 없어요.'); Audio.play('deny'); }
+          updateHud();
           buildShop(npcId);
         });
       };
@@ -1819,7 +2239,6 @@
     const sclose = $('shop-close-btn');
     if (sclose) sclose.onclick = function () { onModalCloseRequest(); };
   }
-
 
   /* ============================================================
    * 스킬 슬롯 (우측 하단 · 평타 / 무기 스킬 · 시계형 쿨타임)
@@ -1926,6 +2345,7 @@
       b.setAttribute('aria-label', '단축키 ' + (i + 1) + ' ' + quickItemName(id) + ' x' + n);
       // 물약이 등록된 단축키 슬롯: 시계형 쿨타임 + 중앙 남은 초
       if (id === 'potion') paintCooldown(b.__cd, Engine.P.potionCd, CFG.POTION.cooldown);
+      else if (id === 'capsule_potion') paintCooldown(b.__cd, Engine.P.capsuleCd, CFG.POTION_EXTRA.capsule.cooldown);
       else paintCooldown(b.__cd, 0, 0);
     });
   }
@@ -1961,20 +2381,26 @@
     try { localStorage.setItem('slime_rpg_chat_collapsed', chatCollapsed ? '1' : '0'); } catch (e) {}
     applyChatCollapsed();
   }
-  /* 소통창 표시 규칙 (2026-12-28 6차): 플레이어 채팅(me/other) + 특정 공지(notice)만.
-   * 기존 시스템 안내(sys)는 소통창에 남기지 않는다 (토스트로만). */
-  function chatPush(kind, name, text) {
+  /* 소통창 표시 규칙 (라운드 13): 모든 메시지 오른쪽에 HH:MM 고정 여백(시간 열) — 긴 메시지가 줄바꿈되어도 시간 열을 침범하지 않는다 */
+  function chatTimeStr(ts) {
+    const d = new Date(ts || Date.now());
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function chatPush(kind, name, text, ts) {
     if (!chat.log) return;
     if (kind !== 'me' && kind !== 'other' && kind !== 'notice') return;
     const line = document.createElement('div');
     line.className = 'chat-line ' + kind;
+    const main = document.createElement('span'); main.className = 'chat-main';
     if (kind === 'notice') {
-      line.textContent = '📢 ' + text;
+      main.textContent = '📢 ' + text;
     } else {
       const nm = document.createElement('b'); nm.className = 'chat-name'; nm.textContent = name + ': ';
-      const tx = document.createElement('span'); tx.textContent = text;
-      line.appendChild(nm); line.appendChild(tx);
+      const tx = document.createElement('span'); tx.className = 'chat-text'; tx.textContent = text;
+      main.appendChild(nm); main.appendChild(tx);
     }
+    const time = document.createElement('span'); time.className = 'chat-time'; time.textContent = chatTimeStr(ts);
+    line.appendChild(main); line.appendChild(time);
     chat.log.appendChild(line);
     while (chat.log.children.length > 60) chat.log.removeChild(chat.log.firstChild);
     chat.log.scrollTop = chat.log.scrollHeight;
@@ -1997,7 +2423,7 @@
     chat.input.value = '';
     chat.input.blur();
     clearMoveInput();
-    const name = Engine.playerName();
+    const name = Engine.displayName ? Engine.displayName() : Engine.playerName();
     setBubble(txt);
     if (Net) Net.setBubble(Net.user() ? Net.user().uid : null, txt);
     if (Net && Net.user() && Net.status() === 'connected') {
@@ -2044,6 +2470,21 @@
   /* ============================================================
    * HUD 갱신
    * ============================================================ */
+  let seenMainIdx = -1;
+  // 메인 퀘스트 진행 변화 감지 — 메인 2 「몽둥이 마스터」 완료(막대기 장착) 시 마커스 축하 대사
+  function watchQuestEvents() {
+    const st = Engine.getState();
+    if (!st) return;
+    const cur = st.quests.main;
+    if (seenMainIdx < 0) { seenMainIdx = cur; return; }
+    if (cur > seenMainIdx) {
+      seenMainIdx = cur;
+      if (cur === 2 && !dlg) {
+        if (modalOpen) closeModal();
+        startDialogue('weapon_merchant', ['음! 이제 어엿한 모험가가 되었군!', '모험가 칭호 획득! (자동 장착)', '이제 모험을 떠나보게!'], function () { endDialogue(); });
+      }
+    } else if (cur < seenMainIdx) seenMainIdx = cur;
+  }
   function updateHud() {
     if (screen !== 'game') return;
     const st = Engine.getState();
@@ -2055,7 +2496,8 @@
     $('hud-map-short').textContent = CFG.MAPS[st.player.map].short;
     $('hud-lv').textContent = 'Lv.' + s.lv;
     const hn = $('hud-name');
-    if (hn && hn.textContent !== Engine.playerName()) hn.textContent = Engine.playerName();
+    const dn = Engine.displayName ? Engine.displayName() : Engine.playerName();
+    if (hn && hn.textContent !== dn) hn.textContent = dn;
     const hpMax = s.hpMax, hp = Math.max(0, Math.min(hpMax, st.player.hp));
     $('hud-hp-fill').style.width = (hp / hpMax * 100) + '%';
     $('hud-hp-text').textContent = f2(hp) + ' / ' + f2(hpMax);
@@ -2087,14 +2529,14 @@
     updateQuickSlots();
     // 메인 퀘스트 한 줄
     let qt = '';
-    if (st.quests.main >= CFG.MAIN_QUESTS.length) qt = '지역 1 메인 퀘스트 완료! (지역 2 준비 중)';
+    if (st.quests.main >= CFG.MAIN_QUESTS.length) qt = '모든 메인 퀘스트 완료! (스테이지 2 준비 중)';
     else {
       const q = CFG.MAIN_QUESTS[st.quests.main];
-      const prog = st.quests.main === 0 ? '마을 도착' : mainProgressText(st.quests.main, st);
-      qt = q.title + ' — ' + prog;
+      qt = '[메인] ' + q.title + ' — ' + mainProgressText(st.quests.main, st);
     }
     const qe = $('quest-text');
     if (qe.textContent !== qt) qe.textContent = qt;
+    watchQuestEvents();
     // 보스 바 (1페이즈: 킹 슬라임 HP / 2페이즈: 블랙 3종 개별 HP + 블랙 레드 분열 진행 / 3페이즈: 최후의 발악 킹 슬라임 HP 200)
     const bossBar = $('boss-bar');
     const k = Engine.rt.king;
@@ -2206,6 +2648,8 @@
 
   global.SL.UI = {
     init: init, toast: toast, updateHud: updateHud,
+    onSnoozeBlock: onSnoozeBlock,
+    openEquipment: function () { openWeapon(); },
     isModalOpen: function () { return modalOpen; },
     screen: function () { return screen; },
     attackHeld: function () { return attackHeld; },

@@ -1,5 +1,5 @@
 /* ============================================================
- * 슬라임 연대기 — 플랫 픽셀 UI (나무 + 양피지)
+ * 모험의 숲 RPG 0.12v — 플랫 픽셀 UI (나무 + 양피지)
  * ============================================================ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -895,3 +895,178 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 /* 2026-12-28 라운드 12: 분해 결과 선택 창 — 목표 등급별 획득 개수 표시 */
 .sp-gain { margin-left: auto; font-weight: 900; color: #c9472f; font-size: 0.92em; white-space: nowrap; }
 .sp-row .sp-have { margin-left: 0.25em; }
+
+/* ============================================================
+ * 2026-12-29 라운드 13 — 모험의 숲 RPG 0.12v
+ * ============================================================ */
+
+/* ---------- 소통창: 오른쪽 HH:MM 고정 여백(시간 열) ---------- */
+.chat-line { display: grid; grid-template-columns: minmax(0, 1fr) 3.2em; column-gap: 0.3em; align-items: start; word-break: break-all; }
+.chat-main { min-width: 0; overflow-wrap: anywhere; }
+.chat-time { color: #c9b28a; font-size: 0.9em; font-weight: 800; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-top: 0.08em; }
+.chat-line.notice .chat-time { color: #ffd94a; }
+#chat-panel { width: 19.5em; }
+
+/* ---------- 좌상단 플레이어 정보: ATK 맨 왼쪽 · G 맨 오른쪽 ---------- */
+.hud-stats { display: flex; justify-content: space-between; align-items: center; gap: 0.6em; }
+.hud-stats .hs-atk { text-align: left; }
+.hud-stats .hs-gold { text-align: right; }
+
+/* ---------- 아이콘 1.4배 (스킬 · 단축바 1/2/3 · Z/X/C/V 독) ---------- */
+.skill-slot { width: 5.46em; height: 5.46em; }
+.skill-slot .skill-img { width: 3.78em; height: 3.78em; }
+#skill-slots { bottom: 3.2em; gap: 0.6em; }
+.quick-slot { width: 4.48em; height: 4.48em; }
+.quick-slot .quick-img { width: 2.87em; height: 2.87em; }
+#quick-slots { bottom: 6.2em; gap: 0.55em; }
+.dock-btn { width: 4.06em; height: 4.06em; }
+.dock-btn .dock-ico { width: 2.91em; height: 2.91em; }
+.dock-btn .dock-key { font-size: 0.72em; }
+#bottom-dock { gap: 0.4em; padding: 0.26em; }
+#btn-talk { bottom: 12.6em; }
+
+/* ---------- 장비 창 (무기 / 보호구) ---------- */
+.eq-tabs .m-tab { font-size: 0.95em; padding: 0.32em 1.1em; }
+.eq-top { padding: 0.45em 0.55em; background: #fbf1dc; border: 0.14em solid #c9a878; }
+.eq-top-h { display: flex; align-items: center; gap: 0.5em; }
+.eq-ico { width: 1.9em; height: 1.9em; image-rendering: pixelated; flex: none; }
+.eq-ico.lg { width: 2.6em; height: 2.6em; }
+.eq-top-name { font-weight: 900; font-size: 1.05em; color: #5c3b22; }
+.eq-top-sub { font-size: 0.78em; font-weight: 800; color: #8a5a2a; }
+.eq-sec { margin-top: 0.4em; }
+.eq-sec .eq-h { font-size: 0.78em; font-weight: 900; color: #8a6a44; margin-bottom: 0.16em; }
+.eq-stat { font-size: 0.86em; font-weight: 800; color: #3a2414; line-height: 1.4; }
+.eq-skill { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.86em; font-weight: 800; color: #3a2414; padding: 0.1em 0; border-bottom: 0.06em dashed #c9a878; }
+.eq-skill b { color: #8a3a2a; }
+.eq-divider { height: 0; border-top: 0.14em dashed #a88a5a; margin: 0.5em 0 0.35em; }
+.eq-list { display: flex; flex-direction: column; gap: 0.28em; }
+.eq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; padding: 0.34em 0.45em; background: #fbf1dc; border: 0.12em solid #c9a878; font-size: 0.92em; }
+.eq-row.on { border-color: #c9961a; background: #fff6d8; }
+.eq-main { flex: 1; min-width: 0; }
+.eq-name { font-weight: 900; font-size: 0.98em; color: #2a1c10; }
+.eq-sub { font-size: 0.76em; font-weight: 700; color: #7a5a3a; }
+.eq-act { display: flex; align-items: center; gap: 0.25em; flex: none; }
+.eq-caret { width: 1.7em; height: 1.7em; font-size: 0.86em; font-weight: 900; background: #e2cfa8; border: 0.1em solid #b89a6a; color: #5c3b22; padding: 0; }
+.eq-detail { flex: 1 0 100%; padding: 0.3em 0.4em 0.15em; border-top: 0.08em dashed #c9a878; margin-top: 0.1em; }
+.eq-detail-lines { display: flex; gap: 0.8em; flex-wrap: wrap; font-size: 0.86em; font-weight: 800; color: #3a2414; }
+.eq-detail-next { color: #2f7a3a; }
+.eq-detail-next small { display: block; font-size: 0.82em; color: #7a5a3a; font-weight: 800; }
+.armor-fig { display: flex; justify-content: center; padding: 0.35em 0 0.5em; }
+.armor-sil { display: flex; align-items: center; gap: 0.9em; }
+.armor-person { width: 5.4em; height: 10em; fill: #c9a878; stroke: #8a5a2a; stroke-width: 0.4; background: #fbf1dc; border: 0.12em solid #c9a878; padding: 0.3em; shape-rendering: crispEdges; }
+.armor-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35em; }
+.armor-slot { min-width: 7.6em; min-height: 4.1em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.12em; padding: 0.25em 0.3em; background: #fbf1dc; border: 0.14em dashed #8a5a2a; font-family: inherit; color: #5c3b22; cursor: pointer; text-align: center; }
+.armor-slot small { font-size: 0.7em; font-weight: 900; color: #8a6a44; }
+.armor-slot img { width: 1.7em; height: 1.7em; image-rendering: pixelated; }
+.armor-slot b { font-size: 0.72em; font-weight: 900; line-height: 1.15; word-break: keep-all; }
+.armor-slot span { font-size: 0.74em; font-weight: 800; color: #9a8a7a; }
+.armor-slot.filled { border-style: solid; border-color: #c9961a; background: #fff6d8; }
+.armor-slot.on { box-shadow: inset 0 0 0 0.14em #ffd94a; border-color: #c9961a; }
+
+/* ---------- 상태 창 (칭호/장착무기/장착보호구/통계) ---------- */
+.title-list { display: flex; flex-direction: column; gap: 0.28em; margin-bottom: 0.25em; }
+.title-row { display: flex; align-items: center; gap: 0.45em; width: 100%; padding: 0.3em 0.45em; background: #fbf1dc; border: 0.12em solid #c9a878; font-family: inherit; color: #3a2414; cursor: pointer; text-align: left; }
+.title-row.on { border-color: #c9961a; background: #fff6d8; box-shadow: inset 0 0 0 0.1em #ffd94a; }
+.title-name { font-weight: 900; font-size: 0.9em; white-space: nowrap; }
+.title-desc { flex: 1; font-size: 0.76em; font-weight: 700; color: #7a5a3a; }
+.title-act { font-size: 0.74em; font-weight: 900; color: #fff; background: #5c3b22; padding: 0 0.4em; white-space: nowrap; }
+.title-row.on .title-act { background: #3fa23a; }
+.status-armors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.28em; }
+.status-armor { display: flex; align-items: center; gap: 0.3em; padding: 0.26em 0.4em; background: #fbf1dc; border: 0.12em solid #c9a878; font-size: 0.8em; flex-wrap: wrap; }
+.status-armor small { font-size: 0.86em; font-weight: 900; color: #8a6a44; background: #f2e2c0; padding: 0 0.3em; }
+.status-armor img { width: 1.5em; height: 1.5em; image-rendering: pixelated; }
+.status-armor b { font-weight: 900; font-size: 0.96em; }
+.status-armor span { font-size: 0.86em; font-weight: 700; color: #7a5a3a; }
+.status-stats .st-line { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; width: 100%; padding: 0.14em 0; font-size: 0.92em; font-weight: 700; color: #4a3520; border-bottom: 0.06em dashed #d8c09a; background: none; border-left: none; border-right: none; border-top: none; font-family: inherit; text-align: left; }
+.status-stats .st-line b { color: #8a3a2a; white-space: nowrap; }
+.status-stats .st-toggle { cursor: pointer; }
+.status-stats .st-toggle em { font-style: normal; color: #8a5a2a; }
+.status-stats .st-toggle.sub { padding-left: 0.8em; }
+.status-stats .st-sub { padding-left: 0.6em; border-left: 0.14em solid #c9a878; margin: 0.15em 0 0.1em 0.3em; }
+.status-stats .st-sub2 { padding-left: 0.8em; }
+.status-stats .st-stage2 { opacity: 0.7; }
+
+/* ---------- 퀘스트 (아코디언) ---------- */
+.q-acc-head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.32em 0.5em; margin-bottom: 0.3em; background: #f2e2c0; border: 0.12em solid #c9a878; font-family: inherit; font-size: 0.92em; font-weight: 900; color: #5c3b22; cursor: pointer; text-align: left; }
+.q-acc-head em { font-style: normal; color: #8a5a2a; }
+.q-prev-list { margin-bottom: 0.35em; }
+.q-sub { margin-bottom: 0.26em; background: #fbf1dc; border: 0.12em solid #c9a878; }
+.q-sub .q-sub-head { margin-bottom: 0; border: none; background: transparent; }
+.q-sub.open { border-color: #c9961a; background: #fff6d8; }
+.q-sub.done { opacity: 0.72; }
+.q-sub-body { padding: 0.2em 0.55em 0.4em; border-top: 0.08em dashed #c9a878; font-size: 0.88em; }
+.q-main-item .q-desc { font-size: 0.92em; margin-top: 0.14em; }
+.q-main-item .q-reward { font-size: 0.9em; }
+.q-prog { font-size: 0.86em; font-weight: 800; color: #8a5a2a; margin-top: 0.1em; }
+
+/* ---------- 인벤토리 9열 · 4카테고리 카드 ---------- */
+.modal-box.modal-box-inv { width: 78em; max-width: 94%; height: 40em; max-height: 92%; font-size: 1.02em; }
+.modal-box.modal-box-inv .inv-grid { gap: 0.3em; }
+.inv-cat { border-top: 0.14em dashed #b89a6a; margin-top: 0.4em; padding-top: 0.25em; }
+.inv-cat:first-of-type { border-top: none; margin-top: 0.1em; }
+.inv-cat-head { display: flex; align-items: center; gap: 0.45em; width: 100%; padding: 0.2em 0.35em; background: #f2e2c0; border: 0.1em solid #c9a878; font-family: inherit; font-size: 0.98em; font-weight: 900; color: #5c3b22; cursor: pointer; text-align: left; }
+.inv-cat-name { flex: 1; }
+.inv-cat-n { font-size: 0.76em; font-weight: 800; color: #8a6a44; }
+.inv-cat-caret { color: #8a5a2a; font-weight: 900; }
+.inv-cat-empty { padding: 0.4em 0.3em; }
+.inv-grid-9 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.3em; margin-top: 0.3em; }
+.inv-card { display: flex; flex-direction: column; gap: 0.18em; padding: 0.3em 0.28em 0.32em; background: #fbf1dc; border: 0.12em solid #c9a878; box-shadow: inset 0 -0.16em 0 #e2cfa8; min-width: 0; }
+.inv-card.inv-loot { border-color: #c9a878; }
+.inv-card.inv-stone { border-color: #9ab0c8; background: #f2f6fa; }
+.inv-card.inv-protect { border-color: #7fa8d8; background: #eef4fb; }
+.inv-card.inv-potion { border-color: #d89a9a; background: #fff0ee; }
+.inv-card.inv-move { border-color: #b8a0d8; background: #f6f0ff; }
+.ic-head { display: flex; align-items: center; gap: 0.25em; }
+.ic-ico { width: 2.2em; height: 2.2em; image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
+.ic-title { display: flex; flex-direction: column; min-width: 0; }
+.ic-name { font-size: 0.8em; font-weight: 900; color: #2a1c10; line-height: 1.15; word-break: keep-all; }
+.ic-qty { font-size: 0.78em; font-weight: 900; color: #8a3a2a; }
+.ic-desc { font-size: 0.76em; font-weight: 600; color: #4a3520; line-height: 1.32; word-break: keep-all; }
+.ic-rows { display: flex; flex-direction: column; gap: 0.04em; margin-top: 0.1em; }
+.ic-row { display: flex; justify-content: space-between; gap: 0.2em; font-size: 0.72em; font-weight: 700; color: #5c3b22; border-top: 0.05em dashed #d8c09a; padding-top: 0.08em; }
+.ic-row span { color: #8a6a44; white-space: nowrap; }
+.ic-row b { color: #3a2414; text-align: right; word-break: keep-all; }
+.ic-use { margin-top: 0.16em; font-size: 0.78em !important; padding: 0.18em 0.3em !important; width: 100%; }
+.ic-quick { display: flex; gap: 0.15em; margin-top: 0.14em; }
+.ic-qbtn { flex: 1; height: 1.5em; padding: 0; font-family: inherit; font-size: 0.76em; font-weight: 900; background: #e2cfa8; border: 0.1em solid #b89a6a; color: #5c3b22; cursor: pointer; }
+.ic-qbtn.on { background: #ffd94a; border-color: #8a5a2a; color: #2a1c10; }
+
+/* ---------- 강화 (+30) 비교 UI ---------- */
+.enh2-head { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; margin-bottom: 0.35em; }
+.enh2-target { font-weight: 900; font-size: 1.02em; color: #5c3b22; }
+.enh2-grade { margin-left: auto; font-size: 0.82em; font-weight: 900; color: #8a3a2a; white-space: nowrap; }
+.enh-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3em; margin: 0.35em 0; }
+.enh-cmp-col { background: #f2e2c0; border: 0.1em solid #c9a878; padding: 0.28em 0.4em; }
+.enh-cmp-col.next { background: #eef7e8; border-color: #9cc89a; }
+.enh-cmp-h { font-size: 0.78em; font-weight: 900; color: #7a5a3a; margin-bottom: 0.12em; }
+.enh-cmp-col.next .enh-cmp-h { color: #2f6a3a; }
+.enh-cmp-line { font-size: 0.88em; font-weight: 800; color: #2a1c10; line-height: 1.4; }
+.enh-cmp-col.next .enh-cmp-line { color: #245c2f; }
+.enh-prob-h { font-size: 0.8em; font-weight: 900; color: #8a6a44; margin-top: 0.2em; }
+.enh-res-line { line-height: 1.35; }
+.enh-res-line.head { font-weight: 900; font-size: 1.06em; }
+.enh2-banner .enh-res-line:not(.head) { font-weight: 700; }
+
+/* ---------- 모바일: 아이콘 1.4배 · 인벤토리 ---------- */
+@media (max-width: 760px) {
+  .skill-slot { width: 4.5em; height: 4.5em; }
+  .skill-slot .skill-img { width: 3.1em; height: 3.1em; }
+  #skill-slots { bottom: 4.0em; }
+  #quick-slots { bottom: 8.4em; }
+  .quick-slot { width: 3.8em; height: 3.8em; }
+  .quick-slot .quick-img { width: 2.45em; height: 2.45em; }
+  .dock-btn { width: 3.3em; height: 3.3em; }
+  .dock-btn .dock-ico { width: 2.36em; height: 2.36em; }
+  .modal-box.modal-box-inv { width: 96vw; max-width: 96vw; font-size: 0.86em; height: 82vh; max-height: 82vh; }
+  .ic-name { font-size: 0.72em; }
+  .ic-desc { font-size: 0.68em; }
+  .ic-row { font-size: 0.64em; }
+}
+
+/* 라운드 13: 칭호 접두([모험가] 등)가 잘리지 않도록 HUD 이름 폭 확대 */
+#hud-name { max-width: 10.5em; }
+#hud-left { max-width: 21em; }
+
+/* 상태 창: 칭호·장착·통계가 한 화면에 들어오도록 세로 확장 */
+.modal-box.modal-box-status { height: 48em; max-height: 92%; }
+@media (max-width: 760px) { .modal-box.modal-box-status { height: 86vh; max-height: 86vh; } }
