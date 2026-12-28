@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228f'
+VER = '?v=20261228g'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,12 +29,19 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228f · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228g · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
+    check('7차 라이브 소스: MYTHIC 0건 (등급 5단계) · protect_1~5 · dock-icon·skill-key 존재', 'MYTHIC' not in src and 'protect_5' in src and 'dock-icon' in src and 'skill-key' in src, src.count('MYTHIC'))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
+    r7cfg = json.loads(page.evaluate("JSON.stringify({ grades: SL.CFG.GRADE_ORDER, names: SL.CFG.PROTECT.order.map(k => SL.CFG.ITEMS[k].name), prices: SL.CFG.PROTECT.order.map(k => SL.CFG.ITEMS[k].price), porder: SL.CFG.PROTECT.order, dead: 'MYTHIC' in SL.CFG.GRADES })"))
+    check('②⑦ 라이브 7차: 등급 5단계 COMMON·UNCOMMON·RARE·EPIC·LEGEND (MYTHIC 없음) · 방지권 5종 ★~★★★★★ 방지권 (★만 500G, 나머지 비매품)',
+          r7cfg['grades'] == ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'] and not r7cfg['dead']
+          and r7cfg['porder'] == ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5']
+          and r7cfg['names'] == ['★ 방지권', '★★ 방지권', '★★★ 방지권', '★★★★ 방지권', '★★★★★ 방지권']
+          and r7cfg['prices'] == [500, None, None, None, None], r7cfg)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('① 라이브 새 게임 → COMMON ★1 막대기 1개 지급·자동 장착 · 최종 ATK 15 · HUD 15',
           len(s['weapons']) == 1 and s['weapons'][0]['defId'] == 'STICK' and s['equipped'] == s['weapons'][0]['uid'] and abs(s['stats']['finalAtk'] - 15) < 1e-9 and page.inner_text('#hud-atk') == '15'
@@ -184,7 +191,7 @@ with sync_playwright() as p:
     st_u = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("Math.random = window.__oR")
     check('①⑤ 라이브: 강화 시도 연출(anim-attempt) → 일반(★1) 막대기 + 일반 강화석 성공 (+1 · 일반 3→2 · ATK 15→15.5) · 배너 표시',
-          att == 'attempt' and st_u['weapons'][0]['enh'] == 1 and st_u['stones']['common'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9 and '강화 성공! +1' in page.inner_text('#enh-banner'),
+          att == 'attempt' and st_u['weapons'][0]['enh'] == 1 and st_u['stones']['common'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9 and '강화에 성공했습니다!' in page.inner_text('#enh-banner'),
           (att, st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
     page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
     synth_txt = page.inner_text('#modal-body')
@@ -201,8 +208,10 @@ with sync_playwright() as p:
     page.evaluate("(() => { const uid = __SLIME__.Engine.getState().weapons[0].uid; __SLIME__.Engine.setEquip(uid); })()"); page.wait_for_timeout(180)
     page.evaluate("__SLIME__.UI.closeModal()")
     # ---------- 2026-12-28 3차: dock 정리 · 물약 20G/무제한 · 단축키 1·2·3 · 강화석 사용량 ----------
-    dock_live = page.evaluate("({ n: document.querySelectorAll('#bottom-dock .dock-btn').length, txt: document.getElementById('bottom-dock').innerText.replace(/\\s+/g, ' ').trim(), pb: !!document.querySelector('#bottom-dock [data-open=\"potion\"]'), eb: !!document.querySelector('#bottom-dock [data-open=\"enhance\"]'), qs: document.querySelectorAll('#quick-slots .quick-slot').length, keys: [...document.querySelectorAll('#quick-slots .quick-key')].map(e => e.textContent) })")
-    check('③ 라이브: 하단 dock 무기·인벤·퀘스트 3개만(물약·강화 제거) · 중앙 하단 단축키 슬롯 3칸(1·2·3)', dock_live['n'] == 3 and (not dock_live['pb']) and (not dock_live['eb']) and dock_live['qs'] == 3 and dock_live['keys'] == ['1', '2', '3'] and dock_live['txt'] == '무기 인벤 퀘스트', dock_live)
+    dock_live = page.evaluate("({ n: document.querySelectorAll('#bottom-dock .dock-btn').length, opens: [...document.querySelectorAll('#bottom-dock .dock-btn')].map(b => b.dataset.open), keys: [...document.querySelectorAll('#bottom-dock .dock-key')].map(e => e.textContent), sq: [...document.querySelectorAll('#bottom-dock .dock-btn')].every(b => { const r = b.getBoundingClientRect(); return Math.abs(r.width - r.height) <= 1 && getComputedStyle(b).backgroundColor === 'rgb(229, 184, 50)' && b.querySelectorAll('svg rect').length >= 10; }), pb: !!document.querySelector('#bottom-dock [data-open=\"potion\"]'), eb: !!document.querySelector('#bottom-dock [data-open=\"enhance\"]'), qs: document.querySelectorAll('#quick-slots .quick-slot').length, qkeys: [...document.querySelectorAll('#quick-slots .quick-key')].map(e => e.textContent) })")
+    check('③⑦ 라이브: 하단 독 4종 정사각형 노란 아이콘(상태 Z·무기 X·인벤 C·퀘스트 V) · 물약·강화 없음 · 중앙 단축키 슬롯 3칸(1·2·3)',
+          dock_live['n'] == 4 and dock_live['opens'] == ['status', 'weapon', 'inventory', 'quests'] and dock_live['keys'] == ['Z', 'X', 'C', 'V'] and dock_live['sq']
+          and (not dock_live['pb']) and (not dock_live['eb']) and dock_live['qs'] == 3 and dock_live['qkeys'] == ['1', '2', '3'], dock_live)
     pot_live = json.loads(page.evaluate("""JSON.stringify((() => {
       const E = __SLIME__.Engine, st = E.getState();
       E.debug.grantGold(200);
@@ -265,6 +274,28 @@ with sync_playwright() as p:
     page.click('#btn-continue'); page.wait_for_timeout(500)
     s2 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     check('⑫ 라이브 이어하기: 진행 상태 복구 (퀘스트 2단계 완료·레드 분열체 없음·무기·골드)', s2['quests']['mainDone'][1] is True and s2['quests']['main'] >= 2 and len(s2['weapons']) == 1 and s2['map'] == 'town', (s2['quests']['main'], s2['map']))
+    # ---------- 2026-12-28 7차 라이브: 상태 창(Z) · Tab · [ / ] · 슬롯 보조 표기 ----------
+    page.evaluate("__SLIME__.UI.closeModal(); document.getElementById('chat-input').blur()"); page.wait_for_timeout(120)
+    keylab = page.evaluate("({ atk: document.querySelector('#slot-attack .skill-key') ? document.querySelector('#slot-attack .skill-key').textContent : null, skl: document.querySelector('#slot-skill .skill-key') ? document.querySelector('#slot-skill .skill-key').textContent : null })")
+    check('⑬ 라이브: 우하단 평타/무기 스킬 슬롯 보조 표기 [ · ]', keylab == {'atk': '[', 'skl': ']'}, keylab)
+    c0 = page.evaluate("document.getElementById('chat-panel').classList.contains('collapsed')")
+    page.keyboard.press('Tab'); page.wait_for_timeout(150)
+    c1 = page.evaluate("document.getElementById('chat-panel').classList.contains('collapsed')")
+    page.keyboard.press('Tab'); page.wait_for_timeout(150)
+    c2 = page.evaluate("document.getElementById('chat-panel').classList.contains('collapsed')")
+    check('⑫ 라이브: Tab 키 소통창 접기/펼치기 토글', c1 != c0 and c2 == c0, (c0, c1, c2))
+    page.keyboard.press('z'); page.wait_for_timeout(220)
+    st_modal = page.evaluate("({ vis: !document.getElementById('modal').classList.contains('hidden'), title: document.getElementById('modal-title').textContent, panel: !!document.getElementById('status-panel'), txt: document.getElementById('status-panel') ? document.getElementById('status-panel').innerText : '' })")
+    page.keyboard.press('z'); page.wait_for_timeout(150)
+    st_closed = page.evaluate("document.getElementById('modal').classList.contains('hidden')")
+    check('⑪ 라이브: Z 키 상태 창 열기/닫기 토글 · Lv·HP·EXP·ATK·G·장착 무기·통계 표시', st_modal['vis'] and st_modal['title'] == '상태' and st_modal['panel'] and 'Lv.' in st_modal['txt'] and 'HP ' in st_modal['txt'] and 'EXP ' in st_modal['txt'] and '최종 ATK' in st_modal['txt'] and '장착 무기' in st_modal['txt'] and '통계' in st_modal['txt'] and st_closed, st_modal['txt'][:80].replace('\n', ' '))
+    page.evaluate("__SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.rt.fx.length = 0"); page.wait_for_timeout(80)
+    page.keyboard.press('['); page.wait_for_timeout(120)
+    k_atk = page.evaluate("({ cd: __SLIME__.Engine.P.attackCd, fx: __SLIME__.Engine.rt.fx.map(f => f.type) })")
+    page.evaluate("__SLIME__.Engine.P.attackCd = 0; __SLIME__.Engine.P.skillCd = 0; __SLIME__.Engine.rt.fx.length = 0"); page.wait_for_timeout(80)
+    page.keyboard.press(']'); page.wait_for_timeout(120)
+    k_skl = page.evaluate("({ cd: __SLIME__.Engine.P.skillCd, fx: __SLIME__.Engine.rt.fx.map(f => f.type) })")
+    check('⑬ 라이브: [ 키 평타 발동(attackCd>0 · slash) · ] 키 무기 스킬 발동(skillCd>0 · skill)', k_atk['cd'] > 0 and 'slash' in k_atk['fx'] and k_skl['cd'] > 0 and 'skill' in k_skl['fx'], (k_atk, k_skl))
     # 오류/요청
     bad = [x for x in statuses if x[0] >= 400]
     check('라이브 콘솔 에러 0건', len(errs) == 0, errs[:3])

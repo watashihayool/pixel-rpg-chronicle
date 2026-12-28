@@ -11,7 +11,7 @@
 ⑧ 킹 슬라임 3페이즈 「최후의 발악 킹 슬라임」: HP 200 · 구르기(대미지 55) → 헤롱헤롱 3초 → 반복 → 격퇴 시 5:00 카운트다운·공지
 ⑨ 강화석 직접 드랍 0 · 빛나는 전리품 교환으로만 획득(녹색→일반1 · 황색→일반2 · 적색→일반3 · 칠흑→정제1) · 분열체 1마리 EXP+4·분열체 점액(4G)+1
 ⑩ 사망: 아이템 1개당 15% 소실(무기 제외·칠흑빛 1개 보호) → 죽는 모션 1.5초 → 흑백 + 「사망하였습니다」 빨간색 + 「리스폰까지 남은 시간」 + 5.0→0.0 초 → 초록샘 마을 부활 모션
-⑪ 방지권 공식: targetLevel - 5장 (+1~+5 0장 · +6 1장 · +7 2장 …), 파괴 시에만 차감
+⑪ 방지권 (2026-12-28 7차 등급별 5종 · 파괴 시 1장 소모) — 필요 장수 +1~+5 0장 · +6 이상 1장
 스크린샷: /workspace/work/slime-rpg-shots/r6_*.png
 """
 import functools, http.server, os, socketserver, threading, json, time, re
@@ -434,10 +434,10 @@ with sync_playwright() as p:
     loss_a = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); return { list: r.list, text: r.text, weapons: E.getState().weapons.length, common: E.getState().stones.common }; })())"))
     check('⑩ 소실 경계값: 난수 0.14(<0.15) → 보유 아이템 1개마다 소실 · 무기(weapons) 제외', len(loss_a['list']) >= 1 and loss_a['common'] == 0 and loss_a['weapons'] == 1, loss_a['text'][:80])
     fresh()
-    ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=10; s.items.shiny_red=2; s.items.slime_black=1; s.items.slime_black=2; s.items.protect=2; s.stones.common=4; s.player.potions=2; __SLIME__.Engine.save(); })()")
+    ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=10; s.items.shiny_red=2; s.items.slime_black=1; s.items.slime_black=2; s.items.protect_1=2; s.stones.common=4; s.player.potions=2; __SLIME__.Engine.save(); })()")
     # 0.14(<0.15) 로 모두 소실 시도: 칠흑빛 점액은 protectedMin 1 보호, 무기 유지
     lost = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); const s = E.getState();
-      return { text: r.text, g: s.items.slime_green, shiny: s.items.shiny_red, black: s.items.slime_black, prot: s.items.protect, stone: s.stones.common, pot: s.player.potions, weapons: s.weapons.length }; })())"""))
+      return { text: r.text, g: s.items.slime_green, shiny: s.items.shiny_red, black: s.items.slime_black, prot: s.items.protect_1, stone: s.stones.common, pot: s.player.potions, weapons: s.weapons.length }; })())"""))
     check('⑩ 개별 아이템 15% 소실: 10개 중 전부 소실(0.14 고정) · 칠흑빛 점액은 1개 보호(2→1) · 무기 수 유지',
           lost['g'] == 0 and lost['shiny'] == 0 and lost['black'] == 1 and lost['prot'] == 0 and lost['stone'] == 0 and lost['pot'] == 0 and lost['weapons'] == 1, lost)
     check('⑩ 잃은 아이템 요약 문구 생성 (「잃은 아이템: 녹색빛 점액 -10, …」)', lost['text'].startswith('잃은 아이템: ') and '녹색빛 점액 -10' in lost['text'], lost['text'])
@@ -491,17 +491,20 @@ with sync_playwright() as p:
     check('⑩ 부활 모션 종료 후 정상 조작 (reviveT 0)', st()['reviveT'] == 0)
 
     # ============================================================
-    # ⑪ 방지권 공식: targetLevel - 5장
+    # ⑪ 방지권 (2026-12-28 7차: 등급별 5종 · 파괴 판정 1회당 1장 소모)
     # ============================================================
     need_tbl = json.loads(ev("JSON.stringify([4,5,6,7,8,9,10,11,15,20].map(n => [n, SL.CFG.PROTECT.need(n)]))"))
-    check('⑪ 방지권 필요 장수 = targetLevel − 5 (+1~+5 0장 · +6 1장 · +7 2장 · +8 3장 · +9 4장 · +10 5장 · +11 6장 · +15 10장 · +20 15장)',
-          need_tbl == [[4, 0], [5, 0], [6, 1], [7, 2], [8, 3], [9, 4], [10, 5], [11, 6], [15, 10], [20, 15]], need_tbl)
+    check('⑪ 방지권 필요 장수: +1~+5 0장(파괴 없음) · +6 이상 1장 (등급별 방지권 5종)',
+          need_tbl == [[4, 0], [5, 0], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [15, 1], [20, 1]]
+          and ev("SL.CFG.PROTECT.order.join(',')") == 'protect_1,protect_2,protect_3,protect_4,protect_5', need_tbl)
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150); ev("__SLIME__.UI.closeModal()")
-    ev("__SLIME__.Engine.debug.warp('town', 246); (() => { const s=__SLIME__.Engine.getState(); s.weapons[0].enh=6; s.stones.common=50; s.items.protect=3; __SLIME__.Engine.save(); })()")
+    ev("__SLIME__.Engine.debug.warp('town', 246); (() => { const s=__SLIME__.Engine.getState(); s.weapons[0].enh=6; s.stones.common=50; s.items.protect_1=3; __SLIME__.Engine.save(); })()")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
     page.click('[data-pick]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     prot_txt = ev("document.getElementById('enh2-protect') ? document.getElementById('enh2-protect').innerText.replace(/\\n/g, ' ') : ''")
-    check('⑪ 2단계 강화 창: +6→+7(필요 2장) · 보유 3장 → 「필요 2장 · 보유 3장」 표시', '필요 2장 · 보유 3장' in prot_txt, prot_txt)
+    pick_txt = ev("document.getElementById('enh2-prot-pick') ? document.getElementById('enh2-prot-pick').innerText : ''")
+    check('⑪ 2단계 강화 창: +6→+7 · ★ 방지권 3장 보유 → 「파괴 방지권 사용 · 필요 1장 · 적용 가능 3장」 · 적용 가능 최저 등급 ★ 방지권 1장',
+          '파괴 방지권 사용' in prot_txt and '필요 1장 · 적용 가능 3장' in prot_txt and '★ 방지권 1장' in pick_txt, (prot_txt, pick_txt))
     ev("__SLIME__.UI.closeModal()")
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])

@@ -604,7 +604,8 @@ with sync_playwright() as p:
     check('하단 dock 「퀘스트」 버튼 → 퀘스트 패널 (메인 4단계 완료 표시)', '퀘스트' in page.inner_text('#modal-title') and page.locator('.m-quest-item.done').count() >= 4)
     shot('08_quests_panel')
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(80)
-    check('하단 dock 버튼: 무기/인벤/퀘스트 3개만 (물약·강화 버튼 제거)', page.locator('#bottom-dock .dock-btn').count() == 3 and page.locator('#bottom-dock [data-open="potion"], #bottom-dock [data-open="enhance"]').count() == 0 and '강화' not in page.inner_text('#bottom-dock') and '물약' not in page.inner_text('#bottom-dock'), page.locator('#bottom-dock .dock-btn').all_inner_texts())
+    dock4 = page.evaluate("[...document.querySelectorAll('#bottom-dock .dock-btn')].map(b => b.dataset.open + ':' + b.dataset.key + ':' + b.querySelector('.dock-key').textContent)")
+    check('하단 dock 버튼: 상태(Z)·무기(X)·인벤토리(C)·퀘스트(V) 4개 아이콘 (물약·강화 버튼 제거)', dock4 == ['status:Z:Z', 'weapon:X:X', 'inventory:C:C', 'quests:V:V'] and page.locator('#bottom-dock [data-open="potion"], #bottom-dock [data-open="enhance"]').count() == 0, dock4)
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 20. 세이브/이어하기 + 세이브 보호 확인창 ============

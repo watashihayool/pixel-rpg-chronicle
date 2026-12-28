@@ -5,7 +5,7 @@
 ## 1. 게임 기본 정보
 - 판타지 성장형 RPG · 2D 횡스크롤 · 실시간 전투 · 좌우 이동/점프 · 레벨업/무기 구매/무기 강화 · 개체별 고정 위치 스폰 · 자동 메인 퀘스트 + NPC 서브 퀘스트.
 - 현재 지역 1, 최대 레벨 15. 플레이 사이클: 마을 → 사냥터 → 성장 → 보스 → (다음 마을 = 미개발 안내).
-- **시작 장비(2026-12-27)**: 새 게임 시작 시 BASIC 막대기(STICK, 별 없음) 1개를 무료 지급하고 자동 장착(최종 ATK 15). 무기 상점의 막대기 구매(무제한 재고)는 그대로 유지. 막대기 무료 지급 이전 세이브는 `flags.starterStick`이 없으면 이어하기 시 막대기를 1개 지급·장착한다.
+- **시작 장비(2026-12-27 → 7차 명칭 정리)**: 새 게임 시작 시 `COMMON ★1` 막대기(STICK) 1개를 무료 지급하고 자동 장착(최종 ATK 15). 무기 상점의 막대기 구매(무제한 재고)는 그대로 유지. 막대기 무료 지급 이전 세이브는 `flags.starterStick`이 없으면 이어하기 시 막대기를 1개 지급·장착한다.
 - **세이브 보호**: 기존 세이브가 있을 때 타이틀의 「새 모험 시작」을 누르면 확인창(`#confirm-new-yes` / `#confirm-new-cancel`)을 띄우고, 「새로 시작」을 눌렀을 때만 새 게임을 생성한다. 「취소」·Esc·바깥 클릭은 기존 세이브를 그대로 둔다. 「세이브 초기화」는 기존대로 2회 클릭 확인.
 
 ## 2. 조작 및 전투
@@ -13,9 +13,11 @@
 | --- | --- |
 | A / D, ← / → | `Engine.updatePhysics` — 초당 4타일(64px/s) |
 | Space | `rt.jumpReq` → `vy = −√(2·g·h)` (g=1150, h=40px → 점프 약 2.5타일) |
-| 마우스 좌클릭 | 캔버스 `pointerdown` → `Engine.attack()` · 누르고 있으면 `UI.attackHeld()`로 공속마다 반복 |
-| 마우스 우클릭 | `contextmenu` 차단 후 `Engine.skill()` |
-| 1 / 물약 버튼 | `Engine.usePotion()` |
+| 마우스 좌클릭 / `[` | 캔버스 `pointerdown` → `Engine.attack()` · 누르고 있으면 `UI.attackHeld()`로 공속마다 반복. `[`(BracketLeft)도 동일(채팅 입력·모달·사망 중 차단) |
+| 마우스 우클릭 / `]` | `contextmenu` 차단 후 `Engine.skill()`. `]`(BracketRight)도 동일(맨손·쿨타임·채팅·모달·사망 중 무발동) |
+| 1·2·3 | 단축키 슬롯(물약 등) `Engine.useQuickSlot()` |
+| Z / X / C / V | 하단 독 패널 토글 — 상태 / 무기 / 인벤토리 / 퀘스트 (채팅 입력·강화 연출 중 차단) |
+| Tab | 소통창 접기/펼치기 토글 (채팅 입력 중·모달 위에서는 차단) |
 
 - 공격은 캐릭터가 바라보는 방향(`P.facing`)의 히트박스로 판정, 점프 중에도 가능(공중에서 `attack()` 호출 가능).
 - 기본 공격 주기 = `1 / (1 + 무기 공속 증가)` 초.
@@ -46,10 +48,10 @@
 - EXP: 그린 3 · 옐로우 6 · 레드 15 · 킹 100(2페이즈 완료 시) · 분열체 0 · 블랙 3종 0.
 
 ## 6. 무기 시스템
-- `CFG.GRADES`(2026-12-28 5차) — COMMON(1★, 일반 강화석, 계수 1) · RARE(2★, 정제, 2) · EPIC(3★, 희귀, 3) · LEGEND(4★, 영웅, 5) · MYTHIC(5★, 전설, 8). BASIC 없음 · UNCOMMON은 이름을 RARE로 바꾸고 기존 RARE와 겹치지 않게 위 등급 이름을 한 칸씩 올림. 상위 등급은 상수/구조만 있고 획득 수단 없음(무기 뽑기권 보류).
+- `CFG.GRADES`(2026-12-28 7차 5단계) — COMMON(1★, 일반 강화석, 계수 1) · UNCOMMON(2★, 정제, 2) · RARE(3★, 희귀, 3) · EPIC(4★, 영웅, 5) · LEGEND(5★, 전설, 8). BASIC 없음. 상위 등급은 상수/구조만 있고 획득 수단 없음(무기 뽑기권 보류).
 - `CFG.WEAPONS.STICK` — COMMON ★1 · atk +5 · 가격 PROVISIONAL · 강화 가능 · 고유 스킬 `STICK_SKILL` · 추가 능력 `PROVISIONAL.STICK_ADVANCED_STATS`(전부 0, 미정).
-- **강화석 1:1 매칭**: `canEnhanceWith(def, stone)` = `stone.stars === weaponStars(def)` — 일반 ★1은 COMMON ★1 전용, 정제 ★2는 RARE ★2 전용, 희귀 ★3은 EPIC ★3, 영웅 ★4는 LEGEND ★4, 전설 ★5는 MYTHIC ★5 전용. 엔진은 `m !== n`이면 `reason:'star'`로 거부.
-- **무기 파괴 방지권(`CFG.PROTECT`, `CFG.ITEMS.protect`)**: 500 G · 무기 상인 무제한 판매. `need(n)` = `n <= 5 ? 0 : n − 5` (+1~+5 0장 · +6 1장 · +7 2장 · +8 3장 · +9 4장 · +10 5장 · +11 6장 … 목표 단계 − 5장). 파괴 구간 굴림에서 보호 중이면 `result:'protected'`(무기 단계 유지 · 필요 장수만 차감 · 성공/실패 시 미차감).
+- **강화석 1:1 매칭**: `canEnhanceWith(def, stone)` = `stone.stars === weaponStars(def)` — 일반 ★1은 COMMON ★1 전용, 정제 ★2는 UNCOMMON ★2 전용, 희귀 ★3은 RARE ★3, 영웅 ★4는 EPIC ★4, 전설 ★5는 LEGEND ★5 전용. 엔진은 `m !== n`이면 `reason:'star'`로 거부.
+- **등급별 파괴 방지권(`CFG.PROTECT`, `CFG.ITEMS.protect_1..5`, 7차)**: `★ 방지권(protect_1)` ~ `★★★★★ 방지권(protect_5)`. 각 방지권은 `stars` 이하 등급 무기에 적용(`ticket.stars >= weaponStars` · 상위 등급은 하위 무기에도 사용 가능) — ★→COMMON ★1 / ★★→UNCOMMON ★2까지 / ★★★→RARE ★3까지 / ★★★★→EPIC ★4까지 / ★★★★★→LEGEND ★5까지. `need(n) = n <= 5 ? 0 : 1` — +6 이상 파괴 판정에서 적용 가능한 것 중 **가장 낮은 등급 1장**만 소모(`CFG.PROTECT.pick`), 성공·실패 시 미차감, 무기·강화 수치 유지·실패 처리(`result:'protected'`). 미보유 시 `reason:'protect'` · `사용할 수 있는 파괴 방지권이 없습니다.`. **가격은 기존 ★ 방지권(`protect_1`) 500 G만 유지하고 ★★~★★★★★는 가격 없음(상점 미판매, 추후 결정)**. 구 세이브 `items.protect`/`protectTicket` → `protect_1` 자동 마이그레이션(`migrateProtectItems`).
 - `playerStats()` — 최종 ATK = 레벨 ATK + `Enhance.weaponAtk(5, enh)`. 추가 능력은 `Enhance.bonusStat(기본값, enh, 확률형여부)`로 강화 반영.
 - `dealDamage()` — 치명타 확률 굴림 시 ×1.5, 방어력 관통은 `몬스터DEF × (1 − 관통%/100)` 만큼 무시(몬스터 DEF는 기획서상 없어 0), 화상 확률 성공 시 3초간 초당 최종 ATK 5% 지속 피해(`tickBurn`, 0.5초 단위).
 
@@ -68,11 +70,11 @@
 
 - 굴림은 `roll = Math.random()*100`. `roll < Ps` 성공(+1) · `roll < Ps+Pd` 파괴(무기 삭제·장착 해제) · 그 외 실패(유지). 강화석은 세 결과 모두 소모. `Ps/Pd/Pf`는 버림 전 정밀값으로 판정합니다.
 - 키스톤을 막기 위해 단계 제한은 없습니다.
-- UI(대장장이 패널)는 2단계입니다(2026-12-28 5차): ① 무기 선택(장착 중 / 다른 무기 → 클릭 → 강화하기) → ② 강화 실행(성공/실패/파괴 확률 3칸 · 같은 별 강화석(다른 별은 `등급 불일치` 비활성) · +6 이상 방지권 토글 · 강화하기 · 뒤로가기). 강화하기를 누르면 약 0.8초 시도 연출(중복 클릭 차단) 후 성공/실패/파괴/파괴 방지 연출이 각각 다르게 재생됩니다. 강화는 대장장이 곁(52px)에서만 실행됩니다.
+- UI(대장장이 패널)는 2단계입니다(2026-12-28 7차 갱신): ① 무기 선택(장착 중 / 다른 무기 → 클릭 → 강화하기) → ② 강화 실행(성공/실패/파괴 확률 3칸 · 같은 별 강화석(다른 별은 `등급 불일치` 비활성) · +6 이상 **방지권 보유 현황 5종(★~★★★★★ 종류·수량·적용 가능 최저 등급)** + `파괴 방지권 사용` 체크박스 · 강화하기 · 뒤로가기). 체크박스는 0장이어도 항상 조작 가능하고, 체크 상태에서 적용 가능한 방지권이 없으면 강화 버튼 비활성 + `사용할 수 있는 파괴 방지권이 없습니다.` 안내(체크 해제 시 방지권 없이 강화 가능). 강화 연출 중에는 체크박스·버튼·강화석 비활성. 강화하기를 누르면 약 0.8초 시도 연출(중복 클릭 차단) 후 성공/실패/파괴/파괴 방지 연출이 각각 다르게 재생됩니다. 강화는 대장장이 곁(52px)에서만 실행됩니다.
 - 막대기의 강화석 종류/계수는 미정이므로 `PROVISIONAL.STICK_ENHANCE_STONE='common'`, `STICK_ENHANCE_COEFF=1`로 분리.
 
 ## 8. 아이템·재화
-- `CFG.ITEMS` — slime_green(3G) · slime_yellow(6G) · slime_red(15G) · slime_black(임시 100G, `protectedMin:1`) · slime_shard(분열체 점액 4G) · shiny_*(30/60/150/1000G, `shiny:true`, `stone`/`qty` 매핑) · protect(무기 파괴 방지권 500G, `noSell`).
+- `CFG.ITEMS` — slime_green(3G) · slime_yellow(6G) · slime_red(15G) · slime_black(임시 100G, `protectedMin:1`) · slime_shard(분열체 점액 4G) · shiny_*(30/60/150/1000G, `shiny:true`, `stone`/`qty` 매핑) · protect_1(★ 방지권 500G, `noSell`) · protect_2~5(★★~★★★★★ 방지권, `price:null`, `noSell`).
 - **강화석 직접 드랍 없음(6차)**: 모든 몬스터(그린·옐로우·레드·분열체·킹·블랙 3종·3페이즈)는 처치 시 강화석을 직접 드랍하지 않는다. 강화석은 빛나는 전리품 교환(녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1)과 합성·분해로만 얻는다.
 - 5% 빛나는 전리품: `grantKillRewards()`에서 `Math.random() < 0.05` → `addItem(ITEMS[drop].shinyDrop, 1)`. 분열체는 `grantKillRewards`를 타지 않아 판정 없음(원본 사이클 완료 시 1회). 킹은 완전 처치 시 1회.
 - 판매: `Engine.sellItem(key, qty)` — `itemSellable()`은 보호 수량(`protectedMin`)을 뺀 초과분만 허용(칠흑빛 점액 최소 1개 보호). 빛나는 전리품은 일반 판매가 ×10(30/60/150/1000G).
@@ -90,7 +92,7 @@
 - 스토리 문구: 초록샘 마을 주변 슬라임이 공격적으로 변했고, 가장 깊은 곳의 킹 슬라임이 칠흑빛 점액(오래된 길목을 작동시키는 힘)을 가지고 있다는 가벼운 흐름.
 
 ## 11. 보류 항목
-무기 뽑기권 · 무기 파괴 방지권 · 전직 · 지역 2 이후 · 레벨 확장 · 상위 강화석 획득 — 모두 미구현. (레벨 확장만 `PLAYER.maxLevel=15` 상수로 닫혀 있고, 강화석 5등급 상수·교환 매핑은 준비.)
+무기 뽑기권 · 등급별 파괴 방지권 ★★~★★★★★의 획득처·가격 · 전직 · 지역 2 이후 · 레벨 확장 · 상위 강화석 획득 — 모두 미구현/추후 결정. (레벨 확장만 `PLAYER.maxLevel=15` 상수로 닫혀 있고, 강화석 5등급 상수·교환 매핑은 준비. ★ 방지권은 500 G 상점 판매.)
 
 ## 12. 미정 항목 (`PROVISIONAL`)
 `js/config.js` 상단 `PROVISIONAL` 블록 — README의 "미정 항목 임시 설정" 표와 1:1. 코드·UI·README·개발 보고 모두에서 "임시 설정(기획서 12절)"으로 구분 표기.
@@ -112,4 +114,11 @@
 - **공유 월드**: `Engine.publishSharedState()` → `Net.publishWorld('maps/{id}', {playerCount, spawns})` / `('boss', {phase, alive, hp, maxHp, respawnAt, playerCount, lastAnnounce})`, `Net.debugSimulateWorld()` 수신 시 `Engine.applyRemoteWorld()`가 원격 보스/스폰 상태와 새 공지를 반영. RTDB 경로 `rooms/slimeRpg_lobby/events/world`(권한 거부 시 로컬 outbox 폴백).
 - **막타 귀속**: `localHitBy()` = `{uid: profile.uid || 'local', name: playerName()}`. `dealDamage`에서 `lastHitBy` 기록, `grantKillRewards(r, by)`는 `isLocalHit(by)`일 때만 지급. 공지 이름은 막타 플레이어.
 - **사망**: `onPlayerDeath()` → `applyDeathItemLoss()`(state.items·stones·potions 각 단위 15% · weapons 제외 · 칠흑빛 점액 protectedMin 1 보호) → `rt.death = {phase:'motion'(1.5s) → 'countdown'(5.0s)}` → `doRevive()`(초록샘 마을 x=70 · HP 100% · `reviveT 0.95s` 빛기둥 모션 · 무적 1.5초). `debug.killPlayer/advanceDeath/applyDeathLoss/simulateDeathLoss`.
-- **방지권**: `CFG.PROTECT.need(n) = n <= 5 ? 0 : n - 5`.
+- **방지권(7차 개편)**: `CFG.PROTECT.need(n) = n <= 5 ? 0 : 1` · 등급별 5종(`protect_1..5`) · 적용 가능한 가장 낮은 등급 1장 소모(파괴 판정 시에만) · `CFG.PROTECT.applicable/pick/countApplicable`.
+
+## 15. 2026-12-28 7차 추가 메모
+- **인벤토리 확대**: `.modal-box.modal-box-inv` 폭 50em(1280×720에서 821px) · 글자 크기 `.inv-name` 0.86em(14.1px) · `.inv-qty` 0.78em(12.8px) · 6열 유지(모바일 4열 · 이름 9.8px). `.inv-slot { font-size: 1em }`으로 버튼 기본 폰트(13.33px) 대신 모달 기준 em 상속.
+- **하단 독 4종·Z/X/C/V**: `#bottom-dock .dock-btn` — 노란 배경 `#e5b832` · 검정(`#111111`) 인라인 SVG 픽셀 실루엣 4종(사람·검·가방·두루마리) · 좌측 상단 `.dock-key`(Z/X/C/V) · `title`/`aria-label` 유지 · `data-open=status|weapon|inventory|quests` · `UI.togglePanel`(열기/닫기 토글) · `UI.openStatus()` 상태 창(Lv·이름·지역·HP/EXP 바·ATK/G·장착 무기·통계).
+- **Tab 소통창 토글**: `onKeyDown` Tab → `preventDefault` + `UI.toggleChat()`(버튼·localStorage `slime_rpg_chat_collapsed`와 공유). 채팅 입력 중에는 통과, 모달 위에서는 `preventDefault`만 하고 상태 유지.
+- **`[` / `]` 키**: `e.code === 'BracketLeft' || e.key === '['` → `Engine.attack()`(+`attackHeld`), `BracketRight || ']'` → 맨손 아니면 `Engine.skill()`. 채팅 입력(`isTypingTarget`)·모달·사망(`rt.death`) 중 차단. 우하단 스킬 슬롯에 `.skill-key` `[` / `]` 보조 표기.
+- **세이브**: `Engine.migrateProtectItems()` — `items.protect`·`items.protectTicket`·루트 `protectTicket` → `protect_1` 합산 후 원래 키 삭제(로드·저장 시 멱등).

@@ -14,6 +14,7 @@
   let el = {};
   let screen = 'title';
   let modalOpen = false;
+  let activePanel = null;       // 현재 열린 독 패널: 'status'|'weapon'|'inventory'|'quests'|null (Z/X/C/V 토글용)
   let enhTab = 'enhance';
   let enhStep = 'select';       // 'select'(무기 선택) → 'enhance'(강화 실행)
   let enhSelUid = null;
@@ -42,6 +43,7 @@
    * ============================================================ */
   function init() {
     el.title = $('title-screen'); el.hud = $('hud'); el.modal = $('modal');
+    el.modalBox = el.modal ? el.modal.querySelector('.modal-box') : null;
     el.modalTitle = $('modal-title'); el.modalBody = $('modal-body');
     el.toastWrap = $('toast-wrap'); el.stage = $('stage');
     el.minimap = $('minimap'); el.btnTalk = $('btn-talk');
@@ -60,12 +62,7 @@
     document.querySelectorAll('#bottom-dock .dock-btn').forEach(function (b) {
       b.onclick = function () {
         if (screen !== 'game') return;
-        const which = b.dataset.open;
-        if (which === 'weapon') openWeapon();
-        else if (which === 'potion') Engine.usePotion();
-        else if (which === 'inventory') openInventory();
-        else if (which === 'enhance') openEnhance(enhTab);
-        else if (which === 'quests') openQuests();
+        togglePanel(b.dataset.open);
       };
     });
 
@@ -117,7 +114,13 @@
   }
 
   function isTypingTarget(t) {
-    return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable));
+    if (!t) return false;
+    if (t.isContentEditable || t.tagName === 'TEXTAREA') return true;
+    if (t.tagName === 'INPUT') {
+      const ty = String(t.type || 'text').toLowerCase();
+      return !(ty === 'checkbox' || ty === 'radio' || ty === 'button' || ty === 'submit');
+    }
+    return false;
   }
   function clearMoveInput() { Engine.rt.input.left = false; Engine.rt.input.right = false; attackHeld = false; }
 
@@ -129,9 +132,40 @@
       if (modalOpen) closeModal();
       return;
     }
-    if (typing) return; // 채팅·닉네임 입력 중에는 게임 조작키를 받지 않는다
+    if (typing) return; // 채팅·닉네임 입력 중에는 게임 조작키·단축키(Z/X/C/V)·Tab을 받지 않는다
+    if (e.key === 'Tab') {
+      // 2026-12-28 7차: 소통창 열기/닫기 토글 (모달이 떠 있을 때는 모달 뒤 소통창을 건드리지 않는다)
+      if (screen !== 'game') return;
+      e.preventDefault();
+      if (modalOpen) return;
+      toggleChat();
+      return;
+    }
     if (screen !== 'game') return;
     const k = e.key;
+    // 2026-12-28 7차: 독 아이콘 단축키 Z(상태)·X(무기)·C(인벤토리)·V(퀘스트) — 열기/닫기 토글
+    const lk = (k.length === 1) ? k.toLowerCase() : k;
+    if (lk === 'z' || lk === 'x' || lk === 'c' || lk === 'v') {
+      e.preventDefault();
+      if (enhBusy) return;   // 강화 연출 중에는 창 전환 잠금
+      togglePanel(lk === 'z' ? 'status' : lk === 'x' ? 'weapon' : lk === 'c' ? 'inventory' : 'quests');
+      return;
+    }
+    // 2026-12-28 7차 추가 요청: [ = 마우스 좌클릭(평타) · ] = 마우스 우클릭(무기 스킬)
+    if (e.code === 'BracketLeft' || k === '[') {
+      e.preventDefault();
+      if (modalOpen || Engine.rt.death) return;    // 모달 열림·사망 연출 중에는 좌클릭과 동일하게 차단
+      attackHeld = true;
+      Engine.attack();
+      return;
+    }
+    if (e.code === 'BracketRight' || k === ']') {
+      e.preventDefault();
+      if (modalOpen || Engine.rt.death) return;    // 모달 열림·사망 연출 중 차단
+      if (!Engine.equippedWeapon()) return;        // 맨손: 무기 스킬 없음 (우클릭과 동일)
+      Engine.skill();
+      return;
+    }
     if (k === 'a' || k === 'A' || k === 'ArrowLeft') { Engine.rt.input.left = true; e.preventDefault(); }
     else if (k === 'd' || k === 'D' || k === 'ArrowRight') { Engine.rt.input.right = true; e.preventDefault(); }
     else if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp') { if (!modalOpen) Engine.rt.jumpReq = true; e.preventDefault(); }
@@ -139,6 +173,7 @@
   }
   function onKeyUp(e) {
     const k = e.key;
+    if (e.code === 'BracketLeft' || k === '[') { attackHeld = false; return; }
     if (k === 'a' || k === 'A' || k === 'ArrowLeft') Engine.rt.input.left = false;
     else if (k === 'd' || k === 'D' || k === 'ArrowRight') Engine.rt.input.right = false;
   }
@@ -367,16 +402,30 @@
     hideItemTip();
     clearEnhTimers(); enhBusy = false; enhAnim = null;
     modalOpen = true;
+    activePanel = null;
+    if (el.modalBox) { el.modalBox.className = 'modal-box'; el.modalBox.removeAttribute('data-panel'); }
     el.modalTitle.textContent = title;
     el.modalBody.innerHTML = '';
     el.modal.classList.remove('hidden');
   }
   function closeModal() {
     modalOpen = false;
+    activePanel = null;
     hideItemTip();
     clearEnhTimers(); enhBusy = false; enhAnim = null;
+    if (el.modalBox) { el.modalBox.className = 'modal-box'; el.modalBox.removeAttribute('data-panel'); }
     el.modal.classList.add('hidden');
     el.modalBody.innerHTML = '';
+  }
+  /* 독 패널 열기/닫기 토글 (클릭·Z/X/C/V 공용) */
+  function togglePanel(which) {
+    if (screen !== 'game') return;
+    if (modalOpen && activePanel === which) { closeModal(); return; }
+    if (enhBusy) return;
+    if (which === 'status') openStatus();
+    else if (which === 'weapon') openWeapon();
+    else if (which === 'inventory') openInventory();
+    else if (which === 'quests') openQuests();
   }
   function clearEnhTimers() {
     enhTimers.forEach(function (id) { clearTimeout(id); });
@@ -416,7 +465,76 @@
    * ============================================================ */
   function openWeapon() {
     openModal('무기');
+    activePanel = 'weapon';
+    if (el.modalBox) el.modalBox.dataset.panel = 'weapon';
     buildWeapon();
+  }
+
+  /* ============================================================
+   * 패널: 상태 (2026-12-28 7차 신설 — 독 아이콘 Z)
+   * ============================================================ */
+  function personSilhouetteSVG() {
+    return '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+      '<rect x="6" y="2" width="4" height="1"/><rect x="5" y="3" width="6" height="1"/>' +
+      '<rect x="4" y="4" width="8" height="1"/><rect x="4" y="5" width="8" height="1"/><rect x="4" y="6" width="8" height="1"/>' +
+      '<rect x="5" y="7" width="6" height="1"/><rect x="6" y="8" width="4" height="1"/>' +
+      '<rect x="4" y="9" width="8" height="1"/><rect x="3" y="10" width="10" height="1"/><rect x="2" y="11" width="12" height="1"/>' +
+      '<rect x="1" y="12" width="14" height="1"/><rect x="1" y="13" width="14" height="1"/><rect x="0" y="14" width="16" height="1"/><rect x="0" y="15" width="16" height="1"/></svg>';
+  }
+  function openStatus() {
+    openModal('상태');
+    activePanel = 'status';
+    if (el.modalBox) el.modalBox.dataset.panel = 'status';
+    buildStatus();
+  }
+  function buildStatus() {
+    const st = Engine.getState();
+    if (!st) return;
+    const s = Engine.playerStats();
+    const eq = Engine.equippedWeapon();
+    const hpMax = s.hpMax, hp = Math.max(0, Math.min(hpMax, st.player.hp));
+    const hpPct = hpMax > 0 ? (hp / hpMax * 100) : 0;
+    const isMax = s.lv >= CFG.PLAYER.maxLevel;
+    const expNeed = isMax ? null : CFG.expNeed(s.lv);
+    const expPct = isMax ? 100 : Math.min(100, (st.player.exp / expNeed) * 100);
+    const expTxt = isMax ? 'EXP MAX LEVEL' : ('EXP ' + st.player.exp + ' / ' + expNeed);
+    const killed = st.stats.killed || {};
+    const totalKills = Object.keys(killed).reduce(function (n, k) { return n + (killed[k] || 0); }, 0);
+    let eqHTML;
+    if (eq) {
+      const def = CFG.WEAPONS[eq.defId];
+      const sk = CFG.SKILLS[def.skill];
+      eqHTML = '<div class="status-eq"><img src="' + Render.iconURL('stick') + '" alt="">' +
+        '<div class="se-main"><div class="se-name">' + esc(Engine.weaponDisplay(eq)) + ' <span class="se-grade">' + esc(def.grade) + ' ' + '★'.repeat(def.stars || 1) + '</span></div>' +
+        '<div class="se-sub">무기 공격력 +' + esc(Engine.weaponAtkDisplay(eq)) + ' · 등급 ' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</div>' +
+        (sk ? '<div class="se-sub">우클릭 스킬 — ' + esc(sk.name) + ' (쿨다운 ' + sk.cooldown + '초)</div>' : '') +
+        '</div></div>';
+    } else {
+      eqHTML = '<div class="m-note">맨손 상태입니다. 기본 공격력 ' + s.atkBase + '로 공격해요.</div>';
+    }
+    el.modalBody.innerHTML = '<div class="status-panel" id="status-panel">' +
+      '<div class="status-hero">' +
+        '<div class="status-avatar" aria-hidden="true">' + personSilhouetteSVG() + '</div>' +
+        '<div class="status-id"><div class="status-name" id="status-name">' + esc(Engine.playerName()) + '</div>' +
+          '<div class="status-lv" id="status-lv">Lv.' + s.lv + ' · ' + esc(CFG.MAPS[st.player.map].name) + '</div>' +
+          '<div class="status-bar hp" id="status-hp"><i style="width:' + hpPct + '%"></i><span>HP ' + Math.ceil(hp) + ' / ' + hpMax + '</span></div>' +
+          '<div class="status-bar exp" id="status-exp"><i style="width:' + expPct + '%"></i><span>' + expTxt + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="status-grid" id="status-grid">' +
+        '<div class="status-cell"><small>최종 ATK</small><b id="status-atk">' + f2(s.finalAtk) + '</b></div>' +
+        '<div class="status-cell"><small>골드</small><b id="status-gold">' + st.player.gold + ' G</b></div>' +
+        '<div class="status-cell"><small>기본 ATK / 무기 ATK</small><b>' + s.atkBase + ' / +' + f2(s.weaponAtk) + '</b></div>' +
+        '<div class="status-cell"><small>공격 속도</small><b>' + f2(s.atkSpeed) + '/초</b></div>' +
+        '<div class="status-cell"><small>치명타</small><b>' + f2(s.critRate) + '%</b></div>' +
+        '<div class="status-cell"><small>화상 / 관통</small><b>' + f2(s.burnRate) + '% / ' + f2(s.armorPen) + '%</b></div>' +
+      '</div>' +
+      '<div class="m-sec"><div class="m-h">장착 무기</div>' + eqHTML + '</div>' +
+      '<div class="m-sec"><div class="m-h">통계</div><div class="status-stats" id="status-stats">' +
+        '처치 합계 <b>' + totalKills + '</b> 마리 (그린 ' + (killed.green || 0) + ' · 옐로우 ' + (killed.yellow || 0) + ' · 레드 ' + (killed.red || 0) + ' · 분열체 ' + (killed.shard || 0) + ' · 킹 ' + (killed.king || 0) + ')<br>' +
+        '사망 <b>' + (st.stats.deaths || 0) + '</b>회 · 보유 무기 <b>' + st.weapons.length + '</b>개 · 보유 물약 <b>' + (st.player.potions || 0) + '</b>개 · 골드 <b>' + st.player.gold + ' G</b>' +
+      '</div></div>' +
+    '</div>';
   }
   function buildWeapon() {
     const st = Engine.getState();
@@ -456,6 +574,8 @@
 
   function openInventory() {
     openModal('인벤토리');
+    activePanel = 'inventory';
+    if (el.modalBox) { el.modalBox.classList.add('modal-box-inv'); el.modalBox.dataset.panel = 'inventory'; }
     buildInventory();
   }
   function stoneStars(k) { const it = CFG.STONES[k]; return it ? '★'.repeat(it.stars || 0) : ''; }
@@ -464,9 +584,9 @@
     const lootKeys = LOOT_ORDER.filter(function (k) { return (st.items[k] || 0) > 0; });
     const stoneKeys = Object.keys(CFG.STONES).filter(function (k) { return (st.stones[k] || 0) > 0; });
     const hasPotion = (st.player.potions || 0) > 0 || (st.quickSlots || []).indexOf('potion') >= 0;
-    const protN = st.items.protect || 0;
+    const protectKeys = CFG.PROTECT.order.filter(function (k) { return (st.items[k] || 0) > 0; });
     let html = '<div class="m-gold">골드 <b>' + st.player.gold + ' G</b> · 물약 <b>' + st.player.potions + '개</b></div>';
-    if (!hasPotion && !lootKeys.length && !stoneKeys.length && protN <= 0) {
+    if (!hasPotion && !lootKeys.length && !stoneKeys.length && !protectKeys.length) {
       html += '<div class="inv-empty">보유한 아이템이 없어요.<br>몬스터를 처치해 전리품을 모아 보세요!</div>';
     } else {
       if (hasPotion) {
@@ -500,12 +620,16 @@
         });
         html += '</div></div>';
       }
-      if (protN > 0) {
-        html += '<div class="m-sec"><div class="m-h">강화 보조</div><div class="inv-grid">' +
-          '<button type="button" class="inv-slot protect" data-key="protect" data-kind="protect" aria-label="' + esc(CFG.ITEMS.protect.name) + '">' +
-          '<span class="inv-qty">×' + protN + '</span>' +
-          '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL('protect') + '" alt=""></span>' +
-          '<span class="inv-name">' + esc(CFG.ITEMS.protect.name) + '</span></button></div></div>';
+      if (protectKeys.length) {
+        html += '<div class="m-sec"><div class="m-h">강화 보조 — 파괴 방지권</div><div class="inv-grid">';
+        protectKeys.forEach(function (k) {
+          const it = CFG.ITEMS[k], n = st.items[k];
+          html += '<button type="button" class="inv-slot protect" data-key="' + k + '" data-kind="protect" data-stars="' + it.stars + '" aria-label="' + esc(it.name) + ' ×' + n + '">' +
+            '<span class="inv-qty">×' + n + '</span>' +
+            '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
+            '<span class="inv-name">' + esc(it.name) + '</span></button>';
+        });
+        html += '</div></div>';
       }
     }
     html += '<div class="m-note inv-hint" style="margin-top:.55em">아이템을 <b>우클릭</b>(모바일은 길게 누르기)하면 자세한 설명을 볼 수 있어요.</div>';
@@ -575,15 +699,23 @@
         '<div class="tip-row"><span>쿨타임</span><b>' + CFG.POTION.cooldown + '초</b></div>' +
         '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' + quickButtonsHTML(key);
     }
-    if (kind === 'protect' || key === 'protect') {
-      const it = CFG.ITEMS.protect;
-      return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL('protect') + '" alt="">' +
-        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + '</div></div></div>' +
-        '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
-        '<div class="tip-row"><span>보유</span><b>×' + (st.items.protect || 0) + '</b></div>' +
-        '<div class="tip-row"><span>가격</span><b>' + it.price + ' G</b></div>' +
-        '<div class="tip-row"><span>필요 장수</span><b>+6 1장 · +7 2장 · +8 3장 · +9 4장 · +10 5장 … (목표 레벨 − 5장)</b></div>' +
-        '<div class="tip-row"><span>소모</span><b>파괴가 일어날 때만 차감</b></div>';
+    if (kind === 'protect' || String(key).indexOf('protect_') === 0 || key === 'protect') {
+      const pk = key === 'protect' ? 'protect_1' : key;
+      const it = CFG.ITEMS[pk];
+      if (it) {
+        const grades = CFG.GRADE_ORDER.filter(function (g) { return CFG.GRADES[g].stars <= it.stars; })
+          .map(function (g) { return CFG.GRADES[g].name + ' ' + '★'.repeat(CFG.GRADES[g].stars); }).join(' · ');
+        const priceRow = it.price != null
+          ? '<div class="tip-row"><span>가격</span><b>' + it.price + ' G (상점 구매)</b></div>'
+          : '<div class="tip-row"><span>가격</span><b>비매품 (획득처 추후 결정)</b></div>';
+        return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(pk) + '" alt="">' +
+          '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화 보조') + ' <span class="tip-stars">' + '★'.repeat(it.stars) + '</span></div></div></div>' +
+          '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
+          '<div class="tip-row"><span>보유</span><b>×' + (st.items[pk] || 0) + '</b></div>' +
+          '<div class="tip-row"><span>적용 가능 무기</span><b>' + esc(grades || it.appliesText || '') + '</b></div>' +
+          '<div class="tip-row"><span>소모</span><b>파괴 판정 시 1장 (성공·실패 시 미소모)</b></div>' +
+          priceRow;
+      }
     }
     if (kind === 'stone') {
       const it = CFG.STONES[key];
@@ -671,6 +803,8 @@
   }
   function openQuests() {
     openModal('퀘스트');
+    activePanel = 'quests';
+    if (el.modalBox) el.modalBox.dataset.panel = 'quests';
     const st = Engine.getState();
     let html = '<div class="m-h">메인 퀘스트 <span class="m-tag warn">자동 진행</span></div>';
     CFG.MAIN_QUESTS.forEach(function (q, i) {
@@ -763,11 +897,19 @@
     const ownedRaw = selKey ? (st.stones[selKey] || 0) : 0;
     const owned = anim !== 'idle' ? ownedRaw + cost : ownedRaw;
     const ps = CFG.Enhance.successRate(n), pf = CFG.Enhance.failRate(n), pd = CFG.Enhance.destroyRate(n);
-    const need = CFG.PROTECT.need(n);
-    const haveProtect = (st.items.protect || 0) + (anim !== 'idle' && enhAnim.res && enhAnim.res.protected ? enhAnim.res.protectUsed : 0);
-    const useProtect = need > 0 && enhProtect;
+    // 2026-12-28 7차: 등급별 파괴 방지권 — 파괴 판정(확률>0, +6 이상)일 때만 적용, 파괴 시 적용 가능한 가장 낮은 등급 1장 소모
+    const canDestroy = pd > 0;
+    const resAdd = (anim !== 'idle' && enhAnim && enhAnim.res && enhAnim.res.protected && enhAnim.res.protectKey) ? enhAnim.res.protectKey : null;
+    function protShown(k) { return (st.items[k] || 0) + (resAdd === k ? 1 : 0); }
+    const protShownMap = {};
+    CFG.PROTECT.order.forEach(function (k) { protShownMap[k] = protShown(k); });
+    const applicableKeys = CFG.PROTECT.applicableKeys(m);
+    const protCount = applicableKeys.reduce(function (sum, k) { return sum + protShownMap[k]; }, 0);
+    const protPick = CFG.PROTECT.pick(protShownMap, m);
+    const hasProtect = !!protPick;
+    const useProtect = canDestroy && enhProtect;
     const busy = enhBusy;
-    const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || haveProtect >= need);
+    const canDo = near && !busy && !!w && !!sel && sel.stars === m && ownedRaw >= cost && (!useProtect || hasProtect);
     let html = '<div class="enh2" data-step="enhance" data-anim="' + anim + '">';
     html += '<div class="enh2-head"><button type="button" class="pix-btn small" id="enh2-back" ' + (busy ? 'disabled' : '') + '>← 무기 선택</button>' +
       '<span class="enh2-target">' + esc(dispName) + ' → +' + n + '</span><span class="enh2-grade">' + esc(def.grade) + (def.stars ? ' ' + '★'.repeat(def.stars) : '') + '</span></div>';
@@ -803,10 +945,29 @@
         '<span class="enh2-stone-name">' + esc(sel.name) + ' <span class="stars-inline">' + stoneStars(selKey) + '</span></span>' +
         '<span class="enh2-stone-have">×' + owned + ' / 필요 ' + cost + '개</span></div>';
     }
-    if (need > 0) {
-      const enough = haveProtect >= need;
-      html += '<label class="enh2-protect' + (enough ? '' : ' lack') + '" id="enh2-protect"><input type="checkbox" id="enh-protect" ' + (useProtect ? 'checked' : '') + (enough && !busy ? '' : ' disabled') + '>' +
-        '<span class="enh2-p-label">무기 파괴 방지권</span><span class="enh2-protect-info">필요 ' + need + '장 · 보유 ' + haveProtect + '장' + (enough ? '' : ' (방지권 부족)') + '</span></label>';
+    if (canDestroy) {
+      const lackCheck = useProtect && !hasProtect;
+      html += '<div class="enh2-protect-box" id="enh2-protect-box">' +
+        '<div class="enh2-prot-head"><span class="enh2-p-label">파괴 방지권 보유 현황</span><span class="enh2-prot-pick" id="enh2-prot-pick">' +
+        (hasProtect ? ((useProtect ? '소모 예정: ' : '적용 가능 최저 등급: ') + esc(CFG.ITEMS[protPick].name) + ' 1장') : '적용 가능한 방지권 없음') +
+        '</span></div><div class="enh2-prot-list">';
+      CFG.PROTECT.order.forEach(function (k) {
+        const it = CFG.ITEMS[k], have = protShownMap[k], ok = CFG.PROTECT.applicable(k, m);
+        html += '<span class="enh2-prot-chip' + (have > 0 && ok ? ' on' : '') + (ok ? '' : ' off') + '" data-prot="' + k + '" title="' + esc(it.name) + '">' +
+          '<img src="' + Render.iconURL(k) + '" alt=""><b>' + '★'.repeat(it.stars) + '</b><em>' + esc(it.name.replace(/^★+\s*/, '')) + ' ×' + have + '</em>' +
+          (ok ? '' : '<small>등급 부족</small>') + '</span>';
+      });
+      html += '</div>' +
+        '<label class="enh2-protect' + (lackCheck ? ' lack' : '') + (busy ? ' busy' : '') + '" id="enh2-protect"><input type="checkbox" id="enh-protect" ' + (useProtect ? 'checked' : '') + (busy ? ' disabled' : '') + '>' +
+        '<span class="enh2-p-label">파괴 방지권 사용</span><span class="enh2-protect-info">필요 1장 · 적용 가능 ' + protCount + '장</span></label>';
+      if (lackCheck) {
+        html += '<div class="enh2-prot-note lack" id="enh2-prot-note">사용할 수 있는 파괴 방지권이 없습니다. 체크를 해제하면 방지권 없이 강화할 수 있어요.</div>';
+      } else if (useProtect && hasProtect) {
+        html += '<div class="enh2-prot-note" id="enh2-prot-note">파괴 판정 시 ' + esc(CFG.ITEMS[protPick].name) + ' 1장 소모 (성공·실패 시 미소모)</div>';
+      } else if (!hasProtect) {
+        html += '<div class="enh2-prot-note" id="enh2-prot-note">사용할 수 있는 파괴 방지권이 없습니다.</div>';
+      }
+      html += '</div>';
     }
     html += '<div class="enh2-actions"><button class="pix-btn primary" id="btn-do-enhance" ' + (canDo ? '' : 'disabled') + '>' + (busy && anim === 'attempt' ? '강화 중…' : '강화하기') + '</button></div>';
     html += '</div>';
@@ -881,7 +1042,10 @@
       buildEnhance();
     };
     const pcb = $('enh-protect');
-    if (pcb) pcb.onchange = function () { enhProtect = !!pcb.checked; buildEnhance(); };
+    if (pcb) pcb.onchange = function () {
+      if (enhBusy) { pcb.checked = enhProtect; return; }   // 강화 연출 중에는 변경 불가
+      enhProtect = !!pcb.checked; buildEnhance();
+    };
     el.modalBody.querySelectorAll('[data-enh-stone]').forEach(function (b) {
       if (b.disabled) return;
       b.onclick = function () { enhSelStone = b.dataset.enhStone; buildEnhance(); };
@@ -912,7 +1076,7 @@
     if (!res.ok) {
       if (res.reason === 'stones') enhLog = { text: '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)', cls: 'bad' };
       else if (res.reason === 'star') enhLog = { text: '이 무기와 같은 별 수의 강화석만 쓸 수 있어요.', cls: 'bad' };
-      else if (res.reason === 'protect') enhLog = { text: '방지권이 부족해요. (' + CFG.ITEMS.protect.name + ' ' + res.need + '장 필요)', cls: 'bad' };
+      else if (res.reason === 'protect') enhLog = { text: '사용할 수 있는 파괴 방지권이 없습니다.', cls: 'bad' };
       else if (res.reason === 'weapon') enhLog = { text: '강화할 무기가 없어요.', cls: 'bad' };
       else enhLog = { text: '강화할 수 없어요.', cls: 'bad' };
       buildEnhance(); return;
@@ -928,17 +1092,18 @@
       const r2 = enhAnim.res;
       const nm = CFG.STONES[r2.stone].name;
       if (r2.result === 'success') {
-        enhLog = { text: '강화 성공! +' + r2.n + ' — ' + nm + ' ' + r2.cost + '개 사용', cls: 'ok' };
-        toast('+' + r2.n + ' 강화 성공!');
+        enhLog = { text: '강화에 성공했습니다! (+' + r2.n + ' · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'ok' };
+        toast('강화에 성공했습니다! +' + r2.n);
       } else if (r2.result === 'protected') {
-        enhLog = { text: '파괴 방지! 방지권 ' + r2.protectUsed + '장으로 무기를 지켰어요 — ' + nm + ' ' + r2.cost + '개 사용', cls: 'protect' };
-        toast('파괴 방지! 방지권으로 무기를 지켰어요.');
+        const pn = r2.protectKey && CFG.ITEMS[r2.protectKey] ? CFG.ITEMS[r2.protectKey].name : '파괴 방지권';
+        enhLog = { text: '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (' + pn + ' 1장 소비 · +' + (r2.n - 1) + ' 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: 'protect' };
+        toast('파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.');
       } else if (r2.result === 'destroy') {
-        enhLog = { text: '무기 파괴! — ' + nm + ' ' + r2.cost + '개 사용', cls: 'bad' };
+        enhLog = { text: '무기가 파괴되었습니다… (' + nm + ' ' + r2.cost + '개 사용)', cls: 'bad' };
         toast('무기가 파괴되었습니다…');
       } else {
-        enhLog = { text: '강화 실패... 단계 유지 — ' + nm + ' ' + r2.cost + '개 사용', cls: '' };
-        toast('강화 실패… 단계는 유지됩니다.');
+        enhLog = { text: '강화에 실패했습니다. (단계 유지 · ' + nm + ' ' + r2.cost + '개 사용)', cls: '' };
+        toast('강화에 실패했습니다. 단계는 유지됩니다.');
       }
       enhAnim = { phase: r2.result, res: r2, snap: enhAnim.snap };
       buildEnhance();
@@ -1021,12 +1186,12 @@
     let html = '<div class="m-gold">골드 <b>' + st.player.gold + ' G</b></div>';
     if (npcId === 'weapon_merchant') {
       const price = CFG.PROVISIONAL.STICK_PRICE;
-      const pr = CFG.ITEMS.protect, pprice = pr.price, phave = st.items.protect || 0;
+      const pr = CFG.ITEMS.protect_1, pprice = pr.price, phave = st.items.protect_1 || 0;
       html += '<div class="m-row">' + ico('stick') + '<div class="m-main"><div class="m-name">막대기<span class="m-tag">COMMON ★</span></div><div class="m-sub">기본 공격력 +5 (Lv.1 최종 15) · 강화 가능 · 고유 스킬 보유 · <b>재고 무제한</b></div></div>' +
         '<div class="m-act"><span class="m-price">' + price + ' G</span><button class="pix-btn primary" data-buy="stick" ' + (st.player.gold >= price ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-row">' + ico('protect') + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">+6 이상 강화에서 무기 파괴를 1회 막아 줌 · 필요 장수: +6 1장 / +7 2장 / +8 3장 / +9 4장 / +10 5장 … (목표 레벨 − 5장) · 파괴가 일어날 때만 차감 · <b>재고 무제한</b></div></div>' +
+        '<div class="m-row">' + ico('protect_1') + '<div class="m-main"><div class="m-name">' + esc(pr.name) + '<span class="m-tag on">보유 ' + phave + '개</span></div><div class="m-sub">+6 이상 강화에서 파괴 판정 시 <b>1장 소모</b>해 무기를 지켜요 · 적용 가능 무기: COMMON ★1 · 성공·실패 시 미소모 · <b>재고 무제한</b></div></div>' +
         '<div class="m-act"><span class="m-price">' + pprice + ' G</span><button class="pix-btn primary" data-buy="protect" ' + (st.player.gold >= pprice ? '' : 'disabled') + '>구매</button></div></div>' +
-        '<div class="m-note">막대기와 방지권 모두 재고가 무제한이라 필요한 만큼 살 수 있어요.</div>';
+        '<div class="m-note">막대기와 ★ 방지권 모두 재고가 무제한이라 필요한 만큼 살 수 있어요. ★★~★★★★★ 방지권은 상점에서 판매하지 않아요(획득처·가격 추후 결정).</div>';
     } else if (npcId === 'potion_merchant') {
       const price = CFG.POTION.price;
       html += '<div class="m-row">' + ico('potion') + '<div class="m-main"><div class="m-name">' + esc(CFG.POTION.name) + '<span class="m-tag on">보유 ' + st.player.potions + '개</span></div><div class="m-sub">최대 HP의 ' + Math.round(CFG.POTION.healPct * 100) + '% 회복 · 쿨타임 ' + CFG.POTION.cooldown + '초 · 인벤토리에서 단축키 1·2·3에 등록해 사용</div></div>' +
@@ -1196,11 +1361,7 @@
     try { saved = localStorage.getItem('slime_rpg_chat_collapsed'); } catch (e) {}
     chatCollapsed = saved === null ? (window.innerWidth <= 760) : saved === '1';
     applyChatCollapsed();
-    chat.toggle.addEventListener('click', function () {
-      chatCollapsed = !chatCollapsed;
-      try { localStorage.setItem('slime_rpg_chat_collapsed', chatCollapsed ? '1' : '0'); } catch (e) {}
-      applyChatCollapsed();
-    });
+    chat.toggle.addEventListener('click', toggleChat);
     chat.input.addEventListener('focus', function () { clearMoveInput(); });
     chat.form.addEventListener('submit', function (e) { e.preventDefault(); sendChatInput(); });
     updateChatStatus(Net ? Net.status() : 'guest');
@@ -1209,6 +1370,13 @@
     if (!chat.panel) return;
     chat.panel.classList.toggle('collapsed', chatCollapsed);
     if (chat.toggle) chat.toggle.textContent = chatCollapsed ? '펼치기' : '접기';
+  }
+  /* 2026-12-28 7차: Tab 키와 「접기/펼치기」 버튼이 같은 상태(chatCollapsed)를 공유 */
+  function toggleChat() {
+    if (!chat.panel) return;
+    chatCollapsed = !chatCollapsed;
+    try { localStorage.setItem('slime_rpg_chat_collapsed', chatCollapsed ? '1' : '0'); } catch (e) {}
+    applyChatCollapsed();
   }
   /* 소통창 표시 규칙 (2026-12-28 6차): 플레이어 채팅(me/other) + 특정 공지(notice)만.
    * 기존 시스템 안내(sys)는 소통창에 남기지 않는다 (토스트로만). */
@@ -1460,7 +1628,7 @@
     isModalOpen: function () { return modalOpen; },
     screen: function () { return screen; },
     attackHeld: function () { return attackHeld; },
-    openNpc: openNpc, openShop: openShop, openEnhance: openEnhance, openQuests: openQuests, openWeapon: openWeapon,
+    openNpc: openNpc, openShop: openShop, openEnhance: openEnhance, openQuests: openQuests, openWeapon: openWeapon, openStatus: openStatus,
     closeModal: closeModal,
     openInventory: openInventory,
     hideItemTip: hideItemTip,

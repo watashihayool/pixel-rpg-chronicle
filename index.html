@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14101f">
 <title>슬라임 연대기 — 2D 횡스크롤 RPG</title>
-<link rel="stylesheet" href="css/style.css?v=20261228f">
+<link rel="stylesheet" href="css/style.css?v=20261228g">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
           <button id="btn-mute-title" class="pix-btn small">사운드 ON</button>
           <button id="btn-reset" class="pix-btn small ghost">세이브 초기화</button>
         </div>
-        <div class="title-note">A/D·←/→ 이동 · Space 점프 · 좌클릭 평타 · 우클릭 무기 스킬 · 1·2·3 단축키</div>
+        <div class="title-note">A/D·←/→ 이동 · Space 점프 · 좌클릭/[ 평타 · 우클릭/] 무기 스킬 · 1·2·3 단축키 · Z/X/C/V 창 · Tab 소통창</div>
       </div>
     </div>
 
@@ -97,8 +97,9 @@
       <!-- 우측 하단 스킬 슬롯 (평타 · 무기 스킬) -->
       <div id="skill-slots">
         <div class="skill-unit">
-          <button class="skill-slot" id="slot-attack" data-skill="attack" type="button" aria-label="평타">
+          <button class="skill-slot" id="slot-attack" data-skill="attack" type="button" aria-label="평타 (좌클릭 · [)" title="평타 (좌클릭 · [)">
             <span class="skill-badge">좌클릭</span>
+            <span class="skill-key" aria-hidden="true">[</span>
             <img class="skill-img" alt="">
             <span class="cd-overlay" style="display:none"></span>
             <span class="cd-text" style="display:none"></span>
@@ -106,8 +107,9 @@
           <span class="skill-label">평타</span>
         </div>
         <div class="skill-unit">
-          <button class="skill-slot" id="slot-skill" data-skill="weapon" type="button" aria-label="무기 스킬">
+          <button class="skill-slot" id="slot-skill" data-skill="weapon" type="button" aria-label="무기 스킬 (우클릭 · ])" title="무기 스킬 (우클릭 · ])">
             <span class="skill-badge">우클릭</span>
+            <span class="skill-key" aria-hidden="true">]</span>
             <img class="skill-img" alt="">
             <span class="cd-overlay" style="display:none"></span>
             <span class="cd-text" style="display:none"></span>
@@ -133,9 +135,22 @@
       </div>
 
       <div id="bottom-dock">
-        <button class="dock-btn" data-open="weapon"><b>무기</b></button>
-        <button class="dock-btn" data-open="inventory"><b>인벤</b></button>
-        <button class="dock-btn" data-open="quests"><b>퀘스트</b></button>
+        <button class="dock-btn dock-icon" data-open="status" data-key="Z" type="button" title="상태 (Z)" aria-label="상태 (Z)">
+          <span class="dock-key" aria-hidden="true">Z</span>
+          <span class="dock-ico" data-icon="status" aria-hidden="true"><svg class="dock-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="6" y="2" width="4" height="1"/><rect x="5" y="3" width="6" height="1"/><rect x="4" y="4" width="8" height="1"/><rect x="4" y="5" width="8" height="1"/><rect x="4" y="6" width="8" height="1"/><rect x="5" y="7" width="6" height="1"/><rect x="6" y="8" width="4" height="1"/><rect x="4" y="9" width="8" height="1"/><rect x="3" y="10" width="10" height="1"/><rect x="2" y="11" width="12" height="1"/><rect x="1" y="12" width="14" height="1"/><rect x="1" y="13" width="14" height="1"/><rect x="0" y="14" width="16" height="1"/><rect x="0" y="15" width="16" height="1"/></svg></span>
+        </button>
+        <button class="dock-btn dock-icon" data-open="weapon" data-key="X" type="button" title="무기 (X)" aria-label="무기 (X)">
+          <span class="dock-key" aria-hidden="true">X</span>
+          <span class="dock-ico" data-icon="weapon" aria-hidden="true"><svg class="dock-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="12" y="1" width="2" height="1"/><rect x="10" y="2" width="3" height="1"/><rect x="9" y="3" width="3" height="1"/><rect x="8" y="4" width="3" height="1"/><rect x="7" y="5" width="3" height="1"/><rect x="6" y="6" width="3" height="1"/><rect x="2" y="7" width="2" height="1"/><rect x="5" y="7" width="3" height="1"/><rect x="3" y="8" width="4" height="1"/><rect x="4" y="9" width="4" height="1"/><rect x="5" y="10" width="2" height="1"/><rect x="4" y="11" width="4" height="1"/><rect x="3" y="12" width="2" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="2" y="13" width="2" height="1"/><rect x="8" y="13" width="2" height="1"/><rect x="1" y="14" width="2" height="1"/><rect x="0" y="15" width="2" height="1"/></svg></span>
+        </button>
+        <button class="dock-btn dock-icon" data-open="inventory" data-key="C" type="button" title="인벤토리 (C)" aria-label="인벤토리 (C)">
+          <span class="dock-key" aria-hidden="true">C</span>
+          <span class="dock-ico" data-icon="inventory" aria-hidden="true"><svg class="dock-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="2" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="2" y="5" width="12" height="1"/><rect x="1" y="6" width="14" height="1"/><rect x="1" y="7" width="14" height="1"/><rect x="1" y="8" width="4" height="1"/><rect x="11" y="8" width="4" height="1"/><rect x="1" y="9" width="4" height="1"/><rect x="11" y="9" width="4" height="1"/><rect x="1" y="10" width="14" height="1"/><rect x="1" y="11" width="14" height="1"/><rect x="1" y="12" width="2" height="1"/><rect x="5" y="12" width="6" height="1"/><rect x="13" y="12" width="2" height="1"/><rect x="1" y="13" width="2" height="1"/><rect x="5" y="13" width="6" height="1"/><rect x="13" y="13" width="2" height="1"/><rect x="1" y="14" width="14" height="1"/></svg></span>
+        </button>
+        <button class="dock-btn dock-icon" data-open="quests" data-key="V" type="button" title="퀘스트 (V)" aria-label="퀘스트 (V)">
+          <span class="dock-key" aria-hidden="true">V</span>
+          <span class="dock-ico" data-icon="quests" aria-hidden="true"><svg class="dock-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="2" y="1" width="12" height="1"/><rect x="1" y="2" width="14" height="1"/><rect x="1" y="3" width="14" height="1"/><rect x="2" y="4" width="12" height="1"/><rect x="3" y="5" width="10" height="1"/><rect x="3" y="6" width="10" height="1"/><rect x="3" y="7" width="10" height="1"/><rect x="3" y="8" width="2" height="1"/><rect x="11" y="8" width="2" height="1"/><rect x="3" y="9" width="10" height="1"/><rect x="3" y="10" width="2" height="1"/><rect x="11" y="10" width="2" height="1"/><rect x="3" y="11" width="10" height="1"/><rect x="2" y="12" width="12" height="1"/><rect x="1" y="13" width="14" height="1"/><rect x="1" y="14" width="14" height="1"/><rect x="2" y="15" width="12" height="1"/></svg></span>
+        </button>
       </div>
 
       <button id="btn-talk" class="hidden">대화</button>
@@ -177,14 +192,14 @@
   </div>
 </div>
 
-<script src="js/config.js?v=20261228f"></script>
-<script src="js/world.js?v=20261228f"></script>
-<script src="js/audio.js?v=20261228f"></script>
-<script src="js/art.js?v=20261228f"></script>
-<script src="js/engine.js?v=20261228f"></script>
-<script src="js/render.js?v=20261228f"></script>
-<script src="js/net.js?v=20261228f"></script>
-<script src="js/ui.js?v=20261228f"></script>
-<script src="js/main.js?v=20261228f"></script>
+<script src="js/config.js?v=20261228g"></script>
+<script src="js/world.js?v=20261228g"></script>
+<script src="js/audio.js?v=20261228g"></script>
+<script src="js/art.js?v=20261228g"></script>
+<script src="js/engine.js?v=20261228g"></script>
+<script src="js/render.js?v=20261228g"></script>
+<script src="js/net.js?v=20261228g"></script>
+<script src="js/ui.js?v=20261228g"></script>
+<script src="js/main.js?v=20261228g"></script>
 </body>
 </html>

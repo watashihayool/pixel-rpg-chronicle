@@ -70,7 +70,7 @@ with sync_playwright() as p:
     # ============================================================
     fresh(page)
     dock = json.loads(ev("""JSON.stringify((() => {
-      const btns = [...document.querySelectorAll('#bottom-dock .dock-btn')].map(b => b.textContent.trim());
+      const btns = [...document.querySelectorAll('#bottom-dock .dock-btn')].map(b => b.dataset.open + ':' + b.dataset.key);
       const qs = [...document.querySelectorAll('#quick-slots .quick-slot')].map(b => { const r = b.getBoundingClientRect();
         return { key: b.querySelector('.quick-key').textContent, empty: b.classList.contains('empty'), imgDisp: getComputedStyle(b.querySelector('.quick-img')).display,
           cntDisp: getComputedStyle(b.querySelector('.quick-count')).display, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y), right: Math.round(r.right), bottom: Math.round(r.bottom) }; });
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     })())"""))
     ov = lambda a, c: a and c and not (a['right'] <= c['x'] or c['right'] <= a['x'] or a['bottom'] <= c['y'] or c['bottom'] <= a['y'])
     qs0 = dock['qs']
-    check('① 하단 dock 버튼은 무기·인벤·퀘스트 3개만 (물약·강화 버튼 제거)', dock['btns'] == ['무기', '인벤', '퀘스트'] and (not dock['hasPotion']) and (not dock['hasEnh']), dock['btns'])
+    check('① 하단 dock 버튼은 상태·무기·인벤토리·퀘스트 4개 아이콘(Z/X/C/V)만 (물약·강화 버튼 제거)', dock['btns'] == ['status:Z', 'weapon:X', 'inventory:C', 'quests:V'] and (not dock['hasPotion']) and (not dock['hasEnh']), dock['btns'])
     check('③ 중앙 하단 단축키 슬롯 3칸: 빈 정사각형 · 좌상단 숫자 1·2·3 · 아이콘/개수 숨김',
           len(qs0) == 3 and [q['key'] for q in qs0] == ['1', '2', '3'] and all(q['empty'] and q['imgDisp'] == 'none' and q['cntDisp'] == 'none' for q in qs0)
           and all(abs(q['w'] - q['h']) <= 1 for q in qs0), qs0)

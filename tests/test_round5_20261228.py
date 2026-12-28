@@ -72,18 +72,18 @@ with sync_playwright() as p:
       const rows = [...document.querySelectorAll('.m-row')].map(r => ({ name: r.querySelector('.m-name').innerText.replace(/\\n/g, ' '), price: r.querySelector('.m-price').innerText, sub: r.querySelector('.m-sub').innerText }));
       return { rows, txt: document.getElementById('modal-body').innerText };
     })())"""))
-    check('① 상점: 막대기 [COMMON ★] 50 G · ④ 무기 파괴 방지권 500 G 판매 (보유 0개 · 재고 무제한)',
+    check('① 상점: 막대기 [COMMON ★] 50 G · ④ ★ 방지권 500 G 판매 (보유 0개 · 재고 무제한 · ★★~★★★★★ 미판매)',
           len(shop['rows']) == 2 and 'COMMON ★' in shop['rows'][0]['name'] and shop['rows'][0]['price'] == '50 G'
-          and '무기 파괴 방지권' in shop['rows'][1]['name'] and shop['rows'][1]['price'] == '500 G' and '재고 무제한' in shop['rows'][1]['sub']
+          and '★ 방지권' in shop['rows'][1]['name'] and shop['rows'][1]['price'] == '500 G' and '재고 무제한' in shop['rows'][1]['sub'] and 'COMMON ★1' in shop['rows'][1]['sub']
           and 'BASIC' not in shop['txt'] and '별 없음' not in shop['txt'], [(r['name'], r['price']) for r in shop['rows']])
     shot('r5_shop_weapon_merchant')
     page.click('#modal-body [data-buy="protect"]'); page.wait_for_timeout(160)
     s1 = st()
     page.click('#modal-body [data-buy="protect"]'); page.wait_for_timeout(160)
     s2 = st()
-    check('④ 방지권 2회 구매: 1200→700→200 G · 방지권 0→1→2개 (재고 무제한)',
-          s1['gold'] == 700 and s1['items']['protect'] == 1 and s2['gold'] == 200 and s2['items']['protect'] == 2,
-          (s1['gold'], s1['items']['protect'], s2['gold'], s2['items']['protect']))
+    check('④ ★ 방지권 2회 구매: 1200→700→200 G · protect_1 0→1→2개 (재고 무제한)',
+          s1['gold'] == 700 and s1['items']['protect_1'] == 1 and s2['gold'] == 200 and s2['items']['protect_1'] == 2,
+          (s1['gold'], s1['items']['protect_1'], s2['gold'], s2['items']['protect_1']))
     check('④ 골드 부족(200 G) 시 방지권 구매 버튼 비활성', ev("document.querySelector('#modal-body [data-buy=\"protect\"]').disabled") is True)
     ev("__SLIME__.UI.closeModal()")
 

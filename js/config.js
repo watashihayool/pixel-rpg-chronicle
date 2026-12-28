@@ -145,30 +145,28 @@
   };
 
   /* ---------- 무기 등급 / 강화석 (기획서 6~7절) ----------
-   * 2026-12-28 5차 정리:
-   *  - 별 없음이던 BASIC 등급을 없애고 기본 무기(막대기)를 COMMON ★1로 통일.
-   *  - UNCOMMON(★2) 등급 이름을 RARE로 변경. 기존 RARE(★3)과 겹치지 않도록
-   *    위 등급 이름을 한 칸씩 올려 충돌 없이 정리했다.
-   *    무기 등급: COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5
+   * 2026-12-28 7차 정리 (5단계):
+   *    무기 등급: COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5
+   *    강화석 5종: 일반 ★1(COMMON) · 정제 ★2(UNCOMMON) · 희귀 ★3(RARE) · 영웅 ★4(EPIC) · 전설 ★5(LEGEND)
+   *  - 기본 무기(막대기)는 5차 지시대로 별 1개 COMMON 취급을 유지한다.
    *  - 강화석은 "같은 별 수"의 무기에만 쓸 수 있다 (m === n).
-   *    일반 ★1(COMMON) · 정제 ★2(RARE) · 희귀 ★3(EPIC) · 영웅 ★4(LEGEND) · 전설 ★5(MYTHIC)
    *  (강화석 내부 키 common/uncommon/rare/epic/legend 는 세이브 호환을 위해 그대로 둔다)
    */
   const GRADES = {
-    COMMON: { key: 'COMMON', name: 'COMMON', stars: 1, stone: 'common',   coeff: 1, obtain: '상점 구매' },
-    RARE:   { key: 'RARE',   name: 'RARE',   stars: 2, stone: 'uncommon', coeff: 2, obtain: '추후 설계' },
-    EPIC:   { key: 'EPIC',   name: 'EPIC',   stars: 3, stone: 'rare',     coeff: 3, obtain: '추후 설계' },
-    LEGEND: { key: 'LEGEND', name: 'LEGEND', stars: 4, stone: 'epic',     coeff: 5, obtain: '추후 설계' },
-    MYTHIC: { key: 'MYTHIC', name: 'MYTHIC', stars: 5, stone: 'legend',   coeff: 8, obtain: '추후 설계' },
+    COMMON:   { key: 'COMMON',   name: 'COMMON',   stars: 1, stone: 'common',   coeff: 1, obtain: '상점 구매' },
+    UNCOMMON: { key: 'UNCOMMON', name: 'UNCOMMON', stars: 2, stone: 'uncommon', coeff: 2, obtain: '추후 설계' },
+    RARE:     { key: 'RARE',     name: 'RARE',     stars: 3, stone: 'rare',     coeff: 3, obtain: '추후 설계' },
+    EPIC:     { key: 'EPIC',     name: 'EPIC',     stars: 4, stone: 'epic',     coeff: 5, obtain: '추후 설계' },
+    LEGEND:   { key: 'LEGEND',   name: 'LEGEND',   stars: 5, stone: 'legend',   coeff: 8, obtain: '추후 설계' },
   };
-  const GRADE_ORDER = ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC'];
+  const GRADE_ORDER = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND'];
   // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
     common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개(COMMON) 무기 전용 기본 강화석. 빛나는 전리품을 대장장이에게 가져가 교환해야만 얻을 수 있어요 (빛나는 녹색 1→1개 · 빛나는 황색 1→2개 · 빛나는 적색 1→3개).' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(RARE) 무기 전용 정제 강화석. 빛나는 칠흑빛 점액 1개를 대장장이에게 가져가면 1개로 바꿔 줘요. 일반 강화석 3개를 합성해도 1개를 얻을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(EPIC) 무기 전용 희귀 강화석. 정제 강화석 3개를 합성해서 얻을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(LEGEND) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요.' },
-    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개(MYTHIC) 무기 전용 — 가장 귀한 전설 강화석이에요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개(UNCOMMON) 무기 전용 정제 강화석. 빛나는 칠흑빛 점액 1개를 대장장이에게 가져가면 1개로 바꿔 줘요. 일반 강화석 3개를 합성해도 1개를 얻을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개(RARE) 무기 전용 희귀 강화석. 정제 강화석 3개를 합성해서 얻을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개(EPIC) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요.' },
+    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개(LEGEND) 무기 전용 — 가장 귀한 전설 강화석이에요.' },
   };
   // 강화 별 규칙: 무기 별 수(m)와 강화석 별 수(n)가 "정확히 같을 때"만 강화 가능 (1:1 매칭).
   function weaponStars(def) { return def && def.stars ? def.stars : 0; }
@@ -180,14 +178,40 @@
     const k = GRADE_ORDER.find(function (g) { return GRADES[g].stars === stars; });
     return k ? GRADES[k] : null;
   }
-  /* ---------- 무기 파괴 방지권 (2026-12-28 5차 → 6차 공식 변경) ----------
-   * 파괴 확률이 있는 +6 이상 강화에서만 켤 수 있다. 필요 장수는 목표 강화 단계(n) 기준.
-   *  +1~+5: 0장 (쓸 일 없음) · +6: 1장 · +7: 2장 · +8: 3장 … → targetLevel - 5 장
-   * 소모 규칙: 파괴가 발생했을 때만 필요 장수를 차감한다 (성공·실패 시 미차감).
+  /* ---------- 무기 파괴 방지권 (2026-12-28 7차: 등급별 5종) ----------
+   *  ★ 방지권(protect_1)      → COMMON ★1
+   *  ★★ 방지권(protect_2)     → COMMON ★1 ~ UNCOMMON ★2
+   *  ★★★ 방지권(protect_3)    → COMMON ★1 ~ RARE ★3
+   *  ★★★★ 방지권(protect_4)   → COMMON ★1 ~ EPIC ★4
+   *  ★★★★★ 방지권(protect_5)  → COMMON ★1 ~ LEGEND ★5
+   *  - 상위 등급 방지권은 하위 등급 무기에도 사용할 수 있다 (ticket.stars >= weaponStars).
+   *  - 파괴 확률이 있는 +6 이상 강화에서만 켤 수 있고, 파괴 판정이 실제로 났을 때만
+   *    적용 가능한 방지권 중 "가장 낮은 등급" 1장을 소모한다 (성공·실패 시 미소모).
+   *  - 상점 판매: 기존 ★ 방지권(protect_1) 1장 = 500 G만 유지. ★★~★★★★★는 상점에 추가하지 않는다.
    */
+  const PROTECT_ORDER = ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'];
   const PROTECT = {
     price: PROVISIONAL.PROTECT_PRICE,
-    need(n) { return n <= 5 ? 0 : n - 5; },
+    order: PROTECT_ORDER,
+    minTarget: 6,                       // +6부터 파괴 판정 존재
+    starsOf(key) { const m = /^protect_(\d)$/.exec(String(key || '')); return m ? +m[1] : 0; },
+    applicable(ticketKey, weaponStars) { const s = PROTECT.starsOf(ticketKey); return s > 0 && weaponStars > 0 && s >= weaponStars; },
+    applicableKeys(weaponStars) { return PROTECT_ORDER.filter(function (k) { return PROTECT.applicable(k, weaponStars); }); },
+    /* 적용 가능한 방지권 중 가장 낮은 등급 1장 선택 (없으면 null) */
+    pick(items, weaponStars) {
+      for (let i = 0; i < PROTECT_ORDER.length; i++) {
+        const k = PROTECT_ORDER[i];
+        if (PROTECT.applicable(k, weaponStars) && ((items && items[k]) || 0) > 0) return k;
+      }
+      return null;
+    },
+    countApplicable(items, weaponStars) {
+      let n = 0;
+      PROTECT_ORDER.forEach(function (k) { if (PROTECT.applicable(k, weaponStars)) n += ((items && items[k]) || 0); });
+      return n;
+    },
+    /* 7차: 목표 강화 단계와 무관하게 파괴 판정 1회당 1장 소모. +1~+5는 0장(파괴 없음). */
+    need(n) { return n <= 5 ? 0 : 1; },
   };
   // 강화석 합성·분해 규칙: 같은 단계 3개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
   // (3 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
@@ -263,8 +287,17 @@
       desc: '반짝이는 적색 점액. 대장장이에게 가져가면 일반 강화석 3개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
     shiny_black: { key: 'shiny_black', name: '빛나는 칠흑빛 점액', price: PROVISIONAL.SHINY_BLACK_PRICE, shinyOf: 'slime_black', stone: 'uncommon', color: '#9a8cff', dark: '#5a4a8a', shiny: true, kind: '빛나는 전리품',
       desc: '킹 슬라임에게서 아주 가끔 나오는 반짝이는 칠흑빛 점액. 대장장이에게 가져가면 정제 강화석 1개로 바꿔 줘요. 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요.' },
-    protect:  { key: 'protect',  name: '무기 파괴 방지권', price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true,
-      desc: '+6 이상 강화에서 무기가 파괴될 때 대신 사라지고 무기를 지켜 줘요. 필요한 장수는 +6 1장, +7 2장, +8 3장 … 처럼 목표 강화 단계에서 5를 뺀 만큼이고, 파괴가 일어날 때만 차감돼요.' },
+    // 2026-12-28 7차: 등급별 파괴 방지권 5종. 상위 등급은 하위 등급 무기에도 사용 가능, 파괴 판정 시 1장 소모.
+    protect_1: { key: 'protect_1', name: '★ 방지권', stars: 1, price: PROVISIONAL.PROTECT_PRICE, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1',
+      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1. 파괴 판정이 실제로 났을 때만 소모되고, 성공·실패 시에는 소모되지 않아요.' },
+    protect_2: { key: 'protect_2', name: '★★ 방지권', stars: 2, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ UNCOMMON ★2',
+      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ UNCOMMON ★2 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 획득처·가격은 추후 결정.' },
+    protect_3: { key: 'protect_3', name: '★★★ 방지권', stars: 3, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ RARE ★3',
+      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ RARE ★3 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 획득처·가격은 추후 결정.' },
+    protect_4: { key: 'protect_4', name: '★★★★ 방지권', stars: 4, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ EPIC ★4',
+      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ EPIC ★4 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 획득처·가격은 추후 결정.' },
+    protect_5: { key: 'protect_5', name: '★★★★★ 방지권', stars: 5, price: null, kind: '강화 보조', noSell: true, protect: true, appliesText: 'COMMON ★1 ~ LEGEND ★5',
+      desc: '+6 이상 강화에서 무기가 파괴될 때 1장을 소모해 파괴를 막아 줘요. 적용 가능 무기: COMMON ★1 ~ LEGEND ★5 (상위 등급 방지권은 하위 등급 무기에도 사용 가능). 획득처·가격은 추후 결정.' },
   };
   const SHINY_CHANCE = 0.05;             // 몬스터 처치마다 5%
   const POTION = { key: 'potion', name: '하위 HP 물약', price: PROVISIONAL.POTION_PRICE, healPct: 0.10, cooldown: 5, max: Infinity, kind: '소비 아이템', desc: '마시면 최대 체력의 10%를 회복해요. 쿨타임 5초. 인벤토리에서 단축키 1·2·3에 등록해 쓸 수 있어요.' };
@@ -322,7 +355,7 @@
     VERSION: '1.0.0',
     PROVISIONAL, VIEW, PLAYER,
     expNeed, statsAt, LEVEL_TABLE,
-    Enhance, GRADES, GRADE_ORDER, gradeForStars, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES, PROTECT,
+    Enhance, GRADES, GRADE_ORDER, gradeForStars, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES, PROTECT, PROTECT_ORDER,
     MONSTERS, KING_FINAL, ITEMS, SHINY_CHANCE, POTION,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText, josaIGa,
   };

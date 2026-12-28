@@ -1,0 +1,337 @@
+{
+ "passed": 66,
+ "total": 66,
+ "results": [
+  [
+   "② 등급 5단계: COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5",
+   true,
+   "{'COMMON': {'name': 'COMMON', 'stars': 1, 'stone': 'common', 'coeff': 1}, 'UNCOMMON': {'name': 'UNCOMMON', 'stars': 2, 'stone': 'uncommon', 'coeff': 2}, 'RARE': {'name': 'RARE', 'stars': 3, 'stone': 'rare', 'coeff': 3}, 'EPIC': {'name': 'EPIC', 'stars': 4, 'stone': 'epic', 'coeff': 5}, 'LEGEND': {'name': 'LEGEND', 'stars': 5, 'stone': 'legend', 'coeff': 8}}"
+  ],
+  [
+   "② 강화석 5종 별 1~5 유지 · 설명 등급명 통일 (COMMON/UNCOMMON/RARE/EPIC/LEGEND, MYTHIC 0건)",
+   true,
+   "['별 1개(COMMON) 무기 전용 기본 강화석. 빛나는 전리품을 대장장이에게 가져가 교환해야만 얻을 수 있어요 (빛나는 녹색 1→1개 · 빛나는 황색 1→2개 · 빛나는 적색 1→3개).', '별 2개(UNCOMMON) 무기 전용 정제 강화석. 빛나는 칠흑빛 점액 1개를 대장장이에게 가져가면 1개로 바꿔 줘요. 일반 강화석 3개를 합성해도 1개를 얻을 수 있어요.', '별 3개(RARE) 무기 전용 희귀 강화석. 정제 강화석 3개를 합성해서 얻을 수 있어요.', '별 4개(EPIC) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요.', '별 5개(LEGEND) 무기 전용 — 가장 귀한 전설 강화석이에요.']"
+  ],
+  [
+   "② 기본 무기(막대기) = COMMON ★1 유지",
+   true,
+   "{'grade': 'COMMON', 'stars': 1}"
+  ],
+  [
+   "② 게임 소스(HTML+JS+CSS)에 MYTHIC 0건",
+   true,
+   "0"
+  ],
+  [
+   "② 무기 창 등급 목록: COMMON ★ / UNCOMMON ★★ / RARE ★★★ / EPIC ★★★★ / LEGEND ★★★★★ · MYTHIC 없음",
+   true,
+   " · 추가 능력: 공속 +0 / 치명 0% / 화상 0% / 관통 0% 해제 무기 등급: COMMON ★ / UNCOMMON ★★ / RARE ★★★ / EPIC ★★★★ / LEGEND ★★★★★"
+  ],
+  [
+   "② 강화석 툴팁: 영웅 강화석 ★★★★ → EPIC ★★★★ 무기 전용 (MYTHIC 없음)",
+   true,
+   "영웅 강화석 | 강화석 ★★★★ | 별 4개(EPIC) 무기 전용 영웅 강화석. 희귀 강화석 3개를 합성해서 얻을 수 있어요. | 보유 | ×1 | 사용 가능 | EPIC ★★★★ 무기 전용 | 용도 | 대장장이에게"
+  ],
+  [
+   "① 인벤토리 모달 확대 (PC 1280×720): 모달 폭 ≥ 700px (기존 443px) · 6열 그리드 유지 · 정사각형 슬롯 ≥ 95px",
+   true,
+   "(821, 6, 124, 124)"
+  ],
+  [
+   "① 아이템 이름 글자 크기 확대: ≥ 11.5px (기존 약 7.2px) · 이름 잘림 없음 · 슬롯 안에 들어옴",
+   true,
+   "[('potion', 14.1, False, True), ('slime_green', 14.1, False, True), ('shiny_black', 14.1, False, True), ('common', 14.1, False, True), ('rare', 14.1, False, True), ('protect_1', 14.1, False, True), ('protect_3', 14.1, False, True)]"
+  ],
+  [
+   "① 아이템 개수(×N) 글자 크기 확대: ≥ 10.5px (기존 약 6.7px) · 배지가 슬롯 안에 들어옴",
+   true,
+   "[('potion', 12.8, '×3', True), ('slime_green', 12.8, '×12', True), ('shiny_black', 12.8, '×1', True), ('common', 12.8, '×56', True), ('rare', 12.8, '×4', True), ('protect_1', 12.8, '×2', True), ('protect_3', 12.8, '×1', True)]"
+  ],
+  [
+   "① 방지권 5종 등급 슬롯 표시: ★ 방지권 ×2 · ★★★ 방지권 ×1 (이름·수량)",
+   true,
+   "[('protect_1', '★ 방지권', '×2'), ('protect_3', '★★★ 방지권', '×1')]"
+  ],
+  [
+   "③ 방지권 5종: protect_1~protect_5 · 이름 ★ 방지권 ~ ★★★★★ 방지권 · kind 강화 보조 · 판매 불가(noSell)",
+   true,
+   "{'protect_1': {'name': '★ 방지권', 'stars': 1, 'price': 500, 'kind': '강화 보조', 'noSell': True}, 'protect_2': {'name': '★★ 방지권', 'stars': 2, 'price': None, 'kind': '강화 보조', 'noSell': True}, 'protect_3': {'name': '★★★ 방지권', 'stars': 3, 'price': None, 'kind': '강화 보조', 'noSell': True}, 'protect_4': {'name': '★★★★ 방지권', 'stars': 4, 'price': None, 'kind': '강화 보조', 'noSell': True}, 'protect_5': {'name': '★★★★★ 방지권', 'stars': 5, 'price': None, 'kind': '강화 보조', 'noSell': True}}"
+  ],
+  [
+   "③ 가격: ★ 방지권(protect_1)만 500G · ★★~★★★★★ 방지권은 가격 없음(null, 상점 미판매)",
+   true,
+   "[500, None, None, None, None]"
+  ],
+  [
+   "③ 적용 범위: ★→COMMON까지 / ★★→UNCOMMON까지 / ★★★→RARE까지 / ★★★★→EPIC까지 / ★★★★★→LEGEND까지",
+   true,
+   "{'protect_1': [True, False, False, False, False], 'protect_2': [True, True, False, False, False], 'protect_3': [True, True, True, False, False], 'protect_4': [True, True, True, True, False], 'protect_5': [True, True, True, True, True]}"
+  ],
+  [
+   "③ 소모 우선순위: 적용 가능한 것 중 가장 낮은 등급부터 1장 (★1→★2→★3 · ★2 무기는 ★1 건너뜀 · 미보유 null)",
+   true,
+   "['protect_1', 'protect_2', 'protect_2', None, 'protect_5']"
+  ],
+  [
+   "③ 방지권 1회 소모 수 = 1장 (+1~+5 0장 · +6 이상 1장)",
+   true,
+   "[[4, 0], [5, 0], [6, 1], [7, 1], [10, 1], [20, 1]]"
+  ],
+  [
+   "③ 상점: ★ 방지권 500 G 판매 유지 · ★★~★★★★★ 방지권 상품 없음 (행 2개: 막대기·★ 방지권)",
+   true,
+   "['막대기COMMON ★|50 G', '★ 방지권보유 0개|500 G']"
+  ],
+  [
+   "③ ★ 방지권 구매 → 1200→700 G · protect_1 0→1 (기존 500G 호환)",
+   true,
+   "(700, {'protect_1': 1, 'protect_2': 0, 'protect_3': 0, 'protect_4': 0, 'protect_5': 0})"
+  ],
+  [
+   "④ 방지권 없이(+6→파괴 판정): 무기 정상 파괴 · 장착 해제 · 강화석만 차감(50→43) · 결과 destroy",
+   true,
+   "('destroy', 0, 43)"
+  ],
+  [
+   "④ 방지권 미보유에서 보호 강화 요청 → 거부(reason protect) · 메시지 「사용할 수 있는 파괴 방지권이 없습니다.」 · 강화석 유지",
+   true,
+   "{'ok': False, 'reason': 'protect', 'need': 1, 'have': 0, 'message': '사용할 수 있는 파괴 방지권이 없습니다.'}"
+  ],
+  [
+   "④ 강화 UI: 보유 방지권 5종 종류·수량 표시 (★×2 · ★★×1 · 나머지 ×0) · 적용 가능 최저 등급 ★ 방지권 1장",
+   true,
+   "[{'k': 'protect_1', 'txt': '★ 방지권 ×2', 'on': True}, {'k': 'protect_2', 'txt': '★★ 방지권 ×1', 'on': True}, {'k': 'protect_3', 'txt': '★★★ 방지권 ×0', 'on': False}, {'k': 'protect_4', 'txt': '★★★★ 방지권 ×0', 'on': False}, {'k': 'protect_5', 'txt': '★★★★★ 방지권 ×0', 'on': False}]"
+  ],
+  [
+   "④ 체크박스 라벨 「파괴 방지권 사용」 · 필요 1장 · 적용 가능 3장 · 기본 미체크 · 조작 가능 · 강화 버튼 활성",
+   true,
+   "파괴 방지권 사용 필요 1장 · 적용 가능 3장"
+  ],
+  [
+   "④ 체크박스 선택 → 체크됨 · 소모 예정: ★ 방지권 1장 · 파괴 판정 시 1장 소모 안내 · 강화 버튼 활성",
+   true,
+   "{'checked': True, 'dis': False, 'pick': '소모 예정: ★ 방지권 1장', 'note': '파괴 판정 시 ★ 방지권 1장 소모 (성공·실패 시 미소모)', 'btnDis': False}"
+  ],
+  [
+   "④ 파괴 방지 연출: anim-protected · 파란 방패 고리(enhShieldRing) · 무기 보존 연출(enhShieldPop)",
+   true,
+   "enh2-stage anim-protected"
+  ],
+  [
+   "④ 발동 메시지 「파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.」 (배너 · 토스트)",
+   true,
+   "('파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (★ 방지권 1장 소비 · +6 유지 · 일반 강화', '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.')"
+  ],
+  [
+   "④ 판정 결과: 무기 보존 · 강화 수치 유지(+6) · 방지권 정확히 1장만 소모 (★ 2→1 · ★★ 1 유지 · 총 3→2) · 강화석 200→191 (9개) · 결과 실패 처리(단계 미상승)",
+   true,
+   "(6, {'protect_1': 1, 'protect_2': 1, 'protect_3': 0, 'protect_4': 0, 'protect_5': 0}, 191)"
+  ],
+  [
+   "④ 발동 후에도 배너 유지 · 방지권 발동 메시지로 실패 처리(성공 문구 없음 · 단계 미상승)",
+   true,
+   "파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다. (★ 방지권 1장 소비 · +6 유지 · 일반 강화석 9개 사용)"
+  ],
+  [
+   "⑤ 강화 성공(체크 ON): 수치 상승(+6→+7) · 방지권 미소비 (★ 2 · ★★ 1 그대로) · 「강화에 성공했습니다!」",
+   true,
+   "(7, {'protect_1': 2, 'protect_2': 1}, '강화에 성공했습니다! (+7 · 일반 강화석 9개 사용)')"
+  ],
+  [
+   "⑤ 강화 일반 실패(체크 ON): 단계 유지(+7) · 방지권 미소비 (★ 2 · ★★ 1 그대로) · 「강화에 실패했습니다.」",
+   true,
+   "(7, {'protect_1': 2, 'protect_2': 1}, '강화에 실패했습니다. (단계 유지 · 일반 강화석 11개 사용)')"
+  ],
+  [
+   "⑥ 상위 등급 방지권 ★★~★★★★★ 각각 COMMON ★1 무기에 적용: 파괴 방지 성공 · 해당 방지권 1장 소모 · 수치 유지",
+   true,
+   "[('protect_2', 'protected', 'protect_2', 6, 0, '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.'), ('protect_3', 'protected', 'protect_3', 6, 0, '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.'), ('protect_4', 'protected', 'protect_4', 6, 0, '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.'), ('protect_5', 'protected', 'protect_5', 6, 0, '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.')]"
+  ],
+  [
+   "⑥ UI: ★★★·★★★★★ 보유 → 가장 낮은 등급 ★★★ 방지권 1장만 소모(0) · ★★★★★ 유지(1) · 무기 +6 보존",
+   true,
+   "('적용 가능 최저 등급: ★★★ 방지권 1장', {'protect_1': 0, 'protect_2': 0, 'protect_3': 0, 'protect_4': 0, 'protect_5': 1}, 6)"
+  ],
+  [
+   "⑥ 적용 불가 검증: ★ 방지권은 UNCOMMON ★2 무기에 적용 불가(pick null · count 0) · ★★ 방지권은 적용 가능",
+   true,
+   "{'pickCommon': 'protect_1', 'pickUncommon': None, 'countUncommon': 0, 'ok2': True}"
+  ],
+  [
+   "⑦ 방지권 0장: 체크박스 존재·조작 가능(disabled 아님) · 미체크 상태에선 강화 버튼 활성 · 미보유 안내 표시",
+   true,
+   "{'exists': True, 'dis': False, 'checked': False, 'btnDis': False, 'note': '사용할 수 있는 파괴 방지권이 없습니다.', 'pick': '적용 가능한 방지권 없음', 'info': '파괴 방지권 사용 필요 1장 · 적용 가능 0장'}"
+  ],
+  [
+   "⑦ 방지권 0장 + 체크 ON: 체크박스 여전히 조작 가능 · 강화 버튼 비활성화 · 「사용할 수 있는 파괴 방지권이 없습니다.」 + 해제 안내",
+   true,
+   "{'dis': False, 'checked': True, 'btnDis': True, 'note': '사용할 수 있는 파괴 방지권이 없습니다. 체크를 해제하면 방지권 없이 강화할 수 있어요.', 'noteCls': 'enh2-prot-note lack', 'labelCls': 'enh2-protect lack'}"
+  ],
+  [
+   "⑦ 체크 해제: 체크박스 조작 가능 · 강화 버튼 다시 활성",
+   true,
+   "{'checked': False, 'dis': False, 'btnDis': False}"
+  ],
+  [
+   "⑦ 체크 해제 후 강화: 방지권 없이 진행 → 파괴 판정 시 무기 정상 파괴 · 방지권 수량 0 유지",
+   true,
+   "(0, 191)"
+  ],
+  [
+   "⑧ +6→+7 방지권 1장 발동 후: 무기 +6 유지 · protect_1 0장 · 다음 화면 다시 +7 시도 · 체크박스 여전히 체크·조작 가능(disabled 아님) · 강화 버튼 비활성 + 미보유 안내",
+   true,
+   "(6, 0, {'head': '+6 막대기 → +7', 'checked': True, 'dis': False, 'btnDis': True, 'note': '사용할 수 있는 파괴 방지권이 없습니다. 체크를 해제하면 방지권 없이 강화할 수 있어요.', 'info': '파괴 방지권 사용 필요 1장 · 적용 가능 0장'})"
+  ],
+  [
+   "⑧ 방지권 0장 상태에서 체크 해제 → 조작 가능 · 강화 버튼 활성",
+   true,
+   "{'checked': False, 'dis': False, 'btnDis': False}"
+  ],
+  [
+   "⑧ 체크 해제 후 방지권 없이 강화 성공: +6→+7 · 방지권 0 유지 · 다음 화면 +8 시도",
+   true,
+   "(7, '+7 막대기 → +8')"
+  ],
+  [
+   "⑨ 강화 연출 중(anim-attempt): 체크박스 disabled · 강화 버튼 disabled · 뒤로 버튼 disabled · 강화석 버튼 전부 disabled",
+   true,
+   "{'title': '대장장이 — 무기 강화', 'anim': 'attempt', 'chkDis': True, 'btnDis': True, 'backDis': True, 'stoneDis': True, 'tabIgnored': True}"
+  ],
+  [
+   "⑨ 강화 연출 중 Z/X/C/V 창 전환 잠금 (강화 모달 유지)",
+   true,
+   "{'title': '대장장이 — 무기 강화', 'exists': True}"
+  ],
+  [
+   "⑨ 연출 종료 후 체크박스·버튼 다시 조작 가능 (성공 +7 · 방지권 그대로)",
+   true,
+   "{'chkDis': False, 'btnDis': False, 'backDis': False, 'stoneDis': False}"
+  ],
+  [
+   "⑩ 새로고침 후 방지권 수량·무기 강화 단계 정확히 유지 (★1 1 · ★★★ 1 · ★★★★★ 2 · 막대기 +7 · Lv.9 · 777 G)",
+   true,
+   "(7, {'protect_1': 1, 'protect_2': 0, 'protect_3': 1, 'protect_4': 0, 'protect_5': 2}, 9, 777)"
+  ],
+  [
+   "⑩ 구 세이브 마이그레이션: protectTicket(2) + items.protect(1) → protect_1 3장 · 원래 키 제거 · 무기 +7 유지",
+   true,
+   "({'protect_1': 3, 'protect_2': 0, 'protect_3': 0, 'protect_4': 0, 'protect_5': 0}, None, None)"
+  ],
+  [
+   "⑩ 마이그레이션 후 재접속에도 수량 3장 그대로 (중복 증가 0)",
+   true,
+   "(3, 7)"
+  ],
+  [
+   "⑪ 하단 독 버튼 4개: 상태(Z)·무기(X)·인벤토리(C)·퀘스트(V) — 글자 라벨 없이 아이콘만(버튼 내 텍스트 = 단축키 글자만) · title/aria-label 유지",
+   true,
+   "[('status', 'Z', '상태 (Z)'), ('weapon', 'X', '무기 (X)'), ('inventory', 'C', '인벤토리 (C)'), ('quests', 'V', '퀘스트 (V)')]"
+  ],
+  [
+   "⑪ 독 버튼: 정사각형 · 노란 배경(#e5b832 = rgb(229,184,50)) · 검정 실루엣 SVG 픽셀(rect 다수 · fill rgb(17,17,17) · crispEdges)",
+   true,
+   "[('status', 39, 39, 'rgb(229, 184, 50)', 14, 'rgb(17, 17, 17)'), ('weapon', 39, 39, 'rgb(229, 184, 50)', 18, 'rgb(17, 17, 17)'), ('inventory', 39, 39, 'rgb(229, 184, 50)', 23, 'rgb(17, 17, 17)'), ('quests', 39, 39, 'rgb(229, 184, 50)', 17, 'rgb(17, 17, 17)')]"
+  ],
+  [
+   "⑪ 단축키 글자(Z/X/C/V)가 각 버튼 좌측 상단에 표시 (좌·상 여백 12px 이하 · 우측/하단보다 왼쪽·위쪽에 위치)",
+   true,
+   "[('Z', 2, 1, 26, 25), ('X', 2, 1, 25, 25), ('C', 2, 1, 25, 25), ('V', 2, 1, 25, 25)]"
+  ],
+  [
+   "⑪ 독 배치: 중앙 하단 · 1·2·3 단축키 슬롯과 겹침 0 (슬롯이 독 바로 위) · 독이 화면 안",
+   true,
+   "({'x': 569, 'y': 615, 'right': 711, 'bottom': 657, 'w': 143, 'h': 43}, {'x': 550, 'y': 663, 'right': 730, 'bottom': 713, 'w': 179, 'h': 49})"
+  ],
+  [
+   "⑪ 클릭으로 상태 열기 · 키보드 Z/X/C/V로 각 창 열기/닫기 토글 (연속 전환: 상태→무기→인벤토리→퀘스트→닫기)",
+   true,
+   "('상태', True, '무기', '인벤토리', '퀘스트', True)"
+  ],
+  [
+   "⑪ 독 버튼 클릭 토글: 무기 열고 → 무기 버튼 키 X 다시 누르면 닫힘",
+   true,
+   ""
+  ],
+  [
+   "⑪ 상태 창 내용: Lv.7 · 이름 · HP 160 / 160 · EXP 30 / 720 · 최종 ATK 37.5 · 1234 G · 장착 무기(+6 막대기 COMMON ★ · 메가 스매시) · 통계",
+   true,
+   "{'title': '상태', 'exists': True, 'txt': '게스트\\nLv.7 · 초록샘 마을\\nHP 160 / 160\\nEXP 30 / 720\\n최종 ATK\\n37.5\\n골드\\n1234 G\\n기본 ATK / 무기 ATK\\n22 / +15.5\\n공격 속도\\n1/초\\n치명타\\n0%\\n화상 / 관통\\n0% / 0%\\n장착 무기\\n+6 막대기 COMMON ★\\n무기 공격력 +15.5 · 등급 COMMON ★\\n우클릭 스킬 — 메가 스매시 (쿨다운 3.5초)\\n통계\\n처치 합계 0 마리 (그린 0 · 옐로우 0 · 레드 0 · 분열체 0 · 킹 0)\\n사망 0회 · 보유 무기 1개 · 보유 물약 3개 · 골드 1234 G', 'name': '게스트', 'lv': 'Lv.7 · 초록샘 마을', 'atk': '37.5', 'gold': '1234 G', 'hp': 'HP 160 / 160', 'exp': 'EXP 30 / 720', 'stats': '처치 합계 0 마리 (그린 0 · 옐로우 0 · 레드 0 · 분열체 0 · 킹 0)\\n사망 0회 · 보유 무기 1개 · 보유 물약 3개 · 골드 1234 G', 'avatar': True}"
+  ],
+  [
+   "⑪ 채팅 입력창 포커스 중: Z/X/C/V·Tab 단축키 차단 (창 안 열림 · 소통창 상태 유지 · 입력창에 글자 입력됨)",
+   true,
+   "(False, {'modal': False, 'input': 'zxcv', 'collapsed': False})"
+  ],
+  [
+   "⑫ Tab 키: 소통창 접기 → 펼치기 토글 · 버튼 글자(접기↔펼치기) 동기화 · 브라우저 포커스 이동 차단(preventDefault)",
+   true,
+   "({'collapsed': False, 'btn': '접기', 'active': 'BODY'}, {'collapsed': True, 'btn': '펼치기', 'active': 'BODY', 'ls': '1'}, {'collapsed': False, 'btn': '접기', 'active': 'BODY', 'ls': '0'})"
+  ],
+  [
+   "⑫ 「접기/펼치기」 버튼으로 접은 상태에서 Tab 누르면 펼쳐짐 (버튼과 상태 공유 · localStorage 동기화)",
+   true,
+   "({'collapsed': True, 'btn': '펼치기'}, {'collapsed': False, 'btn': '접기', 'ls': '0'})"
+  ],
+  [
+   "⑫ 모달이 떠 있을 때 Tab: 소통창 상태 유지 · 모달 유지 (모달 뒤 소통창을 건드리지 않음)",
+   true,
+   "(False, {'collapsed': False, 'modal': True, 'title': '상태'})"
+  ],
+  [
+   "⑬ 우하단 평타/무기 스킬 슬롯 보조 표기: 평타 [ · 무기 스킬 ] (기존 좌클릭/우클릭 배지·쿨타임 표현 유지)",
+   true,
+   "{'atk': '[', 'skl': ']', 'atkAria': '평타 (좌클릭 · [)', 'sklAria': '무기 스킬 (우클릭 · ])'}"
+  ],
+  [
+   "⑬ [ 키 → 마우스 좌클릭(평타) 발동: 초원 그린 슬라임 HP 90→75 (15 피해) · attackCd > 0 · slash 이펙트",
+   true,
+   "(90, {'hp': 75, 'cd': 0.8999, 'fx': ['slash', 'spark']})"
+  ],
+  [
+   "⑬ ] 키 → 마우스 우클릭(무기 스킬) 발동: 그린 슬라임 HP 90→60 (200% = 30 피해) · skillCd > 0 · skill 이펙트 · 슬롯 쿨타임 표시",
+   true,
+   "{'hp': 60, 'cd': 3.4167, 'fx': ['skill', 'spark'], 'ov': 'block', 'cdTxt': '3.4'}"
+  ],
+  [
+   "⑬ 채팅 입력창 포커스 중 [ ] 차단: 입력창에 [ ] 글자만 입력 · attackCd 0 · skillCd 0 · 몬스터 HP 90 유지 · 이펙트 0",
+   true,
+   "{'val': '[]', 'atkCd': 0, 'sklCd': 0, 'hp': 90, 'fx': 0}"
+  ],
+  [
+   "⑬ 모달 열림 중 [ ] 차단: 상태 창 유지 · attackCd 0 · skillCd 0 · 이펙트 0",
+   true,
+   "{'modal': True, 'atkCd': 0, 'sklCd': 0, 'fx': 0}"
+  ],
+  [
+   "⑬ 사망 연출 중 [ ] 차단: death 유지 · attackCd 0 · skillCd 0 · 공격 이펙트 0",
+   true,
+   "{'death': 'motion', 'atkCd': 0, 'sklCd': 0, 'fx': 0}"
+  ],
+  [
+   "모바일: 독 4종 정사각형(30×30) 노란 배경 · Z/X/C/V 글자 · 하단 dock ↔ 퀵슬롯 ↔ 스킬슬롯 ↔ 소통창(접힘) ↔ 터치 ↔ HUD 겹침 0 · 화면 안",
+   true,
+   "([{'open': 'status', 'key': 'Z', 'w': 30, 'h': 30, 'x': 131, 'y': 726, 'right': 161, 'bottom': 756, 'bg': 'rgb(229, 184, 50)', 'keyTxt': 'Z'}, {'open': 'weapon', 'key': 'X', 'w': 30, 'h': 30, 'x': 164, 'y': 726, 'right': 194, 'bottom': 756, 'bg': 'rgb(229, 184, 50)', 'keyTxt': 'X'}, {'open': 'inventory', 'key': 'C', 'w': 30, 'h': 30, 'x': 197, 'y': 726, 'right': 227, 'bottom': 756, 'bg': 'rgb(229, 184, 50)', 'keyTxt': 'C'}, {'open': 'quests', 'key': 'V', 'w': 30, 'h': 30, 'x': 230, 'y': 726, 'right': 260, 'bottom': 756, 'bg': 'rgb(229, 184, 50)', 'keyTxt': 'V'}], {'x': 120, 'y': 666, 'right': 270, 'bottom': 712, 'w': 150, 'h': 46, 'vis': True}, {'x': 127, 'y': 722, 'right': 264, 'bottom': 760, 'w': 137, 'h': 38, 'vis': True}, {'x': 286, 'y': 658, 'right': 382, 'bottom': 718, 'w': 96, 'h': 60, 'vis': True}, {'x': 8, 'y': 697, 'right': 110, 'bottom': 716, 'w': 102, 'h': 19, 'vis': True})"
+  ],
+  [
+   "모바일 인벤토리: 모달 화면 안(96vw) · 4열 · 정사각형 · 이름 글자 ≥ 9.5px · 개수(×N) ≥ 9px · 잘림 0",
+   true,
+   "(374, 4, [('slime_green', 9.8, 9.5, False, True), ('shiny_black', 9.8, 9.5, False, True), ('common', 9.8, 9.5, False, True), ('protect_1', 9.8, 9.5, False, True)])"
+  ],
+  [
+   "모바일 콘솔 에러 0건",
+   true,
+   "[]"
+  ],
+  [
+   "데스크톱 콘솔 에러 0건",
+   true,
+   "[]"
+  ],
+  [
+   "데스크톱 실패 네트워크 요청 0건",
+   true,
+   "[]"
+  ]
+ ],
+ "time": "2026-12-28 18:40:51"
+}

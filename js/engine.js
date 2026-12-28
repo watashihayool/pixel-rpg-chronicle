@@ -254,7 +254,7 @@
       settings: { mute: false },
     };
     Object.keys(CFG.ITEMS).forEach(function (k) { state.items[k] = 0; });
-    // ① BASIC 막대기(STICK) 1개 무료 지급 + 자동 장착 (상점 무제한 구매는 그대로 유지)
+    // ① COMMON ★1 막대기(STICK) 1개 무료 지급 + 자동 장착 (상점 무제한 구매는 그대로 유지)
     const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
     state.weapons.push(starter);
     state.player.equippedUid = starter.uid;
@@ -369,9 +369,22 @@
   }
 
   /* ---------- 세이브 ---------- */
+  /* 2026-12-28 7차: 구 단일 방지권(protect / protectTicket) → protect_1(★ 방지권) 자동 마이그레이션.
+   *  한 번에 한 번만 옮기고 원래 키는 지운다 (여러 번 호출해도 중복 증가 없음). */
+  function migrateProtectItems(st) {
+    if (!st) return 0;
+    st.items = st.items || {};
+    let legacy = 0;
+    if (st.items.protect != null) { legacy += Math.max(0, Number(st.items.protect) || 0); delete st.items.protect; }
+    if (st.items.protectTicket != null) { legacy += Math.max(0, Number(st.items.protectTicket) || 0); delete st.items.protectTicket; }
+    if (st.protectTicket != null) { legacy += Math.max(0, Number(st.protectTicket) || 0); delete st.protectTicket; }
+    if (legacy > 0) st.items.protect_1 = (st.items.protect_1 || 0) + legacy;
+    return legacy;
+  }
   function save() {
     if (!state) return;
     syncRuntimeToState();
+    migrateProtectItems(state);
     try { localStorage.setItem(profile.saveKey || CFG.SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   function hasSave() { try { return !!localStorage.getItem(profile.saveKey || CFG.SAVE_KEY); } catch (e) { return false; } }
@@ -387,6 +400,8 @@
     state.player.lv = clamp(state.player.lv | 0 || 1, 1, CFG.PLAYER.maxLevel);
     state.items = state.items || {};
     Object.keys(CFG.ITEMS).forEach(function (k) { if (state.items[k] == null) state.items[k] = 0; });
+    // 7차: 예전 세이브의 단일 방지권(protect · protectTicket)을 ★ 방지권(protect_1)으로 옮긴다
+    const legacyProtect = migrateProtectItems(state);
     state.stones = Object.assign({ common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }, state.stones);
     // 단축키 슬롯(1·2·3) — 모르는 아이디는 NULL 로 정리
     state.quickSlots = [0, 1, 2].map(function (i) {
@@ -403,7 +418,7 @@
     state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
     state.flags = Object.assign({ visited: { town: true }, pathOpen: false, mainCleared: false, kingSlain: false, starterStick: false }, state.flags || {});
     state.flags.visited = Object.assign({ town: true }, state.flags.visited || {});
-    // ① 기존 세이브(막대기 무료 지급 이전) 호환: 무기가 하나도 없으면 BASIC 막대기 1개 지급·장착
+    // ① 기존 세이브(막대기 무료 지급 이전) 호환: 무기가 하나도 없으면 COMMON ★1 막대기 1개 지급·장착
     if (!state.flags.starterStick) {
       if (state.weapons.length === 0) {
         const starter = { uid: state.nextUid++, defId: 'STICK', enh: 0 };
@@ -422,6 +437,7 @@
     enterMap(mapId, state.player.x || 70, { silent: true, keepFacing: true });
     Audio.setMuted(!!state.settings.mute);
     autoAdvanceMain();
+    if (legacyProtect > 0) save();   // 마이그레이션 결과를 즉시 저장 (이후 새로고침에도 유지)
     return true;
   }
 
@@ -1574,9 +1590,10 @@
   function buyProtect() {
     const price = CFG.PROTECT.price;
     if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
-    state.player.gold -= price; state.items.protect = (state.items.protect || 0) + 1;
-    sfx('coin'); toast('무기 파괴 방지권을 구매했어요!'); save();
-    return { ok: true };
+    state.player.gold -= price;
+    state.items.protect_1 = (state.items.protect_1 || 0) + 1;
+    sfx('coin'); toast('★ 방지권을 구매했어요!'); save();
+    return { ok: true, ticket: 'protect_1' };
   }
   function usePotion() {
     if (P.potionCd > 0) { toast('하위 HP 물약 쿨타임 중 — ' + Math.ceil(P.potionCd) + '초 남았어요.'); sfx('deny'); return false; }
@@ -1678,8 +1695,11 @@
     return pick || keys[0];
   }
   function protectNeed(n) { return CFG.PROTECT.need(n); }
-  function protectHave() { return (state.items && state.items.protect) || 0; }
-  /* opts: { protect: boolean } — 방지권은 파괴가 일어날 때만 필요 장수를 차감한다 (성공·실패 시 미차감) */
+  /* 7차: 이 무기(별 수 weaponStar)에 적용 가능한 방지권 중 가장 낮은 등급 1장 선택 */
+  function pickProtectTicket(weaponStar) { return CFG.PROTECT.pick(state.items, weaponStar); }
+  function applicableProtectCount(weaponStar) { return CFG.PROTECT.countApplicable(state.items, weaponStar); }
+  /* opts: { protect: boolean } — 방지권은 파괴 판정이 실제로 났을 때만 "적용 가능한 가장 낮은 등급 1장"을 차감한다.
+   *  성공·실패 시에는 소모하지 않는다. 성공/실패/파괴 확률·강화석 소모·비용 공식은 6차와 동일(불변). */
   function enhanceWeapon(uid, stoneType, opts) {
     opts = opts || {};
     const w = state.weapons.find(function (x) { return x.uid === uid; });
@@ -1689,37 +1709,48 @@
     if (!stone || !CFG.STONES[stone]) return { ok: false, reason: 'stone' };
     const stoneStar = CFG.STONES[stone].stars;
     const weaponStar = CFG.weaponStars(def);
-    // 무기 별 수(m)와 강화석 별 수(n)가 정확히 같을 때만 강화 가능 (1:1 매칭)
+    // 무기 별 수(m)과 강화석 별 수(n)가 정확히 같을 때만 강화 가능 (1:1 매칭)
     if (stoneStar !== weaponStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: weaponStar };
     const n = w.enh + 1;
     const cost = enhanceCostFor(w);
     if ((state.stones[stone] || 0) < cost) return { ok: false, reason: 'stones', need: cost, stone: stone };
-    const need = protectNeed(n);
-    const useProtect = !!(opts.protect && need > 0);
-    if (useProtect && protectHave() < need) return { ok: false, reason: 'protect', need: need, have: protectHave() };
     // 내부 계산은 버림 전 정밀값 사용
     const ps = CFG.Enhance.successRate(n);
     const pd = CFG.Enhance.destroyRate(n);
     const pf = CFG.Enhance.failRate(n);
+    const canDestroy = pd > 0;                       // +6 이상에서만 파괴 판정이 있다
+    const need = CFG.PROTECT.need(n);                // +1~+5 0장 · +6 이상 1장
+    const useProtect = !!(opts.protect && canDestroy);
+    let ticketKey = null;
+    if (useProtect) {
+      ticketKey = pickProtectTicket(weaponStar);
+      if (!ticketKey) {
+        return { ok: false, reason: 'protect', need: 1, have: applicableProtectCount(weaponStar), message: '사용할 수 있는 파괴 방지권이 없습니다.' };
+      }
+    }
     state.stones[stone] -= cost;
     const roll = Math.random() * 100;
-    let result, protectUsed = 0;
-    if (roll < ps) { w.enh = n; result = 'success'; }
-    else if (roll < ps + pd) {
-      if (useProtect) {
-        // 방지권 발동: 무기를 살리고 필요 장수만 차감 (단계 유지)
-        protectUsed = need;
-        state.items.protect = Math.max(0, protectHave() - need);
+    let result, protectUsed = 0, message = '';
+    if (roll < ps) {
+      w.enh = n; result = 'success'; message = '강화에 성공했습니다!';
+    } else if (roll < ps + pd) {
+      if (useProtect && ticketKey) {
+        // 방지권 발동: 적용 가능한 방지권 정확히 1장만 소모, 무기 보존·강화 수치 유지, 실패 처리
+        state.items[ticketKey] = Math.max(0, (state.items[ticketKey] || 0) - 1);
+        protectUsed = 1;
         result = 'protected';
+        message = '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.';
       } else {
         result = 'destroy';
+        message = '무기가 파괴되었습니다.';
         state.weapons = state.weapons.filter(function (x) { return x.uid !== uid; });
         if (state.player.equippedUid === uid) state.player.equippedUid = null;
       }
-    } else { result = 'fail'; }
+    } else { result = 'fail'; message = '강화에 실패했습니다.'; }
     sfx(result === 'success' ? 'enhanceOk' : (result === 'destroy' || result === 'protected') ? 'destroy' : 'enhanceFail');
     save();
-    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll, protectNeed: need, protectUsed: protectUsed, protected: result === 'protected' };
+    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll,
+      protectKey: result === 'protected' ? ticketKey : null, protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message };
   }
   // 강화석 합성: 같은 단계 5개 → 바로 위 단계 1개
   function synthesizeStone(key) {
@@ -1979,7 +2010,18 @@
     },
     fxOwners: function () { return rt.fx.map(function (f) { return { type: f.type, owner: f.owner || null, x: Math.round(f.x), t: Math.round(f.t * 1000) / 1000, life: f.life, radius: f.radius || 0 }; }); },
     grantGold: function (n) { state.player.gold += n; save(); },
-    grantItem: function (k, n) { state.items[k] = (state.items[k] || 0) + (n == null ? 1 : n); refreshSubReady(); save(); },
+    grantItem: function (k, n) {
+      if (k === 'protect' || k === 'protectTicket') k = 'protect_1';   // 7차 구 키 호환
+      state.items[k] = (state.items[k] || 0) + (n == null ? 1 : n);
+      refreshSubReady(); save();
+    },
+    // 7차: 방지권 적용 정보 (테스트·검증용)
+    protectFor: function (uid) {
+      const w = state.weapons.find(function (x) { return x.uid === uid; });
+      if (!w) return null;
+      const stars = CFG.weaponStars(CFG.WEAPONS[w.defId]);
+      return { stars: stars, pick: CFG.PROTECT.pick(state.items, stars), count: CFG.PROTECT.countApplicable(state.items, stars), applicable: CFG.PROTECT.applicableKeys(stars) };
+    },
     grantStone: function (type, n) { state.stones[type] = (state.stones[type] || 0) + (n == null ? 1 : n); save(); },
     setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },
     setEnh: function (uid, n) { const w = state.weapons.find(function (x) { return x.uid === uid; }); if (w) { w.enh = n; save(); } },
@@ -2029,6 +2071,7 @@
     buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
     setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
     enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
+    protectNeed: protectNeed, pickProtectTicket: pickProtectTicket, applicableProtectCount: applicableProtectCount, migrateProtectItems: migrateProtectItems,
     synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,
     acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,

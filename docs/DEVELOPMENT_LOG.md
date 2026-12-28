@@ -219,7 +219,7 @@
 
 ### 수정 파일
 - `js/config.js`
-  - `GRADES`: BASIC 제거 · `COMMON ★1 / RARE ★2 / EPIC ★3 / LEGEND ★4 / MYTHIC ★5`(UNCOMMON→RARE 이름 변경 시 기존 RARE와 겹치지 않도록 위 등급을 한 칸씩 올림) · `GRADE_ORDER` · `gradeForStars()`.
+  - `GRADES`: BASIC 제거 · `COMMON ★1 / RARE ★2 / EPIC ★3 / LEGEND ★4 / ★5(5차 당시 임시 명칭)` → 7차에서 `COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5` 5단계로 재정리 · `GRADE_ORDER` · `gradeForStars()`.
   - `WEAPONS.STICK`: `grade 'COMMON', stars 1` · `PROVISIONAL.STICK_ENHANCE_STONE/COEFF`.
   - `weaponStars()` = 별 수 그대로, `canEnhanceWith()` = `it.stars === m` (1:1 매칭).
   - `PROTECT = { price: 500, need(n): +6~+8 1 · +9~+11 2 · +12~+14 3 · +15~+19 4 · +20+ 5, +1~+5 0 }` · `ITEMS.protect`(무기 파괴 방지권 · 500G · 판매 불가 `noSell`).
@@ -278,3 +278,38 @@
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `r6_meadow_no_platforms`, `r6_swamp_no_platforms`, `r6_hud_no_def`, `r6_no_stone_drop`, `r6_shard_reward`, `r6_chat_notice`, `r6_boss_p3_roll`, `r6_boss_p3_dizzy`, `r6_boss_countdown`, `r6_boss_no_recommend_ok`, `r6_death_motion`, `r6_death_bw_countdown`, `r6_revive_town`, `r6_mobile` — 직접 확인 완료.
 - `tests/test_live.py` (GitHub Pages): **45 / 45 PASS** — HTTP 200 · `?v=20261228f` 10개 · 라이브 소스 DEF 0건/platform·발판 0건/권장 레벨 0건 · 새 게임 COMMON ★1 막대기 · 옐로우 150/30 · 레드 360/45/충격파 40 · 분열체 1마리 EXP+4·분열체 점액 4G·강화석 0 · 2페이즈 블랙 3종 300/250/450 · 3페이즈 「최후의 발악 킹 슬라임」 HP 200/200·보스 바 `3페이즈 · 구르기` · 최종 격퇴 후 5:00 카운트다운 · 소통창 `📢 게스트가 “킹 슬라임” 격퇴!` · 그린 처치 강화석 직접 드랍 0 · 빛나는 녹색 1→일반 1 교환(UI 1/2/3·정제 1) · 2단계 강화 창·1:1 강화석·강화 성공 ATK 15.5 · 합성/분해 · 맨손 빈 슬롯 · dock 3 · 단축키 1·2·3·물약 20G/10%/5초 · 채팅 가드·전송 · Firebase 로컬 폴백 · 세이브 확인창·이어하기 · 콘솔 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0.
 - 라이브 커밋 `9088a96` (`main` = `gh-pages`, GitHub Pages `built`).
+
+
+## 2026-12-28 (7차) — 인벤토리 확대 · 등급 5단계 · 등급별 방지권 5종 · 독 아이콘(Z/X/C/V) · 상태 창 · Tab · `[`/`]`
+요청 원문 `work/slime_rpg_round7_req_20261228.txt` + 추가 steering(`[` 좌클릭·`]` 우클릭).
+### 수정한 파일
+- `js/config.js`: 등급 5단계(`COMMON·UNCOMMON·RARE·EPIC·LEGEND`) · 강화석 설명 등급명 통일 · `PROTECT_ORDER`/`PROTECT`(starsOf·applicable·applicableKeys·pick·countApplicable·need(n)=n<=5?0:1) · `ITEMS.protect_1~protect_5`(★~★★★★★ 방지권 · `protect_1`만 500G, 나머지 `price:null` · `noSell`).
+- `js/engine.js`: `migrateProtectItems()`(구 `protect`/`protectTicket` → `protect_1` 멱등 마이그레이션, load/save) · `buyProtect()` → `protect_1` · `enhanceWeapon()` 등급별 방지권 — 파괴 판정 시 적용 가능한 가장 낮은 등급 **정확히 1장** 소모, 성공/실패 미소모, 결과 메시지(`강화에 성공했습니다!` / `강화에 실패했습니다.` / `파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.` / 미보유 `reason:'protect'`·`사용할 수 있는 파괴 방지권이 없습니다.`), `protectKey`·`message` 반환 · `debug.protectFor` · `grantItem` 구 키 호환.
+- `js/ui.js`: 상태 창 `openStatus/buildStatus`(Lv·이름·지역·HP/EXP 바·ATK/G·장착 무기·통계) · `activePanel`/`togglePanel` + 독 클릭·`Z/X/C/V` 토글(채팅 입력·강화 연출 중 차단) · `Tab` 소통창 토글 `toggleChat()`(버튼·localStorage 공유, 모달 위 차단) · `[`(BracketLeft)·`]`(BracketRight) → `attack()`/`skill()`(채팅·모달·사망 중 차단) · `isTypingTarget` 체크박스 예외 · 인벤토리 모달 `.modal-box-inv`·방지권 5종 슬롯·툴팁(`적용 가능 무기`·`파괴 판정 시 1장`) · 강화 2단계 방지권 보유 현황 칩 5종·소모 예정·`파괴 방지권 사용` 체크박스(0장에도 조작 가능, 체크+미보유 시 강화 비활성+안내, 연출 중 disabled) · 결과 배너/토스트 문구 갱신 · 무기 상점 ★ 방지권 행.
+- `js/art.js`: `protect_1..5` 등급별 방패 아이콘(등급 색 + 별 개수 점).
+- `js/world.js`: 무기 상인 대사(★ 방지권 500G · ★★~★★★★★ 추후).
+- `index.html`: 하단 독 4종 인라인 픽셀 SVG(사람·검·가방·두루마리) + `.dock-key` Z/X/C/V + `title`/`aria-label` · 스킬 슬롯 `.skill-key` `[`/`]` + aria/title · 타이틀 안내 · `?v=20261228g`.
+- `css/style.css`: 독 정사각형 노란(`#e5b832`)·검정(`#111111`) SVG 스타일 · 1·2·3 슬롯 간격(독 위 4.2em, 모바일 132px) · 인벤토리 모달 50em/글자 확대(이름 0.86em·×N 0.78em·`.inv-slot{font-size:1em}`) · 상태 창 · 방지권 현황/칩/노트 · `.skill-key` · 모바일 독 30px·채팅 bottom 128px.
+- `README.md`, `docs/GAME_DESIGN.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/ART_GUIDE.md`: 등급·방지권·독·단축키·세이브 마이그레이션 갱신.
+- `tests/test_round7_20261228.py`(신규 66항목), 기존 9종 테스트 갱신.
+### 수정 사항
+1. **인벤토리 확대**: 모달 443px → 821px(50em) · 6열 유지 · 슬롯 65px → 124px · 이름 7.2px → 14.1px · ×N 6.7px → 12.8px. 모바일 4열·이름 9.8px·×N 9.5px, 이름/별/배지 잘림 0.
+2. **등급 5단계**: COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5. 앱 소스·UI·문서에 `MYTHIC` 0건. 막대기 COMMON ★1 유지.
+3. **등급별 파괴 방지권**: `protect_1~protect_5`(★~★★★★★ 방지권) · 적용표 `★→COMMON / ★★→UNCOMMON까지 / ★★★→RARE까지 / ★★★★→EPIC까지 / ★★★★★→LEGEND까지` · 상위 등급 하위 무기 적용 · 소모 우선순위 "적용 가능한 것 중 가장 낮은 등급 1장" · 확률·강화석 소모·비용 공식 불변. UI: 보유 5종 칩(★~★★★★★·수량)·적용 가능 최저 등급/소모 예정·`파괴 방지권 사용` 체크박스. 체크박스는 미보유·부족에도 항상 조작 가능(연출 중만 disabled), 체크+적용 가능 0장이면 강화 버튼 비활성+`사용할 수 있는 파괴 방지권이 없습니다.`+해제 안내, 해제 시 방지권 없이 강화 가능. 방지권 1장 발동 후 0장이 된 다음 화면에서도 체크 상태 유지·조작 가능·해제 후 강화 성공 확인.
+4. **가격**: ★ 방지권(`protect_1`) 1장 = 500 G 상점 판매 유지(기존 호환). ★★~★★★★★ 방지권은 상점에 추가하지 않음(`price:null`, 툴팁 `비매품 · 획득처 추후 결정`).
+5. **세이브**: 새로고침 후 수량·강화 단계 유지, `protectTicket`(루트)·`items.protect` → `protect_1` 합산 마이그레이션(재접속 중복 증가 0).
+6. **하단 독 4종**: `상태(Z)` 사람 · `무기(X)` 검 · `인벤토리(C)` 가방 · `퀘스트(V)` 두루마리 — 노란 `#e5b832` 정사각형 버튼 + 검정 픽셀 SVG, 좌측 상단 단축키 글자, 버튼엔 글자 라벨 없음. 클릭·키보드 토글(같은 키 다시 누르면 닫힘, 다른 키로 전환). 채팅 입력 중 Z/X/C/V·Tab 차단. 1·2·3 슬롯은 독 위로 간격 정돈(겹침 0). 상태 창 내용 검증(Lv.7·HP 160/160·EXP 30/720·최종 ATK 37.5·1234 G·+6 막대기 COMMON ★·메가 스매시·통계).
+7. **Tab 소통창 토글**: `preventDefault` 후 접기/펼치기, `접기/펼치기` 버튼·localStorage와 동기화. 모달 위에서는 소통창 상태 유지.
+8. **`[` / `]` 추가 요청**: `[` → 좌클릭 평타(초원 그린 90→75, slash 이펙트, attackCd), `]` → 우클릭 무기 스킬(90→60, 200%, skill 이펙트, 슬롯 시계형 쿨타임 3.4), 채팅 입력·모달·사망 중 차단. 우하단 슬롯 우측 상단 `[`/`]` 보조 표기.
+### 테스트 결과 (모두 실행·통과)
+- `verify_formulas.py` ALL PASS (공식 불변)
+- `test_round7_20261228.py` **66 / 66 PASS** — 인벤 확대(PC/모바일), 등급 5단계·MYTHIC 0건, 방지권 5종/적용/우선순위/가격, 방지권 없이 파괴, 체크+파괴 보존·1장 소모·발동 연출, 성공/실패 미소모, 상위 등급 적용·소비, 0장 체크박스/비활성/해제, 1장→0장 다음 화면, 연출 중 비활성, 새로고침/마이그레이션, 독 4종·Z/X/C/V·상태 창·채팅 차단, Tab, `[`/`]` 평타·스킬·차단, 모바일.
+- `test_full.py` **117/117** · `test_fix_20261227.py` **69/69**(체크리스트 12/12) · `test_polish_20261228.py` **69/69** · `test_stone_unarmed_20261228.py` **51/51** · `test_round5_20261228.py` **36/36** · `test_round6_20261228.py` **87/87** · `test_red_balance_20261228.py` **18/18** · `test_quickslot_potion_20261228.py` **35/35** · `test_mobile.py` **13/13**.
+- 라이브 `test_live.py`: (배포 후 기록)
+### 스크린샷 (`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인)
+`r7_inventory_enlarged.png`, `r7_inventory_enlarged_protect.png`, `r7_dock_icons.png`, `r7_dock_full.png`, `r7_status_panel.png`, `r7_grades_weapon.png`, `r7_shop_protect.png`, `r7_enhance_protect_ui.png`, `r7_protect_trigger.png`, `r7_protect_lack_checked.png`, `r7_protect_after_zero.png`, `r7_enhance_busy.png`, `r7_enhance_success.png`, `r7_enhance_destroy_no_protect.png`, `r7_chat_tab_closed.png`, `r7_bracket_attack.png`, `r7_bracket_skill.png`, `r7_mobile.png`, `r7_mobile_inventory.png`, `r7_inventory_after_reload.png`.
+### 남은 문제·확인 메모
+- ★★~★★★★★ 방지권은 상점·드랍 등 획득처가 없어(요청대로 가격·획득처 임의 추가 안 함) 실제 플레이에서는 아직 얻을 수 없음 — 테스트는 `debug.grantItem`으로 지급해 검증.
+- 기본 무기(막대기)가 COMMON ★1뿐이라 `protect_2~5`의 "하위 등급 무기 적용"은 COMMON ★1 무기로, 적용 불가 경계는 `CFG.PROTECT.applicable/pick` 단위 검증으로 확인(상위 등급 무기는 아직 미구현).
+- 모달이 열린 상태의 `Tab`은 소통창을 건드리지 않도록 처리(모달 뒤 토글 방지). 요청이 "모달에서도 토글"이면 한 줄 수정 가능.
+- 브라우저 테스트 환경에서 `[` / `]` 는 Playwright `keyboard.press('[')`/`(']')`로 실제 keydown(BracketLeft/Right) 검증.

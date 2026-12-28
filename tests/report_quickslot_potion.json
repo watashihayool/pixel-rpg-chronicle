@@ -3,19 +3,19 @@
  "total": 35,
  "results": [
   [
-   "① 하단 dock 버튼은 무기·인벤·퀘스트 3개만 (물약·강화 버튼 제거)",
+   "① 하단 dock 버튼은 상태·무기·인벤토리·퀘스트 4개 아이콘(Z/X/C/V)만 (물약·강화 버튼 제거)",
    true,
-   "['무기', '인벤', '퀘스트']"
+   "['status:Z', 'weapon:X', 'inventory:C', 'quests:V']"
   ],
   [
    "③ 중앙 하단 단축키 슬롯 3칸: 빈 정사각형 · 좌상단 숫자 1·2·3 · 아이콘/개수 숨김",
    true,
-   "[{'key': '1', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 569, 'y': 625, 'right': 611, 'bottom': 668}, {'key': '2', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 619, 'y': 625, 'right': 661, 'bottom': 668}, {'key': '3', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 669, 'y': 625, 'right': 711, 'bottom': 668}]"
+   "[{'key': '1', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 569, 'y': 615, 'right': 611, 'bottom': 657}, {'key': '2', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 619, 'y': 615, 'right': 661, 'bottom': 657}, {'key': '3', 'empty': True, 'imgDisp': 'none', 'cntDisp': 'none', 'w': 43, 'h': 43, 'x': 669, 'y': 615, 'right': 711, 'bottom': 657}]"
   ],
   [
    "③ 단축키 슬롯은 화면 중앙 하단 · dock 바로 위 (겹침 0) · 스킬 슬롯/소통창과 겹침 0",
    true,
-   "(640.0, 640.0, {'x': 569, 'y': 625, 'right': 711, 'bottom': 668, 'w': 143, 'h': 43}, {'x': 558, 'y': 679, 'right': 722, 'bottom': 713, 'w': 165, 'h': 34}, {'x': 1156, 'y': 616, 'right': 1268, 'bottom': 683, 'w': 112, 'h': 66})"
+   "(640.0, 640.0, {'x': 569, 'y': 615, 'right': 711, 'bottom': 657, 'w': 143, 'h': 43}, {'x': 550, 'y': 663, 'right': 730, 'bottom': 713, 'w': 179, 'h': 49}, {'x': 1156, 'y': 616, 'right': 1268, 'bottom': 683, 'w': 112, 'h': 66})"
   ],
   [
    "② 물약 상점: 「하위 HP 물약」 20 G · 최대 HP 10% 회복 · 쿨타임 5초 안내 · 5개 연속 구매 (20G × 5, 개수 제한 없음)",
@@ -150,12 +150,12 @@
   [
    "⑤ 모바일 단축키 3칸: 46×46 정사각형 · 숫자 1·2·3 · 아이콘 · x4/x3/x5 표시",
    true,
-   "[{'w': 46, 'h': 46, 'x': 120, 'right': 166, 'y': 677, 'bottom': 723, 'key': '1', 'count': 'x4', 'empty': False, 'item': 'potion'}, {'w': 46, 'h': 46, 'x': 172, 'right': 218, 'y': 677, 'bottom': 723, 'key': '2', 'count': 'x3', 'empty': False, 'item': 'slime_green'}, {'w': 46, 'h': 46, 'x': 224, 'right': 270, 'y': 677, 'bottom': 723, 'key': '3', 'count': 'x5', 'empty': False, 'item': 'common'}]"
+   "[{'w': 46, 'h': 46, 'x': 120, 'right': 166, 'y': 666, 'bottom': 712, 'key': '1', 'count': 'x4', 'empty': False, 'item': 'potion'}, {'w': 46, 'h': 46, 'x': 172, 'right': 218, 'y': 666, 'bottom': 712, 'key': '2', 'count': 'x3', 'empty': False, 'item': 'slime_green'}, {'w': 46, 'h': 46, 'x': 224, 'right': 270, 'y': 666, 'bottom': 712, 'key': '3', 'count': 'x5', 'empty': False, 'item': 'common'}]"
   ],
   [
    "⑤ 모바일: 단축키 3칸 ↔ 하단 dock ↔ 스킬 슬롯 ↔ 소통창(접힘) ↔ 터치 버튼 ↔ HUD 겹침 0 · 화면 안",
    true,
-   "({'x': 120, 'y': 677, 'right': 270, 'bottom': 723, 'w': 150, 'h': 46}, {'x': 119, 'y': 729, 'right': 271, 'bottom': 760, 'w': 152, 'h': 31}, {'x': 286, 'y': 658, 'right': 382, 'bottom': 718, 'w': 96, 'h': 60}, {'x': 8, 'y': 705, 'right': 110, 'bottom': 724, 'w': 102, 'h': 19})"
+   "({'x': 120, 'y': 666, 'right': 270, 'bottom': 712, 'w': 150, 'h': 46}, {'x': 127, 'y': 722, 'right': 264, 'bottom': 760, 'w': 137, 'h': 38}, {'x': 286, 'y': 658, 'right': 382, 'bottom': 718, 'w': 96, 'h': 60}, {'x': 8, 'y': 697, 'right': 110, 'bottom': 716, 'w': 102, 'h': 19})"
   ],
   [
    "⑤ 모바일 단축키 1 탭: 물약 사용 (HP +10 · 보유 4→3)",
@@ -178,5 +178,5 @@
    "([], [])"
   ]
  ],
- "time": "2026-12-28 16:58:12"
+ "time": "2026-12-28 18:36:53"
 }

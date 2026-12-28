@@ -73,7 +73,7 @@ with sync_playwright() as p:
       const push = (cond, msg) => { if (!cond) out.errs.push(msg); };
       // ① 막대기 COMMON ★1 (2026-12-28 5차: BASIC 등급 제거)
       push(CFG.WEAPONS.STICK.grade === 'COMMON' && CFG.WEAPONS.STICK.stars === 1 && CFG.WEAPONS.STICK.atk === 5, 'stick COMMON');
-      push(CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.RARE.stars === 2 && CFG.GRADES.EPIC.stars === 3 && CFG.GRADES.LEGEND.stars === 4 && CFG.GRADES.MYTHIC.stars === 5 && !CFG.GRADES.BASIC && !CFG.GRADES.UNCOMMON, 'grade stars');
+      push(CFG.GRADES.COMMON.stars === 1 && CFG.GRADES.UNCOMMON.stars === 2 && CFG.GRADES.RARE.stars === 3 && CFG.GRADES.EPIC.stars === 4 && CFG.GRADES.LEGEND.stars === 5 && Object.keys(CFG.GRADES).length === 5 && !CFG.GRADES.MYTHIC && !CFG.GRADES.BASIC, 'grade stars');
       // ⑤ 빛나는 전리품 교환 상수: 1개 → 10개
       const EX = P.SHINY_EXCHANGE;
       push(P.SHINY_EXCHANGE_INPUT === 1 && EX.shiny_green.stone === 'common' && EX.shiny_green.qty === 1 && EX.shiny_yellow.stone === 'common' && EX.shiny_yellow.qty === 2 && EX.shiny_red.stone === 'common' && EX.shiny_red.qty === 3 && EX.shiny_black.stone === 'uncommon' && EX.shiny_black.qty === 1, 'shiny exchange mapping');

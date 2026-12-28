@@ -185,7 +185,7 @@
   [
    "④분열체 전멸 → 원본 보상 1회 지급 (원본 EXP 15 + 분열체 4×4 = 총 +31 · 적색빛 점액 +1 · 분열체 점액 +4) + 15초 리스폰 타이머 시작",
    true,
-   "(31, 1, 4, 1798444983049)"
+   "(31, 1, 4, 1798450323243)"
   ],
   [
    "레드 2마리 동시 분열 시 분열체 최대 8마리",
@@ -245,7 +245,7 @@
   [
    "본체 처치 → 2페이즈: 검은 슬라임 3종 분열 (블랙그린300/블랙옐로우250/블랙레드450)",
    true,
-   "{'phase': 2, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 360, 'mode': 'idle', 'respawnAt': 0, 'x': 272, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 46, 't': 0, 'rollVx': 0, 'facing': -1, 'lastHitBy': {'uid': 'local', 'name': '게스트'}, 'bossDispawnAt': 0}"
+   "{'phase': 2, 'alive': False, 'hp': 0, 'maxHp': 1200, 'ghost': 303.89, 'mode': 'idle', 'respawnAt': 0, 'x': 272, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 46, 't': 0, 'rollVx': 0, 'facing': -1, 'lastHitBy': {'uid': 'local', 'name': '게스트'}, 'bossDispawnAt': 0}"
   ],
   [
    "② 2페이즈 보스 UI: 3종 개별 HP 바 표시 (300/300 · 250/250 · 450/450)",
@@ -280,7 +280,7 @@
   [
    "② 마지막 분열체 처치 → 2페이즈 종료 후 3페이즈 「최후의 발악 킹 슬라임」 발동 (HP 200 · 보스 바 표시)",
    true,
-   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 305, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 46, 't': 1.3, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
+   "{'phase': 3, 'alive': True, 'hp': 200, 'maxHp': 200, 'ghost': 200, 'mode': 'roll', 'respawnAt': 0, 'x': 302.4, 'yOff': 0, 'targetX': 272, 'markTotal': 0, 'landHalfW': 46, 't': 1.283, 'rollVx': -155, 'facing': -1, 'lastHitBy': None, 'bossDispawnAt': 0}"
   ],
   [
    "② 3페이즈 최후의 발악 격퇴 → 보스 바 숨김 · 5분(300초) 리스폰 타이머",
@@ -290,7 +290,7 @@
   [
    "최종 격퇴 → 100 EXP · 칠흑빛 점액 +1 · 5분(300초) 리스폰 타이머",
    true,
-   "299588"
+   "299584"
   ],
   [
    "메인 퀘스트 3 「초원의 왕」 완료 → 4 「새로운 길」 활성",
@@ -498,9 +498,9 @@
    ""
   ],
   [
-   "하단 dock 버튼: 무기/인벤/퀘스트 3개만 (물약·강화 버튼 제거)",
+   "하단 dock 버튼: 상태(Z)·무기(X)·인벤토리(C)·퀘스트(V) 4개 아이콘 (물약·강화 버튼 제거)",
    true,
-   "['무기', '인벤', '퀘스트']"
+   "['status:Z:Z', 'weapon:X:X', 'inventory:C:C', 'quests:V:V']"
   ],
   [
    "새로고침 후 타이틀 「이어하기」 활성",

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""슬라임 연대기 — 2026-12-28 5차 검증 (등급 정리 · 1:1 강화석 · 2단계 강화 창 · 방지권 · 강화 연출)
+"""슬라임 연대기 — 5차 검증 갱신판 (2026-12-28 7차 반영: 등급 5단계 · 1:1 강화석 · 2단계 강화 창 · 등급별 방지권 · 강화 연출)
 
-① 무기 등급: 기본 무기(막대기) = COMMON ★1 · BASIC 제거 · UNCOMMON→RARE 이름 정리
-   (COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5)
-② 강화석 1:1 매칭 (m === n): 일반 강화석 ★1 → COMMON 무기만 / 정제 ★2 → RARE 무기만 …
+① 무기 등급(7차): COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5 (기본 무기 막대기 = COMMON ★1)
+② 강화석 1:1 매칭 (m === n): 일반 ★1 → COMMON / 정제 ★2 → UNCOMMON / 희귀 ★3 → RARE …
    · 강화 창에서 다른 별 강화석은 비활성 + "등급 불일치" 표시 · 엔진도 m !== n 거부
 ③ 2단계 강화 창: 1단계(장착 무기 + 다른 무기 목록 → 클릭 → 강화하기) → 2단계(확률·강화석·방지권·강화하기)
    · 뒤로가기로 1단계 복귀
-④ 무기 파괴 방지권: 500G 판매(무기 상인) · 단계별 필요 장수(+6~+8 1 · +9~+11 2 · +12~+14 3 · +15~+19 4 · +20+ 5)
-   · 파괴가 일어날 때만 차감(성공·실패 시 미차감) · 부족 시 비활성 + "방지권 부족" · 엔진 거부
+④ 등급별 파괴 방지권(7차): ★ 방지권 500G 판매(무기 상인) · +6 이상 파괴 판정 1회당 적용 가능한 가장 낮은 등급 1장 소모
+   · 파괴가 일어날 때만 차감(성공·실패 시 미차감) · 0장이어도 체크박스 조작 가능 · 체크 시 강화 버튼 비활성 + 안내
 ⑤ 강화 연출: 시도(약 0.8초, 진행 중 중복 클릭 차단) → 성공/실패/파괴/파괴 방지 4가지 서로 다른 결과 연출
 ⑥ 강화석 합성(3→1)/분해(1→2) 유지 · 모바일 390×844 확인
 스크린샷: /workspace/work/slime-rpg-shots/
@@ -90,26 +89,28 @@ with sync_playwright() as p:
       can5: __SLIME__.CFG.STONE_ORDER.map(k => __SLIME__.CFG.canEnhanceWith({ stars: 5 }, k)),
       rules: __SLIME__.CFG.STONE_RULES,
       need: [5, 6, 8, 9, 11, 12, 14, 15, 19, 20, 25, 100].map(n => [n, __SLIME__.CFG.PROTECT.need(n)]),
-      protect: { name: __SLIME__.CFG.ITEMS.protect.name, price: __SLIME__.CFG.ITEMS.protect.price, kind: __SLIME__.CFG.ITEMS.protect.kind },
+      protect: { name: __SLIME__.CFG.ITEMS.protect_1.name, price: __SLIME__.CFG.ITEMS.protect_1.price, kind: __SLIME__.CFG.ITEMS.protect_1.kind },
+      protOrder: __SLIME__.CFG.PROTECT.order,
       coin: __SLIME__.CFG.PROTECT.price
     })"""))
     st_names = [cfg['stones'][k]['name'] for k in cfg['order']]
     st_stars = [cfg['stones'][k]['stars'] for k in cfg['order']]
     check('① 강화석 5종: 일반·정제·희귀·영웅·전설 / 별 1~5 (내부 키 유지)',
           st_names == ['일반 강화석', '정제 강화석', '희귀 강화석', '영웅 강화석', '전설 강화석'] and st_stars == [1, 2, 3, 4, 5], (st_names, st_stars))
-    check('① 무기 등급 표 정리: COMMON ★1 · RARE ★2 · EPIC ★3 · LEGEND ★4 · MYTHIC ★5 (BASIC·UNCOMMON 제거, 이름 중복 0)',
-          cfg['gradeOrder'] == ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC']
+    check('① 무기 등급 표(7차 5단계): COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5 (MYTHIC·BASIC 없음, 이름 중복 0)',
+          cfg['gradeOrder'] == ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND']
           and [cfg['grades'][g]['stars'] for g in cfg['gradeOrder']] == [1, 2, 3, 4, 5]
-          and [cfg['grades'][g]['name'] for g in cfg['gradeOrder']] == ['COMMON', 'RARE', 'EPIC', 'LEGEND', 'MYTHIC']
-          and 'BASIC' not in cfg['grades'] and 'UNCOMMON' not in cfg['grades'], cfg['grades'])
+          and [cfg['grades'][g]['name'] for g in cfg['gradeOrder']] == ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGEND']
+          and 'MYTHIC' not in cfg['grades'] and 'BASIC' not in cfg['grades'], cfg['grades'])
     check('① 기본 무기 막대기 = COMMON ★1 (m=1)', cfg['stick']['grade'] == 'COMMON' and cfg['stick']['stars'] == 1 and cfg['stick']['m'] == 1, cfg['stick'])
     check('② 강화석 1:1 매칭 — 막대기(COMMON ★1)는 일반 강화석(★1)만 가능', cfg['canStick'] == [True, False, False, False, False], cfg['canStick'])
-    check('② 1:1 매칭 — ★2(RARE)는 정제만 · ★3(EPIC)는 희귀만 · ★5(MYTHIC)는 전설만',
+    check('② 1:1 매칭 — ★2(UNCOMMON)는 정제만 · ★3(RARE)는 희귀만 · ★5(LEGEND)는 전설만',
           cfg['can2'] == [False, True, False, False, False] and cfg['can3'] == [False, False, True, False, False] and cfg['can5'] == [False, False, False, False, True],
           (cfg['can2'], cfg['can3'], cfg['can5']))
-    check('①④ 방지권 설정: 무기 파괴 방지권 · 500G · +6 1장 / +7 2장 / +8 3장 / +9 4장 / +10 5장 … (목표 레벨 − 5장 · +1~+5 0장)',
-          cfg['protect'] == {'name': '무기 파괴 방지권', 'price': 500, 'kind': '강화 보조'} and cfg['coin'] == 500
-          and cfg['need'] == [[5, 0], [6, 1], [8, 3], [9, 4], [11, 6], [12, 7], [14, 9], [15, 10], [19, 14], [20, 15], [25, 20], [100, 95]], cfg['need'])
+    check('①④ 방지권 설정(7차): ★ 방지권 500G · 등급별 5종(protect_1~5) · +1~+5 0장 · +6 이상 1장(파괴 1회당 1장 소모)',
+          cfg['protect'] == {'name': '★ 방지권', 'price': 500, 'kind': '강화 보조'} and cfg['coin'] == 500
+          and cfg['protOrder'] == ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5']
+          and cfg['need'] == [[5, 0], [6, 1], [8, 1], [9, 1], [11, 1], [12, 1], [14, 1], [15, 1], [19, 1], [20, 1], [25, 1], [100, 1]], cfg['need'])
     check('⑥ 합성·분해 규칙 상수 유지: 합성 3→1 · 분해 1→2', cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}, cfg['rules'])
 
     # ============================================================
@@ -126,8 +127,8 @@ with sync_playwright() as p:
     slot_box_armed = ev("(() => { const r = document.getElementById('slot-skill').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()")
     ev("__SLIME__.UI.openWeapon()"); page.wait_for_timeout(200)
     wtxt = page.inner_text('#modal-body')
-    check('① 무기 창: 막대기 등급 COMMON ★ 표기 · 등급 목록 COMMON ★ / RARE ★★ / EPIC ★★★ / LEGEND ★★★★ / MYTHIC ★★★★★',
-          '막대기' in wtxt and '등급 COMMON ★' in wtxt and 'COMMON ★ / RARE ★★ / EPIC ★★★ / LEGEND ★★★★ / MYTHIC ★★★★★' in wtxt and 'BASIC' not in wtxt and 'UNCOMMON' not in wtxt,
+    check('① 무기 창: 막대기 등급 COMMON ★ 표기 · 등급 목록 COMMON ★ / UNCOMMON ★★ / RARE ★★★ / EPIC ★★★★ / LEGEND ★★★★★',
+          '막대기' in wtxt and '등급 COMMON ★' in wtxt and 'COMMON ★ / UNCOMMON ★★ / RARE ★★★ / EPIC ★★★★ / LEGEND ★★★★★' in wtxt and 'BASIC' not in wtxt and 'MYTHIC' not in wtxt,
           wtxt.replace('\n', ' ')[:160])
     shot('r5_weapon_panel')
     page.click('#modal-body [data-act="unequip"]'); page.wait_for_timeout(150)
@@ -156,7 +157,7 @@ with sync_playwright() as p:
     # C. 인벤토리 강화석 별 표시 + 툴팁 + 방지권 슬롯 + 6열 그리드
     # ============================================================
     fresh()
-    ev("""(() => { const E = __SLIME__.Engine; ['uncommon','rare','epic','legend'].forEach(k => E.debug.grantStone(k, 3)); E.debug.grantItem('protect', 2); })()""")
+    ev("""(() => { const E = __SLIME__.Engine; ['uncommon','rare','epic','legend'].forEach(k => E.debug.grantStone(k, 3)); E.debug.grantItem('protect_1', 2); })()""")
     ev("__SLIME__.UI.openInventory()"); page.wait_for_timeout(250)
     inv = json.loads(ev("""JSON.stringify((() => {
       const out = [];
@@ -168,7 +169,7 @@ with sync_playwright() as p:
       });
       const grid = document.querySelector('.inv-grid').getBoundingClientRect();
       const cols = getComputedStyle(document.querySelector('.inv-grid')).gridTemplateColumns.split(' ').length;
-      const prot = document.querySelector('.inv-slot[data-key="protect"]');
+      const prot = document.querySelector('.inv-slot[data-key="protect_1"]');
       return { out, cols, slotW: out[0] ? out[0]['w'] : 0, gridW: Math.round(grid.width),
         prot: prot ? { qty: prot.querySelector('.inv-qty').textContent, name: prot.querySelector('.inv-name').textContent } : null };
     })())"""))
@@ -176,20 +177,20 @@ with sync_playwright() as p:
     check('인벤토리 강화석 5종 슬롯 별 표시: 일반 ★ / 정제 ★★ / 희귀 ★★★ / 영웅 ★★★★ / 전설 ★★★★★',
           len(inv['out']) == 5 and [byk[k]['stars'] for k in ['common', 'uncommon', 'rare', 'epic', 'legend']] == ['★', '★★', '★★★', '★★★★', '★★★★★'],
           [(x['key'], x['stars']) for x in inv['out']])
-    check('인벤토리 6열 그리드: 한 줄에 정확히 6칸(데스크톱) · 정사각형 슬롯 축소 · 별/이름 잘림 없음',
-          inv['cols'] == 6 and all(abs(x['w'] - x['h']) <= 1 for x in inv['out']) and inv['slotW'] <= 70
+    check('인벤토리 6열 그리드(7차 확대): 한 줄에 정확히 6칸(데스크톱) · 확대된 정사각형 슬롯(≥95px) · 별/이름 잘림 없음',
+          inv['cols'] == 6 and all(abs(x['w'] - x['h']) <= 1 for x in inv['out']) and inv['slotW'] >= 95
           and all((not x['starClip']) and (not x['nameClip']) for x in inv['out']), (inv['cols'], inv['slotW'], inv['gridW'], [(x['key'], x['starClip'], x['nameClip']) for x in inv['out']]))
-    check('④ 인벤토리 「강화 보조」 칸에 무기 파괴 방지권 ×2 표시', inv['prot'] == {'qty': '×2', 'name': '무기 파괴 방지권'}, inv['prot'])
+    check('④ 인벤토리 「강화 보조」 칸에 ★ 방지권 ×2 표시', inv['prot'] == {'qty': '×2', 'name': '★ 방지권'}, inv['prot'])
     shot('r5_inventory_6col')
     ev("document.querySelector('.inv-slot[data-key=\"epic\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
     tip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
-    check('③ 강화석 툴팁: 영웅 강화석 ★★★★ · 사용 가능 LEGEND ★★★★ 무기 전용 · 보유 · 용도',
-          page.is_visible('#item-tip') and '영웅 강화석' in tip and '★★★★' in tip and 'LEGEND ★★★★ 무기 전용' in tip and '이하' not in tip and '×3' in tip, tip.replace('\n', ' | ')[:140])
+    check('③ 강화석 툴팁: 영웅 강화석 ★★★★ · 사용 가능 EPIC ★★★★ 무기 전용 · 보유 · 용도',
+          page.is_visible('#item-tip') and '영웅 강화석' in tip and '★★★★' in tip and 'EPIC ★★★★ 무기 전용' in tip and '이하' not in tip and '×3' in tip, tip.replace('\n', ' | ')[:140])
     shot('r5_inventory_tooltip')
-    ev("document.querySelector('.inv-slot[data-key=\"protect\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
+    ev("document.querySelector('.inv-slot[data-key=\"protect_1\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(180)
     ptip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
-    check('④ 방지권 툴팁: 이름 · 가격 500 G · 필요 장수(+6 1장 · +7 2장 … 목표 레벨 − 5장) · 파괴가 일어날 때만 차감',
-          page.is_visible('#item-tip') and '무기 파괴 방지권' in ptip and '500 G' in ptip and '+6 1장' in ptip and '+7 2장' in ptip and '목표 레벨 − 5장' in ptip and '파괴가 일어날 때만 차감' in ptip and '×2' in ptip,
+    check('④ ★ 방지권 툴팁: 이름 · 500 G · 적용 가능 무기 COMMON ★1 · 파괴 판정 시 1장 (성공·실패 시 미소모) · ×2',
+          page.is_visible('#item-tip') and '★ 방지권' in ptip and '500 G' in ptip and 'COMMON ★1' in ptip and '파괴 판정 시 1장' in ptip and '성공·실패 시 미소모' in ptip and '×2' in ptip,
           ptip.replace('\n', ' | ')[:160])
     shot('r5_inventory_protect_tip')
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(120)
@@ -236,7 +237,7 @@ with sync_playwright() as p:
           stbtn['common']['on'] and (not stbtn['common']['dis']) and stbtn['common']['tag'] == '사용 가능'
           and all(stbtn[k]['dis'] and stbtn[k]['off'] and stbtn[k]['tag'] == '등급 불일치' and not stbtn[k]['on'] for k in ['uncommon', 'rare', 'epic', 'legend']),
           [(k, stbtn[k]['on'], stbtn[k]['dis'], stbtn[k]['tag']) for k in stbtn])
-    check('③ 2단계 강화석 요약: 일반 강화석 ★ ×3 / 필요 1개 · +1은 파괴 0% → 방지권 토글 없음',
+    check('③ 2단계 강화석 요약: 일반 강화석 ★ ×3 / 필요 1개 · +1은 파괴 0% → 방지권 선택 UI 없음',
           '일반 강화석 ★' in step2['line'] and '×3 / 필요 1개' in step2['line'] and step2['protect'] is None, (step2['line'], step2['protect']))
     shot('r5_enhance_step2')
     page.locator('.modal-box').screenshot(path=f'{SHOTS}/r5_enhance_step2_modal.png')
@@ -275,9 +276,9 @@ with sync_playwright() as p:
         sparkAnim: getComputedStyle(document.querySelector('.enh2-sparks i')).animationName, wAnim: getComputedStyle(w).animationName,
         banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
     shot('r5_enhance_anim_success')
-    check('⑤ 성공 연출: anim-success · 황금 섬광(fx) · 별/반짝임 파티클 · 상승 바운스 · 「강화 성공! +1」',
+    check('⑤ 성공 연출: anim-success · 황금 섬광(fx) · 별/반짝임 파티클 · 상승 바운스 · 「강화에 성공했습니다! (+1…)」',
           succ['anim'] == 'success' and 'anim-success' in succ['cls'] and succ['fxName'] == 'enhFlashGold' and succ['sparkAnim'] == 'enhSparkFly'
-          and succ['wAnim'] == 'enhBounceUp' and '강화 성공! +1' in succ['banner'] and 'ok' in succ['bannerCls'], succ['banner'])
+          and succ['wAnim'] == 'enhBounceUp' and '강화에 성공했습니다!' in succ['banner'] and 'ok' in succ['bannerCls'], succ['banner'])
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     after = st()
     w1 = [w for w in after['weapons'] if w['uid'] == uid][0]
@@ -299,21 +300,24 @@ with sync_playwright() as p:
         wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
         banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
     shot('r5_enhance_anim_fail')
-    check('⑤ 실패 연출: anim-fail · 좌우 흔들림(enhShakeSoft) · 회색 연기(enhSmokeUp) · 「강화 실패...」',
+    check('⑤ 실패 연출: anim-fail · 좌우 흔들림(enhShakeSoft) · 회색 연기(enhSmokeUp) · 「강화에 실패했습니다.」',
           faili['anim'] == 'fail' and 'anim-fail' in faili['cls'] and faili['stageAnim'] == 'enhShakeSoft' and faili['smokeAnim'] == 'enhSmokeUp'
-          and faili['wAnim'] == 'enhDimDrop' and '강화 실패...' in faili['banner'] and 'ok' not in faili['bannerCls'], faili['banner'])
+          and faili['wAnim'] == 'enhDimDrop' and '강화에 실패했습니다.' in faili['banner'] and 'ok' not in faili['bannerCls'], faili['banner'])
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     s_after_fail = st()
     check('강화 실패 결과: 단계 유지(+1) · 강화석만 소모(2→0, 필요 2개)', s_after_fail['weapons'][0]['enh'] == 1 and s_after_fail['stones']['common'] == 0, (s_after_fail['weapons'][0]['enh'], s_after_fail['stones']))
 
-    # 파괴(방지권 없음): +6→+7 · 방지권 0장 → 토글 비활성 + "방지권 부족"
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 50; s.items.protect = 0; __SLIME__.Engine.save(); })()")
+    # 파괴(방지권 없음): +6→+7 · 7차: 0장이어도 체크박스 조작 가능 · 미체크 시 강화 가능 · 미보유 안내
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 50; s.items.protect_1 = 0; __SLIME__.Engine.save(); })()")
     open_enh2(uid)
     pro = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
-      return { txt: p ? p.innerText.replace(/\\n/g, ' ') : null, lack: p ? p.classList.contains('lack') : null, dis: c ? c.disabled : null,
-        head: document.querySelector('.enh2-target').textContent, pd: document.querySelector('.enh2cell.dest') ? 1 : document.querySelectorAll('.m-enhcell')[2].innerText }; })())"""))
-    check('④ +6→+7(파괴 2.95%, 필요 2장): 방지권 토글 표시 · 0장 보유 → 비활성 + "방지권 부족"',
-          pro['txt'] is not None and '방지권' in pro['txt'] and '필요 2장 · 보유 0장' in pro['txt'] and '방지권 부족' in pro['txt'] and pro['lack'] is True and pro['dis'] is True and pro['head'] == '+6 막대기 → +7',
+      const note = document.getElementById('enh2-prot-note');
+      return { txt: p ? p.innerText.replace(/\\n/g, ' ') : null, lack: p ? p.classList.contains('lack') : null, dis: c ? c.disabled : null, checked: c ? c.checked : null,
+        note: note ? note.innerText : '', btnDis: document.getElementById('btn-do-enhance').disabled,
+        head: document.querySelector('.enh2-target').textContent }; })())"""))
+    check('④ +6→+7(파괴 2.95%, 필요 1장): 방지권 UI 표시 · 0장 보유 → 체크박스 조작 가능(disabled 아님) · 미체크 시 강화 버튼 활성 · 「사용할 수 있는 파괴 방지권이 없습니다.」',
+          pro['txt'] is not None and '파괴 방지권 사용' in pro['txt'] and '필요 1장 · 적용 가능 0장' in pro['txt'] and '사용할 수 있는 파괴 방지권이 없습니다.' in pro['note']
+          and pro['dis'] is False and pro['checked'] is False and pro['btnDis'] is False and pro['head'] == '+6 막대기 → +7',
           pro)
     shot('r5_enhance_step2_protect_lack')
     # 방지권 부족 상태에서 엔진 직접 보호 요청 → 거부
@@ -331,24 +335,25 @@ with sync_playwright() as p:
         wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
         banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
     shot('r5_enhance_anim_destroy')
-    check('⑤ 파괴 연출: anim-destroy · 강한 흔들림(enhShakeHard) · 붉은 섬광 · 파편 폭발(enhShardFly) · 「무기 파괴!」',
+    check('⑤ 파괴 연출: anim-destroy · 강한 흔들림(enhShakeHard) · 붉은 섬광 · 파편 폭발(enhShardFly) · 「무기가 파괴되었습니다…」',
           dest['anim'] == 'destroy' and dest['stageAnim'] == 'enhShakeHard' and dest['flashName'] == 'enhFlashRed' and dest['shardAnim'] == 'enhShardFly'
-          and dest['wAnim'] == 'enhBreakAway' and '무기 파괴!' in dest['banner'] and 'bad' in dest['bannerCls'], dest['banner'])
+          and dest['wAnim'] == 'enhBreakAway' and '무기가 파괴되었습니다' in dest['banner'] and 'bad' in dest['bannerCls'], dest['banner'])
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(150)
     s_dest = st()
     check('파괴 결과: 무기 소멸 · 장착 해제 · 강화석 50→41(필요 9개) · 파괴 연출 뒤 1단계로 복귀',
-          len(s_dest['weapons']) == 0 and s_dest['equipped'] is None and s_dest['stones']['common'] == 41 and s_dest['items']['protect'] == 0
+          len(s_dest['weapons']) == 0 and s_dest['equipped'] is None and s_dest['stones']['common'] == 41 and s_dest['items']['protect_1'] == 0
           and (not ev("!!document.querySelector('.enh2')")), (len(s_dest['weapons']), s_dest['stones']['common']))
     ev("Math.random = window.__origRandom || Math.random")
     if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
 
-    # 파괴 방지: +6→+7 · 방지권 2장 보유 → 토글 켜고 파괴 구간 → 보호 연출 · 방지권 1장 차감 · 무기 생존
-    ev("(() => { const s = __SLIME__.Engine.getState(); const w = __SLIME__.Engine.debug.giveStick(); s.weapons[s.weapons.length - 1].enh = 6; s.stones.common = 90; s.items.protect = 3; __SLIME__.Engine.setEquip(w.uid); __SLIME__.Engine.save(); window.__wid = w.uid; })()")
+    # 파괴 방지: +6→+7 · ★ 방지권 3장 보유 → 토글 켜고 파괴 구간 → 보호 연출 · 방지권 1장 차감 · 무기 생존
+    ev("(() => { const s = __SLIME__.Engine.getState(); const w = __SLIME__.Engine.debug.giveStick(); s.weapons[s.weapons.length - 1].enh = 6; s.stones.common = 90; s.items.protect_1 = 3; __SLIME__.Engine.setEquip(w.uid); __SLIME__.Engine.save(); window.__wid = w.uid; })()")
     uid = ev("window.__wid")
     open_enh2(uid)
     pro2 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
-      return { txt: p.innerText.replace(/\\n/g, ' '), lack: p.classList.contains('lack'), dis: c.disabled, checked: c.checked }; })())"""))
-    check('④ 방지권 3장 보유(+6→+7, 필요 2장): 토글 활성 · "필요 2장 · 보유 3장"', pro2['dis'] is False and pro2['lack'] is False and pro2['checked'] is False and '필요 2장 · 보유 3장' in pro2['txt'], pro2)
+      return { txt: p.innerText.replace(/\\n/g, ' '), lack: p.classList.contains('lack'), dis: c.disabled, checked: c.checked, pick: document.getElementById('enh2-prot-pick').innerText }; })())"""))
+    check('④ ★ 방지권 3장 보유(+6→+7, 필요 1장): 체크박스 조작 가능 · "필요 1장 · 적용 가능 3장" · 적용 가능 최저 등급 ★ 방지권 1장',
+          pro2['dis'] is False and pro2['lack'] is False and pro2['checked'] is False and '필요 1장 · 적용 가능 3장' in pro2['txt'] and '★ 방지권 1장' in pro2['pick'], pro2)
     shot('r5_enhance_protect_toggle')
     page.click('#enh-protect'); page.wait_for_timeout(160)
     toggled = ev("document.getElementById('enh-protect').checked")
@@ -363,18 +368,18 @@ with sync_playwright() as p:
         wAnim: getComputedStyle(document.querySelector('.enh2-weapon')).animationName,
         banner: document.getElementById('enh-banner').innerText, bannerCls: document.getElementById('enh-banner').className }; })())"""))
     shot('r5_enhance_anim_protected')
-    check('⑤ 파괴 방지 연출: anim-protected · 파란 방패 고리(enhShieldRing) · 푸른 빛 반짝임 · 「파괴 방지!」',
+    check('⑤ 파괴 방지 연출: anim-protected · 파란 방패 고리(enhShieldRing) · 푸른 빛 반짝임 · 「파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.」',
           prot['anim'] == 'protected' and 'anim-protected' in prot['cls'] and prot['shieldDisplay'] == 'block' and prot['shieldAnim'] == 'enhShieldRing'
-          and prot['wAnim'] == 'enhShieldPop' and '파괴 방지!' in prot['banner'] and 'protect' in prot['bannerCls'], prot['banner'])
+          and prot['wAnim'] == 'enhShieldPop' and '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.' in prot['banner'] and 'protect' in prot['bannerCls'], prot['banner'])
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     s_prot = st()
     wp = [w for w in s_prot['weapons'] if w['uid'] == uid][0]
-    check('④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · 방지권 3→1 차감(필요 2장) · 강화석 90→81 차감 · 「파괴 방지!」 배너',
-          wp['enh'] == 6 and s_prot['items']['protect'] == 1 and s_prot['stones']['common'] == 81 and '파괴 방지!' in page.inner_text('#enh-banner'),
-          (wp['enh'], s_prot['items']['protect'], s_prot['stones']['common']))
+    check('④ 파괴 방지 결과: 무기 생존(단계 유지 +6) · ★ 방지권 1장만 차감(3→2) · 강화석 90→81 차감 · 발동 배너 유지',
+          wp['enh'] == 6 and s_prot['items']['protect_1'] == 2 and s_prot['stones']['common'] == 81 and '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.' in page.inner_text('#enh-banner'),
+          (wp['enh'], s_prot['items']['protect_1'], s_prot['stones']['common']))
 
-    # 성공·실패 시에는 방지권 미차감 (토글 켠 상태) — 1장 남아 부족하므로 2장 더 지급해 토글 가능 상태로
-    ev("__SLIME__.Engine.debug.grantItem('protect', 2)")
+    # 성공·실패 시에는 방지권 미차감 (토글 켠 상태) — 2장 더 지급해 총 4장 상태로
+    ev("__SLIME__.Engine.debug.grantItem('protect_1', 2)")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
     page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
     page.click('#enh-protect'); page.wait_for_timeout(140)
@@ -384,27 +389,25 @@ with sync_playwright() as p:
     ev("Math.random = () => 0.9999")
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
     s_p2 = st()
-    check('④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 방지권 3장 유지 · 실패 뒤에도 3장 유지',
-          s_p1['weapons'] and [w for w in s_p1['weapons'] if w['uid'] == uid][0]['enh'] == 7 and s_p1['items']['protect'] == 3 and s_p2['items']['protect'] == 3,
-          (s_p1['items']['protect'], s_p2['items']['protect']))
+    check('④ 성공·실패 시 방지권 미차감: 성공(+6→+7) 뒤 ★ 방지권 4장 유지 · 실패 뒤에도 4장 유지',
+          s_p1['weapons'] and [w for w in s_p1['weapons'] if w['uid'] == uid][0]['enh'] == 7 and s_p1['items']['protect_1'] == 4 and s_p2['items']['protect_1'] == 4,
+          (s_p1['items']['protect_1'], s_p2['items']['protect_1']))
 
-    # +11(필요 2장)에서 1장 보유 → 토글 비활성 "방지권 부족" · 2장 지급 → 활성 → 보호 시 2장 차감
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[s.weapons.length - 1].enh = 10; s.stones.common = 200; s.items.protect = 5; __SLIME__.Engine.save(); })()")
+    # +11(목표)에서도 7차 규칙: 필요 1장 · ★ 방지권 1장 보유 → 체크 후 파괴 판정 시 1장 소모 · 단계 유지(+10) · 강화석 200→180(필요 20)
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[s.weapons.length - 1].enh = 10; s.stones.common = 200; s.items.protect_1 = 1; __SLIME__.Engine.save(); })()")
     open_enh2(uid)
     p11 = json.loads(ev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const c = document.getElementById('enh-protect');
       return { txt: p.innerText.replace(/\\n/g, ' '), dis: c.disabled, head: document.querySelector('.enh2-target').textContent }; })())"""))
-    check('④ +10→+11(필요 6장) 방지권 5장: 비활성 + "방지권 부족" 표시', p11['dis'] is True and '필요 6장 · 보유 5장' in p11['txt'] and '방지권 부족' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
-    ev("__SLIME__.Engine.debug.grantItem('protect', 1)")
-    ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
-    page.click(f'[data-pick="{uid}"]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(180)
+    check('④ +10→+11(파괴 5.47%) 방지권 1장: 7차 규칙은 단계와 무관하게 필요 1장 · 조작 가능 · 「필요 1장 · 적용 가능 1장」',
+          p11['dis'] is False and '필요 1장 · 적용 가능 1장' in p11['txt'] and p11['head'] == '+10 막대기 → +11', p11)
     page.click('#enh-protect'); page.wait_for_timeout(140)
     ev("(() => { const E = __SLIME__.CFG.Enhance; const ps = E.successRate(11), pd = E.destroyRate(11); Math.random = () => (ps + pd*0.5)/100; })()")
     page.click('#btn-do-enhance'); page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(100)
     s11 = st()
     w11 = [w for w in s11['weapons'] if w['uid'] == uid]
-    check('④ +11 파괴 방지: 방지권 6장 차감(6→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)',
-          len(w11) == 1 and w11[0]['enh'] == 10 and s11['items']['protect'] == 0 and s11['stones']['common'] == 180,
-          (len(w11), w11[0]['enh'] if w11 else None, s11['items']['protect'], s11['stones']['common']))
+    check('④ +11 파괴 방지: ★ 방지권 1장 차감(1→0) · 무기 단계 유지(+10) · 강화석 200→180(필요 20)',
+          len(w11) == 1 and w11[0]['enh'] == 10 and s11['items']['protect_1'] == 0 and s11['stones']['common'] == 180,
+          (len(w11), w11[0]['enh'] if w11 else None, s11['items']['protect_1'], s11['stones']['common']))
     ev("Math.random = window.__origRandom || Math.random")
     if page.is_visible('#modal'): ev("__SLIME__.UI.closeModal()")
 
@@ -459,7 +462,7 @@ with sync_playwright() as p:
     fresh(mp, mev)
 
     # 모바일 인벤토리 4열
-    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; s.items.protect = 2; __SLIME__.Engine.save(); __SLIME__.UI.openInventory(); })()")
+    mev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 6, uncommon: 5, rare: 3, epic: 2, legend: 1 }; s.items.protect_1 = 2; __SLIME__.Engine.save(); __SLIME__.UI.openInventory(); })()")
     mp.wait_for_timeout(250)
     m_inv = json.loads(mev("""JSON.stringify((() => {
       const cols = getComputedStyle(document.querySelector('.inv-grid')).gridTemplateColumns.split(' ').length;
@@ -472,7 +475,7 @@ with sync_playwright() as p:
     check('모바일 인벤토리: 4열 그리드 · 강화석 5종 별 표시 · 잘림/넘침 0 · 방지권 슬롯 표시',
           m_inv['cols'] == 4 and len(m_inv['out']) == 5 and [x['stars'] for x in m_inv['out']] == ['★', '★★', '★★★', '★★★★', '★★★★★']
           and all((not x['starClip']) and (not x['nameClip']) and x['inView'] for x in m_inv['out']) and not m_inv['overflowX']
-          and mp.locator('.inv-slot[data-key="protect"]').count() == 1, (m_inv['cols'], [(x['key'], x['starClip'], x['nameClip']) for x in m_inv['out']]))
+          and mp.locator('.inv-slot[data-key="protect_1"]').count() == 1, (m_inv['cols'], [(x['key'], x['starClip'], x['nameClip']) for x in m_inv['out']]))
     mev("__SLIME__.UI.closeModal()"); mp.wait_for_timeout(120)
 
     # 모바일 2단계 강화 창
@@ -496,12 +499,12 @@ with sync_playwright() as p:
           and not m_s2['overflowX'] and m_s2['btnIn'], (m_s2['stones'], m_s2['overflowX'], m_s2['btnIn']))
 
     # 모바일 방어권 토글 (+6 강화)
-    mev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 60; s.items.protect = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
+    mev("(() => { const s = __SLIME__.Engine.getState(); s.weapons[0].enh = 6; s.stones.common = 60; s.items.protect_1 = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('enhance'); })()")
     mp.wait_for_timeout(160); mp.click('[data-pick]'); mp.wait_for_timeout(100); mp.click('#btn-pick-go'); mp.wait_for_timeout(200)
     mp.screenshot(path=f'{SHOTS}/r5_mobile_enhance_protect.png')
     m_prot = json.loads(mev("""JSON.stringify((() => { const p = document.getElementById('enh2-protect'); const r = p.getBoundingClientRect(); const box = document.querySelector('.modal-box').getBoundingClientRect();
       return { txt: p.innerText.replace(/\\n/g, ' '), inBox: r.left >= box.left - 1 && r.right <= box.right + 1, clipped: p.scrollWidth > p.clientWidth + 1, overflowX: document.getElementById('modal-body').scrollWidth > document.getElementById('modal-body').clientWidth + 1 }; })())"""))
-    check('모바일 방지권 토글: 필요 2장 · 보유 2장 표시 · 잘림/넘침 0', '필요 2장 · 보유 2장' in m_prot['txt'] and m_prot['inBox'] and not m_prot['clipped'] and not m_prot['overflowX'], m_prot)
+    check('모바일 방지권 토글: 필요 1장 · 적용 가능 2장 표시 · 잘림/넘침 0', '필요 1장 · 적용 가능 2장' in m_prot['txt'] and m_prot['inBox'] and not m_prot['clipped'] and not m_prot['overflowX'], m_prot)
 
     check('모바일 콘솔 에러 0 · 실패 요청 0', len(merrs) == 0 and len(mfails) == 0, (merrs[:3], mfails[:3]))
     mctx.close()

@@ -1108,15 +1108,30 @@
       px(6, 2, 4, 2, c); px(4, 4, 8, 2, c); px(3, 6, 10, 4, c); px(5, 10, 6, 2, c); px(7, 12, 2, 1, c);
       px(6, 3, 2, 2, '#ffffff'); px(4, 6, 2, 2, '#ffffff'); px(9, 8, 3, 2, '#2a2030'); px(8, 4, 1, 6, '#ffffff');
       px(11, 6, 1, 3, 'rgba(255,255,255,0.35)');
-    } else if (key === 'protect') {
-      // 무기 파괴 방지권 — 파란 방패 + 황금 테두리 + 별 문장
+    } else if (key.indexOf('protect_') === 0 || key === 'protect') {
+      // 등급별 파괴 방지권 (2026-12-28 7차) — 방패 + 황금 테두리 + 등급 색 · 별 문장
+      const pk = key === 'protect' ? 'protect_1' : key;
+      const pc = {
+        protect_1: { main: '#9fb6c8', dark: '#6f879a', hi: '#e4eef6' },
+        protect_2: { main: '#6fd45a', dark: '#3fa23a', hi: '#c4f6b8' },
+        protect_3: { main: '#4f9fe8', dark: '#2f6fc0', hi: '#9fd4ff' },
+        protect_4: { main: '#b06cf0', dark: '#7a3fc0', hi: '#dcc0ff' },
+        protect_5: { main: '#ffb02e', dark: '#c97a10', hi: '#fff2a8' },
+      }[pk] || { main: '#9fb6c8', dark: '#6f879a', hi: '#e4eef6' };
       px(6, 1, 4, 1, OL); px(4, 2, 8, 1, OL);
       px(2, 3, 12, 2, OL); px(2, 5, 12, 6, OL); px(3, 11, 10, 2, OL); px(5, 13, 6, 2, OL); px(7, 15, 2, 1, OL);
       px(4, 4, 8, 1, '#ffd23f'); px(3, 5, 10, 4, '#ffd23f');
       px(4, 9, 8, 2, '#ffd23f'); px(5, 11, 6, 2, '#ffd23f'); px(6, 13, 4, 1, '#ffd23f');
-      px(4, 5, 8, 4, '#4f8fd8'); px(5, 9, 6, 2, '#3f78c0'); px(6, 11, 4, 2, '#3f78c0');
-      px(4, 5, 2, 2, '#9fd4ff'); px(5, 6, 1, 1, '#ffffff');
-      px(7, 5, 2, 2, '#ffffff'); px(6, 7, 4, 1, '#ffffff'); px(7, 8, 2, 2, '#ffe066'); px(7, 9, 2, 2, '#ffe066');
+      px(4, 5, 8, 4, pc.main); px(5, 9, 6, 2, pc.dark); px(6, 11, 4, 2, pc.dark);
+      px(4, 5, 2, 2, pc.hi); px(5, 6, 1, 1, '#ffffff');
+      px(7, 5, 2, 2, '#ffffff'); px(6, 7, 4, 1, '#ffffff'); px(7, 8, 2, 2, '#fff2a8'); px(7, 9, 2, 2, '#fff2a8');
+      // 등급 별 개수만큼 아래쪽에 작은 점 표시 (1~5개)
+      const pn = CFG.PROTECT ? CFG.PROTECT.starsOf(pk) : 1;
+      const total = pn;
+      for (let i = 0; i < total; i++) {
+        const sx = 7 - Math.floor((total - 1) / 2) + i;
+        px(sx, 12, 1, 1, '#ffffff');
+      }
     } else if (key === 'gift') {
       px(2, 5, 12, 2, OL); px(2, 7, 12, 8, OL); px(3, 6, 10, 6, '#c94f3d'); px(3, 8, 10, 5, '#c94f3d');
       px(7, 8, 2, 5, '#ffd23f'); px(3, 7, 10, 1, '#e8715c'); px(6, 3, 4, 3, OL); px(7, 4, 2, 2, '#ffd23f');

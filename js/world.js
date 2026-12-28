@@ -10,7 +10,7 @@
 
   /* NPC 6명 (기획서 9절) */
   const NPCS = {
-    weapon_merchant: { id: 'weapon_merchant', name: '무기 상인', role: 'shop', x: 118, look: 'weapon', lines: ['COMMON ★1 막대기와 무기 파괴 방지권(500G)을 판매하고 있어요! 재고는 무제한이에요.', '막대기는 기본 공격력이 +5 올라가고, 방지권은 +6 이상 강화에서 무기가 파괴되는 걸 막아 줘요.'] },
+    weapon_merchant: { id: 'weapon_merchant', name: '무기 상인', role: 'shop', x: 118, look: 'weapon', lines: ['COMMON ★1 막대기와 ★ 방지권(파괴 방지권 · 500G)을 판매하고 있어요! 재고는 무제한이에요.', '막대기는 기본 공격력이 +5 올라가고, ★ 방지권은 COMMON 무기가 파괴될 때 1장으로 막아 줘요. ★★~★★★★★ 방지권은 추후에 만나요!'] },
     blacksmith:      { id: 'blacksmith', name: '대장장이', role: 'smith', x: 246, look: 'smith', lines: ['무기 강화는 단계 제한이 없어! +10, +20, +100까지 계속 올라가.', '빛나는 전리품 1개만 가져오면 강화석으로 바꿔 줄게 — 녹색은 일반 1개, 황색은 일반 2개, 적색은 일반 3개, 칠흑은 정제 1개야!'] },
     loot_merchant:   { id: 'loot_merchant', name: '전리품 상인', role: 'loot', x: 382, look: 'loot', lines: ['점액은 내가 다 사줄게. 빛나는 전리품은 값이 10배야!', '칠흑빛 점액은 소중하니까 최소 1개는 남겨 둘게.'] },
     potion_merchant: { id: 'potion_merchant', name: '물약 상인', role: 'potion', x: 516, look: 'potion', lines: ['하위 HP 물약은 최대 HP의 10%를 회복해 줘요. 쿨타임은 5초!', '물약은 20골드! 필요한 만큼 얼마든 챙겨 가세요.'] },

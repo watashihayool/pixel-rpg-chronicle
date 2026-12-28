@@ -23,7 +23,7 @@
 ```
 state = {
   player: { lv, exp, hp, gold, potions, map, x, facing, equippedUid },
-  items: { slime_*, shiny_* }, stones: { common..legend },
+  items: { slime_*, shiny_*, protect_1..protect_5 }, stones: { common..legend },
   weapons: [ { uid, defId:'STICK', enh, stats? } ], nextUid,
   monsters: { id: { type, map, alive, hp, respawnAt, rewarded?, dispawned?, dispawnAt?, shards?:[{alive,hp}] } },
   king: { phase, alive, hp, respawnAt },
@@ -38,7 +38,9 @@ state = {
 - 리스폰은 `respawnAt`(epoch ms)을 `Date.now()`와 비교해 어떤 맵에 있든(패널 열림으로 일시정지 중에도) 진행됩니다. 단, 몬스터 AI·투사체·플레이어 물리는 현재 맵이면서 일시정지가 아닐 때만 갱신.
 - 맵 진입 `enterMap(mapId, x, opts)`: 플레이어 배치, 해당 맵 몬스터의 일시 상태 초기화(생존 개체는 home으로, 살아 있는 분열체는 home 주변), 투사체/fx 정리, `portalLock=now+700`, 방문 퀘스트 갱신, BGM 전환, 카메라 스냅.
 - 세이브: `localStorage['slime_rpg_save_v1']`, 4초마다 + 처치/구매/강화/퀘스트/맵 이동/사망 시 즉시 저장, `visibilitychange`·`beforeunload`에서 저장. 타이틀 「세이브 초기화」는 2회 클릭 확인 후 키 삭제.
-- **세이브 보호(2026-12-27)**: `UI.startNewGame()`은 `Engine.hasSave()`이면 바로 시작하지 않고 확인 모달(`#confirm-new-yes`/`#confirm-new-cancel`)을 띄운다. 「새로 시작」 → `doNewGame()` → `Engine.newGame()`, 「취소」/Esc/배경 클릭 → `closeModal()`로 기존 세이브 유지. `newGame()`은 BASIC 막대기(`{uid: nextUid++, defId:'STICK', enh:0}`)를 지급하고 `player.equippedUid`에 장착, `flags.starterStick=true`. `loadGame()`은 `flags.starterStick`이 없는 예전 세이브에서 무기가 하나도 없으면 막대기를 1개 지급·장착한다.
+- **7차 세이브 마이그레이션**: `Engine.migrateProtectItems(st)`가 `items.protect` · `items.protectTicket` · 루트 `protectTicket`을 `items.protect_1`(★ 방지권)로 합산하고 원래 키를 삭제합니다(로드·저장 시 호출, 멱등). `loadGame()`이 마이그레이션 시 즉시 저장.
+- **7차 UI 구조**: `UI.activePanel`(status/weapon/inventory/quests)로 독 패널 토글 · `openModal/closeModal`에서 `.modal-box` 클래스 초기화 후 `openInventory()`가 `.modal-box-inv`(50em) 적용 · `buildStatus()`(Lv·이름·HP/EXP·스탯·장착 무기·통계) · `buildEnhanceStep2()`의 `.enh2-protect-box`(보유 5종 칩 + `#enh-protect` 체크박스 — 0장에도 조작 가능, busy 중만 disabled) · `buildInventory()` 강화 보조 슬롯 `protect_1..5`.
+- **세이브 보호(2026-12-27)**: `UI.startNewGame()`은 `Engine.hasSave()`이면 바로 시작하지 않고 확인 모달(`#confirm-new-yes`/`#confirm-new-cancel`)을 띄운다. 「새로 시작」 → `doNewGame()` → `Engine.newGame()`, 「취소」/Esc/배경 클릭 → `closeModal()`로 기존 세이브 유지. `newGame()`은 COMMON ★1 막대기(`{uid: nextUid++, defId:'STICK', enh:0}`)를 지급하고 `player.equippedUid`에 장착, `flags.starterStick=true`. `loadGame()`은 `flags.starterStick`이 없는 예전 세이브에서 무기가 하나도 없으면 막대기를 1개 지급·장착한다.
 - **메인 퀘스트 순서/자동 진행**: `isMainGoalMet(idx)`(0=true, 1=`flags.visited`에 meadow/swamp/nest 모두, 2=`flags.kingSlain` 또는 `stats.killed.king>0`, 3=`flags.pathOpen`) · `completeMain(idx)`는 `idx === quests.main`이고 목표가 충족됐을 때만 완료 처리 · `autoAdvanceMain()`은 이미 완료된 인덱스를 건너뛰고 목표가 충족된 다음 퀘스트를 연속 완료(재진입 방지 `mainAdvancing`). `enterMap()`(방문 기록 후), `kingDefeated()`, `checkSealedGate()`, `loadGame()`에서 호출. 순서를 건너뛴 예전 세이브는 로드 시 `mainDone` 앞부분부터 `main`을 재계산하고 자동 진행으로 메운다.
 - **분열 보상 지연**: `killMonster()`는 `def.split`이면 `r.rewarded=false`로 두고 분열체만 생성. `killShard()`는 마지막 분열체가 쓰러질 때 `grantKillRewards(r)`를 1회 실행(EXP·일반 점액·5% 빛나는 판정·처치 통계·퀘스트 카운트)한 뒤 원본 `respawnAt`을 설정(블랙 레드는 `checkBossDefeat()`). `rewarded`는 세이브에 포함되므로 분열 도중 새로고침해도 보상이 중복/누락되지 않는다.
 
@@ -57,7 +59,7 @@ state = {
 - 킹: 위 상태 기계. 착지/충격파 중복 방지 플래그 `hitDirect/hitShock`.
 
 ## 입력 흐름
-- 키보드 `keydown/keyup`(ui.js): A/D/←/→ → `rt.input`, Space → `rt.jumpReq`(점프 중 재입력 무시), 1 → `usePotion`, Esc → 모달 닫기.
+- 키보드 `keydown/keyup`(ui.js): A/D/←/→ → `rt.input`, Space → `rt.jumpReq`(점프 중 재입력 무시), 1·2·3 → `useQuickSlot`, Esc → 모달 닫기. 7차: `Z/X/C/V` → `togglePanel(status/weapon/inventory/quests)`(채팅 입력·강화 연출 중 차단) · `Tab` → `preventDefault` + `toggleChat()`(채팅 입력 중·모달 위 차단) · `[`(BracketLeft) → `Engine.attack()`+`attackHeld`, `]`(BracketRight) → 맨손 아니면 `Engine.skill()`(채팅·모달·사망 중 차단). `isTypingTarget`은 텍스트 입력만(체크박스 등 제외).
 - 캔버스 `pointerdown`: 우클릭(`button===2`) → `skill()` + `contextmenu` 차단. 좌클릭: 마을에서는 NPC 판정 `npcAtWorld(worldX,worldY)` 또는 `rt.nearbyNpc` → 대화창, 그 외 맵에서는 `attack()` + `attackHeld=true`(루프에서 반복).
 - 터치 버튼(`#touch-left/right`): PointerEvent `pointerdown/up/leave/cancel`으로 hold/tap 바인딩.
 
