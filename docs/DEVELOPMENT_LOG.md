@@ -146,3 +146,4 @@
 - `verify_formulas.py` ALL PASS · `test_fix_20261227.py` 68/68 · `test_full.py` 116/116 · `test_mobile.py` 13/13 · `test_polish_20261228.py` 69/69
 - `test_stone_unarmed_20261228.py` **44/44 PASS** — 맨손 빈 슬롯(우클릭·슬롯 클릭·모바일 스킬 버튼 무발동) / 재장착 복구 / 인벤토리 별 5종 / 정제 ★2로 막대기(★1) 실제 강화 성공(+1, ATK 15→15.5) / m>n 비활성·거부 / 합성 5→1·분해 1→2·왕복 무이득 / 모바일 390×844 잘림·겹침 0.
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `stone_unarmed_slot*.png`, `stone_inventory_stars.png`, `stone_inventory_tooltip.png`, `stone_enhance_select*.png`, `stone_enhance_m_gt_n_blocked.png`, `stone_combine_*.png`, `mobile_stone_*.png`.
+- `tests/test_live.py` (GitHub Pages): **34 / 34 PASS** — HTTP 200 · `?v=20261228b` 10개 · 강화 UI 강화석 5종 별 표시 · 막대기(★1)+정제(★2) 실제 강화 성공(+1 · ATK 15→15.5) · 합성 5→1 · 분해 1→2 · 맨손 빈 스킬 슬롯 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `886e06f`.
