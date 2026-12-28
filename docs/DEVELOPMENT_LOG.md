@@ -305,7 +305,7 @@
 - `verify_formulas.py` ALL PASS (공식 불변)
 - `test_round7_20261228.py` **66 / 66 PASS** — 인벤 확대(PC/모바일), 등급 5단계·MYTHIC 0건, 방지권 5종/적용/우선순위/가격, 방지권 없이 파괴, 체크+파괴 보존·1장 소모·발동 연출, 성공/실패 미소모, 상위 등급 적용·소비, 0장 체크박스/비활성/해제, 1장→0장 다음 화면, 연출 중 비활성, 새로고침/마이그레이션, 독 4종·Z/X/C/V·상태 창·채팅 차단, Tab, `[`/`]` 평타·스킬·차단, 모바일.
 - `test_full.py` **117/117** · `test_fix_20261227.py` **69/69**(체크리스트 12/12) · `test_polish_20261228.py` **69/69** · `test_stone_unarmed_20261228.py` **51/51** · `test_round5_20261228.py` **36/36** · `test_round6_20261228.py` **87/87** · `test_red_balance_20261228.py` **18/18** · `test_quickslot_potion_20261228.py` **35/35** · `test_mobile.py` **13/13**.
-- 라이브 `test_live.py`: (배포 후 기록)
+- 라이브 `test_live.py` (GitHub Pages): **51 / 51 PASS** — HTTP 200 · `?v=20261228g` 10개 · MYTHIC 0건 · 등급 5단계·방지권 5종(★만 500G) · 독 4종 정사각형 노란 아이콘(Z/X/C/V) · Z 상태 창 토글 · Tab 소통창 토글 · `[`/`]` 평타·스킬 발동 · 슬롯 `[`/`]` 보조 표기 · 2단계 강화 성공 `강화에 성공했습니다!` · 콘솔 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0. 최종 커밋 `fe49455` (`main`·`gh-pages` 동기화, Pages `built`).
 ### 스크린샷 (`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인)
 `r7_inventory_enlarged.png`, `r7_inventory_enlarged_protect.png`, `r7_dock_icons.png`, `r7_dock_full.png`, `r7_status_panel.png`, `r7_grades_weapon.png`, `r7_shop_protect.png`, `r7_enhance_protect_ui.png`, `r7_protect_trigger.png`, `r7_protect_lack_checked.png`, `r7_protect_after_zero.png`, `r7_enhance_busy.png`, `r7_enhance_success.png`, `r7_enhance_destroy_no_protect.png`, `r7_chat_tab_closed.png`, `r7_bracket_attack.png`, `r7_bracket_skill.png`, `r7_mobile.png`, `r7_mobile_inventory.png`, `r7_inventory_after_reload.png`.
 ### 남은 문제·확인 메모
