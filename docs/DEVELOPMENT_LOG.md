@@ -364,7 +364,7 @@
 ### 테스트 결과 (모두 PASS)
 - `verify_formulas.py` ALL PASS · `test_round11_bron_ui_20261228.py` **45/45** · `test_round9_spec_20261228.py` **113/113** · `test_round5_20261228.py` 36/36 · `test_round6_20261228.py` 88/88 · `test_round7_20261228.py` 66/66 · `test_round8_20261228.py` 25/25 · `test_red_balance_20261228.py` 17/17 · `test_quickslot_potion_20261228.py` 35/35 · `test_polish_20261228.py` 69/69 · `test_fix_20261227.py` 69/69 · `test_full.py` 118/118 · `test_stone_unarmed_20261228.py` 57/57 · `test_mobile.py` 13/13
 - 스크린샷(`/workspace/work/slime-rpg-shots/`, `read_file` 직접 확인): `r11_bron_enhance_tab.png`, `r11_bron_enhance_select.png`, `r11_bron_step2_effect.png`, `r11_bron_stone_tab.png`, `r11_bron_exchange_fold.png`, `r11_bron_exchange_open.png`, `r11_bron_synth_4slot.png`, `r11_bron_synth_result.png`, 모바일 `r11_mobile_*.png`
-- 라이브 `test_live.py` (GitHub Pages, 커밋 `4a8a6c8` · `?v=20261228l`): **51 / 51 PASS** — HTTP 200 · 콘솔 에러 0 · 실패 요청 0.
+- 라이브 `test_live.py` (GitHub Pages, 최종 커밋 `80e9015` · `?v=20261228l`): **51 / 51 PASS** — HTTP 200 · 콘솔 에러 0 · 실패 요청 0. 추가 항목 라이브 스팟 확인: STICK_SKILL.cooldown 3 · engine.js `const dashRange = 210`/`dashRange * 0.7` · 개수 팝업 `-100(d) -10(d) +10 +100 Max` · +10 → 11 · +100 → 13 클램프 · -100 → 1 클램프.
 ### 추가 반영 (같은 날 꼬룸 문서 12월 > 28일 탭 추가 요청 · 같은 `?v=20261228l`)
 - **막대기 무기 스킬(메가 스매시) 쿨타임 3.5초 → 3초**: `js/config.js` `PROVISIONAL.STICK_SKILL.cooldown: 3` · `js/ui.js` `skMax` 기본값 3 · 무기 패널/툴팁 문구는 `sk.cooldown`을 그대로 사용(`쿨다운 3초`).
 - **레드 슬라임 돌진 사용 트리거**: `js/engine.js` charge 분기에 `const dashRange = 210; const dashTrigger = dashRange * 0.7;` 를 정의하고 돌진(pattern 0)은 `adx <= dashTrigger`(147px)일 때만 시작. 점프→충격파(pattern 1)는 기존 `adx < dashRange`. 같은 `charge` 분기를 쓰는 블랙 레드도 함께 적용.
