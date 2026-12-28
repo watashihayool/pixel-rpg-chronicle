@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228a'
+VER = '?v=20261228b'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228a · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228b · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     # ---------- 새 게임 ----------
     page.click('#btn-new'); page.wait_for_timeout(900)
     s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
@@ -118,6 +118,28 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SHOTS}/live_08_enhance.png')
     check('⑫ 라이브: 강화 UI에 내부 문구 0건 · 플레이어 정보(성공/파괴 확률·필요 강화석)만 표시',
           all(w not in enh_txt for w in ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(']) and '성공 확률' in enh_txt and '파괴 확률' in enh_txt and '필요 강화석' in enh_txt, enh_txt.replace('\n', ' ')[:90])
+    # ---------- 2026-12-28 2차: 강화석 5종 별·선택 · 합성/분해 · 복습 ----------
+    stones_txt = page.evaluate("""(() => { const rows = [...document.querySelectorAll('.enh-stone')].map(b => b.querySelector('.es-name').textContent + ' ' + b.querySelector('.es-stars').textContent); return rows.join(' | '); })()""")
+    check('① 라이브: 강화 UI 강화석 5종 목록 + 별 표시(★~★★★★★)', all(s in stones_txt for s in ['일반 강화석 ★', '정제 강화석 ★★', '희귀 강화석 ★★★', '영웅 강화석 ★★★★', '전설 강화석 ★★★★★']), stones_txt)
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 3, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); window.__oR = Math.random; Math.random = () => 0.0; })")
+    page.evaluate("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(200)
+    page.click('#btn-do-enhance'); page.wait_for_timeout(250)
+    st_u = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    page.evaluate("Math.random = window.__oR")
+    check('① 라이브: 일반(★1) 막대기 + 정제(★2) 강화석 실제 강화 성공 (+1 · 정제 3→2 · ATK 15→15.5)', st_u['weapons'][0]['enh'] == 1 and st_u['stones']['uncommon'] == 2 and abs(st_u['stats']['finalAtk'] - 15.5) < 1e-9, (st_u['weapons'][0]['enh'], st_u['stones'], st_u['stats']['finalAtk']))
+    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(200)
+    synth_txt = page.inner_text('#modal-body')
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 5, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()"); page.wait_for_timeout(200)
+    page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(200)
+    st_s = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    page.click('#modal-body [data-decomp="uncommon"]'); page.wait_for_timeout(200)
+    st_d = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
+    check('① 라이브: 강화석 합성(일반 5→정제 1) · 분해(정제 1→일반 2, 5개 아님) 동작', '합성 5개→1개' in synth_txt and '분해 1개→2개' in synth_txt and st_s['stones']['common'] == 0 and st_s['stones']['uncommon'] == 1 and st_d['stones']['common'] == 2 and st_d['stones']['uncommon'] == 0, (st_s['stones'], st_d['stones']))
+    page.evaluate("__SLIME__.UI.closeModal(); __SLIME__.Engine.setEquip(null)"); page.wait_for_timeout(200)
+    un_live = page.evaluate("(() => { const b = document.getElementById('slot-skill'); return { empty: b.classList.contains('empty'), img: getComputedStyle(b.querySelector('.skill-img')).display, cd: (__SLIME__.Engine.P.skillCd = 0, __SLIME__.Engine.skill()) }; })()")
+    page.screenshot(path=f'{SHOTS}/live_10_unarmed_slot.png')
+    check('① 라이브: 맨손 → 무기 스킬 슬롯 빈칸 프레임(아이콘 숨김) · 스킬 미발동', un_live['empty'] is True and un_live['img'] == 'none' and un_live['cd'] is False, un_live)
+    page.evaluate("(() => { const uid = __SLIME__.Engine.getState().weapons[0].uid; __SLIME__.Engine.setEquip(uid); })()"); page.wait_for_timeout(180)
     page.evaluate("__SLIME__.UI.closeModal()")
     # ---------- 소통창 ----------
     page.click('#chat-input'); page.wait_for_timeout(80)

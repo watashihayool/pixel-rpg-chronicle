@@ -16,6 +16,7 @@
   let modalOpen = false;
   let enhTab = 'enhance';
   let enhSelUid = null;
+  let enhSelStone = null;
   let enhLog = { text: '강화 결과가 여기에 표시됩니다.', cls: '' };
   let resetArmed = false, resetTimer = null;
   let mapFrame = 0;
@@ -436,6 +437,7 @@
     openModal('인벤토리');
     buildInventory();
   }
+  function stoneStars(k) { const it = CFG.STONES[k]; return it ? '★'.repeat(it.stars || 0) : ''; }
   function buildInventory() {
     const st = Engine.getState();
     const lootKeys = LOOT_ORDER.filter(function (k) { return (st.items[k] || 0) > 0; });
@@ -459,9 +461,10 @@
         html += '<div class="m-sec"><div class="m-h">강화석</div><div class="inv-grid">';
         stoneKeys.forEach(function (k) {
           const it = CFG.STONES[k], n = st.stones[k];
-          html += '<button type="button" class="inv-slot stone" data-key="' + k + '" data-kind="stone" aria-label="' + esc(it.name) + '">' +
+          html += '<button type="button" class="inv-slot stone" data-key="' + k + '" data-kind="stone" data-stars="' + (it.stars || 0) + '" aria-label="' + esc(it.name) + ' 별 ' + (it.stars || 0) + '개">' +
             '<span class="inv-qty">×' + n + '</span>' +
             '<span class="inv-ico"><img class="inv-img" src="' + Render.iconURL(k) + '" alt=""></span>' +
+            '<span class="inv-stars" aria-hidden="true">' + stoneStars(k) + '</span>' +
             '<span class="inv-name">' + esc(it.name) + '</span></button>';
         });
         html += '</div></div>';
@@ -518,9 +521,10 @@
     if (kind === 'stone') {
       const it = CFG.STONES[key];
       return '<div class="tip-head"><img class="tip-ico" src="' + Render.iconURL(key) + '" alt="">' +
-        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화석') + '</div></div></div>' +
+        '<div><div class="tip-name">' + esc(it.name) + '</div><div class="tip-kind">' + esc(it.kind || '강화석') + ' <span class="tip-stars">' + stoneStars(key) + '</span></div></div></div>' +
         '<div class="tip-desc">' + esc(it.desc || '') + '</div>' +
         '<div class="tip-row"><span>보유</span><b>×' + (st.stones[key] || 0) + '</b></div>' +
+        '<div class="tip-row"><span>사용 가능</span><b>별 ' + it.stars + '개 이하 무기</b></div>' +
         '<div class="tip-row"><span>용도</span><b>대장장이에게 무기 강화 재료로 사용</b></div>';
     }
     const it = CFG.ITEMS[key];
@@ -622,7 +626,7 @@
   }
   function buildEnhance() {
     const st = Engine.getState();
-    let html = '<div class="m-tabs"><button class="m-tab ' + (enhTab === 'enhance' ? 'on' : '') + '" data-tab="enhance">무기 강화</button><button class="m-tab ' + (enhTab === 'exchange' ? 'on' : '') + '" data-tab="exchange">빛나는 전리품 교환</button></div>';
+    let html = '<div class="m-tabs"><button class="m-tab ' + (enhTab === 'enhance' ? 'on' : '') + '" data-tab="enhance">무기 강화</button><button class="m-tab ' + (enhTab === 'exchange' ? 'on' : '') + '" data-tab="exchange">빛나는 전리품 교환</button><button class="m-tab ' + (enhTab === 'stone' ? 'on' : '') + '" data-tab="stone">강화석 합성·분해</button></div>';
     if (enhTab === 'enhance') {
       const near = nearBlacksmith();
       if (!near) html += '<div class="m-log bad" style="margin-bottom:.45em">대장장이에게 가까이 가야 강화할 수 있어요. (초록샘 마을 · 대장장이 NPC 곁)</div>';
@@ -637,26 +641,58 @@
         const w = st.weapons.find(function (x) { return x.uid === enhSelUid; });
         if (w) {
           const def = CFG.WEAPONS[w.defId];
+          const m = CFG.weaponStars(def);
           const n = w.enh + 1;
-          const stoneType = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_STONE : def.stone;
-          const coeff = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_COEFF : def.coeff;
-          const cost = CFG.Enhance.stoneCost(n, coeff);
-          const owned = st.stones[stoneType] || 0;
+          const cost = Engine.enhanceCostFor(w);
+          if (!enhSelStone || !CFG.STONES[enhSelStone] || CFG.STONES[enhSelStone].stars < m) enhSelStone = Engine.defaultEnhanceStone(w);
+          const selKey = enhSelStone;
+          const sel = CFG.STONES[selKey];
+          const owned = st.stones[selKey] || 0;
           const ps = CFG.Enhance.successRate(n), pf = CFG.Enhance.failRate(n), pd = CFG.Enhance.destroyRate(n);
           const atkNow = CFG.Enhance.weaponAtk(def.atk, w.enh), atkNext = CFG.Enhance.weaponAtk(def.atk, n);
-          const canDo = near && owned >= cost;
-          html += '<div class="m-enhbox"><div class="m-statline"><span>대상: <b>' + Engine.weaponDisplay(w) + '</b> → <b>+' + n + '</b></span><span>등급 ' + def.grade + '</span></div>' +
+          const canDo = near && sel.stars >= m && owned >= cost;
+          html += '<div class="m-h">사용할 강화석</div><div class="enh-stones">';
+          CFG.STONE_ORDER.forEach(function (k) {
+            const it = CFG.STONES[k];
+            const have = st.stones[k] || 0;
+            const okStar = it.stars >= m;
+            const okHave = have >= cost;
+            const usable = okStar && okHave;
+            const haveTxt = !okStar ? '별 부족' : (okHave ? '×' + have : '×' + have + ' / ' + cost + '개');
+            html += '<button type="button" class="enh-stone' + (k === selKey ? ' on' : '') + (usable ? '' : ' off') + '" data-stone="' + k + '" aria-pressed="' + (k === selKey ? 'true' : 'false') + '"' + (usable ? '' : ' disabled') + '>' +
+              '<img class="enh-stone-ico" src="' + Render.iconURL(k) + '" alt="">' +
+              '<span class="es-main"><span class="es-name">' + esc(it.name) + '</span><span class="es-stars">' + stoneStars(k) + '</span></span>' +
+              '<span class="es-have' + (usable ? '' : ' lack') + '">' + haveTxt + '</span></button>';
+          });
+          html += '</div>' +
+            '<div class="m-enhbox"><div class="m-statline"><span>대상: <b>' + Engine.weaponDisplay(w) + '</b> → <b>+' + n + '</b></span><span>등급 ' + def.grade + '</span></div>' +
             '<div class="m-enhgrid">' +
             '<div class="m-enhcell ok"><small>성공 확률</small><b>' + f2(ps) + '%</b></div>' +
             '<div class="m-enhcell fail"><small>실패 확률</small><b>' + f2(pf) + '%</b></div>' +
             '<div class="m-enhcell dest"><small>파괴 확률</small><b>' + f2(pd) + '%</b></div></div>' +
             '<div class="m-statline"><span>무기 공격력: <b>+' + f2(atkNow) + '</b> → <b>+' + f2(atkNext) + '</b></span></div>' +
-            '<div class="m-statline"><span>필요 강화석: <b>' + CFG.STONES[stoneType].name + ' ' + cost + '개</b></span><span>보유: <b>' + owned + '개</b></span></div>' +
-            '<button class="pix-btn primary" id="btn-do-enhance" ' + (canDo ? '' : 'disabled') + '>+ ' + n + ' 강화하기 (강화석 ' + cost + '개)</button>' +
-            '<div class="m-note" style="margin-top:.35em">실패하면 단계가 유지되고, 파괴되면 무기가 사라져요. 강화석은 결과와 관계없이 사용돼요.</div></div>';
+            '<div class="m-statline"><span>필요 강화석: <b>' + esc(sel.name) + ' <span class="stars-inline">' + stoneStars(selKey) + '</span> ' + cost + '개</b></span><span>보유: <b>' + owned + '개</b></span></div>' +
+            '<button class="pix-btn primary" id="btn-do-enhance" ' + (canDo ? '' : 'disabled') + '>+ ' + n + ' 강화하기 (' + esc(sel.name) + ' ' + cost + '개)</button>' +
+            '<div class="m-note" style="margin-top:.35em">무기보다 별 수가 같거나 높은 강화석을 쓸 수 있어요. 실패하면 단계가 유지되고, 파괴되면 무기가 사라져요. 강화석은 결과와 관계없이 사용돼요.</div></div>';
         }
         html += '<div class="m-log ' + enhLog.cls + '">' + enhLog.text + '</div>';
       }
+    } else if (enhTab === 'stone') {
+      html += '<div class="m-h">강화석 합성 · 분해</div><div class="stone-list">';
+      CFG.STONE_ORDER.forEach(function (k, i) {
+        const it = CFG.STONES[k];
+        const have = st.stones[k] || 0;
+        const up = CFG.STONE_ORDER[i + 1], down = CFG.STONE_ORDER[i - 1];
+        const R = CFG.STONE_RULES;
+        html += '<div class="stone-row" data-stone-row="' + k + '">' +
+          '<img class="stone-row-ico" src="' + Render.iconURL(k) + '" alt="">' +
+          '<div class="stone-row-main"><div class="stone-row-name">' + esc(it.name) + ' <span class="stars-inline">' + stoneStars(k) + '</span></div><div class="stone-row-have">×' + have + '</div></div>' +
+          '<div class="stone-row-acts">' +
+          (up ? '<button type="button" class="pix-btn small" data-synth="' + k + '" ' + (have >= R.synthSame ? '' : 'disabled') + '>합성 ' + R.synthSame + '개→' + R.synthOut + '개</button>' : '') +
+          (down ? '<button type="button" class="pix-btn small" data-decomp="' + k + '" ' + (have >= R.decompSame ? '' : 'disabled') + '>분해 ' + R.decompSame + '개→' + R.decompOut + '개</button>' : '') +
+          '</div></div>';
+      });
+      html += '</div>';
     } else {
       html += '<div class="m-h">빛나는 전리품 1개 → 해당 계열 강화석 10개</div>';
       ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'].forEach(function (k) {
@@ -664,28 +700,40 @@
         const have = st.items[k] || 0;
         const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;
         const gain = CFG.PROVISIONAL.SHINY_EXCHANGE_STONES;
-        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' ' + gain + '개</div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
+        html += '<div class="m-row">' + ico(k) + '<div class="m-main"><div class="m-name">' + it.name + '<span class="m-tag ' + (have >= need ? 'on' : 'off') + '">×' + have + ' / ' + need + '</span></div><div class="m-sub">→ ' + CFG.STONES[it.stone].name + ' ' + gain + '개 <span class="stars-inline">' + stoneStars(it.stone) + '</span></div></div><div class="m-act"><button class="pix-btn" data-exch="' + k + '" ' + (have >= need ? '' : 'disabled') + '>교환</button></div></div>';
       });
       html += '<div class="m-note" style="margin-top:.5em">빛나는 전리품은 사냥하다 보면 가끔 얻을 수 있어요. 대장장이에게 주면 강화석 10개로 바꿔 주고, 전리품 상인에게 팔면 일반 점액 값의 10배를 받아요 — 둘 중 하나만 고를 수 있어요.</div>';
     }
     el.modalBody.innerHTML = html;
     el.modalBody.querySelectorAll('.m-tab').forEach(function (b) { b.onclick = function () { enhTab = b.dataset.tab; buildEnhance(); }; });
-    el.modalBody.querySelectorAll('[data-sel]').forEach(function (b) { b.onclick = function () { enhSelUid = +b.dataset.sel; buildEnhance(); }; });
+    el.modalBody.querySelectorAll('[data-sel]').forEach(function (b) { b.onclick = function () { enhSelUid = +b.dataset.sel; enhSelStone = null; buildEnhance(); }; });
+    el.modalBody.querySelectorAll('[data-stone]').forEach(function (b) {
+      if (b.disabled) return;
+      b.onclick = function () { enhSelStone = b.dataset.stone; buildEnhance(); };
+    });
+    el.modalBody.querySelectorAll('[data-synth]').forEach(function (b) {
+      b.onclick = function () { Engine.synthesizeStone(b.dataset.synth); buildEnhance(); };
+    });
+    el.modalBody.querySelectorAll('[data-decomp]').forEach(function (b) {
+      b.onclick = function () { Engine.decomposeStone(b.dataset.decomp); buildEnhance(); };
+    });
     const btn = $('btn-do-enhance');
     if (btn) btn.onclick = function () {
       if (!nearBlacksmith()) { enhLog = { text: '대장장이 곁에서만 강화할 수 있어요.', cls: 'bad' }; buildEnhance(); return; }
-      const res = Engine.enhanceWeapon(enhSelUid);
+      const res = Engine.enhanceWeapon(enhSelUid, enhSelStone);
       if (!res.ok) {
-        enhLog = { text: res.reason === 'stones' ? '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)' : '강화할 수 없어요.', cls: 'bad' };
+        if (res.reason === 'stones') enhLog = { text: '강화석이 부족해요. (' + CFG.STONES[res.stone].name + ' ' + res.need + '개 필요)', cls: 'bad' };
+        else if (res.reason === 'star') enhLog = { text: '이 무기에는 별 수가 더 높은 강화석이 필요해요.', cls: 'bad' };
+        else enhLog = { text: '강화할 수 없어요.', cls: 'bad' };
       } else if (res.result === 'success') {
-        enhLog = { text: '★ +' + res.n + ' 강화 성공! — 강화석 ' + res.cost + '개 사용', cls: 'ok' };
+        enhLog = { text: '★ +' + res.n + ' 강화 성공! — ' + CFG.STONES[res.stone].name + ' ' + res.cost + '개 사용', cls: 'ok' };
         toast('+' + res.n + ' 강화 성공!');
       } else if (res.result === 'destroy') {
-        enhLog = { text: '💥 +' + res.n + ' 강화 파괴! 무기가 사라졌습니다. — 강화석 ' + res.cost + '개 사용', cls: 'bad' };
+        enhLog = { text: '💥 +' + res.n + ' 강화 파괴! 무기가 사라졌습니다. — ' + CFG.STONES[res.stone].name + ' ' + res.cost + '개 사용', cls: 'bad' };
         toast('무기가 파괴되었습니다…');
         enhSelUid = null;
       } else {
-        enhLog = { text: '+ ' + res.n + ' 강화 실패 — 단계 유지 — 강화석 ' + res.cost + '개 사용', cls: '' };
+        enhLog = { text: '+ ' + res.n + ' 강화 실패 — 단계 유지 — ' + CFG.STONES[res.stone].name + ' ' + res.cost + '개 사용', cls: '' };
         toast('강화 실패… 단계는 유지됩니다.');
       }
       buildEnhance();
@@ -835,9 +883,19 @@
       });
     };
     bind(a, function () { Engine.attack(); });
-    bind(s, function () { Engine.skill(); });
+    bind(s, function () { if (!Engine.equippedWeapon()) return; Engine.skill(); });
     slotAttack = { btn: a, ov: a.querySelector('.cd-overlay'), tx: a.querySelector('.cd-text') };
     slotSkill = { btn: s, ov: s.querySelector('.cd-overlay'), tx: s.querySelector('.cd-text') };
+  }
+  function setSkillSlotEmpty(o, empty) {
+    if (!o || !o.btn) return;
+    if (empty) {
+      if (!o.btn.classList.contains('empty')) o.btn.classList.add('empty');
+      o.btn.setAttribute('aria-disabled', 'true');
+    } else {
+      if (o.btn.classList.contains('empty')) o.btn.classList.remove('empty');
+      o.btn.removeAttribute('aria-disabled');
+    }
   }
   function paintCooldown(o, cd, max) {
     if (!o || !o.btn) return;
@@ -860,9 +918,16 @@
     const s = Engine.playerStats();
     const atkMax = 1 / Math.max(0.1, s.atkSpeed);
     const w = Engine.equippedWeapon();
-    let skMax = 3.5;
-    if (w) { const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill]; if (sk) skMax = sk.cooldown; }
     paintCooldown(slotAttack, Engine.P.attackCd, atkMax);
+    if (!w) {
+      // 맨손: 무기 스킬 슬롯은 빈칸 (아이콘·배지·쿨타임 없음)
+      setSkillSlotEmpty(slotSkill, true);
+      paintCooldown(slotSkill, 0, 0);
+      return;
+    }
+    setSkillSlotEmpty(slotSkill, false);
+    const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill];
+    const skMax = sk ? sk.cooldown : 3.5;
     paintCooldown(slotSkill, Engine.P.skillCd, skMax);
   }
 

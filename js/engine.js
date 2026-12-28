@@ -556,8 +556,9 @@
   function skill() {
     if (P.skillCd > 0) return false;
     const w = equippedWeapon();
-    if (!w) { toast('무기를 장착해야 고유 스킬을 쓸 수 있어요. (무기 상점에서 막대기 구매)'); sfx('deny'); return false; }
+    if (!w) return false; // 맨손: 무기 스킬 없음 — 발동·쿨타임·안내 없이 빈칸
     const sk = CFG.SKILLS[CFG.WEAPONS[w.defId].skill];
+    if (!sk) return false;
     const s = playerStats();
     P.skillCd = sk.cooldown;
     P.skillAnim = 0.42;
@@ -1106,20 +1107,45 @@
     save();
     return { ok: true, stone: stone, qty: gain, used: need };
   }
-  function enhanceWeapon(uid) {
+  // 강화에 쓸 수 있는 강화석(별 수 n >= 무기 별 수 m) 중 기본 선택:
+  // 보유량이 필요 수량 이상인 것 → 보유 중인 것 → 가장 낮은 별 수 순
+  function enhanceStonesFor(w) {
+    const def = CFG.WEAPONS[w.defId];
+    const m = CFG.weaponStars(def);
+    return Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars >= m; });
+  }
+  function enhanceCostFor(w) {
+    const def = CFG.WEAPONS[w.defId];
+    const coeff = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_COEFF : def.coeff;
+    return CFG.Enhance.stoneCost(w.enh + 1, coeff);
+  }
+  function defaultEnhanceStone(w) {
+    if (!w) return null;
+    const keys = enhanceStonesFor(w);
+    if (!keys.length) return null;
+    const cost = enhanceCostFor(w);
+    let pick = keys.find(function (k) { return (state.stones[k] || 0) >= cost; });
+    if (!pick) pick = keys.find(function (k) { return (state.stones[k] || 0) > 0; });
+    return pick || keys[0];
+  }
+  function enhanceWeapon(uid, stoneType) {
     const w = state.weapons.find(function (x) { return x.uid === uid; });
     if (!w) return { ok: false, reason: 'weapon' };
     const def = CFG.WEAPONS[w.defId];
-    const stoneType = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_STONE : def.stone;
-    const coeff = def.grade === 'BASIC' ? CFG.PROVISIONAL.BASIC_ENHANCE_COEFF : def.coeff;
+    const stone = stoneType || defaultEnhanceStone(w);
+    if (!stone || !CFG.STONES[stone]) return { ok: false, reason: 'stone' };
+    const stoneStar = CFG.STONES[stone].stars;
+    const weaponStar = CFG.weaponStars(def);
+    // 무기 별 수(m) ≤ 강화석 별 수(n) 일 때만 강화 가능
+    if (stoneStar < weaponStar) return { ok: false, reason: 'star', stone: stone, stoneStar: stoneStar, needStar: weaponStar };
     const n = w.enh + 1;
-    const cost = CFG.Enhance.stoneCost(n, coeff);
-    if ((state.stones[stoneType] || 0) < cost) return { ok: false, reason: 'stones', need: cost, stone: stoneType };
+    const cost = enhanceCostFor(w);
+    if ((state.stones[stone] || 0) < cost) return { ok: false, reason: 'stones', need: cost, stone: stone };
     // 내부 계산은 버림 전 정밀값 사용
     const ps = CFG.Enhance.successRate(n);
     const pd = CFG.Enhance.destroyRate(n);
     const pf = CFG.Enhance.failRate(n);
-    state.stones[stoneType] -= cost;
+    state.stones[stone] -= cost;
     const roll = Math.random() * 100;
     let result;
     if (roll < ps) { w.enh = n; result = 'success'; }
@@ -1131,7 +1157,39 @@
     }
     sfx(result === 'success' ? 'enhanceOk' : result === 'destroy' ? 'destroy' : 'enhanceFail');
     save();
-    return { ok: true, result: result, n: n, cost: cost, stone: stoneType, ps: ps, pf: pf, pd: pd, roll: roll };
+    return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll };
+  }
+  // 강화석 합성: 같은 단계 5개 → 바로 위 단계 1개
+  function synthesizeStone(key) {
+    const order = CFG.STONE_ORDER;
+    const i = order.indexOf(key);
+    if (i < 0 || i >= order.length - 1) return { ok: false, reason: 'stone' };
+    const used = CFG.STONE_RULES.synthSame;
+    const got = CFG.STONE_RULES.synthOut;
+    if ((state.stones[key] || 0) < used) return { ok: false, reason: 'stones', need: used, stone: key };
+    const to = order[i + 1];
+    state.stones[key] -= used;
+    state.stones[to] = (state.stones[to] || 0) + got;
+    sfx('enhanceOk');
+    toast(CFG.STONES[key].name + ' ' + used + '개 → ' + CFG.STONES[to].name + ' ' + got + '개');
+    save();
+    return { ok: true, from: key, to: to, used: used, got: got };
+  }
+  // 강화석 분해: 같은 단계 1개 → 바로 아래 단계 2개
+  function decomposeStone(key) {
+    const order = CFG.STONE_ORDER;
+    const i = order.indexOf(key);
+    if (i <= 0) return { ok: false, reason: 'stone' };
+    const used = CFG.STONE_RULES.decompSame;
+    const got = CFG.STONE_RULES.decompOut;
+    if ((state.stones[key] || 0) < used) return { ok: false, reason: 'stones', need: used, stone: key };
+    const to = order[i - 1];
+    state.stones[key] -= used;
+    state.stones[to] = (state.stones[to] || 0) + got;
+    sfx('enhanceOk');
+    toast(CFG.STONES[key].name + ' ' + used + '개 → ' + CFG.STONES[to].name + ' ' + got + '개');
+    save();
+    return { ok: true, from: key, to: to, used: used, got: got };
   }
   function setEquip(uid) {
     const has = state.weapons.some(function (w) { return w.uid === uid; });
@@ -1323,6 +1381,7 @@
     weaponStats: function (uid, patch) { const w = state.weapons.find(function (x) { return x.uid === uid; }); if (w) { w.stats = Object.assign({}, w.stats || {}, patch); save(); } },
     setHp: function (hp) { state.player.hp = hp; save(); },
     giveStick: function () { const w = { uid: state.nextUid++, defId: 'STICK', enh: 0 }; state.weapons.push(w); if (state.player.equippedUid == null) state.player.equippedUid = w.uid; save(); return w; },
+    giveWeapon: function (defId) { const w = { uid: state.nextUid++, defId: defId, enh: 0 }; state.weapons.push(w); if (state.player.equippedUid == null) state.player.equippedUid = w.uid; save(); return w; },
     openPath: function () { state.flags.pathOpen = true; save(); },
     finishPhase2: function () { ['b_green', 'b_yellow', 'b_red'].forEach(function (id) { const r = rt.monsters[id]; if (r) { r.alive = false; r.hp = 0; if (r.shards) r.shards.forEach(function (s) { s.alive = false; s.hp = 0; }); } }); checkBossDefeat(); },
     refreshQuests: function () { refreshSubReady(); },
@@ -1341,7 +1400,8 @@
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
     profits: null,
     buyStick: buyStick, buyPotion: buyPotion, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
-    enhanceWeapon: enhanceWeapon, setEquip: setEquip,
+    enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
+    synthesizeStone: synthesizeStone, decomposeStone: decomposeStone,
     acceptSub: acceptSub, reportSub: reportSub, npcSubQuest: npcSubQuest, findSub: findSub, completeMain: completeMain, autoAdvanceMain: autoAdvanceMain, isMainGoalMet: isMainGoalMet, refreshSubReady: refreshSubReady,
     npcAtWorld: npcAtWorld, mapWidth: mapWidth, mapData: mapData,
     bossCenter: bossCenter, KING: KING, SIZES: SIZES, GY: GY,

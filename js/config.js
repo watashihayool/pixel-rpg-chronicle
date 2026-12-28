@@ -121,7 +121,9 @@
     },
   };
 
-  /* ---------- 무기 등급 / 강화석 (기획서 6~7절) ---------- */
+  /* ---------- 무기 등급 / 강화석 (기획서 6~7절) ----------
+   * 무기 별 수(m): BASIC(별 없음, 강화 규칙상 1) · COMMON ★1 · UNCOMMON ★2 · RARE ★3 · EPIC ★4 · LEGEND ★5
+   */
   const GRADES = {
     BASIC:    { key: 'BASIC',    name: 'BASIC',    stars: 0, stone: null,       coeff: null, obtain: '상점 구매' },
     COMMON:   { key: 'COMMON',   name: 'COMMON',   stars: 1, stone: 'common',   coeff: 1,    obtain: '추후 설계' },
@@ -130,13 +132,25 @@
     EPIC:     { key: 'EPIC',     name: 'EPIC',     stars: 4, stone: 'epic',     coeff: 5,    obtain: '추후 설계' },
     LEGEND:   { key: 'LEGEND',   name: 'LEGEND',   stars: 5, stone: 'legend',   coeff: 8,    obtain: '추후 설계' },
   };
+  // 강화석 5종 — 별 1~5개 (일반 ★1 · 정제 ★2 · 희귀 ★3 · 영웅 ★4 · 전설 ★5)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', desc: '막대기(기본 무기)를 강화할 때 쓰는 강화석. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 10개로 바꿔 줘요.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', desc: '더 높은 등급 무기를 강화할 때 쓰는 정제된 강화석. 빛나는 황색빛 점액 1개로 10개를 받을 수 있어요.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', desc: '희귀 등급 무기를 강화할 때 쓰는 강화석. 빛나는 적색빛 점액 1개로 10개를 받을 수 있어요.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', desc: '영웅 등급 무기를 강화할 때 쓰는 강화석. 빛나는 칠흑빛 점액 1개로 10개를 받을 수 있어요.' },
-    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', desc: '전설 등급 무기를 강화할 때 쓰는 가장 귀한 강화석이에요.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, desc: '별 1개 무기까지 강화할 수 있는 기본 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 대장장이에게 빛나는 녹색빛 점액 1개를 가져가면 10개로 바꿔 줘요.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, desc: '별 2개 이하 무기를 강화할 수 있는 정제된 강화석. 기본 무기(막대기)에도 쓸 수 있어요. 빛나는 황색빛 점액 1개로 10개를 받을 수 있어요.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, desc: '별 3개 이하 무기를 강화할 수 있는 희귀 강화석. 빛나는 적색빛 점액 1개로 10개를 받을 수 있어요.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, desc: '별 4개 이하 무기를 강화할 수 있는 영웅 강화석. 빛나는 칠흑빛 점액 1개로 10개를 받을 수 있어요.' },
+    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, desc: '별 5개 이하 무기 — 어떤 무기에든 쓸 수 있는 가장 귀한 전설 강화석이에요.' },
   };
+  // 강화 별 규칙: 무기 별 수(m) ≤ 강화석 별 수(n) 이면 강화 가능.
+  // 막대기(BASIC)는 표시상 별 없음이지만 가장 낮은 등급이므로 m = 1 로 취급한다.
+  function weaponStars(def) { return def && def.stars > 0 ? def.stars : 1; }
+  function canEnhanceWith(def, stoneKey) {
+    const it = STONES[stoneKey];
+    return !!(def && it && it.stars >= weaponStars(def));
+  }
+  // 강화석 합성·분해 규칙: 같은 단계 5개 → 바로 위 단계 1개 / 같은 단계 1개 → 바로 아래 단계 2개
+  // (5 → 1 과 1 → 2 의 비대칭 비율이라 왕복해도 이득이 생기지 않음)
+  const STONE_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legend'];
+  const STONE_RULES = { synthSame: 5, synthOut: 1, decompSame: 1, decompOut: 2 };
   const WEAPONS = {
     STICK: {
       id: 'STICK', name: '막대기', grade: 'BASIC', stars: 0,
@@ -245,7 +259,7 @@
     VERSION: '1.0.0',
     PROVISIONAL, VIEW, PLAYER,
     expNeed, statsAt, LEVEL_TABLE,
-    Enhance, GRADES, STONES, WEAPONS, SKILLS,
+    Enhance, GRADES, STONES, WEAPONS, SKILLS, weaponStars, canEnhanceWith, STONE_ORDER, STONE_RULES,
     MONSTERS, ITEMS, SHINY_CHANCE, POTION,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, rewardText,
   };

@@ -114,3 +114,35 @@
   - 말풍선이 뜬 동안 NPC 대화 힌트가 겹치던 문제(말풍선 표시 중 힌트 숨김).
   - 모달 스크롤 시 툴팁이 떨어져 남던 문제(스크롤 시 툴팁 닫기).
 - **로그인 확인 범위**: 라이브(`watashihayool.github.io`)에서 「Google 로그인」 클릭 시 팝업이 `accounts.google.com` 로그인 화면까지 정상적으로 열림(승인 도메인·Google 제공업체 동작). 실제 계정 자격 증명 입력과 로그인 후 RTDB 쓰기(접속자/채팅)는 이번 검증에서 로그인을 완료하지 않아 **미검증**이며, 토큰 없는 요청은 규칙에 따라 `PERMISSION_DENIED` → 화면은 `로컬 (권한 없음)`으로 정직하게 폴백한다. (기존 12-16/12-21 도트 아레나에서 확인된 `rooms/$roomCode/events` 의 `auth != null` 읽기/쓰기 규칙을 그대로 사용.)
+
+---
+
+## 2026-12-28 (2차) — 맨손 무기 스킬 빈칸 · 강화석 5종 별 1~5 · m ≤ n 강화 · 강화석 합성/분해
+
+### 사용자 요청 (12월 > 28일 탭, 13:54~13:58 KST)
+- 맨손일 때 무기 스킬 그냥 빈칸으로.
+- 강화석 5종류 · 별 1~5까지. 무기 별 수 m, 강화석 별 수 n 이면 m ≤ n 이면 강화 가능 — 지금 정제 강화석으로 일반 무기도 강화 가능해야 함.
+- 일반 5개 → 정제 1개 합성 추가. 반대 방향(정제 → 일반)은 5개가 아니라 **2개**로(왕복 이득 방지). 게임 화면에 에너지 설정 같은 장황한 설명은 넣지 않음.
+
+### 수정 파일
+- `js/config.js`: `STONES[*].stars = 1..5`(일반 ★1 … 전설 ★5) · 설명 문구를 "별 N개 이하 무기" 기준으로 갱신. `weaponStars(def)`(BASIC은 표시 별 없음 0 유지, 강화 규칙상 m=1; COMMON 1 · UNCOMMON 2 · RARE 3 · EPIC 4 · LEGEND 5) · `canEnhanceWith(def, stone)` · `STONE_ORDER` · `STONE_RULES`(합성 5→1 · 분해 1→2).
+- `js/engine.js`:
+  - `skill()`: 맨손(무기 미장착)이면 토스트·효과음 없이 `false` — 발동·쿨타임 없음.
+  - `enhanceWeapon(uid, stoneType)`: 강화석 직접 선택 + 엔진 검증(`n < m` → `star` 거부, 보유 부족 → `stones`). 선택 강화석만 필요 수량만큼 차감. 공격력/확률/파괴/소모량 공식 그대로.
+  - `defaultEnhanceStone(w)` · `enhanceStonesFor(w)` · `enhanceCostFor(w)` 공개.
+  - `synthesizeStone(key)`(5→1) · `decomposeStone(key)`(1→2) · `debug.giveWeapon(defId)`.
+- `js/ui.js`:
+  - 스킬 슬롯: 맨손이면 `#slot-skill`에 `empty` 클래스(빈칸 프레임 · 아이콘/배지/쿨타임 숨김 · 라벨 유지 · 클릭 무시), 재장착 시 즉시 복구·시계형 쿨타임.
+  - 인벤토리 강화석 정사각형 슬롯에 별(`★`~`★★★★★`) 표시 + 툴팁에 별·"사용 가능: 별 N개 이하 무기".
+  - 대장장이 강화 탭: `사용할 강화석` 5종 목록(아이콘·이름·별·보유/필요) 직접 선택, 보유 부족·별 부족은 비활성/흐림. 요약에 선택 강화석·확률·공격력 변화·필요 강화석.
+  - `강화석 합성·분해` 탭 추가: 5종 행 + `합성 5개→1개` / `분해 1개→2개` 버튼(보유 부족 시 비활성, 일반은 합성만·전설은 분해만).
+  - 빛나는 전리품 교환 결과에 별 표시.
+- `css/style.css`: 빈 스킬 슬롯 프레임(`.skill-slot.empty`), 인벤토리 별(`.inv-stars`), 강화석 선택 목록(`.enh-stone*`), 합성·분해 목록(`.stone-row*`), `.m-tabs` 줄바꿈 허용.
+- `index.html`: 캐시 쿼리 `?v=20261228b`.
+- `tests/test_stone_unarmed_20261228.py`: 신규 44개 검증.
+- `tests/test_live.py`: `?v=20261228b` + 라이브 신규 기능 검증 4개 추가.
+
+### 검증
+- `verify_formulas.py` ALL PASS · `test_fix_20261227.py` 68/68 · `test_full.py` 116/116 · `test_mobile.py` 13/13 · `test_polish_20261228.py` 69/69
+- `test_stone_unarmed_20261228.py` **44/44 PASS** — 맨손 빈 슬롯(우클릭·슬롯 클릭·모바일 스킬 버튼 무발동) / 재장착 복구 / 인벤토리 별 5종 / 정제 ★2로 막대기(★1) 실제 강화 성공(+1, ATK 15→15.5) / m>n 비활성·거부 / 합성 5→1·분해 1→2·왕복 무이득 / 모바일 390×844 잘림·겹침 0.
+- 스크린샷(`/workspace/work/slime-rpg-shots/`): `stone_unarmed_slot*.png`, `stone_inventory_stars.png`, `stone_inventory_tooltip.png`, `stone_enhance_select*.png`, `stone_enhance_m_gt_n_blocked.png`, `stone_combine_*.png`, `mobile_stone_*.png`.
