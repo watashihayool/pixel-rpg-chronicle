@@ -160,7 +160,7 @@ with sync_playwright() as p:
     st_q1 = json.loads(page.evaluate("JSON.stringify({ hp: __SLIME__.Engine.getState().player.hp, potions: __SLIME__.Engine.getState().player.potions, cnt: document.querySelector('#quick-slots .quick-slot[data-qidx=\"0\"] .quick-count').textContent })"))
     check('③ 라이브: 물약 20G · 4개 이상 구매(개수 제한 없음) · 단축키 1키로 물약 사용(HP 회복·개수 차감·슬롯 xN 갱신)',
           pot_live['price'] == 20 and pot_live['bought'] == 4 and pot_live['spent'] == 80 and pot_live['qs'] == ['potion', 'slime_green', None]
-          and st_q1['hp'] >= 75 and st_q1['potions'] == pot_live['bought'] - 1 and st_q1['cnt'] == 'x' + st_q1['potions'], (pot_live, st_q1))
+          and st_q1['hp'] >= 75 and st_q1['potions'] == pot_live['bought'] - 1 and st_q1['cnt'] == 'x' + str(st_q1['potions']), (pot_live, st_q1))
     page.evaluate("document.getElementById('toast-wrap').innerHTML = ''")
     page.keyboard.press('2'); page.wait_for_timeout(180)
     t_live = page.evaluate("document.getElementById('toast-wrap').innerText")

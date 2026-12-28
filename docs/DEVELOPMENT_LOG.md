@@ -174,3 +174,4 @@
 - `test_full.py` 116/116 · `test_fix_20261227.py` 68/68 · `test_polish_20261228.py` 69/69 · `test_mobile.py` 13/13 · `test_stone_unarmed_20261228.py` 45/45
 - `test_quickslot_potion_20261228.py` **32/32 PASS** — dock 3버튼 · 물약 20G×5 구매 · 단축키 등록(물약·점액·강화석) · 슬롯 표시(숫자/아이콘/xN) · 키 1/2/3 및 클릭 실행 · 불가/0개 토스트 · 입력창 가드 · 새로고침 유지 · 강화석 소모 1,2,3,4,5,7 · 모바일 390×844 겹침 0.
 - 스크린샷(`/workspace/work/slime-rpg-shots/`): `quick_empty_slots.png`, `quickslot_inventory*.png`, `quickslot_filled.png`, `quickslot_unusable_toast.png`, `potion_shop_20g.png`, `enhance_cost_new_curve.png`, `mobile_quick_slots*.png`.
+- `tests/test_live.py` (GitHub Pages): **38 / 38 PASS** — `?v=20261228c` 10개 · dock 3버튼 · 단축키 3칸 · 물약 20G×4 구매 · 1키 물약 사용 · 불가 아이템 토스트 · 강화석 소모 1,2,3,4,5,7 · 맨손 빈 스킬 슬롯 · 강화석 별/합성/분해 · 콘솔 에러 0 · 실패 요청 0. 라이브 커밋 `b49eee2`.
