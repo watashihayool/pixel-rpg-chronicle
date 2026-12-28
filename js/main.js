@@ -16,7 +16,7 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const playing = UI.screen() === 'game';
-      const paused = !playing || UI.isModalOpen();
+      const paused = !playing || UI.isModalOpen() || (UI.isDialogueOpen && UI.isDialogueOpen());
       if (playing && !paused && UI.attackHeld()) Engine.attack();
       Engine.update(dt, paused);
       Render.draw();

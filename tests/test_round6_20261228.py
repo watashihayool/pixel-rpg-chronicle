@@ -224,7 +224,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('meadow', 300); __SLIME__.Engine.debug.setHp(50)"); page.wait_for_timeout(200)
     # 처치(토스트·퀘스트·레벨업 등)는 소통창에 넣지 않는다
     ev("__SLIME__.Engine.debug.grantItem('slime_green', 10); __SLIME__.Engine.debug.gainExp(300); __SLIME__.Engine.debug.hurt('green_A', 90)"); page.wait_for_timeout(200)
-    ev("__SLIME__.Engine.debug.warp('town', 118); __SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(120)
+    ev("__SLIME__.Engine.debug.warp('town', 118); __SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(120)
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(100)
     chat_after = page.inner_text('#chat-log').strip()
     check('⑥ 처치·획득·레벨업·퀘스트·입장·NPC 안내는 소통창에 표시되지 않음 (토스트에만)', chat_after == '', chat_after)
@@ -375,7 +375,7 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('swamp', 300)"); page.wait_for_timeout(200)
     ev("__SLIME__.Engine.debug.hurt('yellow_A', 150); __SLIME__.Engine.debug.hurt('yellow_B', 150); __SLIME__.Engine.debug.hurt('yellow_C', 150)"); page.wait_for_timeout(120)
     s = st()
-    check('⑨ 옐로우 3마리 처치 → 강화석 직접 드랍 0개 (EXP 18 · 황색빛 점액 3개)', sum(s['stones'].values()) == 0 and s['items']['slime_yellow'] == 3, s['stones'])
+    check('⑨ 옐로우 3마리 처치 → 강화석 직접 드랍 0개 (12.28: EXP 24 · 황색빛 점액 3개)', sum(s['stones'].values()) == 0 and s['items']['slime_yellow'] == 3, (s['stones'], s['exp']))
     ev("__SLIME__.Engine.debug.warp('nest', 340)"); page.wait_for_timeout(200)
     ev("__SLIME__.Engine.debug.hurt('red_A', 360)"); page.wait_for_timeout(150)
     r_sp = st()
@@ -390,8 +390,8 @@ with sync_playwright() as p:
     check('⑨ 분열체 막타 귀속: 방금 처치한 분열체 lastHitBy 기록', sh_hit and json.loads(sh_hit).get('uid') == 'local', sh_hit)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 1, 30); __SLIME__.Engine.debug.hurtShard('red_A', 2, 30); __SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(150)
     r4 = st()
-    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 + 원본 1회성 보상 (EXP 15) = 총 +31 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0',
-          r4['exp'] - r_sp['exp'] == 31 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 4 and sum(r4['stones'].values()) == 0,
+    check('⑨ 분열체 4마리 전멸 → 분열체 몫 총 EXP +16 + 원본 1회성 보상 (EXP 20) = 총 +36 · 적색빛 점액 +4(4마리×1, 원본 중복 없음) · 강화석 0',
+          r4['exp'] - r_sp['exp'] == 36 and r4['items']['slime_red'] - r_sp['items']['slime_red'] == 4 and sum(r4['stones'].values()) == 0,
           (r4['exp'] - r_sp['exp'], r4['items']['slime_red'] - r_sp['items']['slime_red'], r4['stones']))
     # 킹 슬라임 격퇴도 강화석 직접 드랍 없음
     ev("__SLIME__.Engine.debug.warp('boss', 220); __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.debug.hurt('king', 1200)"); page.wait_for_timeout(200)
@@ -410,18 +410,17 @@ with sync_playwright() as p:
     ex = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const out = {}; const b = { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 };
       for (const k of ['shiny_green','shiny_yellow','shiny_red','shiny_black']) { const r = E.exchangeShiny(k); out[k] = { ok: r.ok, stone: r.stone, qty: r.qty }; }
       return { out, stones: E.getState().stones, items: { g: E.getState().items.shiny_green, b: E.getState().items.shiny_black } }; })())"""))
-    check('⑨ 빛나는 전리품 교환 매핑: 녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1 (일반 6 · 정제 1)',
-          ex['out']['shiny_green'] == {'ok': True, 'stone': 'common', 'qty': 1} and ex['out']['shiny_yellow'] == {'ok': True, 'stone': 'common', 'qty': 2}
-          and ex['out']['shiny_red'] == {'ok': True, 'stone': 'common', 'qty': 3} and ex['out']['shiny_black'] == {'ok': True, 'stone': 'uncommon', 'qty': 1}
-          and ex['stones']['common'] == 6 and ex['stones']['uncommon'] == 1 and ex['items']['g'] == 0 and ex['items']['b'] == 0, ex)
+    check('⑨ 빛나는 전리품 교환 매핑(12.28 D-1): 녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10',
+          ex['out']['shiny_green'] == {'ok': True, 'stone': 'common', 'qty': 10} and ex['out']['shiny_yellow'] == {'ok': True, 'stone': 'uncommon', 'qty': 10}
+          and ex['out']['shiny_red'] == {'ok': True, 'stone': 'rare', 'qty': 10} and ex['out']['shiny_black'] == {'ok': True, 'stone': 'epic', 'qty': 10}
+          and ex['stones']['common'] == 10 and ex['stones']['uncommon'] == 10 and ex['stones']['rare'] == 10 and ex['stones']['epic'] == 10 and ex['items']['g'] == 0 and ex['items']['b'] == 0, ex)
     # 전리품 상인 적색빛 점액 판매가 4G
-    ev("__SLIME__.Engine.debug.warp('town', 382); __SLIME__.UI.openNpc('loot_merchant')"); page.wait_for_timeout(120)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
+    ev("__SLIME__.Engine.debug.warp('town', 382); __SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(120)
     loot_txt = page.inner_text('#modal-body')
     g0 = st()['gold']; n0 = st()['items']['slime_red']
     page.click('#modal-body [data-sell="slime_red"][data-qty="1"]'); page.wait_for_timeout(160)
     s = st()
-    check('⑨ 전리품 상인: 「적색빛 점액」 판매가 4G (1개 판매 → +4 G · 분열체 점액 항목 없음)', '적색빛 점액' in loot_txt and '개당 4 G' in loot_txt and '분열체 점액' not in loot_txt and '[data-sell="slime_shard"]' not in page.inner_html('#modal-body') and s['gold'] - g0 == 4 and s['items']['slime_red'] == n0 - 1, (g0, s['gold'], n0))
+    check('⑨ 전리품 상인: 「적색빛 점액」 판매가 20G (1개 판매 → +20 G · 분열체 점액 항목 없음)', '적색빛 점액' in loot_txt and '개당 20 G' in loot_txt and '분열체 점액' not in loot_txt and '[data-sell="slime_shard"]' not in page.inner_html('#modal-body') and s['gold'] - g0 == 20 and s['items']['slime_red'] == n0 - 1, (g0, s['gold'], n0))
     ev("__SLIME__.UI.closeModal()")
     check('⑨ 칠흑빛 점액은 교환 대상이 아님 (exchangeShiny("slime_black") 거부)', ev("__SLIME__.Engine.exchangeShiny('slime_black').ok") is False)
 
@@ -434,12 +433,12 @@ with sync_playwright() as p:
     loss_a = json.loads(ev("JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); return { list: r.list, text: r.text, weapons: E.getState().weapons.length, common: E.getState().stones.common }; })())"))
     check('⑩ 소실 경계값: 난수 0.14(<0.15) → 보유 아이템 1개마다 소실 · 무기(weapons) 제외', len(loss_a['list']) >= 1 and loss_a['common'] == 0 and loss_a['weapons'] == 1, loss_a['text'][:80])
     fresh()
-    ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=10; s.items.shiny_red=2; s.items.slime_black=1; s.items.slime_black=2; s.items.protect_1=2; s.stones.common=4; s.player.potions=2; __SLIME__.Engine.save(); })()")
-    # 0.14(<0.15) 로 모두 소실 시도: 칠흑빛 점액은 protectedMin 1 보호, 무기 유지
+    ev("(() => { const s=__SLIME__.Engine.getState(); s.items.slime_green=10; s.items.shiny_red=2; s.items.slime_black=2; s.items.protectTicket=2; s.stones.common=4; s.player.potions=2; __SLIME__.Engine.save(); })()")
+    # 0.14(<0.15) 로 모두 소실 시도: 12.28(D-3) 칠흑빛 점액 최소 1개 보호 해제 — 다른 전리품처럼 전부 소실 가능, 무기 유지
     lost = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const r = E.debug.applyDeathLoss(() => 0.14); const s = E.getState();
-      return { text: r.text, g: s.items.slime_green, shiny: s.items.shiny_red, black: s.items.slime_black, prot: s.items.protect_1, stone: s.stones.common, pot: s.player.potions, weapons: s.weapons.length }; })())"""))
-    check('⑩ 개별 아이템 15% 소실: 10개 중 전부 소실(0.14 고정) · 칠흑빛 점액은 1개 보호(2→1) · 무기 수 유지',
-          lost['g'] == 0 and lost['shiny'] == 0 and lost['black'] == 1 and lost['prot'] == 0 and lost['stone'] == 0 and lost['pot'] == 0 and lost['weapons'] == 1, lost)
+      return { text: r.text, g: s.items.slime_green, shiny: s.items.shiny_red, black: s.items.slime_black, prot: s.items.protectTicket, stone: s.stones.common, pot: s.player.potions, weapons: s.weapons.length }; })())"""))
+    check('⑩ 개별 아이템 15% 소실: 10개 중 전부 소실(0.14 고정) · 칠흑빛 점액도 2→0(보호 해제, D-3) · 무기 수 유지',
+          lost['g'] == 0 and lost['shiny'] == 0 and lost['black'] == 0 and lost['prot'] == 0 and lost['stone'] == 0 and lost['pot'] == 0 and lost['weapons'] == 1, lost)
     check('⑩ 잃은 아이템 요약 문구 생성 (「잃은 아이템: 녹색빛 점액 -10, …」)', lost['text'].startswith('잃은 아이템: ') and '녹색빛 점액 -10' in lost['text'], lost['text'])
     none = json.loads(ev("""JSON.stringify((() => { const E=__SLIME__.Engine; const s=E.getState(); s.items.slime_green=3; s.items.shiny_red=3; s.stones.common=3; s.player.potions=3; const r = E.debug.applyDeathLoss(() => 0.20); return { text: r.text, g: s.items.slime_green, stone: s.stones.common, pot: s.player.potions }; })())"""))
     check('⑩ 난수 0.20(≥0.15) → 아무 것도 잃지 않음 · 「잃은 아이템 없음」', none['text'] == '잃은 아이템 없음' and none['g'] == 3 and none['stone'] == 3 and none['pot'] == 3, none)
@@ -453,7 +452,7 @@ with sync_playwright() as p:
     s = st()
     check('⑩ HP 0 → 1.5초 죽는 모션 시작 (death.phase=motion · 아직 흑백/오버레이 없음 · 잃은 아이템 기록)',
           s['death'] is not None and s['death']['phase'] == 'motion' and ev("document.getElementById('death-overlay').classList.contains('hidden')") and not ev("document.getElementById('stage').classList.contains('death-bw')")
-          and s['items']['slime_green'] == 0 and s['items']['slime_black'] == 1 and len(s['weapons']) == 1, (s['death']['phase'], s['items']))
+          and s['items']['slime_green'] == 0 and s['items']['slime_black'] == 0 and len(s['weapons']) == 1, (s['death']['phase'], s['items']))
     # 조작 잠금 확인
     x_before = ev("__SLIME__.Engine.P.x")
     ev("__SLIME__.Engine.rt.input.right = true")
@@ -494,17 +493,17 @@ with sync_playwright() as p:
     # ⑪ 방지권 (2026-12-28 7차: 등급별 5종 · 파괴 판정 1회당 1장 소모)
     # ============================================================
     need_tbl = json.loads(ev("JSON.stringify([4,5,6,7,8,9,10,11,15,20].map(n => [n, SL.CFG.PROTECT.need(n)]))"))
-    check('⑪ 방지권 필요 장수: +1~+5 0장(파괴 없음) · +6 이상 1장 (등급별 방지권 5종)',
+    check('⑪ 방지권 필요 장수: +1~+5 0장(파괴 없음) · +6 이상 1장 (12.28 단일 무기 파괴 방지권)',
           need_tbl == [[4, 0], [5, 0], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [15, 1], [20, 1]]
-          and ev("SL.CFG.PROTECT.order.join(',')") == 'protect_1,protect_2,protect_3,protect_4,protect_5', need_tbl)
+          and ev("SL.CFG.PROTECT.order.join(',')") == 'protectTicket', need_tbl)
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150); ev("__SLIME__.UI.closeModal()")
-    ev("__SLIME__.Engine.debug.warp('town', 246); (() => { const s=__SLIME__.Engine.getState(); s.weapons[0].enh=6; s.stones.common=50; s.items.protect_1=3; __SLIME__.Engine.save(); })()")
+    ev("__SLIME__.Engine.debug.warp('town', 246); (() => { const s=__SLIME__.Engine.getState(); s.weapons[0].enh=6; s.stones.common=50; s.items.protectTicket=3; __SLIME__.Engine.save(); })()")
     ev("__SLIME__.UI.openEnhance('enhance')"); page.wait_for_timeout(150)
     page.click('[data-pick]'); page.wait_for_timeout(110); page.click('#btn-pick-go'); page.wait_for_timeout(200)
     prot_txt = ev("document.getElementById('enh2-protect') ? document.getElementById('enh2-protect').innerText.replace(/\\n/g, ' ') : ''")
     pick_txt = ev("document.getElementById('enh2-prot-pick') ? document.getElementById('enh2-prot-pick').innerText : ''")
-    check('⑪ 2단계 강화 창: +6→+7 · ★ 방지권 3장 보유 → 「파괴 방지권 사용 · 필요 1장 · 적용 가능 3장」 · 적용 가능 최저 등급 ★ 방지권 1장',
-          '파괴 방지권 사용' in prot_txt and '필요 1장 · 적용 가능 3장' in prot_txt and '★ 방지권 1장' in pick_txt, (prot_txt, pick_txt))
+    check('⑪ 2단계 강화 창: +6→+7 · 무기 파괴 방지권 3장 보유 → 「파괴 방지권 사용 · 보유 3장 · 필요 1장」',
+          '파괴 방지권 사용' in prot_txt and '보유 3장 · 필요 1장' in prot_txt and '보유 3장 · 필요 1장' in pick_txt, (prot_txt, pick_txt))
     ev("__SLIME__.UI.closeModal()")
 
     check('데스크톱 콘솔 에러 0건', len(errors) == 0, errors[:5])

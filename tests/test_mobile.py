@@ -55,7 +55,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="점프").dispatch_event("pointerdown"); page.wait_for_timeout(80)
     page.screenshot(path=f'{SHOTS}/22_mobile_meadow.png')
     page.evaluate("__SLIME__.Engine.debug.warp('town', 118)"); page.wait_for_timeout(300)
-    page.evaluate("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(250)
+    page.evaluate("__SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(250)
     box = page.evaluate("(() => { const b = document.querySelector('.modal-box').getBoundingClientRect(); return {x:b.x,y:b.y,w:b.width,h:b.height}; })()")
     check('모바일 모달 화면 안에 들어옴', box['x'] >= 0 and box['x'] + box['w'] <= 390 and box['y'] >= 0 and box['y'] + box['h'] <= 844, box)
     page.screenshot(path=f'{SHOTS}/23_mobile_shop.png')

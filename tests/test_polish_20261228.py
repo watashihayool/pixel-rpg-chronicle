@@ -389,8 +389,8 @@ with sync_playwright() as p:
     check('⑪ 메인 3 「초원의 왕」 완료 보상: +150 G · 정제 강화석 +3 · 희귀 강화석 +2 (킹 처치 강화석 직접 드랍 없음)',
           s3['gold'] - sb3['gold'] == 150 and s3['stones']['uncommon'] - sb3['stones']['uncommon'] == 3 and s3['stones']['rare'] - sb3['stones']['rare'] == 2 and s3['quests']['mainDone'][2] is True,
           (s3['gold'] - sb3['gold'], s3['stones']))
-    # 메인 4: 봉인된 길 개방
-    ev("__SLIME__.Engine.debug.setPos(590)"); page.wait_for_timeout(300)
+    # 메인 4: 경호원에게 칠흑빛 점액 1개 제출(12.28) → 길 개방
+    ev("__SLIME__.Engine.submitGate()"); page.wait_for_timeout(300)
     s4 = st()
     check('⑪ 메인 4 「새로운 길」 완료 보상: +300 G · 영웅 강화석 +2 · 전설 강화석 +1',
           s4['gold'] - s3['gold'] == 300 and s4['stones']['epic'] - s3['stones']['epic'] == 2 and s4['stones']['legend'] - s3['stones']['legend'] == 1 and s4['quests']['mainDone'][3] is True,
@@ -410,11 +410,14 @@ with sync_playwright() as p:
     page.click('[data-pick]'); page.wait_for_timeout(100); page.click('#btn-pick-go'); page.wait_for_timeout(160)
     texts.append(page.inner_text('#modal-body'))
     shot('polish_12_enhance_clean')
-    ev("__SLIME__.UI.openEnhance('exchange')"); page.wait_for_timeout(150); texts.append(page.inner_text('#modal-body'))
+    ev("__SLIME__.UI.openEnhance('stone')"); page.wait_for_timeout(150); page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(140)
+    for _sid in ['stage1', 'stage2', 'stage3', 'stage4']:
+        page.click(f'[data-stage-toggle="{_sid}"]'); page.wait_for_timeout(80)
+    texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.openShop('potion_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
-    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
+    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(120); texts.append(page.inner_text('#modal-body'))
     ev("__SLIME__.UI.closeModal()")
     all_ui = '\n'.join(texts)
     banned = ['기획서', '임시 설정', 'PROVISIONAL', '미정', '소수점', '0.0075', 'e^(', '드롭률', '추후 설계', '추후 기능', '5% 확률', '100 / (1', 'n(n−1)', '강화 공식']
@@ -422,7 +425,7 @@ with sync_playwright() as p:
     check('⑫ 플레이어 화면(무기·퀘스트·인벤·강화·교환·상점·NPC 대화·HUD)에 내부 개발 문구 0건', len(hits) == 0, hits)
     check('⑫ 강화 UI(2단계)에는 플레이어에게 필요한 정보만: 성공/실패/파괴 확률·강화석 필요 수·강화하기 버튼',
           all(w in texts[4] for w in ['성공 확률', '실패 확률', '파괴 확률', '필요', '강화하기']) and '확률' in texts[4], texts[4].replace('\n', ' ')[:130])
-    check('⑫ 교환 UI: 빛나는 전리품 1개 → 일반 강화석 1·2·3개 / 빛나는 칠흑 1개 → 정제 강화석 1개 표시', '빛나는 전리품 1개' in texts[5] and '일반 강화석 1개' in texts[5] and '일반 강화석 2개' in texts[5] and '일반 강화석 3개' in texts[5] and '정제 강화석 1개' in texts[5])
+    check('⑫ 교환 UI(12.28): 스테이지별 아코디언 · 빛나는 전리품 1개 → 계열별 강화석 10개 표시 · 전부 교환 버튼', all(w in texts[5] for w in ['스테이지 1', '스테이지 4', '전부 교환', '일반 강화석', '10개로 교환', '정제 강화석', '희귀 강화석', '영웅 강화석']), texts[5].replace('\n', ' ')[:160])
 
     # ============================================================
     # I. 13. 마을 체력 자동 회복 (1초마다 최대 HP 5%)

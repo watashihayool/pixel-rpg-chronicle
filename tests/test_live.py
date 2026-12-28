@@ -7,7 +7,7 @@ os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + o
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261228h'
+VER = '?v=20261228i'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     hits = [n for n in old_names if n.lower() in src.lower()]
     check('라이브 HTML+CSS+JS 옛 명칭 0건', len(hits) == 0, hits)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261228h · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261228i · CSS+JS 10개 전부)', html.count(VER) >= 10, html.count(VER))
     import re as _re
     _defhit = [m.start() for m in _re.finditer(r'(?<![A-Za-z_])DEF(?![A-Za-z_])', src)]
     check('6차 라이브 소스: DEF 표기 0건 · platform/발판 코드 0건 · 권장 레벨 0건', len(_defhit) == 0 and 'platform' not in src.lower() and '발판' not in src and '권장' not in src and 'Lv.10' not in src, (_defhit[:3], src.lower().count('platform'), src.count('발판')))
@@ -103,8 +103,8 @@ with sync_playwright() as p:
     bmid = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
     page.evaluate("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)"); page.wait_for_timeout(150)
     b2 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))
-    check('⑦ 라이브 분열체 1마리당 EXP +4 · 적색빛 점액(4G) +1 (3마리 시점 EXP +12 · 적색빛 점액 +3 · 강화석 0)', bmid['exp'] - b0['exp'] == 12 and bmid['items']['slime_red'] - b0['items']['slime_red'] == 3 and bmid['stones'] == b0['stones'], (bmid['exp'] - b0['exp'], bmid['items']['slime_red'] - b0['items']['slime_red']))
-    check('⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +31 · 적색빛 점액 +4 = 16G, 원본 중복 없음 · 15초 타이머 · 강화석 0)', b2['exp'] - b0['exp'] == 31 and b2['items']['slime_red'] - b0['items']['slime_red'] == 4 and b2['stones'] == b0['stones'] and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000, (b2['exp'] - b0['exp'], b2['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑦ 라이브 분열체 1마리당 EXP +4 · 적색빛 점액(20G) +1 (3마리 시점 EXP +12 · 적색빛 점액 +3 · 강화석 0)', bmid['exp'] - b0['exp'] == 12 and bmid['items']['slime_red'] - b0['items']['slime_red'] == 3 and bmid['stones'] == b0['stones'], (bmid['exp'] - b0['exp'], bmid['items']['slime_red'] - b0['items']['slime_red']))
+    check('⑦ 라이브 분열체 4마리 전멸 시 원본 1회성 보상 (총 EXP +36 · 적색빛 점액 +4 = 80G, 원본 중복 없음 · 15초 타이머 · 강화석 0)', b2['exp'] - b0['exp'] == 36 and b2['items']['slime_red'] - b0['items']['slime_red'] == 4 and b2['stones'] == b0['stones'] and (b2['monsters']['red_A']['respawnAt'] - int(time.time() * 1000)) > 14000, (b2['exp'] - b0['exp'], b2['items']['slime_red'] - b0['items']['slime_red']))
     # ---------- 2026-12-28 4차: 옐로우 HP 100 · 레드 2번째 패턴(점프→충격파) ----------
     cfg4 = json.loads(page.evaluate("JSON.stringify({ yhp: __SLIME__.CFG.MONSTERS.yellow.hp, shockDmg: __SLIME__.CFG.MONSTERS.red.shockDmg, shockRadius: __SLIME__.CFG.MONSTERS.red.shockRadius, bRed: __SLIME__.CFG.MONSTERS.b_red.shockRadius })"))
     page.evaluate("""(() => { __SLIME__.Engine.debug.warp('nest', 860); __SLIME__.Engine.debug.setPos(860); const r = __SLIME__.Engine.rt.monsters['red_B']; r.x = 930; r.state = 'idle'; r.cd = 0; r.pattern = 1; r.vx = 0; r.jy = 0; r.jvy = 0; __SLIME__.Engine.debug.setHp(999); __SLIME__.Engine.P.invulnUntil = 0; })()""")
@@ -163,8 +163,7 @@ with sync_playwright() as p:
           (d0['stones']['common'], d1['stones']['common']))
     # ---------- 빛나는 전리품 1개 → 강화석 3개 ----------
     page.evaluate("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
-    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act=\"shop\"]'); page.wait_for_timeout(150)
+    page.evaluate("(() => { const s = __SLIME__.Engine.getState(); s.items['shiny_green'] = 1; __SLIME__.Engine.save(); __SLIME__.UI.openForge({near:true}); })()"); page.wait_for_timeout(150)
     page.click('.m-tab[data-tab=\"exchange\"]'); page.wait_for_timeout(150)
     exh_txt = page.inner_text('#modal-body')
     exh0 = json.loads(page.evaluate("JSON.stringify(__SLIME__.Engine.debug.state())"))

@@ -729,6 +729,8 @@
     potion: { hair: '#9a6ad0', hairHi: '#b98ae8', hairDk: '#6a469c', skin: '#ffe0c0', skinDk: '#e8b890', tunic: '#8a5ad0', tunicHi: '#b08ae8', tunicDk: '#623a9c', pants: '#4a3a6a', pantsDk: '#33284a', boots: '#3a2a4a', bootsHi: '#5a4470', sole: '#241a30', belt: '#ffd23f', beltDk: '#c9961a', buckle: '#fff2a8', scarf: '#b98ae8', scarfHi: '#d8bcff', scarfDk: '#8a5ab8', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#fff0e0', hat: 'witch' },
     villager:{ hair: '#8a5a2a', hairHi: '#b07a40', hairDk: '#5a3818', skin: '#ffd9b0', skinDk: '#e8b48a', tunic: '#e8a84a', tunicHi: '#f7c87a', tunicDk: '#b87a2a', pants: '#5a7a3a', pantsDk: '#3e5626', boots: '#5c3b22', bootsHi: '#7a5230', sole: '#33200f', belt: '#8a5a2a', beltDk: '#5c3b1a', buckle: '#e8c060', scarf: '#fff0d0', scarfHi: '#ffffff', scarfDk: '#d8c0a0', eye: '#1c1a24', blush: '#ff9aa0', mouth: '#a0564a', glove: '#ffe9c8', hat: 'straw', apron: '#fff0d0' },
     traveler:{ hair: '#2a3a5a', hairHi: '#3d5280', hairDk: '#18233a', skin: '#e8c09a', skinDk: '#c99a72', tunic: '#3a6a8a', tunicHi: '#5a8cae', tunicDk: '#264a62', pants: '#4a4038', pantsDk: '#332c26', boots: '#3a2a1e', bootsHi: '#5a4230', sole: '#20160e', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#d97a3a', scarfHi: '#f09a5a', scarfDk: '#a85a26', eye: '#1c1a24', blush: '#e89a8a', mouth: '#a0564a', glove: '#f0d0b0', hat: 'brim', cape: '#d97a3a' },
+    /* 12.28: 경호원 — 강철빛 갑옷 · 남색 제복 */
+    guard:   { hair: '#3a3f4a', hairHi: '#5a6272', hairDk: '#252a33', skin: '#e8c09a', skinDk: '#c99a72', tunic: '#4a5a78', tunicHi: '#6a7fa8', tunicDk: '#2f3c55', pants: '#343a4a', pantsDk: '#232836', boots: '#2a2620', bootsHi: '#4a4438', sole: '#1c1814', belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a', scarf: '#9fb6c8', scarfHi: '#d8e4ee', scarfDk: '#6f879a', eye: '#1c1a24', blush: '#d98a7a', mouth: '#8a5a3a', glove: '#9fb6c8', hat: 'brim', cape: '#2f3c55' },
   };
 
   function drawNpc(ctx, look, x, footY, t) {
@@ -1100,9 +1102,9 @@
       px(6, 2, 4, 2, c); px(4, 4, 8, 2, c); px(3, 6, 10, 4, c); px(5, 10, 6, 2, c); px(7, 12, 2, 1, c);
       px(6, 3, 2, 2, '#ffffff'); px(4, 6, 2, 2, '#ffffff'); px(9, 8, 3, 2, '#2a2030'); px(8, 4, 1, 6, '#ffffff');
       px(11, 6, 1, 3, 'rgba(255,255,255,0.35)');
-    } else if (key.indexOf('protect_') === 0 || key === 'protect') {
-      // 등급별 파괴 방지권 (2026-12-28 7차) — 방패 + 황금 테두리 + 등급 색 · 별 문장
-      const pk = key === 'protect' ? 'protect_1' : key;
+    } else if (key === 'protectTicket' || key === 'protect' || key.indexOf('protect_') === 0) {
+      // 무기 파괴 방지권 (12.28: 단일 아이템) — 방패 + 황금 테두리
+      const pk = (key === 'protect' || key === 'protectTicket') ? 'protect_1' : key;
       const pc = {
         protect_1: { main: '#9fb6c8', dark: '#6f879a', hi: '#e4eef6' },
         protect_2: { main: '#6fd45a', dark: '#3fa23a', hi: '#c4f6b8' },
@@ -1117,8 +1119,8 @@
       px(4, 5, 8, 4, pc.main); px(5, 9, 6, 2, pc.dark); px(6, 11, 4, 2, pc.dark);
       px(4, 5, 2, 2, pc.hi); px(5, 6, 1, 1, '#ffffff');
       px(7, 5, 2, 2, '#ffffff'); px(6, 7, 4, 1, '#ffffff'); px(7, 8, 2, 2, '#fff2a8'); px(7, 9, 2, 2, '#fff2a8');
-      // 등급 별 개수만큼 아래쪽에 작은 점 표시 (1~5개)
-      const pn = CFG.PROTECT ? CFG.PROTECT.starsOf(pk) : 1;
+      // 등급 별 개수만큼 아래쪽에 작은 점 표시 (단일 방지권은 별 없음)
+      const pn = (CFG.PROTECT && CFG.PROTECT.starsOf) ? CFG.PROTECT.starsOf(pk) : (key === 'protectTicket' || key === 'protect' ? 0 : 1);
       const total = pn;
       for (let i = 0; i < total; i++) {
         const sx = 7 - Math.floor((total - 1) / 2) + i;
@@ -1152,10 +1154,52 @@
     }
   }
 
+  /* UI용 정사각형 픽셀 아이콘 (16×16) — 12.28 업데이트: 검(무기 강화) · 흉갑(방어구 강화) · 교환 · 분해 · 합성 */
+  function drawUiIcon(ctx, kind) {
+    const px = function (a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    const OL = '#2a2030';
+    if (kind === 'sword') {
+      // 대각선으로 놓인 검 (칼날 · 가드 · 손잡이)
+      for (let i = 0; i < 9; i++) { px(3 + i, 12 - i, 3, 3, OL); }
+      for (let i = 0; i < 9; i++) { px(4 + i, 12 - i, 1, 1, i >= 6 ? '#e8f4ff' : '#c8d4e0'); }
+      px(11, 2, 3, 2, '#ffffff'); px(12, 1, 2, 2, '#e8f4ff');
+      px(2, 9, 3, 3, '#c9961a'); px(3, 8, 3, 3, '#ffd94a'); px(5, 6, 2, 2, '#ffd94a');
+      px(1, 13, 3, 3, '#8a5a2a'); px(2, 12, 3, 3, '#a86a34');
+      px(0, 14, 2, 2, '#ffd94a');
+    } else if (kind === 'armor') {
+      // 흉갑 (가슴받이 + 어깨 견갑)
+      px(5, 1, 6, 2, OL); px(3, 3, 10, 2, OL); px(1, 4, 4, 4, OL); px(11, 4, 4, 4, OL);
+      px(2, 8, 12, 5, OL); px(4, 13, 8, 2, OL);
+      px(5, 2, 6, 1, '#b0bccc'); px(4, 4, 8, 2, '#9fb0c4'); px(2, 5, 3, 3, '#7f93aa'); px(11, 5, 3, 3, '#7f93aa');
+      px(3, 8, 10, 4, '#8fa3ba'); px(5, 12, 6, 2, '#6f8399');
+      px(7, 4, 2, 7, '#d8e4ee'); px(4, 6, 8, 1, '#c8d4e0'); px(6, 2, 1, 12, '#c8d4e0');
+      px(8, 2, 1, 12, '#c8d4e0'); px(7, 9, 2, 2, '#ffd94a');
+    } else if (kind === 'exchange') {
+      // 순환 교환 화살표 2개
+      px(3, 3, 8, 2, OL); px(9, 1, 3, 2, OL); px(11, 3, 2, 3, OL); px(12, 5, 2, 3, OL);
+      px(4, 4, 6, 1, '#7ee36b'); px(6, 2, 4, 1, '#9cff7a'); px(11, 4, 1, 3, '#7ee36b');
+      px(5, 11, 8, 2, OL); px(4, 13, 3, 2, OL); px(3, 10, 2, 3, OL); px(2, 8, 2, 3, OL);
+      px(5, 12, 6, 1, '#ffd94a'); px(6, 13, 4, 1, '#ffe58a'); px(4, 9, 1, 3, '#ffd94a');
+    } else if (kind === 'synth') {
+      // 작은 강화석 3개가 하나로 합쳐지는 모습 (오른쪽 위에 +)
+      px(1, 9, 5, 5, OL); px(2, 10, 3, 3, '#aeb8c4'); px(2, 10, 2, 1, '#ffffff');
+      px(6, 10, 4, 4, OL); px(7, 11, 2, 2, '#86dc92');
+      px(1, 4, 4, 4, OL); px(2, 5, 2, 2, '#66b2ff');
+      px(10, 7, 3, 3, OL); px(11, 8, 1, 1, '#ffd23f'); px(9, 8, 1, 8, OL); px(13, 8, 1, 8, OL); px(10, 11, 3, 2, '#ffd23f'); px(10, 12, 3, 1, '#ffd23f');
+      px(10, 2, 4, 4, OL); px(10, 3, 4, 2, '#ffd94a'); px(11, 2, 2, 4, '#ffd94a'); px(12, 3, 1, 2, '#fff2a8');
+    } else if (kind === 'decomp') {
+      // 큰 강화석 1개가 둘로 나뉘어 떨어지는 모습
+      px(5, 2, 6, 6, OL); px(6, 3, 4, 4, '#c888ff'); px(6, 3, 2, 2, '#ffffff'); px(9, 6, 1, 2, '#7a3fc0');
+      px(1, 10, 5, 5, OL); px(2, 11, 3, 3, '#86dc92'); px(2, 11, 2, 1, '#ffffff');
+      px(10, 10, 5, 5, OL); px(11, 11, 3, 3, '#66b2ff'); px(11, 11, 2, 1, '#ffffff');
+      px(7, 8, 2, 1, '#ffd94a'); px(6, 9, 1, 1, '#ffd94a'); px(9, 9, 1, 1, '#ffd94a');
+    }
+  }
+
   global.SL.Art = {
     R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawPlayer, drawNpc, drawNpcProps,
     drawSky, drawHills, drawGround, drawTownDecor, drawFieldDecor, drawPortalGlow,
-    drawItemIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
+    drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon,
   };
 })(window);

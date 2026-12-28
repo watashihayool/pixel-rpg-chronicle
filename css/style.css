@@ -703,3 +703,167 @@ button { font-family: inherit; cursor: pointer; }
 .death-sub { color: #ffffff; font-size: 0.98em; font-weight: 800; text-shadow: 0.1em 0.1em 0 #1c1a24; }
 .death-time { color: #ffffff; font-size: 2.2em; font-weight: 900; text-shadow: 0.07em 0.07em 0 #1c1a24; letter-spacing: 0.04em; }
 .death-lost { color: #ffd0c8; font-size: 0.8em; font-weight: 700; max-width: 82%; text-shadow: 0.1em 0.1em 0 #1c1a24; }
+
+/* ============================================================
+ * 2026-12-28 12.28 업데이트 — 공통 대화 · 상점 · 대장간(강화/강화석) · 분해·합성
+ * ============================================================ */
+
+/* ---------- 공통 대화 레이어 (왼쪽 초상화 + 하단 대화창) ---------- */
+#dialogue-layer { position: absolute; inset: 0; z-index: 28; }
+#dialogue-layer.hidden { display: none !important; }
+#dialogue-dim { position: absolute; inset: 0; background: rgba(8, 6, 14, 0.6); }
+#dialogue-portrait-wrap {
+  position: absolute; left: 3%; bottom: 2.2em; width: 12.2em; height: 14.6em;
+  display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: 2;
+}
+#dialogue-portrait {
+  width: 9.4em; height: 13.4em; image-rendering: pixelated; image-rendering: crisp-edges;
+  background: linear-gradient(#3a2e22, #221913); border: 0.16em solid #c9961a;
+  box-shadow: 0 0 0 0.16em #1c1a24, inset 0 0 0 0.1em #1c1a24;
+  filter: drop-shadow(0 0.3em 0.35em rgba(0, 0, 0, 0.55));
+}
+#dialogue-box {
+  position: absolute; left: 16%; right: 3%; bottom: 2.2em; min-height: 10.4em;
+  display: flex; flex-direction: column; padding: 0.62em 0.95em 0.55em;
+  background: #2a2018; color: #f6ead2; cursor: pointer;
+  border: 0.2em solid #c9961a; box-shadow: 0 0 0 0.2em #1c1a24, inset 0 0 0 0.12em #1c1a24;
+  z-index: 3;
+}
+#dialogue-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-bottom: 0.3em; }
+#dialogue-name { font-weight: 900; font-size: 1.16em; color: #ffd94a; letter-spacing: 0.02em; text-shadow: 0.08em 0.08em 0 #1c1a24; }
+#dialogue-log-btn {
+  display: flex; align-items: center; gap: 0.3em; font-family: inherit; font-size: 0.78em; font-weight: 900;
+  color: #2a1c10; background: #f2d8a0; border: 0.14em solid #5c3b22; box-shadow: inset 0 -0.2em 0 #c9961a;
+  padding: 0.22em 0.55em; cursor: pointer; line-height: 1.1;
+}
+#dialogue-log-btn:hover { filter: brightness(1.06); }
+#dialogue-log-btn svg { width: 1.1em; height: 1.1em; fill: #2a1c10; display: block; }
+#dialogue-text { flex: 1; font-size: 1.06em; line-height: 1.55; font-weight: 700; color: #fff6d8; min-height: 3.2em; white-space: pre-wrap; word-break: keep-all; }
+#dialogue-foot { text-align: right; font-size: 0.78em; font-weight: 800; color: #ffd94a; min-height: 1.2em; }
+#dialogue-hint { display: inline-block; animation: dlgBlink 1s steps(2) infinite; }
+#dialogue-hint.hidden { display: none !important; }
+@keyframes dlgBlink { 50% { opacity: 0.25; } }
+#dialogue-actions { display: flex; gap: 0.45em; flex-wrap: wrap; justify-content: flex-end; margin-top: 0.35em; }
+#dialogue-actions.hidden { display: none !important; }
+#dialogue-actions .pix-btn { font-size: 0.9em; }
+#dialogue-box.action-mode #dialogue-foot { display: none; }
+#dialogue-log-panel {
+  position: absolute; left: 16%; right: 3%; bottom: 2.2em; max-height: 68%; display: flex; flex-direction: column;
+  background: #2a2018; border: 0.2em solid #c9961a; box-shadow: 0 0 0 0.2em #1c1a24; z-index: 6;
+}
+#dialogue-log-panel.hidden { display: none !important; }
+.dlog-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; padding: 0.38em 0.7em; background: #5c3b22; color: #fff2a8; font-weight: 900; font-size: 0.98em; border-bottom: 0.14em solid #1c1a24; }
+.dlog-head button { font-family: inherit; font-size: 0.86em; font-weight: 900; color: #2a1c10; background: #f2d8a0; border: 0.12em solid #1c1a24; box-shadow: inset 0 -0.18em 0 #c9961a; padding: 0.16em 0.6em; cursor: pointer; }
+#dialogue-log-list { overflow-y: auto; padding: 0.5em 0.8em 0.7em; display: flex; flex-direction: column; gap: 0.38em; font-size: 0.92em; scrollbar-width: thin; }
+.dlog-row { display: flex; gap: 0.5em; line-height: 1.45; }
+.dlog-row b { flex: none; color: #ffd94a; }
+.dlog-row span { color: #fff6d8; }
+
+/* ---------- 공통 모달 하단 닫기 ---------- */
+.m-foot { display: flex; justify-content: flex-end; margin-top: 0.6em; }
+.m-foot .pix-btn { font-size: 0.86em; }
+.ui-ico { width: 1.9em; height: 1.9em; image-rendering: pixelated; image-rendering: crisp-edges; flex: none; display: inline-block; vertical-align: middle; }
+
+/* ---------- 브론의 대장간 ---------- */
+.forge-types { display: flex; gap: 0.4em; margin-bottom: 0.45em; }
+.forge-type {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.4em; padding: 0.3em 0.4em;
+  background: #fbf1dc; border: 0.12em solid #c9a878; font-family: inherit; font-weight: 900; font-size: 0.9em; color: #5c3b22; cursor: pointer;
+}
+.forge-type .ui-ico { width: 2em; height: 2em; }
+.forge-type.on { border-color: #c9961a; background: #fff6d8; box-shadow: inset 0 0 0 0.12em #ffd94a; }
+.forge-soon { padding: 0.85em 0.7em; text-align: center; background: #fbf1dc; border: 0.12em dashed #c9a878; color: #7a5a3a; line-height: 1.6; font-size: 0.9em; }
+.forge-sorts { display: flex; align-items: center; gap: 0.3em; margin-bottom: 0.4em; flex-wrap: wrap; }
+.fs-label { font-size: 0.76em; font-weight: 900; color: #8a6a44; }
+.fs-btn { font-family: inherit; font-size: 0.74em; font-weight: 800; padding: 0.2em 0.55em; background: #e2cfa8; border: 0.1em solid #b89a6a; color: #5c3b22; cursor: pointer; }
+.fs-btn.on { background: #5c3b22; color: #fff2a8; }
+.forge-subhead { display: flex; align-items: center; gap: 0.5em; margin-bottom: 0.45em; }
+.forge-subhead .m-h { margin-bottom: 0; }
+
+/* 강화석 탭 메뉴 */
+.stone-menu { display: flex; gap: 0.5em; }
+.stone-menu-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.25em; padding: 0.7em 0.5em; background: #fbf1dc; border: 0.14em solid #c9a878; font-family: inherit; color: #5c3b22; cursor: pointer; text-align: center; }
+.stone-menu-btn:hover { border-color: #c9961a; }
+.stone-menu-btn .ui-ico { width: 2.6em; height: 2.6em; }
+.stone-menu-btn b { font-size: 1.05em; font-weight: 900; }
+.stone-menu-btn small { font-size: 0.72em; color: #7a5a3a; line-height: 1.35; }
+
+/* 강화석 교환 — 스테이지별 아코디언 */
+.ex-stage { margin-bottom: 0.35em; background: #fbf1dc; border: 0.12em solid #c9a878; }
+.ex-head { display: flex; align-items: center; gap: 0.4em; padding: 0.32em 0.5em; cursor: pointer; background: #f2e2c0; }
+.ex-stage.open .ex-head { background: #fff6d8; border-bottom: 0.1em solid #c9a878; }
+.ex-name { flex: 1; font-weight: 900; font-size: 0.92em; color: #5c3b22; }
+.ex-name small { font-weight: 700; color: #7a5a3a; margin-left: 0.3em; font-size: 0.8em; }
+.ex-caret { width: 1.2em; text-align: center; font-weight: 900; color: #8a5a2a; flex: none; }
+.ex-body { padding: 0.35em 0.5em 0.45em; display: flex; flex-direction: column; gap: 0.3em; }
+.ex-row { display: flex; align-items: center; gap: 0.45em; padding: 0.28em 0.35em; background: #fff8e6; border: 0.1em dashed #c9a878; }
+.ex-row img.ico { width: 1.8em; height: 1.8em; image-rendering: pixelated; flex: none; }
+.ex-main { flex: 1; min-width: 0; }
+.ex-item-name { font-weight: 900; font-size: 0.9em; }
+.ex-sub { font-size: 0.76em; color: #7a5a3a; }
+.ex-act .pix-btn { font-size: 0.78em; padding: 0.24em 0.6em; }
+
+/* 강화석 분해·합성 — 4칸 입력 */
+.synth-slots { display: flex; align-items: stretch; gap: 0.3em; margin: 0.25em 0 0.45em; }
+.synth-slot {
+  flex: 1; min-width: 0; min-height: 5.2em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2em;
+  padding: 0.28em 0.18em; background: #fbf1dc; border: 0.14em solid #c9a878; font-family: inherit; color: #3a2414; cursor: pointer;
+}
+.synth-slot small { font-size: 0.66em; font-weight: 900; color: #8a6a44; }
+.synth-slot.filled { background: #fff6d8; border-color: #c9961a; box-shadow: inset 0 0 0 0.1em #ffd94a; }
+.synth-slot.result { cursor: default; background: #f2e8d0; border-style: dashed; }
+.ss-fill { display: flex; flex-direction: column; align-items: center; gap: 0.05em; }
+.ss-fill img { width: 1.8em; height: 1.8em; image-rendering: pixelated; }
+.ss-fill b { font-size: 0.74em; font-weight: 900; line-height: 1.15; text-align: center; }
+.ss-fill em { font-style: normal; font-size: 0.7em; color: #d18f00; font-weight: 900; }
+.ss-got { font-style: normal; font-weight: 900; font-size: 0.82em; color: #2f8f33; }
+.ss-empty { font-size: 0.82em; font-weight: 800; color: #9a8a7a; }
+.synth-arrow { align-self: center; font-weight: 900; color: #8a5a2a; flex: none; }
+.synth-warn { color: #c9302c; font-weight: 900; font-size: 0.9em; text-align: center; padding: 0.25em 0; }
+.synth-exec-row { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; }
+.synth-exec-row .pix-btn { flex: 1; min-width: 7em; padding: 0.42em 0.8em; font-size: 0.98em; }
+.synth-why { font-size: 0.78em; font-weight: 800; color: #b04a3a; }
+
+/* 선택 창 · 결과 창 (분해·합성) */
+.sp-overlay { position: fixed; inset: 0; background: rgba(20, 14, 20, 0.55); display: flex; align-items: center; justify-content: center; z-index: 35; padding: 0.6em; }
+.sp-box { width: 24em; max-width: 92%; max-height: 82%; overflow-y: auto; background: #f2e2c0; border: 0.2em solid #5c3b22; box-shadow: 0 0 0 0.2em #1c1a24, 0 0 0 0.34em #c9961a; padding: 0.7em 0.8em 0.75em; color: #2a1c10; font-size: 0.96em; }
+.sp-title { font-weight: 900; font-size: 1.05em; color: #5c3b22; margin-bottom: 0.4em; }
+.sp-list { display: flex; flex-direction: column; gap: 0.22em; }
+.sp-row { display: flex; align-items: center; gap: 0.4em; width: 100%; padding: 0.28em 0.4em; background: #fbf1dc; border: 0.12em solid #c9a878; font-family: inherit; color: #3a2414; cursor: pointer; text-align: left; }
+.sp-row.on { border-color: #c9961a; background: #fff6d8; box-shadow: inset 0 0 0 0.1em #ffd94a; }
+.sp-check { width: 1.1em; font-weight: 900; color: #8a5a2a; flex: none; }
+.sp-row img { width: 1.6em; height: 1.6em; image-rendering: pixelated; flex: none; }
+.sp-name { flex: 1; font-weight: 900; font-size: 0.86em; }
+.sp-have { font-size: 0.78em; font-weight: 800; color: #7a5a3a; }
+.sp-foot { display: flex; justify-content: flex-end; margin-top: 0.55em; }
+.sp-count-view { display: flex; align-items: center; justify-content: center; gap: 0.7em; margin: 0.3em 0 0.45em; }
+.sp-count-view b { font-size: 1.5em; font-weight: 900; color: #5c3b22; min-width: 4em; text-align: center; }
+.sp-count-quick { display: flex; justify-content: center; gap: 0.35em; }
+.sp-count-quick .pix-btn { min-width: 3em; }
+.sp-hint { text-align: center; font-size: 0.78em; color: #7a5a3a; margin-top: 0.4em; }
+.sp-empty-note { text-align: center; font-size: 0.88em; font-weight: 800; color: #8a4a3a; padding: 0.6em 0; }
+.sp-ops { display: flex; gap: 0.5em; }
+.sp-op { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.55em 0.4em; background: #fbf1dc; border: 0.12em solid #c9a878; font-family: inherit; color: #3a2414; cursor: pointer; }
+.sp-op .ui-ico { width: 2.2em; height: 2.2em; }
+.sp-op b { font-size: 0.95em; }
+.sp-op small { font-size: 0.68em; color: #7a5a3a; line-height: 1.3; }
+.sp-op.on { border-color: #c9961a; background: #fff6d8; box-shadow: inset 0 0 0 0.1em #ffd94a; }
+.sp-op:disabled { opacity: 0.4; filter: grayscale(0.5); cursor: default; }
+.sp-result-box { text-align: center; }
+.sp-result-text { display: flex; flex-direction: column; align-items: center; gap: 0.3em; padding: 0.5em 0 0.2em; font-size: 0.95em; }
+.sp-result-text img { width: 2.6em; height: 2.6em; image-rendering: pixelated; }
+.sp-result-box .sp-foot { justify-content: center; }
+
+/* 모바일 — 대화 레이어 · 새 화면 */
+@media (max-width: 760px) {
+  #dialogue-box { left: 21.5%; right: 1.5%; bottom: 1em; min-height: 8.4em; padding: 0.4em 0.6em 0.4em; }
+  #dialogue-portrait-wrap { left: 1%; bottom: 1em; width: 19%; height: 9.4em; }
+  #dialogue-portrait { width: 6.2em; height: 8.8em; }
+  #dialogue-name { font-size: 1.02em; }
+  #dialogue-log-btn { font-size: 0.72em; padding: 0.18em 0.4em; }
+  #dialogue-text { font-size: 0.94em; min-height: 2.6em; line-height: 1.45; }
+  #dialogue-log-panel { left: 4%; right: 4%; bottom: 1em; max-height: 76%; }
+  .sp-box { font-size: 13px; }
+  .synth-slot { min-height: 4.6em; }
+  .ss-fill b { font-size: 0.66em; }
+}

@@ -40,7 +40,7 @@ threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{port}/index.html'
 
 W_IDLE = "() => { const s = document.getElementById('enh-stage'); return !s || s.dataset.anim === 'idle'; }"
-PKEYS = ['protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5']
+PKEYS = ['protectTicket']   # 12.28: 단일 무기 파괴 방지권
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
@@ -84,7 +84,8 @@ with sync_playwright() as p:
           if (o.level) E.debug.setLevel(o.level);
           s.player.gold = o.gold; s.player.potions = o.potions;
           s.stones = Object.assign({ common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }, o.stones);
-          Object.keys(o.prot).forEach(k => { s.items[k] = o.prot[k]; });
+          // 12.28: 단일 무기 파괴 방지권 — 넘겨준 보유량을 모두 protectTicket 으로 합산
+          let pt = 0; Object.keys(o.prot).forEach(k => { pt += Number(o.prot[k]) || 0; }); s.items.protectTicket = pt;
           const w = s.weapons.find(x => x.uid === (o.weapon_uid == null ? s.weapons[0].uid : o.weapon_uid)) || s.weapons[0];
           w.enh = o.enh; if (w.defId === 'STICK') { /* 유지 */ }
           E.setEquip(w.uid); E.save();
@@ -172,8 +173,8 @@ with sync_playwright() as p:
     check('① 아이템 개수(×N) 글자 크기 확대: ≥ 10.5px (기존 약 6.7px) · 배지가 슬롯 안에 들어옴',
           all(x['qtyFs'] >= 10.5 and x['qty'].startswith('×') and x['qtyInside'] for x in inv['slots']),
           [(x['key'], round(x['qtyFs'], 1), x['qty'], x['qtyInside']) for x in inv['slots']])
-    check('① 방지권 5종 등급 슬롯 표시: ★ 방지권 ×2 · ★★★ 방지권 ×1 (이름·수량)', any(x['key'] == 'protect_1' and x['name'] == '★ 방지권' and x['qty'] == '×2' for x in inv['slots'])
-          and any(x['key'] == 'protect_3' and x['name'] == '★★★ 방지권' and x['qty'] == '×1' for x in inv['slots']), [(x['key'], x['name'], x['qty']) for x in inv['slots'] if x['key'].startswith('protect_')])
+    check('① 방지권 슬롯 표시(12.28 단일): 무기 파괴 방지권 ×3 (이름·수량)', any(x['key'] == 'protectTicket' and x['name'] == '무기 파괴 방지권' and x['qty'] == '×3' for x in inv['slots'])
+          and not any(x['key'].startswith('protect_') for x in inv['slots']), [(x['key'], x['name'], x['qty']) for x in inv['slots'] if 'protect' in x['key']])
     shot('r7_inventory_enlarged')
     ev("document.getElementById('modal-body').scrollTop = 9999"); page.wait_for_timeout(150)
     shot('r7_inventory_enlarged_protect')
@@ -185,45 +186,32 @@ with sync_playwright() as p:
     pcfg = json.loads(ev("""JSON.stringify({
       order: SL.CFG.PROTECT.order, price: SL.CFG.PROTECT.price, need: [4,5,6,7,10,20].map(n => [n, SL.CFG.PROTECT.need(n)]),
       items: Object.fromEntries(SL.CFG.PROTECT.order.map(k => [k, { name: SL.CFG.ITEMS[k].name, stars: SL.CFG.ITEMS[k].stars, price: SL.CFG.ITEMS[k].price, kind: SL.CFG.ITEMS[k].kind, noSell: !!SL.CFG.ITEMS[k].noSell }])),
-      legacy: { hasProtect: 'protect' in SL.CFG.ITEMS, hasTicket: 'protectTicket' in SL.CFG.ITEMS },
-      applic: Object.fromEntries(SL.CFG.PROTECT.order.map(k => [k, [1,2,3,4,5].map(ws => SL.CFG.PROTECT.applicable(k, ws))])),
-      picks: [
-        SL.CFG.PROTECT.pick({protect_1:1, protect_2:1, protect_3:1}, 1),
-        SL.CFG.PROTECT.pick({protect_1:0, protect_2:1, protect_3:1}, 1),
-        SL.CFG.PROTECT.pick({protect_1:1, protect_2:1, protect_3:1}, 2),
-        SL.CFG.PROTECT.pick({protect_1:1}, 2),
-        SL.CFG.PROTECT.pick({protect_5:1}, 1)
-      ]
+      legacyKeys: ['protect','protect_1','protect_2','protect_3','protect_4','protect_5'].filter(k => k in SL.CFG.ITEMS),
+      picks: [SL.CFG.PROTECT.pick({protectTicket:1}), SL.CFG.PROTECT.pick({protectTicket:0}), SL.CFG.PROTECT.pick({protectTicket:3}), SL.CFG.PROTECT.pick({})],
+      count: SL.CFG.PROTECT.countApplicable({protectTicket:2})
     })"""))
-    check('③ 방지권 5종: protect_1~protect_5 · 이름 ★ 방지권 ~ ★★★★★ 방지권 · kind 강화 보조 · 판매 불가(noSell)',
-          pcfg['order'] == PKEYS and not pcfg['legacy']['hasProtect'] and not pcfg['legacy']['hasTicket']
-          and [pcfg['items'][k]['name'] for k in PKEYS] == ['★ 방지권', '★★ 방지권', '★★★ 방지권', '★★★★ 방지권', '★★★★★ 방지권']
-          and [pcfg['items'][k]['stars'] for k in PKEYS] == [1, 2, 3, 4, 5]
-          and all(pcfg['items'][k]['kind'] == '강화 보조' and pcfg['items'][k]['noSell'] for k in PKEYS), pcfg['items'])
-    check('③ 가격: ★ 방지권(protect_1)만 500G · ★★~★★★★★ 방지권은 가격 없음(null, 상점 미판매)',
-          pcfg['items']['protect_1']['price'] == 500 and pcfg['price'] == 500 and all(pcfg['items'][k]['price'] is None for k in PKEYS[1:]), [pcfg['items'][k]['price'] for k in PKEYS])
-    check('③ 적용 범위: ★→COMMON까지 / ★★→UNCOMMON까지 / ★★★→RARE까지 / ★★★★→EPIC까지 / ★★★★★→LEGEND까지',
-          pcfg['applic'] == {
-            'protect_1': [True, False, False, False, False], 'protect_2': [True, True, False, False, False],
-            'protect_3': [True, True, True, False, False], 'protect_4': [True, True, True, True, False],
-            'protect_5': [True, True, True, True, True]}, pcfg['applic'])
-    check('③ 소모 우선순위: 적용 가능한 것 중 가장 낮은 등급부터 1장 (★1→★2→★3 · ★2 무기는 ★1 건너뜀 · 미보유 null)',
-          pcfg['picks'] == ['protect_1', 'protect_2', 'protect_2', None, 'protect_5'], pcfg['picks'])
+    check('③ 방지권 단일 통일(12.28 D-2/C-15): protectTicket 1종 · 이름 「무기 파괴 방지권」 · kind 강화 보조 · 판매 불가(noSell) · 구 등급별 5종 제거',
+          pcfg['order'] == ['protectTicket'] and not pcfg['legacyKeys']
+          and pcfg['items']['protectTicket']['name'] == '무기 파괴 방지권' and pcfg['items']['protectTicket']['stars'] == 0
+          and pcfg['items']['protectTicket']['kind'] == '강화 보조' and pcfg['items']['protectTicket']['noSell'] is True, pcfg['items'])
+    check('③ 가격: 무기 파괴 방지권 500G (단일 아이템)',
+          pcfg['items']['protectTicket']['price'] == 500 and pcfg['price'] == 500, pcfg['items']['protectTicket']['price'])
+    check('③ 소모 우선순위: 단일 protectTicket 보유 1장 이상일 때만 선택 · 미보유 null · countApplicable',
+          pcfg['picks'] == ['protectTicket', None, 'protectTicket', None] and pcfg['count'] == 2, pcfg['picks'])
     check('③ 방지권 1회 소모 수 = 1장 (+1~+5 0장 · +6 이상 1장)', pcfg['need'] == [[4, 0], [5, 0], [6, 1], [7, 1], [10, 1], [20, 1]], pcfg['need'])
 
     # 상점: ★ 방지권 500G만 판매
     fresh()
     ev("__SLIME__.Engine.debug.warp('town', 118); __SLIME__.Engine.debug.grantGold(1200)"); page.wait_for_timeout(200)
-    ev("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(120)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
+    ev("__SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(120)
     shop = json.loads(ev("""JSON.stringify((() => ({ rows: [...document.querySelectorAll('.m-row')].map(r => r.querySelector('.m-name').innerText.replace(/\\n/g, ' ') + '|' + r.querySelector('.m-price').innerText), txt: document.getElementById('modal-body').innerText }))())"""))
-    check('③ 상점: ★ 방지권 500 G 판매 유지 · ★★~★★★★★ 방지권 상품 없음 (행 2개: 막대기·★ 방지권)',
-          len(shop['rows']) == 2 and '★ 방지권' in shop['rows'][1] and '500 G' in shop['rows'][1] and '보유 0개' in shop['rows'][1]
-          and not any(('★★ 방지권' in r or '★★★ 방지권' in r or '★★★★ 방지권' in r or '★★★★★ 방지권' in r) for r in shop['rows']), shop['rows'])
+    check('③ 상점: 무기 파괴 방지권 500 G 판매 · 구 등급별 방지권 상품 없음 (행 2개: 막대기·무기 파괴 방지권)',
+          len(shop['rows']) == 2 and '무기 파괴 방지권' in shop['rows'][1] and '500 G' in shop['rows'][1] and '보유 0개' in shop['rows'][1]
+          and not any('★ 방지권' in r for r in shop['rows']), shop['rows'])
     shot('r7_shop_protect')
     page.click('#modal-body [data-buy="protect"]'); page.wait_for_timeout(160)
     s1 = st()
-    check('③ ★ 방지권 구매 → 1200→700 G · protect_1 0→1 (기존 500G 호환)', s1['gold'] == 700 and s1['items']['protect_1'] == 1 and 'protect' not in s1['items'], (s1['gold'], {k: s1['items'][k] for k in PKEYS}))
+    check('③ 무기 파괴 방지권 구매 → 1200→700 G · protectTicket 0→1 (구 protect 키 없음)', s1['gold'] == 700 and s1['items']['protectTicket'] == 1 and 'protect' not in s1['items'], (s1['gold'], s1['items'].get('protectTicket')))
     ev("__SLIME__.UI.closeModal()")
 
     # ============================================================
@@ -260,15 +248,14 @@ with sync_playwright() as p:
       checked: document.getElementById('enh-protect').checked, dis: document.getElementById('enh-protect').disabled,
       btnDis: document.getElementById('btn-do-enhance').disabled, head: document.querySelector('.enh2-target').textContent
     }))())"""))
-    check('④ 강화 UI: 보유 방지권 5종 종류·수량 표시 (★×2 · ★★×1 · 나머지 ×0) · 적용 가능 최저 등급 ★ 방지권 1장',
-          len(ui0['chips']) == 5 and ui0['chips'][0]['on'] and '×2' in ui0['chips'][0]['txt'] and '×1' in ui0['chips'][1]['txt']
-          and all('×0' in ui0['chips'][i]['txt'] for i in [2, 3, 4]) and '적용 가능 최저 등급: ★ 방지권 1장' in ui0['pick'], ui0['chips'])
-    check('④ 체크박스 라벨 「파괴 방지권 사용」 · 필요 1장 · 적용 가능 3장 · 기본 미체크 · 조작 가능 · 강화 버튼 활성',
-          '파괴 방지권 사용' in ui0['label'] and '필요 1장 · 적용 가능 3장' in ui0['label'] and ui0['checked'] is False and ui0['dis'] is False and ui0['btnDis'] is False, ui0['label'])
+    check('④ 강화 UI(12.28 단일 방지권): 「보유 3장 · 필요 1장」 표시 · 구 등급별 칩 없음',
+          ui0['pick'].strip() == '보유 3장 · 필요 1장' and not ui0['chips'], (ui0['pick'], ui0['chips']))
+    check('④ 체크박스 라벨 「파괴 방지권 사용」 · 보유 3장 · 필요 1장 · 기본 미체크 · 조작 가능 · 강화 버튼 활성',
+          '파괴 방지권 사용' in ui0['label'] and '보유 3장 · 필요 1장' in ui0['label'] and ui0['checked'] is False and ui0['dis'] is False and ui0['btnDis'] is False, ui0['label'])
     page.click('#enh-protect'); page.wait_for_timeout(160)
     chk = json.loads(ev("""JSON.stringify((() => ({ checked: document.getElementById('enh-protect').checked, dis: document.getElementById('enh-protect').disabled, pick: document.getElementById('enh2-prot-pick').innerText, note: document.getElementById('enh2-prot-note') ? document.getElementById('enh2-prot-note').innerText : '', btnDis: document.getElementById('btn-do-enhance').disabled }))())"""))
-    check('④ 체크박스 선택 → 체크됨 · 소모 예정: ★ 방지권 1장 · 파괴 판정 시 1장 소모 안내 · 강화 버튼 활성',
-          chk['checked'] is True and chk['dis'] is False and '소모 예정: ★ 방지권 1장' in chk['pick'] and '★ 방지권 1장 소모' in chk['note'] and chk['btnDis'] is False, chk)
+    check('④ 체크박스 선택 → 체크됨 · 소모 예정: 1장 · 파괴 판정 시 무기 파괴 방지권 1장 소모 안내 · 강화 버튼 활성',
+          chk['checked'] is True and chk['dis'] is False and '소모 예정: 1장' in chk['pick'] and '무기 파괴 방지권 1장 소모' in chk['note'] and chk['btnDis'] is False, chk)
     shot('r7_enhance_protect_ui')
     force_roll(7, 'destroy')
     ev("document.getElementById('toast-wrap').innerHTML = ''")
@@ -287,10 +274,9 @@ with sync_playwright() as p:
           prot['banner'].startswith('파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.') and 'protect' in prot['bannerCls'] and '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.' in prot['toast'], (prot['banner'][:60], prot['toast'][:80]))
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(130)
     s4 = st()
-    check('④ 판정 결과: 무기 보존 · 강화 수치 유지(+6) · 방지권 정확히 1장만 소모 (★ 2→1 · ★★ 1 유지 · 총 3→2) · 강화석 200→191 (9개) · 결과 실패 처리(단계 미상승)',
-          len(s4['weapons']) == 1 and s4['weapons'][0]['enh'] == 6 and s4['items']['protect_1'] == 1 and s4['items']['protect_2'] == 1
-          and s4['items']['protect_3'] == 0 and s4['items']['protect_4'] == 0 and s4['items']['protect_5'] == 0 and s4['stones']['common'] == 191,
-          (s4['weapons'][0]['enh'] if s4['weapons'] else None, {k: s4['items'][k] for k in PKEYS}, s4['stones']['common']))
+    check('④ 판정 결과: 무기 보존 · 강화 수치 유지(+6) · 방지권 정확히 1장만 소모 (총 3→2) · 강화석 200→191 (9개) · 결과 실패 처리(단계 미상승)',
+          len(s4['weapons']) == 1 and s4['weapons'][0]['enh'] == 6 and s4['items']['protectTicket'] == 2 and s4['stones']['common'] == 191,
+          (s4['weapons'][0]['enh'] if s4['weapons'] else None, s4['items'].get('protectTicket'), s4['stones']['common']))
     check('④ 발동 후에도 배너 유지 · 방지권 발동 메시지로 실패 처리(성공 문구 없음 · 단계 미상승)',
           '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.' in page.inner_text('#enh-banner')
           and '성공' not in page.inner_text('#enh-banner') and '유지' in page.inner_text('#enh-banner'),
@@ -312,10 +298,10 @@ with sync_playwright() as p:
     shot('r7_enhance_success')
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     s5 = st()
-    check('⑤ 강화 성공(체크 ON): 수치 상승(+6→+7) · 방지권 미소비 (★ 2 · ★★ 1 그대로) · 「강화에 성공했습니다!」',
-          s5['weapons'][0]['enh'] == 7 and s5['items']['protect_1'] == 2 and s5['items']['protect_2'] == 1
+    check('⑤ 강화 성공(체크 ON): 수치 상승(+6→+7) · 방지권 미소비 (3장 그대로) · 「강화에 성공했습니다!」',
+          s5['weapons'][0]['enh'] == 7 and s5['items']['protectTicket'] == 3
           and suc['anim'] == 'success' and '강화에 성공했습니다!' in suc['banner'] and 'ok' in suc['cls'] and '강화에 성공했습니다!' in suc['toast'],
-          (s5['weapons'][0]['enh'], {k: s5['items'][k] for k in PKEYS[:2]}, suc['banner'][:50]))
+          (s5['weapons'][0]['enh'], s5['items'].get('protectTicket'), suc['banner'][:50]))
     # 일반 실패 → 방지권 미소비, 단계 유지 (+7 유지 / 다음 +8)
     force_roll(8, 'fail')
     page.click('#btn-do-enhance')
@@ -324,43 +310,37 @@ with sync_playwright() as p:
     fail_ui = json.loads(ev("""JSON.stringify((() => ({ banner: document.getElementById('enh-banner').innerText, cls: document.getElementById('enh-banner').className, anim: document.getElementById('enh-stage').dataset.anim }))())"""))
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(120)
     s5b = st()
-    check('⑤ 강화 일반 실패(체크 ON): 단계 유지(+7) · 방지권 미소비 (★ 2 · ★★ 1 그대로) · 「강화에 실패했습니다.」',
-          s5b['weapons'][0]['enh'] == 7 and s5b['items']['protect_1'] == 2 and s5b['items']['protect_2'] == 1
+    check('⑤ 강화 일반 실패(체크 ON): 단계 유지(+7) · 방지권 미소비 (3장 그대로) · 「강화에 실패했습니다.」',
+          s5b['weapons'][0]['enh'] == 7 and s5b['items']['protectTicket'] == 3
           and fail_ui['anim'] == 'fail' and '강화에 실패했습니다.' in fail_ui['banner'] and 'ok' not in fail_ui['cls'],
-          (s5b['weapons'][0]['enh'], {k: s5b['items'][k] for k in PKEYS[:2]}, fail_ui['banner'][:50]))
+          (s5b['weapons'][0]['enh'], s5b['items'].get('protectTicket'), fail_ui['banner'][:50]))
 
     # ============================================================
-    # ⑥ 상위 등급 방지권(protect_2~5)이 하위 등급 무기(COMMON ★1)에 적용·소비
+    # ⑥ 단일 방지권 — 모든 무기에 적용 · 발동 후 1장 소모
     # ============================================================
-    loop_res = []
-    for idx, k in enumerate(PKEYS[1:], start=2):
-        fresh()
-        uid = reset_state(enh=6, stones={'common': 100}, prot={k: 1})
-        r = json.loads(page.evaluate("""(args) => { const [uid, n] = args; const C=SL.CFG.Enhance; const ps=C.successRate(n), pd=C.destroyRate(n);
-          window.__origRandom = window.__origRandom || Math.random; Math.random = () => (ps + pd*0.5)/100;
-          const res = __SLIME__.Engine.enhanceWeapon(uid, 'common', { protect: true }); Math.random = window.__origRandom; return JSON.stringify(res); }""", [uid, 7]))
-        ss = st()
-        wp = [w for w in ss['weapons'] if w['uid'] == uid]
-        loop_res.append((k, r.get('result'), r.get('protectKey'), wp[0]['enh'] if wp else None, ss['items'][k], r.get('message')))
-    check('⑥ 상위 등급 방지권 ★★~★★★★★ 각각 COMMON ★1 무기에 적용: 파괴 방지 성공 · 해당 방지권 1장 소모 · 수치 유지',
-          all(x[1] == 'protected' and x[2] == x[0] and x[3] == 6 and x[4] == 0 and x[5] == '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.' for x in loop_res), loop_res)
-    # UI: ★★★ 방지권 1장 + ★★★★★ 1장 보유 시 소모 예정 ★★★ → 발동 후 ★★★ 0, ★★★★★ 유지
     fresh()
-    uid = reset_state(enh=6, stones={'common': 100}, prot={'protect_3': 1, 'protect_5': 1})
+    uid = reset_state(enh=6, stones={'common': 100}, prot={'protectTicket': 1})
+    r = json.loads(page.evaluate("""(args) => { const [uid, n] = args; const C=SL.CFG.Enhance; const ps=C.successRate(n), pd=C.destroyRate(n);
+      window.__origRandom = window.__origRandom || Math.random; Math.random = () => (ps + pd*0.5)/100;
+      const res = __SLIME__.Engine.enhanceWeapon(uid, 'common', { protect: true }); Math.random = window.__origRandom; return JSON.stringify(res); }""", [uid, 7]))
+    ss = st()
+    wp = [w for w in ss['weapons'] if w['uid'] == uid]
+    check('⑥ 단일 무기 파괴 방지권 1장으로 COMMON ★1 무기 파괴 방지: protectKey=protectTicket · 1장 소모(1→0) · 수치 유지(+6) · 발동 메시지',
+          r.get('result') == 'protected' and r.get('protectKey') == 'protectTicket' and wp[0]['enh'] == 6 and ss['items']['protectTicket'] == 0
+          and r.get('message') == '파괴 방지권이 발동했습니다! 무기가 파괴되지 않았습니다.', (r.get('result'), r.get('protectKey'), wp[0]['enh'], ss['items'].get('protectTicket')))
+    fresh()
+    uid = reset_state(enh=6, stones={'common': 100}, prot={'protectTicket': 2})
     open_enh2(uid)
-    pick3 = ev("document.getElementById('enh2-prot-pick').innerText")
+    pick2 = ev("document.getElementById('enh2-prot-pick').innerText")
     page.click('#enh-protect'); page.wait_for_timeout(140)
     force_roll(7, 'destroy')
     page.click('#btn-do-enhance')
     page.wait_for_function(W_IDLE, timeout=5000); page.wait_for_timeout(150)
     s6 = st()
-    check('⑥ UI: ★★★·★★★★★ 보유 → 가장 낮은 등급 ★★★ 방지권 1장만 소모(0) · ★★★★★ 유지(1) · 무기 +6 보존',
-          '★ 방지권 1장' in pick3 and s6['items']['protect_3'] == 0 and s6['items']['protect_5'] == 1 and s6['weapons'][0]['enh'] == 6,
-          (pick3, {k: s6['items'][k] for k in PKEYS}, s6['weapons'][0]['enh']))
-    # 적용 불가(★ 방지권 + UNCOMMON ★2 가상 무기) 확인
-    app2 = json.loads(ev("JSON.stringify({ pickCommon: SL.CFG.PROTECT.pick({protect_1:1}, 1), pickUncommon: SL.CFG.PROTECT.pick({protect_1:1}, 2), countUncommon: SL.CFG.PROTECT.countApplicable({protect_1:1}, 2), ok2: SL.CFG.PROTECT.applicable('protect_2', 2) })"))
-    check('⑥ 적용 불가 검증: ★ 방지권은 UNCOMMON ★2 무기에 적용 불가(pick null · count 0) · ★★ 방지권은 적용 가능',
-          app2 == {'pickCommon': 'protect_1', 'pickUncommon': None, 'countUncommon': 0, 'ok2': True}, app2)
+    check('⑥ UI: 보유 2장 → 파괴 판정 1회에 정확히 1장만 소모(2→1) · 무기 +6 보존', '보유 2장 · 필요 1장' in pick2 and s6['items']['protectTicket'] == 1 and s6['weapons'][0]['enh'] == 6,
+          (pick2, s6['items'].get('protectTicket'), s6['weapons'][0]['enh']))
+    app2 = json.loads(ev("JSON.stringify({ pickNone: SL.CFG.PROTECT.pick({}), pickOne: SL.CFG.PROTECT.pick({protectTicket:1}), applicable: SL.CFG.PROTECT.applicable('protectTicket'), oldKey: SL.CFG.PROTECT.applicable('protect_1') })"))
+    check('⑥ 적용 규칙(단일): 보유 있으면 protectTicket 선택 · 없으면 null · 구 등급 키는 적용 불가', app2 == {'pickNone': None, 'pickOne': 'protectTicket', 'applicable': True, 'oldKey': False}, app2)
 
     # ============================================================
     # ⑦ 방지권 0장: 체크박스 조작 가능 · 체크 ON 시 강화 비활성+안내 · 해제 시 강화 가능
@@ -371,7 +351,7 @@ with sync_playwright() as p:
     z0 = json.loads(ev("""JSON.stringify((() => ({ exists: !!document.getElementById('enh-protect'), dis: document.getElementById('enh-protect').disabled, checked: document.getElementById('enh-protect').checked, btnDis: document.getElementById('btn-do-enhance').disabled, note: (document.getElementById('enh2-prot-note') || {}).innerText || '', pick: document.getElementById('enh2-prot-pick').innerText, info: document.getElementById('enh2-protect').innerText.replace(/\\n/g, ' ') }))())"""))
     check('⑦ 방지권 0장: 체크박스 존재·조작 가능(disabled 아님) · 미체크 상태에선 강화 버튼 활성 · 미보유 안내 표시',
           z0['exists'] and z0['dis'] is False and z0['checked'] is False and z0['btnDis'] is False
-          and '사용할 수 있는 파괴 방지권이 없습니다.' in z0['note'] and '필요 1장 · 적용 가능 0장' in z0['info'], z0)
+          and '사용할 수 있는 파괴 방지권이 없습니다.' in z0['note'] and '보유 0장 · 필요 1장' in z0['info'], z0)
     page.click('#enh-protect'); page.wait_for_timeout(160)
     z1 = json.loads(ev("""JSON.stringify((() => ({ dis: document.getElementById('enh-protect').disabled, checked: document.getElementById('enh-protect').checked, btnDis: document.getElementById('btn-do-enhance').disabled, note: document.getElementById('enh2-prot-note').innerText, noteCls: document.getElementById('enh2-prot-note').className, labelCls: document.getElementById('enh2-protect').className }))())"""))
     shot('r7_protect_lack_checked')
@@ -390,7 +370,7 @@ with sync_playwright() as p:
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(130)
     s7 = st()
     check('⑦ 체크 해제 후 강화: 방지권 없이 진행 → 파괴 판정 시 무기 정상 파괴 · 방지권 수량 0 유지',
-          len(s7['weapons']) == 0 and all(s7['items'][k] == 0 for k in PKEYS) and s7['stones']['common'] == 191, (len(s7['weapons']), s7['stones']['common']))
+          len(s7['weapons']) == 0 and s7['items']['protectTicket'] == 0 and s7['stones']['common'] == 191, (len(s7['weapons']), s7['stones']['common']))
 
     # ============================================================
     # ⑧ 방지권 1장으로 +6 시도 → 발동 후 0장 → 다음 +7 화면에서 체크 조작/해제/강화 가능
@@ -405,10 +385,10 @@ with sync_playwright() as p:
     s8 = st()
     z8 = json.loads(ev("""JSON.stringify((() => ({ head: document.querySelector('.enh2-target').textContent, checked: document.getElementById('enh-protect').checked, dis: document.getElementById('enh-protect').disabled, btnDis: document.getElementById('btn-do-enhance').disabled, note: (document.getElementById('enh2-prot-note') || {}).innerText || '', info: document.getElementById('enh2-protect').innerText.replace(/\\n/g, ' ') }))())"""))
     shot('r7_protect_after_zero')
-    check('⑧ +6→+7 방지권 1장 발동 후: 무기 +6 유지 · protect_1 0장 · 다음 화면 다시 +7 시도 · 체크박스 여전히 체크·조작 가능(disabled 아님) · 강화 버튼 비활성 + 미보유 안내',
-          len(s8['weapons']) == 1 and s8['weapons'][0]['enh'] == 6 and s8['items']['protect_1'] == 0
+    check('⑧ +6→+7 방지권 1장 발동 후: 무기 +6 유지 · protectTicket 0장 · 다음 화면 다시 +7 시도 · 체크박스 여전히 체크·조작 가능(disabled 아님) · 강화 버튼 비활성 + 미보유 안내',
+          len(s8['weapons']) == 1 and s8['weapons'][0]['enh'] == 6 and s8['items']['protectTicket'] == 0
           and z8['head'] == '+6 막대기 → +7' and z8['checked'] is True and z8['dis'] is False and z8['btnDis'] is True
-          and '사용할 수 있는 파괴 방지권이 없습니다.' in z8['note'] and '적용 가능 0장' in z8['info'], (s8['weapons'][0]['enh'], s8['items']['protect_1'], z8))
+          and '사용할 수 있는 파괴 방지권이 없습니다.' in z8['note'] and '보유 0장 · 필요 1장' in z8['info'], (s8['weapons'][0]['enh'], s8['items'].get('protectTicket'), z8))
     page.click('#enh-protect'); page.wait_for_timeout(160)
     z8b = json.loads(ev("JSON.stringify((() => ({ checked: document.getElementById('enh-protect').checked, dis: document.getElementById('enh-protect').disabled, btnDis: document.getElementById('btn-do-enhance').disabled }))())"))
     check('⑧ 방지권 0장 상태에서 체크 해제 → 조작 가능 · 강화 버튼 활성', z8b == {'checked': False, 'dis': False, 'btnDis': False}, z8b)
@@ -417,7 +397,7 @@ with sync_playwright() as p:
     page.wait_for_function(W_IDLE, timeout=5000); page.wait_for_timeout(130)
     s8c = st()
     check('⑧ 체크 해제 후 방지권 없이 강화 성공: +6→+7 · 방지권 0 유지 · 다음 화면 +8 시도',
-          s8c['weapons'][0]['enh'] == 7 and all(s8c['items'][k] == 0 for k in PKEYS) and ev("document.querySelector('.enh2-target').textContent") == '+7 막대기 → +8',
+          s8c['weapons'][0]['enh'] == 7 and s8c['items']['protectTicket'] == 0 and ev("document.querySelector('.enh2-target').textContent") == '+7 막대기 → +8',
           (s8c['weapons'][0]['enh'], ev("document.querySelector('.enh2-target').textContent")))
     ev("Math.random = window.__origRandom")
 
@@ -443,11 +423,11 @@ with sync_playwright() as p:
     # 연출 중 Z/X/C/V 잠금 확인 (모달 유지)
     page.keyboard.press('z'); page.wait_for_timeout(120)
     busy2 = json.loads(ev("JSON.stringify({ title: document.getElementById('modal-title').innerText, exists: !!document.getElementById('enh-stage') })"))
-    check('⑨ 강화 연출 중 Z/X/C/V 창 전환 잠금 (강화 모달 유지)', busy2['title'] == '대장장이 — 무기 강화' and busy2['exists'] is True, busy2)
+    check('⑨ 강화 연출 중 Z/X/C/V 창 전환 잠금 (강화 모달 유지)', busy2['title'] == '브론의 대장간' and busy2['exists'] is True, busy2)
     page.wait_for_function(W_IDLE, timeout=4000); page.wait_for_timeout(140)
     after = json.loads(ev("JSON.stringify((() => ({ chkDis: document.getElementById('enh-protect').disabled, btnDis: document.getElementById('btn-do-enhance').disabled, backDis: document.getElementById('enh2-back').disabled, stoneDis: [...document.querySelectorAll('.enh2-stone-btn')].some(b => b.disabled && !b.classList.contains('off')) }))())"))
     check('⑨ 연출 종료 후 체크박스·버튼 다시 조작 가능 (성공 +7 · 방지권 그대로)',
-          after['chkDis'] is False and after['btnDis'] is False and after['backDis'] is False and after['stoneDis'] is False and st()['weapons'][0]['enh'] == 7 and st()['items']['protect_1'] == 2, after)
+          after['chkDis'] is False and after['btnDis'] is False and after['backDis'] is False and after['stoneDis'] is False and st()['weapons'][0]['enh'] == 7 and st()['items']['protectTicket'] == 2, after)
     ev("Math.random = window.__origRandom")
     ev("__SLIME__.UI.closeModal()")
 
@@ -460,10 +440,9 @@ with sync_playwright() as p:
     page.reload(wait_until='load'); page.wait_for_timeout(600)
     page.click('#btn-continue'); page.wait_for_timeout(500)
     s9 = st()
-    check('⑩ 새로고침 후 방지권 수량·무기 강화 단계 정확히 유지 (★1 1 · ★★★ 1 · ★★★★★ 2 · 막대기 +7 · Lv.9 · 777 G)',
-          s9['weapons'][0]['enh'] == 7 and s9['items']['protect_1'] == 1 and s9['items']['protect_3'] == 1 and s9['items']['protect_5'] == 2
-          and all(s9['items'][k] == 0 for k in ['protect_2', 'protect_4']) and s9['lv'] == 9 and s9['gold'] == 777,
-          (s9['weapons'][0]['enh'], {k: s9['items'][k] for k in PKEYS}, s9['lv'], s9['gold']))
+    check('⑩ 새로고침 후 방지권 수량·무기 강화 단계 정확히 유지 (protectTicket 4장 · 막대기 +7 · Lv.9 · 777 G)',
+          s9['weapons'][0]['enh'] == 7 and s9['items']['protectTicket'] == 4 and s9['lv'] == 9 and s9['gold'] == 777,
+          (s9['weapons'][0]['enh'], s9['items'].get('protectTicket'), s9['lv'], s9['gold']))
     # 구 세이브: 타이틀 화면에서 저장 데이터를 구 형식(protectTicket(루트) 2 + items.protect 1)으로 바꿔 이어하기
     page.reload(wait_until='load'); page.wait_for_timeout(600)   # 타이틀 (게임 중 beforeunload 저장 완료 후)
     raw = json.loads(ev("localStorage.getItem(__SLIME__.CFG.SAVE_KEY)"))
@@ -475,15 +454,15 @@ with sync_playwright() as p:
     page.click('#btn-continue'); page.wait_for_timeout(500)
     s10 = st()
     raw_after = json.loads(ev("localStorage.getItem(__SLIME__.CFG.SAVE_KEY)"))
-    check('⑩ 구 세이브 마이그레이션: protectTicket(2) + items.protect(1) → protect_1 3장 · 원래 키 제거 · 무기 +7 유지',
-          s10['items']['protect_1'] == 3 and 'protect' not in s10['items'] and 'protectTicket' not in s10['items'] and 'protectTicket' not in raw_after
+    check('⑩ 구 세이브 마이그레이션: protectTicket(최상위 2) + items.protect(1) → items.protectTicket 3장 · 원래 키 제거 · 무기 +7 유지',
+          s10['items']['protectTicket'] == 3 and 'protect' not in s10['items'] and 'protectTicket' not in raw_after
           and 'protect' not in raw_after['items'] and s10['weapons'][0]['enh'] == 7,
-          ({k: s10['items'][k] for k in PKEYS}, s10['items'].get('protect'), raw_after.get('protectTicket')))
+          (s10['items'].get('protectTicket'), s10['items'].get('protect'), raw_after.get('protectTicket')))
     # 한 번 더 새로고침해도 중복 증가 없음 (3 유지)
     page.reload(wait_until='load'); page.wait_for_timeout(600)
     page.click('#btn-continue'); page.wait_for_timeout(500)
     s10b = st()
-    check('⑩ 마이그레이션 후 재접속에도 수량 3장 그대로 (중복 증가 0)', s10b['items']['protect_1'] == 3 and s10b['weapons'][0]['enh'] == 7, (s10b['items']['protect_1'], s10b['weapons'][0]['enh']))
+    check('⑩ 마이그레이션 후 재접속에도 수량 3장 그대로 (중복 증가 0)', s10b['items']['protectTicket'] == 3 and s10b['weapons'][0]['enh'] == 7, (s10b['items'].get('protectTicket'), s10b['weapons'][0]['enh']))
     ev("__SLIME__.UI.openInventory()"); page.wait_for_timeout(250)
     shot('r7_inventory_after_reload')
     ev("__SLIME__.UI.closeModal()")

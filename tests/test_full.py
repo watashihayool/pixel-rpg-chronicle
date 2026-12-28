@@ -70,17 +70,17 @@ with sync_playwright() as p:
       for (const n in cost) { const got=['COMMON','UNCOMMON','RARE','EPIC','LEGEND'].map(k=>E.stoneCost(+n,C[k])); if (JSON.stringify(got)!==JSON.stringify(cost[n])) out.errs.push('cost '+n+' '+got); }
       // 몬스터 수치
       const M = CFG.MONSTERS;
-      const wantM = {green:[90,12,1.8,3,10],yellow:[150,30,2.5,6,12],red:[360,45,2.4,15,15],shard:[30,9,1.5,4],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
+      const wantM = {green:[90,12,1.8,3,10],yellow:[150,30,2.5,8,12],red:[360,45,2.4,20,15],shard:[30,9,1.5,4],king:[1200,52,4.5,100,300],b_green:[300,22,1.8,0],b_yellow:[250,28,2.3,0],b_red:[450,40,2.2,0],b_shard:[50,12,1.5,0]};
       for (const k in wantM) { const w=wantM[k], m=M[k]; if (!m || m.hp!==w[0]||m.atk!==w[1]||m.interval!==w[2]||m.exp!==w[3]) out.errs.push('monster '+k+' '+JSON.stringify(m)); }
       if (M.king.landDmg!==52||M.king.shockDmg!==30) out.errs.push('king dmg');
       if (M.red.shockDmg!==40) out.errs.push('red shockDmg');
-      if (M.shard.drop!=='slime_red'||CFG.ITEMS.slime_red.price!==4||CFG.ITEMS.slime_shard!==undefined) out.errs.push('shard drop');
+      if (M.shard.drop!=='slime_red'||CFG.ITEMS.slime_red.price!==20||CFG.ITEMS.slime_shard!==undefined) out.errs.push('shard drop');
       if (M.green.stoneDrop||M.yellow.stoneDrop||M.red.stoneDrop||M.king.stoneDrop) out.errs.push('stoneDrop exists');
       if (CFG.KING_FINAL.hp!==200||CFG.KING_FINAL.rollDmg!==55) out.errs.push('final king');
       if (M.shard.respawn) out.errs.push('shard respawn');
       // 아이템 가격
       const I = CFG.ITEMS;
-      if (I.slime_green.price!==3||I.slime_yellow.price!==6||I.slime_red.price!==4||I.shiny_green.price!==30||I.shiny_yellow.price!==60||I.shiny_red.price!==40) out.errs.push('item price');
+      if (I.slime_green.price!==3||I.slime_yellow.price!==8||I.slime_red.price!==20||I.shiny_green.price!==30||I.shiny_yellow.price!==80||I.shiny_red.price!==200) out.errs.push('item price');
       if (CFG.SHINY_CHANCE!==0.05) out.errs.push('shiny 5%');
       if (CFG.PLAYER.potionHealPct!==0.1||CFG.PLAYER.potionMax!==Infinity||CFG.PLAYER.moveSpeed!==64||Math.abs(CFG.PLAYER.jumpHeight-40)>1e-9) out.errs.push('player consts');
       if (CFG.POTION.price!==20||CFG.POTION.name!=='하위 HP 물약'||CFG.POTION.healPct!==0.1||CFG.POTION.cooldown!==5) out.errs.push('potion spec');
@@ -119,9 +119,9 @@ with sync_playwright() as p:
     # NPC 6명 구성
     npcs = ev("Object.values(SL.World.NPCS).map(n => ({id:n.id, name:n.name, role:n.role, x:n.x}))")
     roles = {n['name']: n['role'] for n in npcs}
-    check('마을 NPC 6명 (무기·대장장이·전리품·물약·주민·여행자)',
-          len(npcs) == 6 and roles.get('무기 상인') == 'shop' and roles.get('대장장이') == 'smith' and roles.get('전리품 상인') == 'loot'
-          and roles.get('물약 상인') == 'potion' and roles.get('마을 주민') == 'quest' and roles.get('여행자') == 'quest', roles)
+    check('NPC 구성(12.28): 마커스(shop)·브론(smith)·알데릭(loot)·실비아(potion)·마을 주민(quest)·여행자(quest) + BOSS 경호원(guard)',
+          roles.get('마커스') == 'shop' and roles.get('브론') == 'smith' and roles.get('알데릭') == 'loot'
+          and roles.get('실비아') == 'potion' and roles.get('마을 주민') == 'quest' and roles.get('여행자') == 'quest' and roles.get('경호원') == 'guard', roles)
 
     # ============ 3. 이동/점프 ============
     x0 = st()['x']
@@ -139,18 +139,21 @@ with sync_playwright() as p:
     gb = page.locator('#game').bounding_box()
     page.mouse.click(gb['x'] + (118 - ev("__SLIME__.Engine.rt.cam.x")) / 480 * gb['width'], gb['y'] + 198 / 270 * gb['height'])
     page.wait_for_timeout(250)
-    check('캔버스 NPC 클릭 → 무기 상인 대화창 열림', page.is_visible('#modal') and page.inner_text('#modal-title') == '무기 상인', page.inner_text('#modal-title'))
+    dlg_txt = page.inner_text('#dialogue-layer') if page.is_visible('#dialogue-layer') else ''
+    check('캔버스 NPC 클릭 → 공통 대화(마커스) 시작 → 대화 진행 후 「마커스의 무기 상점」 열림',
+          page.is_visible('#dialogue-layer') and '마커스' in dlg_txt and '마커스의 호화로운' in dlg_txt, dlg_txt.replace('\n', ' ')[:80])
+    ev("__SLIME__.UI.dialogueAdvance(); __SLIME__.UI.dialogueAdvance()"); page.wait_for_timeout(220)
+    check('대화 종료 → 마커스의 무기 상점 열림', page.is_visible('#modal') and page.inner_text('#modal-title') == '마커스의 무기 상점', page.inner_text('#modal-title'))
     ev("__SLIME__.UI.closeModal()")
+    ev("__SLIME__.UI.endDialogue && __SLIME__.UI.endDialogue()")
 
     # ============ 4. 상점 (무기 상인 · 물약 상인) ============
-    ev("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(200)
-    check('NPC 대화창 열림 (무기 상인)', page.inner_text('#modal-title') == '무기 상인')
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
+    ev("__SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(200)
+    check('상점 화면 제목 「마커스의 무기 상점」 · 보유 골드 표시', page.inner_text('#modal-title') == '마커스의 무기 상점' and '보유 골드' in page.inner_text('#modal-body'), page.inner_text('#modal-title'))
     check('무기 상점: 골드 0 → 구매 버튼 비활성', page.is_disabled('#modal-body [data-buy="stick"]'))
     ev("__SLIME__.UI.closeModal()")
     ev("__SLIME__.Engine.debug.grantGold(1000)")
-    ev("__SLIME__.UI.openNpc('weapon_merchant')"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
+    ev("__SLIME__.UI.openShop('weapon_merchant')"); page.wait_for_timeout(150)
     page.click('#modal-body [data-buy="stick"]'); page.wait_for_timeout(150)
     s = st()
     check('막대기 구매 (50G, 무료 막대기 외 추가 1개·최종 ATK 15 유지)', len(s['weapons']) == 2 and s['gold'] == 950 and abs(s['stats']['finalAtk'] - 15) < 1e-9, (len(s['weapons']), s['stats']['finalAtk']))
@@ -159,10 +162,9 @@ with sync_playwright() as p:
     check('막대기 무제한 구매 (재고 제한 없음)', len(s['weapons']) == 3 and s['gold'] == 900)
     ev("__SLIME__.UI.closeModal()")
 
-    ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
+    ev("__SLIME__.UI.openShop('potion_merchant')"); page.wait_for_timeout(150)
     for i in range(4):
-        page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(100)
+        page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(180)
     s = st()
     check('물약 구매 4개 (20G × 4 · 개수 제한 없음)', s['potions'] == 4 and s['gold'] == 900 - 80, (s['potions'], s['gold']))
     check('물약 개수 제한 없음 — 4개 보유 중에도 구매 버튼 활성', not page.is_disabled('#modal-body [data-buy="potion"]'))
@@ -262,7 +264,7 @@ with sync_playwright() as p:
     check('분열체 3마리 처치 시점: 분열체 보상만 (EXP +12 · 적색빛 점액 +3) · 원본 보상/타이머 없음', s['monsters']['red_A']['respawnAt'] == 0 and s['items']['slime_red'] - red_b == 3 and s['exp'] - exp_b == 12)
     ev("__SLIME__.Engine.debug.hurtShard('red_A', 3, 30)")
     s = st()
-    check('④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 15 + 분열체 4×4 = 총 +31 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 31 and s['items']['slime_red'] - red_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
+    check('④분열체 전멸 → 원본 1회성 보상 지급 (원본 EXP 20 + 분열체 4×4 = 총 +36 · 적색빛 점액 4마리×1 = 총 +4, 원본 중복 없음) + 15초 리스폰 타이머 시작', s['exp'] - exp_b == 36 and s['items']['slime_red'] - red_b == 4 and 14500 <= s['monsters']['red_A']['respawnAt'] - int(time.time() * 1000) <= 15200, (s['exp'] - exp_b, s['items']['slime_red'] - red_b, s['monsters']['red_A']['respawnAt']))
     ev("__SLIME__.Engine.debug.hurt('red_B', 360)"); page.wait_for_timeout(120)
     s = st()
     nsh = sum(1 for x in s['monsters']['red_B']['shards'] if x['alive'])
@@ -378,28 +380,28 @@ with sync_playwright() as p:
     s = st()
     check('킹 슬라임 리스폰 → 1페이즈 HP 1200 복귀', s['king']['alive'] is True and s['king']['phase'] == 1 and s['king']['hp'] == 1200)
 
-    # ============ 12. 봉인된 길 (메인 퀘스트 4) ============
-    ev("__SLIME__.Engine.debug.setPos(590)"); page.wait_for_timeout(300)
+    # ============ 12. 봉인된 길 (메인 퀘스트 4) — 12.28: 경호원에게 칠흑빛 점액 1개 제출 ============
+    ev("__SLIME__.Engine.submitGate()"); page.wait_for_timeout(300)
     s = st()
-    check('칠흑빛 점액으로 봉인된 길 개방 → 메인 퀘스트 4 완료', s['flags']['pathOpen'] is True and s['quests']['mainDone'][3] is True and s['quests']['main'] == 4)
+    check('경호원에게 칠흑빛 점액 1개 제출 → 봉인된 길 개방 · 메인 퀘스트 4 완료', s['flags']['pathOpen'] is True and s['flags'].get('gateUnlocked') is True and s['quests']['mainDone'][3] is True and s['quests']['main'] == 4, (s['flags'], s['quests']['main']))
     ev("__SLIME__.Engine.debug.setPos(654)"); page.wait_for_timeout(300)
     toast_txt = page.inner_text('#toast-wrap')
-    check('열린 길 끝 도달 → 지역 2 미개발 안내', '지역 2' in toast_txt and '준비 중' in toast_txt, toast_txt[-60:])
+    check('열린 길 끝 도달 → 다음 지역 준비 중 안내', '다음 지역은 준비 중입니다' in toast_txt, toast_txt[-80:])
     shot('06_boss_gate_open')
 
     # ============ 13. 전리품 상인 판매 · 칠흑빛 점액 보호 ============
     ev("__SLIME__.UI.closeModal(); __SLIME__.Engine.debug.warp('town', 382)"); page.wait_for_timeout(300)
     s0 = st()
-    check('칠흑빛 점액 1개뿐일 때 판매 가능 수 0 (보호)', ev("__SLIME__.Engine.itemSellable('slime_black')") == 0)
+    ev("__SLIME__.Engine.debug.grantItem('slime_black', 1)")
+    check('칠흑빛 점액 1개 보유 → 판매 가능 수 1 (12.28 D-3 최소 1개 보호 해제)', ev("__SLIME__.Engine.itemSellable('slime_black')") == 1, ev("__SLIME__.Engine.debug.state().items.slime_black"))
     ev("__SLIME__.Engine.debug.grantItem('slime_green', 5); __SLIME__.Engine.debug.grantItem('slime_black', 2); __SLIME__.Engine.debug.grantItem('shiny_green', 10)")
-    ev("__SLIME__.UI.openNpc('loot_merchant')"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
-    check('전리품 상인: 칠흑빛 점액 3개 중 2개만 판매 가능 · 보호 표시',
-          ev("__SLIME__.Engine.itemSellable('slime_black')") == 2 and '보호' in page.inner_text('#modal-body'))
+    ev("__SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(150)
+    check('전리품 상인: 칠흑빛 점액 3개 전부 판매 가능 · 🔒보호 표시 없음',
+          ev("__SLIME__.Engine.itemSellable('slime_black')") == 3 and '보호' not in page.inner_text('#modal-body') and '🔒' not in page.inner_text('#modal-body'), ev("__SLIME__.Engine.debug.state().items.slime_black"))
     g0 = st()['gold']
-    page.click('#modal-body [data-sell="slime_black"][data-qty="all"]'); page.wait_for_timeout(150)
+    page.click('#modal-body [data-sell="slime_black"][data-qty="all"]'); page.wait_for_timeout(180)
     s = st()
-    check('칠흑빛 점액 초과분 판매: 2개 → 200G, 보호 수량 1개 유지', s['items']['slime_black'] == 1 and s['gold'] - g0 == 200, (s['items']['slime_black'], s['gold'] - g0))
+    check('칠흑빛 점액 전부(3개) 판매 → +300G · 보유 0 (판매 보호 없음)', s['items']['slime_black'] == 0 and s['gold'] - g0 == 300, (s['items']['slime_black'], s['gold'] - g0))
     g0 = s['gold']; n_green = s['items']['slime_green']
     page.click('#modal-body [data-sell="slime_green"][data-qty="all"]'); page.wait_for_timeout(120)
     s = st()
@@ -413,21 +415,22 @@ with sync_playwright() as p:
     # ============ 14. 대장장이: 빛나는 전리품 교환 ============
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
     ev("__SLIME__.Engine.debug.grantItem('shiny_green', 1)"); page.wait_for_timeout(100)
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
+    ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(150)
     check('대장장이 패널: 강화/교환 탭 표시', page.is_visible('.m-tab'))
-    page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(120)
+    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(140)
+    page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(140)
+    page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(140)
     nsh2 = st()['items']['shiny_green']; st0 = st()['stones']['common']
-    check('⑤ 교환 UI: 빛나는 전리품 1개 → 일반 강화석 1개 표시', '빛나는 전리품 1개' in page.inner_text('#modal-body') and '일반 강화석 1개' in page.inner_text('#modal-body'))
-    page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(150)
+    ex1 = page.inner_text('#modal-body')
+    check('⑤ 교환 UI(12.28): 스테이지 1 · 빛나는 녹색빛 점액 「교환 시 일반 강화석 ★ 10개로 교환」 표시', '스테이지 1' in ex1 and '10개로 교환' in ex1 and '일반 강화석' in ex1, ex1.replace('\n', ' ')[:120])
+    page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(180)
     s = st()
-    check('⑤ 빛나는 전리품 1개 → 일반 강화석 1개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 1, (nsh2, s['items']['shiny_green'], s['stones']))
+    check('⑤ 빛나는 전리품 1개 → 일반 강화석 ★ 10개 교환 (1개만 소모)', nsh2 >= 1 and s['items']['shiny_green'] == nsh2 - 1 and s['stones']['common'] == st0 + 10, (nsh2, s['items']['shiny_green'], s['stones']))
     ev("__SLIME__.UI.closeModal()")
 
     # ============ 15. 대장장이: 무기 강화 (+1~+10, 확률/파괴, 공식) ============
     ev("__SLIME__.Engine.debug.grantStone('common', 1000)")
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(200)
+    ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(150)
     # 2026-12-28 5차: 2단계 강화 창 — 1단계(무기 선택) → 강화하기 → 2단계(강화 실행) + 결과 연출
     def enh_go():
         if page.is_visible('#btn-pick-go'):

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """슬라임 연대기 — 2026-12-28 8차 검증: 분열체 점액 → 적색빛 점액 통합
-① 아이템 통합: slime_shard 제거 · 분열체 드랍 slime_red · 적색빛 점액 판매가 4G · 빛나는 적색빛 점액 40G(×10)
-② 드랍 규칙: 레드 분열체 1마리 = EXP +4 · 적색빛 점액 1개(막타 귀속) · 4마리 = 적색빛 점액 4개 = 16G (원본 중복 없음)
-③ 원본 1회성 보상 유지: EXP 15 · 빛나는 적색빛 5% 판정 1회 · 처치 통계 · 퀘스트 카운트 · 15초 리스폰
-④ UI/상점/인벤토리: 인벤토리 「적색빛 점액 ×4」 · 툴팁 판매가 4 G · 전리품 상인 「적색빛 점액 개당 4 G」 · 4개 전부 판매 +16 G · 「분열체 점액」/slime_shard 잔재 0
+① 아이템 통합: slime_shard 제거 · 분열체 드랍 slime_red · 적색빛 점액 판매가 20G · 빛나는 적색빛 점액 200G(×10)
+② 드랍 규칙: 레드 분열체 1마리 = EXP +4 · 적색빛 점액 1개(막타 귀속) · 4마리 = 적색빛 점액 4개 = 80G (원본 중복 없음)
+③ 원본 1회성 보상 유지: EXP 20 · 빛나는 적색빛 5% 판정 1회 · 처치 통계 · 퀘스트 카운트 · 15초 리스폰
+④ UI/상점/인벤토리: 인벤토리 「적색빛 점액 ×4」 · 툴팁 판매가 20 G · 전리품 상인 「적색빛 점액 개당 20 G」 · 4개 전부 판매 +80 G · 「분열체 점액」/slime_shard 잔재 0
 ⑤ 기존 세이브 마이그레이션: slime_shard 수량 → slime_red 합산·키 삭제 · 단축키 슬롯 slime_shard → slime_red · 재로드 중복 증가 0 · 0개 키도 삭제
-⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228h 10개
+⑥ 앱 소스 잔재 제거(마이그레이션 코드 제외) · index.html ?v=20261228i 10개
 스크린샷: /workspace/work/slime-rpg-shots/r8_*.png
 """
 import functools, http.server, os, socketserver, threading, json, time, re
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     bad_engine = [l.strip()[:90] for l in rest if 'slime_shard' in l or '분열체 점액' in l]
     check('⑥ engine.js 에서 slime_shard 는 마이그레이션(migrateShardItems·호출부)에만 존재 · 그 외 잔재 0건', len(bad_engine) == 0 and 'migrateShardItems' in srcs['js/engine.js'], bad_engine[:3])
     html = srcs['index.html']
-    check('⑥ index.html 캐시 버전 ?v=20261228h 10개 · 이전 g 0개', html.count('?v=20261228h') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228h'), html.count('?v=20261228g')))
+    check('⑥ index.html 캐시 버전 ?v=20261228i 10개 · 이전 g 0개', html.count('?v=20261228i') == 10 and '?v=20261228g' not in html, (html.count('?v=20261228i'), html.count('?v=20261228g')))
 
     # ============================================================
     # ① 설정: 아이템 통합 · 가격
@@ -86,12 +86,12 @@ with sync_playwright() as p:
       mBRed: SL.CFG.MONSTERS.b_red,
       mBShard: SL.CFG.MONSTERS.b_shard
     })"""))
-    check('① CFG.ITEMS: slime_shard 제거 · slime_red = 「적색빛 점액」 · 판매가 4G', cfg['old'] and 'slime_shard' not in cfg['items'] and cfg['red']['name'] == '적색빛 점액' and cfg['red']['price'] == 4, cfg['red'])
-    check('① 빛나는 적색빛 점액 = 일반 판매가 ×10 = 40G (기획서 8-2 규칙 유지)', cfg['shinyRed']['price'] == 40 and cfg['shinyRed']['price'] == cfg['red']['price'] * 10, cfg['shinyRed']['price'])
+    check('① CFG.ITEMS: slime_shard 제거 · slime_red = 「적색빛 점액」 · 판매가 20G(12.28 추가 요청)', cfg['old'] and 'slime_shard' not in cfg['items'] and cfg['red']['name'] == '적색빛 점액' and cfg['red']['price'] == 20, cfg['red'])
+    check('① 빛나는 적색빛 점액 = 일반 판매가 ×10 = 200G (기획서 8-2 ×10 규칙 유지)', cfg['shinyRed']['price'] == 200 and cfg['shinyRed']['price'] == cfg['red']['price'] * 10, cfg['shinyRed']['price'])
     check('① 분열체 드랍 = slime_red (EXP 4) · 레드 원본 drop = slime_red (split 4) · 블랙 레드 분열체 drop null 유지',
           cfg['mShard']['drop'] == 'slime_red' and cfg['mShard']['exp'] == 4 and cfg['mRed']['drop'] == 'slime_red' and cfg['mRed']['split'] == 4 and cfg['mBRed']['drop'] == 'slime_red' and cfg['mBShard']['drop'] is None,
           (cfg['mShard']['drop'], cfg['mRed']['drop'], cfg['mBShard']['drop']))
-    check('① 적색빛 점액 설명에 분열체·4개·16골드 안내', '분열체' in cfg['red']['desc'] and '4개' in cfg['red']['desc'] and '16골드' in cfg['red']['desc'], cfg['red']['desc'])
+    check('① 적색빛 점액 설명에 분열체·4개·80골드 안내', '분열체' in cfg['red']['desc'] and '4개' in cfg['red']['desc'] and '80골드' in cfg['red']['desc'], cfg['red']['desc'])
 
     fresh()
     s0 = st()
@@ -125,8 +125,8 @@ with sync_playwright() as p:
     ev("(() => { const orig = Math.random; Math.random = () => 0.0; __SLIME__.Engine.debug.hurtShard('red_A', 3, 30); Math.random = orig; })()"); page.wait_for_timeout(150)
     r4 = st()
     now_ms = int(time.time() * 1000)
-    check('②③ 분열체 4마리 전멸 → 총 EXP +31(4×4 + 원본 15) · 적색빛 점액 총 +4 = 16G (원본 중복 지급 없음: +5 아님) · 빛나는 적색빛 +1(5%) · 처치 통계 +1 · 15초 리스폰 · 강화석 0',
-          r4['exp'] - r0['exp'] == 31 and r4['items']['slime_red'] - r0['items']['slime_red'] == 4 and r4['items']['shiny_red'] - r0['items']['shiny_red'] == 1
+    check('②③ 분열체 4마리 전멸 → 총 EXP +36(4×4 + 원본 20) · 적색빛 점액 총 +4 = 80G (원본 중복 지급 없음: +5 아님) · 빛나는 적색빛 +1(5%) · 처치 통계 +1 · 15초 리스폰 · 강화석 0',
+          r4['exp'] - r0['exp'] == 36 and r4['items']['slime_red'] - r0['items']['slime_red'] == 4 and r4['items']['shiny_red'] - r0['items']['shiny_red'] == 1
           and r4['killed']['red'] - r0['killed']['red'] == 1 and 14500 <= r4['monsters']['red_A']['respawnAt'] - now_ms <= 15200 and r4['stones'] == r0['stones'],
           (r4['exp'] - r0['exp'], r4['items']['slime_red'] - r0['items']['slime_red'], r4['items']['shiny_red'] - r0['items']['shiny_red'], r4['killed']['red'] - r0['killed']['red'], r4['monsters']['red_A']['respawnAt'] - now_ms))
     check('② 분열체 4마리 처치 후 세이브 items 에 slime_shard 키 없음 · slime_red 4', 'slime_shard' not in r4['items'] and r4['items']['slime_red'] == 4)
@@ -147,27 +147,26 @@ with sync_playwright() as p:
     ev("document.querySelector('.inv-slot[data-key=\"slime_red\"]').dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}))"); page.wait_for_timeout(200)
     tip = page.inner_text('#item-tip') if page.is_visible('#item-tip') else ''
     shot('r8_inventory_red_slime')
-    check('④ 적색빛 점액 툴팁: 이름 · 보유 ×4 · 판매가 4 G · 4개(16골드) 설명',
-          '적색빛 점액' in tip and '×4' in tip and '판매가' in tip and '4 G' in tip and '16골드' in tip, tip.replace('\n', ' | ')[:160])
+    check('④ 적색빛 점액 툴팁: 이름 · 보유 ×4 · 판매가 20 G · 4개(80골드) 설명',
+          '적색빛 점액' in tip and '×4' in tip and '판매가' in tip and '20 G' in tip and '80골드' in tip, tip.replace('\n', ' | ')[:160])
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(150)
 
     ev("__SLIME__.Engine.debug.warp('town', 382)"); page.wait_for_timeout(180)
-    ev("__SLIME__.UI.openNpc('loot_merchant')"); page.wait_for_timeout(140)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
+    ev("__SLIME__.UI.openShop('loot_merchant')"); page.wait_for_timeout(140)
     loot_txt = page.inner_text('#modal-body')
     loot_html = page.inner_html('#modal-body')
     rows = json.loads(ev("JSON.stringify([...document.querySelectorAll('#modal-body .m-row')].map(r => ({ name: r.querySelector('.m-name').childNodes[0].textContent.trim(), sub: r.querySelector('.m-sub').textContent })))"))
     red_row = [x for x in rows if x['name'] == '적색빛 점액']
     shot('r8_loot_shop_4g')
-    check('④ 전리품 상인: 「적색빛 점액」 개당 4 G · 「분열체 점액」 항목 0 · data-sell="slime_shard" 0 · 상점 행 8개(녹색·황색·적색·칠흑·빛나는 4종)',
-          len(red_row) == 1 and red_row[0]['sub'] == '개당 4 G' and '분열체 점액' not in loot_txt and 'data-sell="slime_shard"' not in loot_html and len(rows) == 8,
+    check('④ 전리품 상인: 「적색빛 점액」 개당 20 G · 「분열체 점액」 항목 0 · data-sell="slime_shard" 0 · 상점 행 8개(녹색·황색·적색·칠흑·빛나는 4종)',
+          len(red_row) == 1 and red_row[0]['sub'] == '개당 20 G' and '분열체 점액' not in loot_txt and 'data-sell="slime_shard"' not in loot_html and len(rows) == 8,
           (len(rows), red_row, [x['name'] for x in rows]))
     g0 = st()['gold']
     page.click('#modal-body [data-sell="slime_red"][data-qty="all"]'); page.wait_for_timeout(180)
     s_sold = st()
     toast_txt = page.inner_text('#toast-wrap')
-    check('④ 적색빛 점액 4개 전부 판매 → +16 G · 보유 0 · 토스트 「적색빛 점액 4개 판매 → +16 G」',
-          s_sold['gold'] - g0 == 16 and s_sold['items']['slime_red'] == 0 and '적색빛 점액 4개 판매 → +16 G' in toast_txt,
+    check('④ 적색빛 점액 4개 전부 판매 → +80 G · 보유 0 · 토스트 「적색빛 점액 4개 판매 → +80 G」',
+          s_sold['gold'] - g0 == 80 and s_sold['items']['slime_red'] == 0 and '적색빛 점액 4개 판매 → +80 G' in toast_txt,
           (s_sold['gold'] - g0, s_sold['items']['slime_red'], toast_txt.replace('\n', ' | ')[:80]))
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(150)
 

@@ -249,7 +249,7 @@
         subs: { sq1: 'available', sq2: 'locked', sq3: 'available', sq4: 'locked' },
         subProg: { sq1: 0, sq2: 0, sq3: 0, sq4: 0 },
       },
-      flags: { visited: { town: true }, pathOpen: false, mainCleared: false, kingSlain: false, starterStick: true },
+      flags: { visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, starterStick: true },
       stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0 },
       settings: { mute: false },
     };
@@ -369,17 +369,34 @@
   }
 
   /* ---------- 세이브 ---------- */
-  /* 2026-12-28 7차: 구 단일 방지권(protect / protectTicket) → protect_1(★ 방지권) 자동 마이그레이션.
-   *  한 번에 한 번만 옮기고 원래 키는 지운다 (여러 번 호출해도 중복 증가 없음). */
+  /* 2026-12-28 12.28 업데이트: 방지권 단일 통일(D-2 / C-15).
+   *  구 세이브의 등급별 방지권 protect_1~protect_5 와 예전 단일 키(protect · protectTicket)를
+   *  모두 단일 「무기 파괴 방지권」(items.protectTicket)으로 합산한다. 원래 키는 지운다.
+   *  여러 번 호출해도 중복 증가 없음 (합산한 수량을 반환). */
   function migrateProtectItems(st) {
     if (!st) return 0;
     st.items = st.items || {};
-    let legacy = 0;
-    if (st.items.protect != null) { legacy += Math.max(0, Number(st.items.protect) || 0); delete st.items.protect; }
-    if (st.items.protectTicket != null) { legacy += Math.max(0, Number(st.items.protectTicket) || 0); delete st.items.protectTicket; }
-    if (st.protectTicket != null) { legacy += Math.max(0, Number(st.protectTicket) || 0); delete st.protectTicket; }
-    if (legacy > 0) st.items.protect_1 = (st.items.protect_1 || 0) + legacy;
-    return legacy;
+    let legacy = 0, changed = 0;
+    ['protect', 'protect_1', 'protect_2', 'protect_3', 'protect_4', 'protect_5'].forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(st.items, k)) {
+        legacy += Math.max(0, Number(st.items[k]) || 0);
+        delete st.items[k];
+        changed += 1;
+      }
+    });
+    if (st.protectTicket != null && typeof st.protectTicket !== 'object') {   // 구 7차 이전 최상위 키
+      legacy += Math.max(0, Number(st.protectTicket) || 0);
+      delete st.protectTicket;
+      changed += 1;
+    }
+    const have = Math.max(0, Number(st.items.protectTicket) || 0);
+    if (changed > 0) {
+      st.items.protectTicket = have + legacy;
+    } else if (st.items.protectTicket == null) {
+      st.items.protectTicket = 0;
+    }
+    if (legacy > 0) return legacy;
+    return changed > 0 ? 1 : 0;
   }
   /* 2026-12-28 8차: 구 분열체 점액(slime_shard) → 적색빛 점액(slime_red) 통합 마이그레이션.
    *  slime_shard 수량을 slime_red에 합산하고 원래 키를 지운다. 단축키 슬롯의 slime_shard도 slime_red로 치환.
@@ -440,7 +457,9 @@
     state.quests.mainDone = Array.isArray(state.quests.mainDone) ? state.quests.mainDone.slice(0, CFG.MAIN_QUESTS.length) : [];
     while (state.quests.mainDone.length < CFG.MAIN_QUESTS.length) state.quests.mainDone.push(false);
     state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
-    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, mainCleared: false, kingSlain: false, starterStick: false }, state.flags || {});
+    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, starterStick: false }, state.flags || {});
+    // 12.28: 구 세이브에서 봉인된 길이 이미 열려 있던 경우(pathOpen) 경호원 통과 해금도 유지된다
+    if (state.flags.pathOpen && !state.flags.gateUnlocked) state.flags.gateUnlocked = true;
     state.flags.visited = Object.assign({ town: true }, state.flags.visited || {});
     // ① 기존 세이브(막대기 무료 지급 이전) 호환: 무기가 하나도 없으면 COMMON ★1 막대기 1개 지급·장착
     if (!state.flags.starterStick) {
@@ -1487,7 +1506,8 @@
 
   /* ---------- 사망 · 아이템 소실 · 부활 (2026-12-28 6차 추가 요청) ----------
    *  · 사망 시 인벤토리의 개별 아이템(몬스터 전리품 · 빛나는 전리품 · 강화석 · 방지권 · 물약) 1개마다
-   *    독립적으로 15% 확률로 소실된다. 무기(weapons)는 제외, 칠흑빛 점액은 protectedMin(최소 1개) 보호 유지.
+   *    독립적으로 15% 확률로 소실된다. 무기(weapons)는 제외.
+   *    (12.28 D-3: 칠흑빛 점액 최소 1개 판매 보호를 해제하면서 사망 소실 보호도 다른 전리품과 동일하게 정리했다.)
    *  · HP 0 → 1.5초 죽는 모션(조작 잠금) → 화면 흑백 + 「사망하였습니다」 빨간색 + 「리스폰까지 남은 시간」
    *    + 5.0 초 → 0.0 초 카운트다운 → 초록샘 마을 스폰 지점에서 부활 모션(빛기둥 · 0.95초)과 함께 HP 100% 회복.
    */
@@ -1495,12 +1515,11 @@
     const rnd = typeof randFn === 'function' ? randFn : Math.random;
     const lost = [];
     function rollUnits(n) { let k = 0; for (let i = 0; i < n; i++) if (rnd() < DEATH.lossRate) k++; return k; }
-    // 일반 아이템(점액 · 빛나는 전리품 · 방지권) — protectedMin 이 있는 아이템(칠흑빛 점액)은 그 수량을 넘어서는 만큼만 소실 가능
+    // 일반 아이템(점액 · 빛나는 전리품 · 방지권) — 1개마다 15% 확률로 소실
     Object.keys(state.items).forEach(function (k) {
       const have = state.items[k] || 0; if (have <= 0) return;
       const it = CFG.ITEMS[k]; if (!it) return;
-      const floor = it.protectedMin != null ? it.protectedMin : 0;
-      let lostN = Math.min(rollUnits(have), Math.max(0, have - floor));
+      let lostN = Math.min(rollUnits(have), have);
       if (lostN > 0) { state.items[k] -= lostN; lost.push({ key: k, name: it.name, n: lostN }); }
     });
     // 강화석
@@ -1578,21 +1597,35 @@
   }
 
   function checkSealedGate(now) {
+    // 12.28: 자동 개방 삭제 — 경호원에게 칠흑빛 점액 1개를 실제 제출해야 pathOpen 이 된다.
+    //  해금 후에도 다음 지역(지역 2)은 아직 미개발이므로 «보유 중» 안내만 표시한다.
     if (state.player.map !== 'boss') return;
-    if (!state.flags.pathOpen) {
-      if (P.x >= 588 && state.items.slime_black >= 1) {
-        state.flags.pathOpen = true;
-        addFx({ type: 'shock', x: 628, y: GY, t: 0, life: 0.5, radius: 70 });
-        toast('칠흑빛 점액이 봉인을 풀었다! 새로운 길이 열렸다!');
-        sfx('quest'); shake(0.7);
-        autoAdvanceMain();
-        save();
-      }
-    } else if (P.x >= 652 && now > rt.gateMsgAt) {
+    if (state.flags.pathOpen && P.x >= 652 && now > rt.gateMsgAt) {
       rt.gateMsgAt = now + 3000;
-      toast('지역 2는 아직 준비 중이에요. 다음 업데이트를 기다려 주세요!');
+      toast('다음 지역은 준비 중입니다.');
       sfx('portal');
     }
+  }
+
+  /* ---------- 경호원 입장 제출 (12.28) ----------
+   *  모험가의 증표(칠흑빛 점액) 1개를 실제로 차감하고 다음 마을 입장을 최초 1회 해금한다.
+   *  검증 실패 시 차감 없음. 해금 후에는 칠흑빛 점액을 모두 판매해도 유지되며 강제 퇴장 없음. */
+  function submitGate() {
+    if (!state) return { ok: false, reason: 'state' };
+    if (state.flags.gateUnlocked || state.flags.pathOpen) {
+      state.flags.gateUnlocked = true; state.flags.pathOpen = true;
+      return { ok: true, already: true, used: 0, remain: state.items.slime_black || 0 };
+    }
+    if ((state.items.slime_black || 0) < 1) return { ok: false, reason: 'items', need: 1, have: state.items.slime_black || 0 };
+    state.items.slime_black -= 1;
+    state.flags.gateUnlocked = true;
+    state.flags.pathOpen = true;
+    addFx({ type: 'shock', x: 628, y: GY, t: 0, life: 0.5, radius: 70 });
+    refreshSubReady();
+    autoAdvanceMain();
+    sfx('quest'); shake(0.7);
+    save();
+    return { ok: true, already: false, used: 1, remain: state.items.slime_black || 0 };
   }
 
   /* ---------- 상점 / 강화 ---------- */
@@ -1619,9 +1652,9 @@
     const price = CFG.PROTECT.price;
     if (state.player.gold < price) return { ok: false, reason: 'gold', need: price };
     state.player.gold -= price;
-    state.items.protect_1 = (state.items.protect_1 || 0) + 1;
-    sfx('coin'); toast('★ 방지권을 구매했어요!'); save();
-    return { ok: true, ticket: 'protect_1' };
+    state.items.protectTicket = (state.items.protectTicket || 0) + 1;
+    sfx('coin'); toast('무기 파괴 방지권을 구매했어요!'); save();
+    return { ok: true, ticket: CFG.PROTECT_KEY };
   }
   function usePotion() {
     if (P.potionCd > 0) { toast('하위 HP 물약 쿨타임 중 — ' + Math.ceil(P.potionCd) + '초 남았어요.'); sfx('deny'); return false; }
@@ -1669,15 +1702,14 @@
   function itemSellable(key) {
     const it = CFG.ITEMS[key];
     if (!it || it.noSell) return 0;
-    const have = state.items[key] || 0;
-    if (it.protectedMin != null) return Math.max(0, have - it.protectedMin);
-    return have;
+    // 12.28(D-3): 칠흑빛 점액 최소 1개 판매 보호 해제 — 보유량 전체를 판매할 수 있다
+    return Math.max(0, state.items[key] || 0);
   }
   function sellItem(key, qty) {
     const it = CFG.ITEMS[key];
-    if (!it) return { ok: false, reason: 'item' };
+    if (!it || it.noSell) return { ok: false, reason: 'item' };
     const max = itemSellable(key);
-    if (max <= 0) return { ok: false, reason: it.protectedMin != null ? 'protected' : 'none' };
+    if (max <= 0) return { ok: false, reason: 'none' };
     const n = Math.min(qty == null ? max : qty, max);
     if (n <= 0) return { ok: false, reason: 'none' };
     state.items[key] -= n;
@@ -1691,7 +1723,7 @@
     const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
     if (!ex) return { ok: false, reason: 'item' };
     const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;   // 빛나는 전리품 1개 소모
-    const gain = ex.qty;                                  // 매핑: 녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1
+    const gain = ex.qty;                                  // 12.28(D-1): 계열별 강화석 10개
     if ((state.items[key] || 0) < need) return { ok: false, reason: 'items', need: need };
     state.items[key] -= need;
     const stone = ex.stone;
@@ -1699,7 +1731,39 @@
     sfx('enhanceOk');
     toast(CFG.STONES[stone].name + ' ' + gain + '개로 교환했어요!');
     save();
-    return { ok: true, stone: stone, qty: gain, used: need };
+    return { ok: true, stone: stone, qty: gain, used: need, key: key };
+  }
+  /* 12.28: 스테이지 [전부 교환] — 해당 스테이지의 교환 가능한 빛나는 전리품을 한 번에 교환.
+   *  다른 스테이지 아이템은 포함하지 않고, 보유량 0인 아이템은 제외한다. 처리 중 중복 클릭은 UI 잠금 + 여기서 재검증. */
+  function exchangeShinyStage(stageId) {
+    const stages = CFG.PROVISIONAL.SHINY_STAGES || [];
+    const stage = stages.find(function (s) { return s.id === stageId; });
+    if (!stage) return { ok: false, reason: 'stage' };
+    const plan = [];
+    stage.items.forEach(function (key) {
+      const have = state.items[key] || 0;
+      const ex = CFG.PROVISIONAL.SHINY_EXCHANGE[key];
+      if (!ex || !CFG.ITEMS[key] || !CFG.ITEMS[key].shiny) return;
+      const need = CFG.PROVISIONAL.SHINY_EXCHANGE_INPUT;
+      const times = Math.floor(have / need);
+      if (times > 0) plan.push({ key: key, used: times * need, stone: ex.stone, gain: times * ex.qty });
+    });
+    if (!plan.length) return { ok: false, reason: 'none' };
+    // 검증 → 차감 → 지급 → 저장 (원자적)
+    for (let i = 0; i < plan.length; i++) {
+      if ((state.items[plan[i].key] || 0) < plan[i].used) return { ok: false, reason: 'items', key: plan[i].key };
+    }
+    plan.forEach(function (p) {
+      state.items[p.key] -= p.used;
+      state.stones[p.stone] = (state.stones[p.stone] || 0) + p.gain;
+    });
+    const summary = plan.map(function (p) {
+      return CFG.ITEMS[p.key].name + ' ' + p.used + '개 교환 → ' + CFG.STONES[p.stone].name + ' ' + '★'.repeat(CFG.STONES[p.stone].stars) + ' ' + p.gain + '개';
+    }).join(' / ');
+    sfx('enhanceOk');
+    toast(summary);
+    save();
+    return { ok: true, stage: stageId, plan: plan, summary: summary };
   }
   // 강화에 쓸 수 있는 강화석: 무기 별 수(m)와 강화석 별 수(n)가 같은 것만 (1:1 매칭)
   function enhanceStonesFor(w) {
@@ -1723,11 +1787,11 @@
     return pick || keys[0];
   }
   function protectNeed(n) { return CFG.PROTECT.need(n); }
-  /* 7차: 이 무기(별 수 weaponStar)에 적용 가능한 방지권 중 가장 낮은 등급 1장 선택 */
-  function pickProtectTicket(weaponStar) { return CFG.PROTECT.pick(state.items, weaponStar); }
-  function applicableProtectCount(weaponStar) { return CFG.PROTECT.countApplicable(state.items, weaponStar); }
-  /* opts: { protect: boolean } — 방지권은 파괴 판정이 실제로 났을 때만 "적용 가능한 가장 낮은 등급 1장"을 차감한다.
-   *  성공·실패 시에는 소모하지 않는다. 성공/실패/파괴 확률·강화석 소모·비용 공식은 6차와 동일(불변). */
+  /* 12.28: 단일 「무기 파괴 방지권」 1장 선택 (보유 0장이면 null) */
+  function pickProtectTicket() { return CFG.PROTECT.pick(state.items); }
+  function applicableProtectCount() { return CFG.PROTECT.countApplicable(state.items); }
+  /* opts: { protect: boolean } — 방지권은 파괴 판정이 실제로 났을 때만 1장 차감한다.
+   *  성공·실패 시에는 소모하지 않는다. 성공/실패/파괴 확률·강화석 소모·비용 공식은 기존과 동일(불변). */
   function enhanceWeapon(uid, stoneType, opts) {
     opts = opts || {};
     const w = state.weapons.find(function (x) { return x.uid === uid; });
@@ -1751,9 +1815,9 @@
     const useProtect = !!(opts.protect && canDestroy);
     let ticketKey = null;
     if (useProtect) {
-      ticketKey = pickProtectTicket(weaponStar);
+      ticketKey = pickProtectTicket();
       if (!ticketKey) {
-        return { ok: false, reason: 'protect', need: 1, have: applicableProtectCount(weaponStar), message: '사용할 수 있는 파괴 방지권이 없습니다.' };
+        return { ok: false, reason: 'protect', need: 1, have: applicableProtectCount(), message: '사용할 수 있는 파괴 방지권이 없습니다.' };
       }
     }
     state.stones[stone] -= cost;
@@ -1780,13 +1844,23 @@
     return { ok: true, result: result, n: n, cost: cost, stone: stone, stoneStar: stoneStar, ps: ps, pf: pf, pd: pd, roll: roll,
       protectKey: result === 'protected' ? ticketKey : null, protectNeed: need, protectUsed: protectUsed, protected: result === 'protected', message: message };
   }
-  // 강화석 합성: 같은 단계 5개 → 바로 위 단계 1개
-  function synthesizeStone(key) {
+  // 강화석 합성: 같은 단계 3개 → 바로 위 단계 1개 (12.28: count개 입력 지원 — 3의 배수로 내림해 소비)
+  //   synthesizeStone('common')          → 3개 소비 → 정제 1개 (기존 호출 호환)
+  //   synthesizeStone('common', 10)      → 9개 소비 → 정제 3개 (남는 1개는 유지)
+  function synthesizeStone(key, count) {
     const order = CFG.STONE_ORDER;
     const i = order.indexOf(key);
     if (i < 0 || i >= order.length - 1) return { ok: false, reason: 'stone' };
-    const used = CFG.STONE_RULES.synthSame;
-    const got = CFG.STONE_RULES.synthOut;
+    const same = CFG.STONE_RULES.synthSame;
+    const out = CFG.STONE_RULES.synthOut;
+    let used, got;
+    if (count == null) { used = same; got = out; }
+    else {
+      const c = Math.floor(Number(count) || 0);
+      if (c < same) return { ok: false, reason: 'count', min: same, stone: key };
+      used = Math.floor(c / same) * same;
+      got = (used / same) * out;
+    }
     if ((state.stones[key] || 0) < used) return { ok: false, reason: 'stones', need: used, stone: key };
     const to = order[i + 1];
     state.stones[key] -= used;
@@ -1796,13 +1870,20 @@
     save();
     return { ok: true, from: key, to: to, used: used, got: got };
   }
-  // 강화석 분해: 같은 단계 1개 → 바로 아래 단계 2개
-  function decomposeStone(key) {
+  // 강화석 분해: 같은 단계 1개 → 바로 아래 단계 2개 (12.28: count개 입력 지원)
+  function decomposeStone(key, count) {
     const order = CFG.STONE_ORDER;
     const i = order.indexOf(key);
     if (i <= 0) return { ok: false, reason: 'stone' };
-    const used = CFG.STONE_RULES.decompSame;
-    const got = CFG.STONE_RULES.decompOut;
+    const same = CFG.STONE_RULES.decompSame;
+    const out = CFG.STONE_RULES.decompOut;
+    let used, got;
+    if (count == null) { used = same; got = out; }
+    else {
+      const c = Math.floor(Number(count) || 0);
+      if (c < same) return { ok: false, reason: 'count', min: same, stone: key };
+      used = c; got = c * out;
+    }
     if ((state.stones[key] || 0) < used) return { ok: false, reason: 'stones', need: used, stone: key };
     const to = order[i - 1];
     state.stones[key] -= used;
@@ -1820,22 +1901,25 @@
   }
 
   /* ---------- NPC 근접/클릭 ---------- */
+  function mapNpcIds(mapId) { return (mapData(mapId) && mapData(mapId).npcs) || []; }
   function updateNearbyNpc() {
     rt.nearbyNpc = null;
-    if (state.player.map !== 'town') return;
+    const ids = mapNpcIds(state.player.map);
+    if (!ids.length) return;
     let best = null, bd = 42;
-    mapData('town').npcs.forEach(function (id) {
+    ids.forEach(function (id) {
       const n = W.NPCS[id];
+      if (!n) return;
       const d = Math.abs(n.x - P.x);
       if (d < bd) { bd = d; best = id; }
     });
     rt.nearbyNpc = best;
   }
   function npcAtWorld(wx, wy) {
-    if (state.player.map !== 'town') return null;
-    const ids = mapData('town').npcs;
+    const ids = mapNpcIds(state.player.map);
     for (let i = 0; i < ids.length; i++) {
       const n = W.NPCS[ids[i]];
+      if (!n) continue;
       if (Math.abs(n.x - wx) <= 16 && wy >= GY - 30 && wy <= GY + 6) return ids[i];
     }
     return null;
@@ -2039,16 +2123,17 @@
     fxOwners: function () { return rt.fx.map(function (f) { return { type: f.type, owner: f.owner || null, x: Math.round(f.x), t: Math.round(f.t * 1000) / 1000, life: f.life, radius: f.radius || 0 }; }); },
     grantGold: function (n) { state.player.gold += n; save(); },
     grantItem: function (k, n) {
-      if (k === 'protect' || k === 'protectTicket') k = 'protect_1';   // 7차 구 키 호환
+      // 구 키 호환: protect · protect_1~5 · protectTicket → 단일 protectTicket
+      if (k === 'protect' || k === 'protectTicket' || /^protect_\d$/.test(String(k))) k = CFG.PROTECT_KEY;
       state.items[k] = (state.items[k] || 0) + (n == null ? 1 : n);
       refreshSubReady(); save();
     },
-    // 7차: 방지권 적용 정보 (테스트·검증용)
+    // 12.28: 방지권 적용 정보 (테스트·검증용) — 단일 무기 파괴 방지권
     protectFor: function (uid) {
       const w = state.weapons.find(function (x) { return x.uid === uid; });
       if (!w) return null;
       const stars = CFG.weaponStars(CFG.WEAPONS[w.defId]);
-      return { stars: stars, pick: CFG.PROTECT.pick(state.items, stars), count: CFG.PROTECT.countApplicable(state.items, stars), applicable: CFG.PROTECT.applicableKeys(stars) };
+      return { stars: stars, pick: CFG.PROTECT.pick(state.items), count: CFG.PROTECT.countApplicable(state.items), applicable: CFG.PROTECT.applicableKeys() };
     },
     grantStone: function (type, n) { state.stones[type] = (state.stones[type] || 0) + (n == null ? 1 : n); save(); },
     setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },
@@ -2057,7 +2142,7 @@
     setHp: function (hp) { state.player.hp = hp; save(); },
     giveStick: function () { const w = { uid: state.nextUid++, defId: 'STICK', enh: 0 }; state.weapons.push(w); if (state.player.equippedUid == null) state.player.equippedUid = w.uid; save(); return w; },
     giveWeapon: function (defId) { const w = { uid: state.nextUid++, defId: defId, enh: 0 }; state.weapons.push(w); if (state.player.equippedUid == null) state.player.equippedUid = w.uid; save(); return w; },
-    openPath: function () { state.flags.pathOpen = true; save(); },
+    openPath: function () { state.flags.pathOpen = true; state.flags.gateUnlocked = true; save(); },
     finishPhase2: function () { ['b_green', 'b_yellow', 'b_red'].forEach(function (id) { const r = rt.monsters[id]; if (r) { r.alive = false; r.hp = 0; if (r.shards) r.shards.forEach(function (s) { s.alive = false; s.hp = 0; }); } }); checkBossDefeat(); },
     refreshQuests: function () { refreshSubReady(); },
     gainExp: function (n) { gainExp(n); },
@@ -2096,7 +2181,7 @@
     attack: attack, skill: skill, usePotion: usePotion,
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
     profits: null,
-    buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny,
+    buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny, exchangeShinyStage: exchangeShinyStage, submitGate: submitGate,
     setQuickSlot: setQuickSlot, useQuickSlot: useQuickSlot, quickSlotCount: quickSlotCount,
     enhanceWeapon: enhanceWeapon, defaultEnhanceStone: defaultEnhanceStone, enhanceStonesFor: enhanceStonesFor, enhanceCostFor: enhanceCostFor, setEquip: setEquip,
     protectNeed: protectNeed, pickProtectTicket: pickProtectTicket, applicableProtectCount: applicableProtectCount, migrateProtectItems: migrateProtectItems, migrateShardItems: migrateShardItems,

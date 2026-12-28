@@ -95,12 +95,11 @@ with sync_playwright() as p:
     # B. 물약 20G · 개수 제한 없음
     # ============================================================
     ev("__SLIME__.Engine.debug.grantGold(500)")
-    ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(160)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
+    ev("__SLIME__.UI.openShop('potion_merchant')"); page.wait_for_timeout(160)
     shop_txt = page.inner_text('#modal-body')
     prices = ev("document.querySelector('#modal-body .m-price').textContent")
     for i in range(5):
-        page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(90)
+        page.click('#modal-body [data-buy="potion"]'); page.wait_for_timeout(180)
     s = st()
     check('② 물약 상점: 「하위 HP 물약」 20 G · 최대 HP 10% 회복 · 쿨타임 5초 안내 · 5개 연속 구매 (20G × 5, 개수 제한 없음)', prices == '20 G' and s['potions'] == 5 and s['gold'] == 500 - 100 and '하위 HP 물약' in shop_txt and '10%' in shop_txt and '5초' in shop_txt, (prices, s['potions'], s['gold'], shop_txt.replace('\n', ' ')[:110]))
     check('② 5개 보유 중에도 구매 버튼 활성 · "최대 3개" 문구 없음', (not page.is_disabled('#modal-body [data-buy="potion"]')) and '최대 3개' not in shop_txt and '3개까지만' not in shop_txt, shop_txt.replace('\n', ' ')[:120])
@@ -258,8 +257,7 @@ with sync_playwright() as p:
     check('④ 강화석 사용량(+1~+10, 기본 무기): 1,2,3,4,5,7,9,11,14,17', costs == [1, 2, 3, 4, 5, 7, 9, 11, 14, 17], costs)
     ev("__SLIME__.Engine.debug.warp('town', 246); __SLIME__.Engine.debug.grantStone('common', 100); __SLIME__.Engine.P.potionCd = 0")
     page.wait_for_timeout(250)
-    ev("__SLIME__.UI.openNpc('blacksmith')"); page.wait_for_timeout(140)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(180)
+    ev("__SLIME__.UI.openForge({near:true})"); page.wait_for_timeout(140)
     # 2026-12-28 5차 2단계 강화 창: 무기 선택 → 강화하기 → 2단계에서 강화하기(연출 끝날 때까지 대기)
     page.click('[data-pick]'); page.wait_for_timeout(90); page.click('#btn-pick-go'); page.wait_for_timeout(160)
     ev("window.__oR = Math.random; Math.random = () => 0.0")
@@ -290,10 +288,9 @@ with sync_playwright() as p:
     mst = lambda: json.loads(mev("JSON.stringify(__SLIME__.Engine.debug.state())"))
     mp.goto(URL, wait_until='load'); mp.wait_for_timeout(700)
     fresh(mp, mev)
-    mev("__SLIME__.Engine.debug.grantGold(500); __SLIME__.UI.openNpc('potion_merchant')"); mp.wait_for_timeout(150)
-    mp.click('#modal-body [data-act=\"shop\"]'); mp.wait_for_timeout(150)
+    mev("__SLIME__.Engine.debug.grantGold(500); __SLIME__.UI.openShop('potion_merchant')"); mp.wait_for_timeout(150)
     for i in range(4):
-        mp.click('#modal-body [data-buy=\"potion\"]'); mp.wait_for_timeout(90)
+        mp.click('#modal-body [data-buy=\"potion\"]'); mp.wait_for_timeout(180)
     mev("__SLIME__.UI.closeModal(); (() => { const s = __SLIME__.Engine.getState(); s.items.slime_green = 3; s.stones.common = 5; __SLIME__.Engine.save(); __SLIME__.Engine.setQuickSlot(0, 'potion'); __SLIME__.Engine.setQuickSlot(1, 'slime_green'); __SLIME__.Engine.setQuickSlot(2, 'common'); })()")
     mp.wait_for_timeout(250)
     mgeo = json.loads(mev("""JSON.stringify((() => {

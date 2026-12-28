@@ -317,14 +317,14 @@
     else Art.drawFieldDecor(g, mapId, camX, t, st);
     Art.drawPortalGlow(g, mapId, camX, t, mapW);
 
-    // NPC
-    if (mapId === 'town') {
-      E.mapData('town').npcs.forEach(function (id) {
-        const n = W.NPCS[id];
-        Art.drawNpcProps(g, n.look, Math.round(n.x - camX), GY, t);
-        Art.drawNpc(g, n.look, Math.round(n.x - camX), GY, t);
-      });
-    }
+    // NPC (현재 맵에 배치된 NPC 전부 — 마을 6명 + BOSS 왕의 영역 경호원)
+    const mapNpcIds = E.mapData(mapId).npcs || [];
+    mapNpcIds.forEach(function (id) {
+      const n = W.NPCS[id];
+      if (!n) return;
+      Art.drawNpcProps(g, n.look, Math.round(n.x - camX), GY, t);
+      Art.drawNpc(g, n.look, Math.round(n.x - camX), GY, t);
+    });
 
     // 몬스터
     Object.values(rt.monsters).forEach(function (r) {
@@ -401,32 +401,31 @@
     // 맵 표지판
     (E.mapData(mapId).signs || []).forEach(function (s) {
       if (mapId === 'town' && s.big) return;
-      if (mapId === 'town' && /상인|대장장이|주민|여행자/.test(s.text)) return;
+      if (s.npc) return;   // NPC 이름 간판은 머리 위 이름표로 대신 표시
       const x = s.x - camX;
       if (x < -60 || x > V.W + 60) return;
       textOut(s.text, x, s.y, s.big ? 12 : 7, s.big ? '#ffd94a' : '#fff6d8', 'center', true);
     });
-    if (mapId === 'town') {
-      E.mapData('town').npcs.forEach(function (id) {
-        const n = W.NPCS[id];
-        const x = n.x - camX;
-        if (x < -40 || x > V.W + 40) return;
-        const nm = n.name;
-        tg.font = font(6.2, true);
-        const wN = tg.measureText(nm).width + 7;
-        tg.fillStyle = 'rgba(24,18,34,0.82)';
-        tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 40), Math.round(wN), 9);
-        textOut(nm, x, GY - 35.5, 6.2, '#fff6d8', 'center', true);
-        if (n.role === 'quest') {
-          const q = E.npcSubQuest(id);
-          if (q) {
-            const status = st.quests.subs[q.id];
-            if (status === 'available') textOut('!', x, GY - 47, 11, '#ffd94a', 'center', true);
-            else if (status === 'ready') textOut('?', x, GY - 47, 11, '#7ee36b', 'center', true);
-          }
+    mapNpcIds.forEach(function (id) {
+      const n = W.NPCS[id];
+      if (!n) return;
+      const x = n.x - camX;
+      if (x < -40 || x > V.W + 40) return;
+      const nm = n.name;
+      tg.font = font(6.2, true);
+      const wN = tg.measureText(nm).width + 7;
+      tg.fillStyle = 'rgba(24,18,34,0.82)';
+      tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 40), Math.round(wN), 9);
+      textOut(nm, x, GY - 35.5, 6.2, '#fff6d8', 'center', true);
+      if (n.role === 'quest') {
+        const q = E.npcSubQuest(id);
+        if (q) {
+          const status = st.quests.subs[q.id];
+          if (status === 'available') textOut('!', x, GY - 47, 11, '#ffd94a', 'center', true);
+          else if (status === 'ready') textOut('?', x, GY - 47, 11, '#7ee36b', 'center', true);
         }
-      });
-    }
+      }
+    });
     // 몬스터 머리 위 HP 바 + 남은 HP 숫자 (잔상 바 포함)
     Object.values(rt.monsters).forEach(function (r) {
       if (r.map !== mapId) return;
@@ -462,7 +461,7 @@
       const gx = 628 - camX;
       if (gx < V.W + 30) {
         if (!st.flags.pathOpen) textOut('봉인된 길', gx, 66, 7, '#c8b8ff', 'center', true);
-        else textOut('지역 2 (미개발)', gx, 66, 7, '#c8b8ff', 'center', true);
+        else textOut('다음 지역 (준비 중)', gx, 66, 7, '#c8b8ff', 'center', true);
       }
     }
     // 다른 플레이어 이름표 + 말풍선
@@ -478,7 +477,7 @@
     textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
     if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);
     // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
-    if (mapId === 'town' && rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
+    if (rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
       const px = P.x - camX, py = P.y - 46;
       const pulse = Math.floor(t * 4) % 2 === 0;
@@ -520,6 +519,7 @@
   function setTitle(v) { title = v; }
 
   const skillIconCache = {};
+  const uiIconCache = {};
   global.SL.Render = {
     init: init, draw: draw, setTitle: setTitle, resizeText: resizeText,
     skillIconURL: function (kind) {
@@ -529,6 +529,15 @@
       Art.drawSkillIcon(cx, kind);
       skillIconCache[kind] = c.toDataURL();
       return skillIconCache[kind];
+    },
+    /* 12.28: UI 정사각형 픽셀 아이콘 (sword · armor · exchange · synth · decomp) */
+    uiIconURL: function (kind) {
+      if (uiIconCache[kind]) return uiIconCache[kind];
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+      Art.drawUiIcon(cx, kind);
+      uiIconCache[kind] = c.toDataURL();
+      return uiIconCache[kind];
     },
     iconURL: function (key) {
       if (iconCache[key]) return iconCache[key];

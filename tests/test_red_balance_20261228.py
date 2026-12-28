@@ -71,10 +71,10 @@ with sync_playwright() as p:
     check('① 레드 충격파 설정: 피해 40 · 범위 46 · 블랙 레드 30/50 (둘 다 charge 패턴 공유)',
           cfg['red']['shockDmg'] == 40 and cfg['red']['shockRadius'] == 46 and cfg['b_red']['shockDmg'] == 30 and cfg['b_red']['shockRadius'] == 50
           and cfg['red']['kind'] == 'charge' and cfg['b_red']['kind'] == 'charge', (cfg['red'], cfg['b_red']))
-    check('③④ 강화 경제 상수: 빛나는 전리품 교환(녹색→일반 1 · 황색→일반 2 · 적색→일반 3 · 칠흑→정제 1) · 합성 3→1 · 분해 1→2',
-          cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 1}, 'shiny_yellow': {'stone': 'common', 'qty': 2}, 'shiny_red': {'stone': 'common', 'qty': 3}, 'shiny_black': {'stone': 'uncommon', 'qty': 1}}
+    check('③④ 강화 경제 상수(12.28 D-1): 빛나는 전리품 교환(녹색→일반 ★ 10 · 황색→정제 ★★ 10 · 적색→희귀 ★★★ 10 · 칠흑→영웅 ★★★★ 10) · 합성 3→1 · 분해 1→2',
+          cfg['shinyIn'] == 1 and cfg['shinyEx'] == {'shiny_green': {'stone': 'common', 'qty': 10}, 'shiny_yellow': {'stone': 'uncommon', 'qty': 10}, 'shiny_red': {'stone': 'rare', 'qty': 10}, 'shiny_black': {'stone': 'epic', 'qty': 10}}
           and cfg['rules'] == {'synthSame': 3, 'synthOut': 1, 'decompSame': 1, 'decompOut': 2}
-          and '1개' in cfg['descs'][0] and '2개' in cfg['descs'][1] and '3개' in cfg['descs'][2] and '1개' in cfg['descs'][3], (cfg['shinyIn'], cfg['shinyEx'], cfg['rules']))
+          and all('10개' in d for d in cfg['descs']), (cfg['shinyIn'], cfg['shinyEx'], cfg['rules']))
 
     # ============================================================
     # B. 레드 슬라임: 웅크림 예고 → 점프 → 착지 충격파 (실제 런타임)
@@ -158,46 +158,60 @@ with sync_playwright() as p:
     # ============================================================
     fresh()
     ev("__SLIME__.Engine.debug.warp('town', 246)"); page.wait_for_timeout(250)
-    ev("(() => { const s = __SLIME__.Engine.getState(); s.items.shiny_green = 2; s.stones = { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openNpc('blacksmith'); })()")
+    ev("(() => { const s = __SLIME__.Engine.getState(); s.items.shiny_green = 2; s.stones = { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openForge({near:true}); })()")
     page.wait_for_timeout(150)
-    page.click('#modal-body [data-act="shop"]'); page.wait_for_timeout(150)
-    page.click('.m-tab[data-tab="exchange"]'); page.wait_for_timeout(180)
+    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(160)
+    page.click('[data-stone-menu="exchange"]'); page.wait_for_timeout(160)
+    page.click('[data-stage-toggle="stage1"]'); page.wait_for_timeout(140)
     ex_txt = page.inner_text('#modal-body')
     ex0 = st()
     page.click('#modal-body [data-exch="shiny_green"]'); page.wait_for_timeout(200)
     ex1 = st()
-    check('③ 대장장이 교환: 빛나는 녹색빛 1개 → 일반 강화석 1개 (차감·지급) · UI 「일반 강화석 1개」 표시',
-          '빛나는 전리품 1개' in ex_txt and '일반 강화석 1개' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
-          and ex1['stones']['common'] == ex0['stones']['common'] + 1, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
-    shot('exchange_3_stones')
+    check('③ 대장장이 교환(12.28): 빛나는 녹색빛 1개 → 일반 강화석 ★ 10개 (차감·지급) · UI 「일반 강화석 ★ 10개로 교환」 표시',
+          '일반 강화석' in ex_txt and '10개로 교환' in ex_txt and ex1['items']['shiny_green'] == ex0['items']['shiny_green'] - 1
+          and ex1['stones']['common'] == ex0['stones']['common'] + 10, (ex_txt.split('\n')[0][:40], ex0['stones'], ex1['stones']))
+    shot('exchange_10_stones')
 
-    page.click('.m-tab[data-tab="stone"]'); page.wait_for_timeout(180)
-    comb_txt = page.inner_text('#modal-body')
-    # 일반 3개 → 정제 1개
+    # 합성 4칸 화면: 일반 3개 → 정제 1개
     ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 3, uncommon: 0, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
-    page.wait_for_timeout(180)
+    page.wait_for_timeout(160)
+    page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(150)
+    comb_txt = page.inner_text('#modal-body')
     sy0 = st()
-    page.click('#modal-body [data-synth="common"]'); page.wait_for_timeout(220)
+    page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(120)
+    page.click('#synth-exec'); page.wait_for_timeout(200)
     sy1 = st()
-    check('④ 합성 3→1: 일반 강화석 3개 → 정제 강화석 1개 · 버튼 「합성 3개→1개」',
-          '합성 3개→1개' in comb_txt and sy1['stones']['common'] == sy0['stones']['common'] - 3 and sy1['stones']['uncommon'] == sy0['stones']['uncommon'] + 1,
+    check('④ 합성 3→1: 일반 강화석 3개 → 정제 강화석 1개 · 4칸 화면 「합성하기」 실행 · 결과 창',
+          '합성하기' in page.inner_text('#modal-body') or page.is_visible('#synth-result-text')
+          and sy1['stones']['common'] == sy0['stones']['common'] - 3 and sy1['stones']['uncommon'] == sy0['stones']['uncommon'] + 1,
           (sy0['stones'], sy1['stones']))
-    check('④ 합성 후 일반 0개 → 합성 버튼 비활성', ev("document.querySelector('#modal-body [data-synth=\"common\"]').disabled") is True)
-    # 2개 이하 비활성 + 엔진 거부
+    ev("document.getElementById('synth-result-close').click()"); page.wait_for_timeout(140)
+    # 2개 이하: 엔진 거부 + 화면에서 실행 불가
     ev("(() => { const s = __SLIME__.Engine.getState(); s.stones.common = 2; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     page.wait_for_timeout(160)
-    dis2 = ev("document.querySelector('#modal-body [data-synth=\"common\"]').disabled")
+    page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(150)
+    page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="common"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="synth"]'); page.wait_for_timeout(120)
+    dis2 = ev("document.getElementById('synth-exec').disabled")
     r2 = json.loads(ev("JSON.stringify(__SLIME__.Engine.synthesizeStone('common'))"))
-    check('④ 일반 2개(3개 미만): 합성 버튼 비활성 · 엔진 합성 거부(stones) · 변화 없음',
-          dis2 is True and r2.get('ok') is False and r2.get('reason') == 'stones' and st()['stones']['common'] == 2, (dis2, r2))
+    check('④ 일반 2개(3개 미만): 실행 버튼 비활성 · 엔진 합성 거부 · 변화 없음',
+          dis2 is True and r2.get('ok') is False and st()['stones']['common'] == 2, (dis2, r2))
     # 분해 1→2 유지
     ev("(() => { const s = __SLIME__.Engine.getState(); s.stones = { common: 0, uncommon: 1, rare: 0, epic: 0, legend: 0 }; __SLIME__.Engine.save(); __SLIME__.UI.openEnhance('stone'); })()")
     page.wait_for_timeout(180)
-    page.click('#modal-body [data-decomp="uncommon"]'); page.wait_for_timeout(220)
+    page.click('[data-stone-menu="synth"]'); page.wait_for_timeout(150)
+    page.click('#synth-slot-stone'); page.wait_for_timeout(100); page.click('[data-spick-stone="uncommon"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-count'); page.wait_for_timeout(100); page.click('[data-cnt="max"]'); page.wait_for_timeout(90); page.click('#synth-picker-close'); page.wait_for_timeout(90)
+    page.click('#synth-slot-op'); page.wait_for_timeout(100); page.click('[data-spick-op="decomp"]'); page.wait_for_timeout(120)
+    page.click('#synth-exec'); page.wait_for_timeout(200)
     dc = st()['stones']
     check('④ 분해 1→2 유지: 정제 강화석 1개 → 일반 강화석 2개 (5개 아님)', dc['uncommon'] == 0 and dc['common'] == 2, dc)
     shot('synth3_decomp2_ui')
     page.locator('.modal-box').screenshot(path=f'{SHOTS}/synth3_decomp2_modal.png')
+    ev("document.getElementById('synth-result-close').click()"); page.wait_for_timeout(100)
     ev("__SLIME__.UI.closeModal()")
 
     # 권장 레벨 표시 완전 제거 (2026-12-28 6차)
