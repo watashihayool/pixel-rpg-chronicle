@@ -227,7 +227,7 @@
   }
 
   /* ---------- 플레이어 원형 보호막 버블 (0.2v 8비트 캐릭터 키 28px 기준) ---------- */
-  const SHIELD_BUBBLE = { cyOff: -14, rBase: 17 };   // 스프라이트 y -28(머리 끝) ~ 0(발 끝) 정중앙 · 반지름 17~18
+  const SHIELD_BUBBLE = { cyOff: -16, rBase: 19 };   // 2026-12-29 라운드 14o: 스프라이트 키 32px(y -32 ~ 0) 정중앙 · 반지름 19~20
   function shieldBubbleGeom(P, t, camX) {
     const c = (camX != null) ? camX : Math.round(global.SL.Engine.rt.cam.x);
     const pulse = 0.5 + 0.5 * Math.sin(t * 6);
@@ -372,6 +372,8 @@
     });
     // 플레이어 (화면 좌표 = 월드 x − 카메라 x) — 사망 모션 · 부활 모션 포함
     const now = Date.now();
+    /* 2026-12-29 라운드 14o (#34219): 보호구 4종 외형 — armorVisuals() 는 장착 중이면서 눈 토글 숨김이 아닌 슬롯만 담는다(숨김 슬롯은 null → 그리지 않음) */
+    const armorVis = E.armorVisuals ? E.armorVisuals() : null;
     const invuln = now < P.invulnUntil;
     const blink = invuln && Math.floor(now / 90) % 2 === 0;
     const death = rt.death;
@@ -385,11 +387,11 @@
       g.translate(sx, P.y);
       g.rotate(rot);
       g.translate(-sx, -P.y);
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX);
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX, null, armorVis);
       g.restore();
       if (prog < 0.5) {
         g.fillStyle = 'rgba(255,60,60,' + (0.5 * (1 - prog / 0.5)).toFixed(2) + ')';
-        g.fillRect(Math.round(sx) - 14, P.y - 28, 28, 28);
+        g.fillRect(Math.round(sx) - 16, P.y - 32, 32, 32);
       }
     } else if (revT > 0) {
       // 부활 모션(0.95초): 하늘에서 빛기둥을 타고 내려오는 rising + 페이드인
@@ -397,13 +399,13 @@
       const lift = Math.round(q * q * 52);
       g.save();
       g.globalAlpha = Math.max(0.15, Math.min(1, (1 - q) * 1.8 + 0.2));
-      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX);
+      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX, null, armorVis);
       g.restore();
     } else {
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX);
+      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX, null, armorVis);
     }
     // 0.2v (8비트): 화면 이탈 · 복귀 무적 보호막 — 머리부터 발끝까지 감싸는 원형 버블(정원, 14e/14g 연출 유지)
-    //  · 0.2v 8비트 캐릭터는 키 28px(GH) · 몸통 정중앙 = footY - 14 → 반지름 17(+맥동 0~1) 정원
+    //  · 0.2v 8비트 캐릭터는 키 32px(라운드 14o) · 몸통 정중앙 = footY - 16 → 반지름 19(+맥동 0~1) 정원
     if (!death && E.shieldActive && E.shieldActive()) {
       const bubble = shieldBubbleGeom(P, t, camX);
       const psx = bubble.cx, bodyCy = bubble.cy, R_SHIELD = bubble.r;
@@ -457,14 +459,14 @@
       tg.font = font(6.2, true);
       const wN = tg.measureText(nm).width + 7;
       tg.fillStyle = 'rgba(24,18,34,0.82)';
-      tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 40), Math.round(wN), 9);
-      textOut(nm, x, GY - 35.5, 6.2, '#fff6d8', 'center', true);
+      tg.fillRect(Math.round(x - wN / 2), Math.round(GY - 44), Math.round(wN), 9);
+      textOut(nm, x, GY - 39.5, 6.2, '#fff6d8', 'center', true);
       if (n.role === 'quest') {
         const q = E.npcSubQuest(id);
         if (q) {
           const status = st.quests.subs[q.id];
-          if (status === 'available') textOut('!', x, GY - 47, 11, '#ffd94a', 'center', true);
-          else if (status === 'ready') textOut('?', x, GY - 47, 11, '#7ee36b', 'center', true);
+          if (status === 'available') textOut('!', x, GY - 51, 11, '#ffd94a', 'center', true);
+          else if (status === 'ready') textOut('?', x, GY - 51, 11, '#7ee36b', 'center', true);
         }
       }
     });
@@ -510,18 +512,18 @@
     remoteHere.forEach(function (pl) {
       const x = pl.x - camX;
       if (x < -60 || x > V.W + 60) return;
-      textOut(pl.name || '모험가', x, GY - 35.5, 6.2, '#d8f0ff', 'center', true);
-      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 41);
+      textOut(pl.name || '모험가', x, GY - 39.5, 6.2, '#d8f0ff', 'center', true);
+      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 45);
     });
     // 내 캐릭터 머리 위 이름표 (칭호 포함 — [모험가] 전하율)
     const myName = E.displayName ? E.displayName() : E.playerName();
     const mySX = P.x - camX;
-    textOut(myName, mySX, P.y - 35.5, 6.4, '#fff6d8', 'center', true);
-    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 41);
+    textOut(myName, mySX, P.y - 39.5, 6.4, '#fff6d8', 'center', true);
+    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 45);
     // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
     if (rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
-      const px = P.x - camX, py = P.y - 46;
+      const px = P.x - camX, py = P.y - 50;
       const pulse = Math.floor(t * 4) % 2 === 0;
       tg.globalAlpha = 1;
       tg.font = font(5.6, true); tg.textAlign = 'center'; tg.textBaseline = 'middle';

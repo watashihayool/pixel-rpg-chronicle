@@ -560,7 +560,11 @@
   };
   // 인벤토리 4카테고리
   const INV_CATEGORIES = ['전리품', '회복 아이템', '강화 아이템', '이동 아이템'];
-  const LOOT_ORDER = ['slime_green', 'shiny_green', 'slime_yellow', 'shiny_yellow', 'slime_red', 'shiny_red', 'slime_black', 'shiny_black'];
+  /* 2026-12-29 라운드 14o (#34239): 전리품 정렬 — 일반 전리품 전체(진행 순서: 녹색→황색→적색→칠흑)를 먼저, 빛나는 전리품 전체를 뒤에!
+     인벤토리 「전리품」 탭 · 알데릭 전리품 판매 창이 모두 이 순서를 쓴다. */
+  const LOOT_NORMAL_ORDER = ['slime_green', 'slime_yellow', 'slime_red', 'slime_black'];
+  const LOOT_SHINY_ORDER = ['shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'];
+  const LOOT_ORDER = LOOT_NORMAL_ORDER.concat(LOOT_SHINY_ORDER);
   const MOVE_ITEM_ORDER = ['return_scroll', 'speed_potion'];
 
   /* ---------- 지역 ---------- */
@@ -638,7 +642,7 @@
     TITLES, TITLE_ORDER, titlePrefix,
     STATUS_INFO, STATUS_RULES,
     MONSTERS, KING_FINAL, CUTSCENE, BLACK_STAT_SCALE: 1.5, ITEMS, SHINY_CHANCE, POTION, POTION_EXTRA, PROTECT_KEY,
-    INV_CATEGORIES, LOOT_ORDER, MOVE_ITEM_ORDER,
+    INV_CATEGORIES, LOOT_ORDER, LOOT_NORMAL_ORDER, LOOT_SHINY_ORDER, MOVE_ITEM_ORDER,
     Fmt, SHOCK, shockZoneHit,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, SAVE_QUEST_VERSION, rewardText, questRewardLabel, josaIGa,
   };

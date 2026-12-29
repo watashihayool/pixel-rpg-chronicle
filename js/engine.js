@@ -2351,7 +2351,7 @@
     for (let i = 0; i < ids.length; i++) {
       const n = W.NPCS[ids[i]];
       if (!n) continue;
-      if (Math.abs(n.x - wx) <= 16 && wy >= GY - 30 && wy <= GY + 6) return ids[i];
+      if (Math.abs(n.x - wx) <= 16 && wy >= GY - 34 && wy <= GY + 6) return ids[i];   // 2026-12-29 라운드 14o: 키 32px NPC 기준
     }
     return null;
   }

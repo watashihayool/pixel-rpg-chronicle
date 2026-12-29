@@ -34,8 +34,9 @@
     document.addEventListener('visibilitychange', function () {
       if (UI.screen() !== 'game') return;
       // 2026-12-29 라운드 13: 화면 이탈 동안 무적 보호막 · 복귀 후 3초 유지
+      // 2026-12-29 라운드 14o: 10분 이상 이탈은 UI 의 awayGuard 가 먼저 타이틀로 되돌린다 — 그땐 화면이 이미 title 이라 여기서 멈춘다
       if (document.hidden) { Engine.onVisibilityHidden(); Engine.save(); }
-      else Engine.onVisibilityVisible();
+      else if (UI.screen() === 'game') Engine.onVisibilityVisible();
     });
     window.addEventListener('beforeunload', function () {
       if (UI.screen() === 'game') Engine.save();

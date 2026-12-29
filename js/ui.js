@@ -131,6 +131,7 @@
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
     resize();
     showTitle();
+    bindAwayGuard();
   }
 
   function bindHold(btn, down, up) {
@@ -379,6 +380,51 @@
     if (!Net || !Net.user()) return;
     Net.startSession(presencePayload());
     chatFirstSnap = true;
+  }
+
+  /* ============================================================
+   * 2026-12-29 라운드 14o (#34206): 다른 창/탭 10분 이상 이탈 → 자동 로그아웃 → 타이틀 화면
+   *  · visibilitychange(hidden) / window blur 에서 이탈 시각(awaySince) 기록
+   *  · visible / focus / 주기 체크에서 10분 이상이면: 세이브 저장 → 대화·모달·BGM·멀티 세션 정리 → 타이틀 복귀 + 안내
+   *  · 10분 미만 복귀는 awaySince 만 지우고 정상 플레이 유지 (기존 화면 이탈 3초 무적 보호막은 main.js 가 그대로 처리)
+   *  · 이미 타이틀 화면이면 기록·로그아웃·알림 모두 하지 않는다
+   * ============================================================ */
+  const AWAY_LOGOUT_MS = 10 * 60 * 1000;
+  let awaySince = null;
+  function awayMark(now) {
+    if (screen !== 'game') return;
+    if (awaySince == null) awaySince = (now != null ? now : Date.now());
+  }
+  function awayClear() { awaySince = null; }
+  function awayElapsed(now) { return awaySince == null ? 0 : ((now != null ? now : Date.now()) - awaySince); }
+  function autoLogoutToTitle() {
+    if (screen !== 'game') return false;
+    try { Engine.save(); } catch (e) {}                       // 1) 현재 세이브를 안전하게 저장
+    if (dlg) { try { endDialogue(); } catch (e) {} }
+    try { closeModal(); } catch (e) {}                        // 2) 열린 모달·대화 정리
+    try { Audio.stopBgm(); } catch (e) {}                     //    BGM 정지
+    if (Net && Net.user && Net.user()) { try { Net.signOut(); } catch (e) {} }   //    멀티/로그인 세션 정리
+    showTitle();                                              // 3) 타이틀 화면 복귀 (루프는 screen !== 'game' 으로 정지)
+    const msg = '10분 이상 자리를 비워 자동 로그아웃되었습니다.';
+    toast(msg);
+    const am = $('auth-msg');
+    if (am) { am.textContent = msg; am.className = 'auth-msg ok'; }
+    return true;
+  }
+  function awayCheck(now) {
+    if (awaySince == null) return false;
+    if (screen !== 'game') { awaySince = null; return false; }
+    if (awayElapsed(now) >= AWAY_LOGOUT_MS) { awaySince = null; return autoLogoutToTitle(); }
+    return false;
+  }
+  function bindAwayGuard() {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) awayMark();
+      else { awayCheck(); awayClear(); }
+    });
+    window.addEventListener('blur', function () { awayMark(); });
+    window.addEventListener('focus', function () { awayCheck(); awayClear(); });
+    setInterval(function () { if (awaySince != null) awayCheck(); }, 4000);
   }
 
   /* ============================================================
@@ -1847,9 +1893,10 @@
    * ============================================================ */
   function portraitURL(look) {
     if (portraitCache[look]) return portraitCache[look];
-    const c = document.createElement('canvas'); c.width = 28; c.height = 40;
+    /* 2026-12-29 라운드 14o: NPC 스프라이트가 32×32 로 커져 초상화 오프스크린도 32×40 (중심 16열 · 발 38행) */
+    const c = document.createElement('canvas'); c.width = 32; c.height = 40;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    global.SL.Art.drawNpc(x, look, 14, 36, 0);
+    global.SL.Art.drawNpc(x, look, 16, 38, 0);
     portraitCache[look] = c.toDataURL();
     return portraitCache[look];
   }
@@ -1857,10 +1904,10 @@
     const c = el.dlgPortrait; if (!c) return;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, c.width, c.height);
-    const off = document.createElement('canvas'); off.width = 28; off.height = 40;
+    const off = document.createElement('canvas'); off.width = 32; off.height = 40;
     const ox = off.getContext('2d'); ox.imageSmoothingEnabled = false;
-    global.SL.Art.drawNpc(ox, look, 14, 36, 0);
-    x.drawImage(off, 0, 0, 28, 40, 0, 0, c.width, c.height);
+    global.SL.Art.drawNpc(ox, look, 16, 38, 0);
+    x.drawImage(off, 0, 0, 32, 40, 0, 0, c.width, c.height);
   }
   function stopDlgTimer() {
     if (dlgTimer) { clearInterval(dlgTimer); dlgTimer = null; }
@@ -2782,5 +2829,7 @@
     chatNotice: chatNotice,
     applyUser: applyUser,
     refreshAuthUI: refreshAuthUI,
+    autoLogoutToTitle: autoLogoutToTitle,
+    awayGuard: { AWAY_LOGOUT_MS: AWAY_LOGOUT_MS, markAway: awayMark, clear: awayClear, check: awayCheck, elapsed: awayElapsed, since: function () { return awaySince; } },
   };
 })(window);
