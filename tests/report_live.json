@@ -15,7 +15,7 @@
   "extra": ""
  },
  {
-  "name": "캐시 무효화 쿼리 갱신 (?v=20261229f · CSS+JS 12개 전부 · 옛 e/d/c/b/a 0개)",
+  "name": "캐시 무효화 쿼리 갱신 (?v=20261229g · CSS+JS 12개 전부 · 옛 f/e/d/c/b/a 0개)",
   "ok": true,
   "extra": "12"
  },
@@ -32,12 +32,12 @@
  {
   "name": "라이브 0.3v 에셋 로드 (스프라이트 71개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)",
   "ok": true,
-  "extra": "(71, 71)"
+  "extra": "(79, 79)"
  },
  {
-  "name": "새 모험 시작 → 외형 설정 화면(눈8·코8·입8·머리16·색8×4) → 저장 후 게임 시작 · 커마 저장",
+  "name": "새 모험 시작 → 외형 설정 화면(눈8·눈썹8·코8·입8·머리16·색8×4) → 저장 후 게임 시작 · 커마 저장",
   "ok": true,
-  "extra": "(True, {'eyes': 4, 'nose': 1, 'mouth': 2, 'hair': 5, 'eyeColor': 3, 'browColor': 2, 'lipColor': 1, 'hairColor': 6})"
+  "extra": "(True, {'eyes': 4, 'brows': 1, 'nose': 1, 'mouth': 2, 'hair': 5, 'eyeColor': 3, 'browColor': 2, 'lipColor': 1, 'hairColor': 6})"
  },
  {
   "name": "새 게임: 무기 0개 · 메인 0 · HUD 「[메인] 마커스에게 말을 걸어보자!」 · HP/ATK 100/10",
@@ -107,7 +107,7 @@
  {
   "name": "소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:",
   "ok": true,
-  "extra": "{'time': '12:57', 'ok': True, 'name': '[모험가] 게스트: '}"
+  "extra": "{'time': '13:47', 'ok': True, 'name': '[모험가] 게스트: '}"
  },
  {
   "name": "라이브 스누즈: 마을 1-1 포탈 앞 배치 (town.npcs에 포함 · meadow.npcs 없음 · x=912)",
@@ -157,7 +157,7 @@
  {
   "name": "화면 이탈 무적 보호막 → 복귀 후 3초 유지",
   "ok": true,
-  "extra": "({'active': True, 'away': True, 'until': 1798603059743}, 2876)"
+  "extra": "({'active': True, 'away': True, 'until': 1798606051908}, 2876)"
  },
  {
   "name": "강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장",
