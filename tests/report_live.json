@@ -5,174 +5,79 @@
   "extra": "200"
  },
  {
-  "name": "타이틀 로고 「모험의 숲 RPG」 0.3v · 옛 이름 0건",
+  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229k 10곳(js 9+css 1) · r14 스크립트 0개",
   "ok": true,
-  "extra": "모험의 숲 RPG"
+  "extra": "('모험의 숲 RPG 0.2v', 10)"
  },
  {
-  "name": "타이틀 로그인/게스트 UI · [외형 변경] 버튼 없음(커마 비활성)",
+  "name": "라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0",
   "ok": true,
   "extra": ""
  },
  {
-  "name": "캐시 무효화 쿼리 갱신 (?v=20261229j · CSS+JS 12개 전부 · 옛 i/h/g/f/e/d 0개)",
-  "ok": true,
-  "extra": "12"
- },
- {
-  "name": "라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건",
+  "name": "타이틀 UI: Google 로그인/게스트 · 외형 변경(커마) 없음 · #btn-talk 없음",
   "ok": true,
   "extra": ""
  },
  {
-  "name": "라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거",
+  "name": "라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi 함수",
+  "ok": true,
+  "extra": "{'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function'}"
+ },
+ {
+  "name": "새 모험 시작 → 커마 창 없이 곧바로 초록샘 마을 · HP 100 · look 없음 · equipHidden 기본 false 4종",
+  "ok": true,
+  "extra": "('town', {'helmet': False, 'armor': False, 'pants': False, 'shoes': False})"
+ },
+ {
+  "name": "스누즈 = 초록샘 마을 1-1 포탈 앞(x=912 · town) · 마을 NPC 5인 · 초원 NPC 0 · 0.3v 상점 buildings 없음",
+  "ok": true,
+  "extra": "{'town': ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'], 'meadow': [], 'townB': None, 'snooze': {'x': 912, 'map': 'town'}}"
+ },
+ {
+  "name": "라이브 8비트 렌더: 게임 캔버스에 픽셀 렌더 · 대화 초상화 canvas · 외부 스프라이트/배경/초상화 요청 0",
   "ok": true,
   "extra": ""
  },
  {
-  "name": "라이브 0.3v 에셋 로드 (스프라이트 86개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)",
+  "name": "BGM 2곡 유지: 마을 village MP3 재생 · boss MP3 등록",
   "ok": true,
-  "extra": "(86, 86)"
+  "extra": "('village', True)"
  },
  {
-  "name": "라이브 14j 에셋: 풀장착 4모션 24/26/31/35×48 · 상점 건물 3채 131×102/124×94/128×92 · 정면 NPC 5인(bron 28) · town.buildings→브론/알데릭/실비아 · drawBuildings",
+  "name": "우하단 대화 버튼 없음 · 가까운 마커스 E/F 키 대화 열림",
   "ok": true,
-  "extra": "{'eq': ['idle', 'walk', 'run', 'attack'], 'eqw': ['24x48', '26x48', '31x48', '35x48'], 'bld': ['shop_forge', 'shop_potion', 'shop_loot'], 'bldw': ['131x102', '124x94', '128x92'], 'bronW': 28, 'townB': ['shop_forge:blacksmith', 'shop_loot:loot_merchant', 'shop_potion:potion_merchant'], 'drawB': 'function'}"
+  "extra": "(True, True)"
  },
  {
-  "name": "새 모험 시작 → 외형 설정 창 없이 곧바로 초록샘 마을 플레이 · 민머리(hair 0) 고정 · 커마 UI 0개",
+  "name": "스누즈(첫 사망 후 · 마을 1-1 포탈 앞): 일어서서 막고 첫 대사 4줄 (x ≤ 902)",
   "ok": true,
-  "extra": "('game', {'eyes': 1, 'brows': 1, 'nose': 1, 'mouth': 2, 'hair': 0, 'eyeColor': 2, 'browColor': 2, 'lipColor': 1, 'hairColor': 3})"
+  "extra": "(890.7, 4)"
  },
  {
-  "name": "새 게임: 무기 0개 · 메인 0 · HUD 「[메인] 마커스에게 말을 걸어보자!」 · HP/ATK 100/10",
+  "name": "스누즈 구매창(10G) → 구매 후 자동 대화 해제 · 마을 포탈을 그대로 지나 초원 이동",
   "ok": true,
-  "extra": "(0, '[메인] 마커스에게 말을 걸어보자! — 마커스에게 말 걸기')"
+  "extra": "(True, True, 'meadow')"
  },
  {
-  "name": "좌상단 ATK 왼쪽 · G 오른쪽 · 아이콘 1.4배(5.46/4.48/4.06em)",
+  "name": "강화창 무기 목록 기본 정렬 = 등급순(on · aria-pressed)",
   "ok": true,
-  "extra": ""
+  "extra": "(['등급순', '강화순', '획득순'], True)"
  },
  {
-  "name": "원거리 NPC 상호작용 불가",
+  "name": "보호구 4종 눈 토글: data-equip-eye 4종 · 모자 숨김 → equipHidden.helmet=true · 스탯 불변 · armorVisuals head 제외 · localStorage 저장",
   "ok": true,
-  "extra": ""
+  "extra": "('helmet,armor,pants,shoes', {'hpMax': 160, 'addHp': 60, 'movePct': 5}, {'hpMax': 160, 'addHp': 60, 'movePct': 5, 'hid': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}, 'vis': ['body', 'legs', 'feet'], 'stored': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}})"
  },
  {
-  "name": "라이브 마을: 중도트 배경(village) + 저도트 스프라이트 렌더 · BGM 마을 재생",
+  "name": "정원형 보호막: 중심 footY-14 · 반지름 17~18 · 캔버스 픽셀 diff 바운딩 박스 정원(33~39px · 가로=세로)",
   "ok": true,
-  "extra": "{\"t\":\"village\",\"p\":true}"
+  "extra": "({'cx': 240, 'cy': 194, 'r': 18, 'pulse': 0.9987474933020273}, 37, 37, 240.0, 194.0)"
  },
  {
-  "name": "라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain · 좌우 반전 scaleX(-1)",
+  "name": "HP=0 사망 버그 수정(라이브): 투사체 2개 치명타 → 사망 진입 · 콘솔 에러 0 · 흑백 카운트다운 오버레이 · 부활(초록샘 마을 HP 100)",
   "ok": true,
-  "extra": "{'tag': 'IMG', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'fit': 'contain', 'tf': 'matrix(-1, 0, 0, 1, 0, 0)'}"
- },
- {
-  "name": "마커스 첫 대사 5줄",
-  "ok": true,
-  "extra": "['음? 못보던 얼굴인데. 이 마을에는 왜 온거지?', '하하하! 그 꼴로 모험을 떠난다니!', '…그대의 모험의 대한 열정은 눈빛으로도 느껴지는군.', '이 막대기라도 가져가지! 공짜로 주마!', '막대기★를 획득했다!']"
- },
- {
-  "name": "막대기 ★ 획득 · 메인 1(몽둥이 마스터) · 장착 전 이동 잠금",
-  "ok": true,
-  "extra": "(1, 1)"
- },
- {
-  "name": "장비 창(X): 무기/보호구 탭 · 정렬 4버튼 · 보호구 탭 실루엣+슬롯 4개",
-  "ok": true,
-  "extra": "['등급순', '강화순', '획득순', '가나다']"
- },
- {
-  "name": "막대기 장착 → 메인 2 완료 · 모험가 칭호 자동 장착 · [모험가] 게스트 · 마커스 축하 대사",
-  "ok": true,
-  "extra": "(2, ['음! 이제 어엿한 모험가가 되었군!', '모험가 칭호 획득! (자동 장착)', '이제 모험을 떠나보게!'])"
- },
- {
-  "name": "장비 창 보호구 탭: 사람 실루엣 + 머리/몸통/다리/발 점선 슬롯",
-  "ok": true,
-  "extra": ""
- },
- {
-  "name": "퀘스트 UI: 현재 메인 1개 + 이전 메인 퀘스트 ▼ · 서브 2개 제목만",
-  "ok": true,
-  "extra": ""
- },
- {
-  "name": "인벤토리: 4카테고리 ▼/▲ · 9열 정사각형 슬롯(우하단 개수) · 클릭 상세(물약 설명/1·2·3/사용) · 컴팩트 창",
-  "ok": true,
-  "extra": "(9, 47.9, 484, 443)"
- },
- {
-  "name": "상태 창: 6박스 삭제 · 칭호/장착무기/장착보호구/통계 · 플레이 타임 HH:MM:SS · 첫 플레이 YYYY/MM/DD · 외형 변경 버튼 없음",
-  "ok": true,
-  "extra": ""
- },
- {
-  "name": "소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:",
-  "ok": true,
-  "extra": "{'time': '16:15', 'ok': True, 'name': '[모험가] 게스트: '}"
- },
- {
-  "name": "라이브 스누즈: 마을 1-1 포탈 앞 배치 (town.npcs에 포함 · meadow.npcs 없음 · x=912)",
-  "ok": true,
-  "extra": "{\"m\":\"town\",\"x\":912}"
- },
- {
-  "name": "스누즈(첫 사망 후 · 마을 1-1 포탈 앞): 일어서서 막고 첫 대사 4줄 → 구매창(초록샘 마을 귀환서 10G)",
-  "ok": true,
-  "extra": "(890.7, ['이봐, 젊은 모험가.', '위험한 상황이거나 빨리 이동해야 할 때, 있지 않아?', '내가 그 때 유용한 물건이 있거든. 사용하자마자 이 마을로 이동이 된다고. 게으름뱅이인 나에게 안성맞춤이지.', '구매하겠어?'])"
- },
- {
-  "name": "스누즈 구매창: 초록샘 마을 귀환서 · 가격 10G",
-  "ok": true,
-  "extra": ""
- },
- {
-  "name": "첫 구매 후 작별 대사: 「필요할 때 언제나 와.」 → 「당신의 모험에 행운이 있기를!」",
-  "ok": true,
-  "extra": "['필요할 때 언제나 와.', '당신의 모험에 행운이 있기를!']"
- },
- {
-  "name": "귀환서: 사냥터에서 사용 → 초록샘 마을 이동(개수 -1) · 보스룸에서는 사용 불가(개수 유지)",
-  "ok": true,
-  "extra": "(2, True, 1, 'town', False, 2, 2)"
- },
- {
-  "name": "킹 1P HP 1000 / 공격 70 · 2P 블랙 4종 수치 · 3P 500/45/205/1.8 · 컷신 3초",
-  "ok": true,
-  "extra": ""
- },
- {
-  "name": "라이브 보스: 중도트 동굴 배경(cave) + 킹 BGM 전환(king_slime_boss)",
-  "ok": true,
-  "extra": "boss"
- },
- {
-  "name": "킹 1→2 컷신 3초: 플레이어 이동·물약 재정비 가능 · 킹 무적 · 끝나면 블랙 3종+분열체(HP 1)",
-  "ok": true,
-  "extra": "({'cut': {'kind': 'p1to2', 't': 0.1, 'total': 3}, 'phase': 2}, 25.6, True, True, {'cut': None, 'bg': [200, 300, 500], 'sh': [1, 1, 1, 1]})"
- },
- {
-  "name": "킹 2→3 컷신 3초 · 3P HP 500 · 구르기 시작(속도 205)",
-  "ok": true,
-  "extra": "({'cut': {'kind': 'p2to3', 't': 0.09989999999999964, 'total': 3}, 'phase': 3}, 'roll')"
- },
- {
-  "name": "화면 이탈 무적 보호막 → 복귀 후 3초 유지",
-  "ok": true,
-  "extra": "({'active': True, 'away': True, 'until': 1798614926638}, 2876)"
- },
- {
-  "name": "강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장",
-  "ok": true,
-  "extra": "{'sums': True, 's10': 50, 's30': 5, 'd30': 35, 'w30': 7.925, 'v30': 41.025, 'm30': 16.7, 'need21': 4}"
- },
- {
-  "name": "라이브 14j 풀장착: 보호구 4종+막대기 → equip_idle(weaponTrace null) · 안전모 숨김 → 기존 경로(equip null · STICK 라인)",
-  "ok": true,
-  "extra": "({'eq': {'pose': 'idle', 'src': 'assets/sprites/player/equip_idle.png', 'w': 24, 'h': 48, 'ax': 12, 'ay': 48, 'sx': 240, 'footY': 208, 'bob': 1, 'facing': 1, 't': 19.66666666666683}, 'wt': None}, {'eq': None, 'wt': 'STICK'})"
+  "extra": "('motion', {'ph': 'countdown', 'ov': '', 'bw': 'death-bw', 'txt': '4.8 초'}, 'town', 100, [])"
  },
  {
   "name": "콘솔 에러 0",
@@ -180,7 +85,7 @@
   "extra": "[]"
  },
  {
-  "name": "실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0)",
+  "name": "실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0) · 0.3v 이미지 에셋 요청 0",
   "ok": true,
   "extra": "([], [])"
  }

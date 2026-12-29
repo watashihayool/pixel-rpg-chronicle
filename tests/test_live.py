@@ -128,9 +128,10 @@ with sync_playwright() as p:
           keys == 'helmet,armor,pants,shoes' and st1['hid']['helmet'] is True and st1['vis'] == ['body', 'legs', 'feet'] and st1['stored']['helmet'] is True
           and (st0['hpMax'], st0['addHp'], round(st0['movePct'], 4)) == (st1['hpMax'], st1['addHp'], round(st1['movePct'], 4)) and st0['hpMax'] == 160, (keys, st0, st1))
 
-    # 정원형 보호막
+    # 정원형 보호막 (로컬 테스트와 같은 잔디 구간 town 400 — 배경 변화 최소)
+    ev("__SLIME__.Engine.debug.warp('town', 400)"); page.wait_for_timeout(900)
     ev("(() => { SL.Engine.P.shieldUntil = Date.now() + 30000; })()"); page.wait_for_timeout(200)
-    bub = json.loads(ev("JSON.stringify((() => { const g = SL.Render.shieldBubbleGeom(SL.Engine.P, 0.25); const E = SL.Engine; const sx = Math.round(E.P.x - Math.round(E.rt.cam.x)); return { g, sx, footY: Math.round(E.P.y), active: E.shieldActive() }; })()"))
+    bub = json.loads(ev("JSON.stringify((() => { const g = SL.Render.shieldBubbleGeom(SL.Engine.P, 0.25); const E = SL.Engine; const sx = Math.round(E.P.x - Math.round(E.rt.cam.x)); return { g, sx, footY: Math.round(E.P.y), active: E.shieldActive() }; })())"))
     g = bub['g']
     ring = json.loads(ev("""(async () => {
       const c = document.getElementById('game'), x = c.getContext('2d'); const E = SL.Engine;
@@ -140,8 +141,9 @@ with sync_playwright() as p:
       E.P.shieldUntil = Date.now() + 30000; await raf(); await raf();
       const d = x.getImageData(0, 0, c.width, c.height).data;
       const W = c.width, H = c.height;
+      const sx0 = Math.round(E.P.x - Math.round(E.rt.cam.x)), fy0 = Math.round(E.P.y);
       let minx = 1e9, maxx = -1, miny = 1e9, maxy = -1, n = 0;
-      for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+      for (let yy = Math.max(0, fy0 - 48); yy < Math.min(H, fy0 + 16); yy++) for (let xx = Math.max(0, sx0 - 36); xx < Math.min(W, sx0 + 36); xx++) {
         const i = (yy * W + xx) * 4;
         const dd = Math.abs(d[i] - off[i]) + Math.abs(d[i + 1] - off[i + 1]) + Math.abs(d[i + 2] - off[i + 2]);
         if (dd > 8 && d[i + 2] > d[i] + 12) { n++; if (xx < minx) minx = xx; if (xx > maxx) maxx = xx; if (yy < miny) miny = yy; if (yy > maxy) maxy = yy; }
