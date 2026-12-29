@@ -240,8 +240,8 @@
     Art.drawSky(g, null, t, 'meadow');
     Art.drawHills(g, 'meadow', 0, t);
     Art.drawGround(g, 'meadow', 0, CFG.MAPS.meadow.w);
-    Art.drawTree(g, 60, GY, 1.3, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
-    Art.drawTree(g, 420, GY, 1.1, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');
+    Art.drawTree(g, 60, GY, 1.55, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');   // 14t: 나무 살짝 확대 (1.3 → 1.55)
+    Art.drawTree(g, 468, GY, 1.25, '#6b4226', '#5ecf4f', '#b9f28f', '#3fa23a');   // 14t: 420 → 468 (커진 킹 408 옆으로) · 1.1 → 1.25
     Art.drawBush(g, 150, GY, '#4fb84a', '#2f8f33');
     for (let i = 0; i < 10; i++) Art.drawFlower(g, 30 + i * 44, GY, ['#ff8ab0', '#ffd94a', '#ffffff'][i % 3]);
     // 주인공
@@ -350,15 +350,15 @@
       const k = Object.assign({}, rt.king, { x: rt.king.x - camX, targetX: (rt.king.targetX || rt.king.x) - camX });
       Art.drawKing(g, k, t);
     }
-    // 투사체 (가시)
+    // 투사체 (가시) — 2026-12-29 라운드 14t: 1.4× 확대 (기존 10×8 → 14×11 · 판정 w 13 · h 7)
     rt.projectiles.forEach(function (pr) {
       const x = Math.round(pr.x - camX), y = Math.round(pr.y);
       const c = pr.black ? '#b39cff' : '#ffe066', d = pr.black ? '#3a3350' : '#c9961a';
-      R2(g, x - 5, y - 1, 9, 2, d);
-      R2(g, x - 3, y - 3, 6, 6, d);
-      R2(g, x - 4, y - 2, 8, 4, c);
-      R2(g, x + (pr.vx > 0 ? 3 : -5), y - 1, 3, 2, c);
-      R2(g, x - 1, y - 4, 2, 8, d);
+      R2(g, x - 7, y - 1, 13, 3, d);
+      R2(g, x - 4, y - 4, 8, 8, d);
+      R2(g, x - 5, y - 2, 11, 5, c);
+      R2(g, x + (pr.vx > 0 ? 5 : -8), y - 2, 4, 4, c);
+      R2(g, x - 2, y - 5, 3, 11, d);
     });
     // 다른 플레이어 (실시간 접속자)
     const others = (global.SL.Net && global.SL.Net.players) ? global.SL.Net.players : [];
@@ -479,10 +479,11 @@
       if (r.alive && !(cutHideB && r.def.black)) {
         const mcx = r.x - camX;
         if (mcx < -20 || mcx > V.W + 20) return;
-        const topY = GY + r.jy - sz.h - 9;
+        // 14t: 커진 몸집(SIZES)에 맞춰 HP 바 높이·폭을 올린다 (뿔 있는 레드 계열은 뿔 높이 9까지 여유)
+        const topY = GY + r.jy - sz.h - 12;
         const mx = r.maxHp || r.def.hp;
         const hp = Math.max(0, r.hp);
-        drawHpBar(mcx, topY, 26, hp / mx, (r.hpGhost != null ? r.hpGhost : hp) / mx, monsterBarColor(r.type));
+        drawHpBar(mcx, topY, Math.max(26, sz.w), hp / mx, (r.hpGhost != null ? r.hpGhost : hp) / mx, monsterBarColor(r.type));
         textOut(CFG.Fmt.num(hp) + '/' + CFG.Fmt.num(mx), mcx, topY - 6.5, 5.6, '#ffffff', 'center', true);
       }
       if (r.shards) r.shards.forEach(function (shd, i) {
@@ -491,16 +492,19 @@
         if (mcx < -16 || mcx > V.W + 16) return;
         const shDef = r.type === 'b_red' ? CFG.MONSTERS.b_shard : CFG.MONSTERS.shard;
         const mx = shDef.hp, hp = Math.max(0, shd.hp);
-        const topY = GY + shd.jy - 10 - 8;
-        drawHpBar(mcx, topY, 13, hp / mx, (shd.hpGhost != null ? shd.hpGhost : hp) / mx, r.def.black ? '#ff8a9a' : '#ffb37a');
+        // 14t: 분열체 시각 크기 10×10 → 18×18 (SIZES.shard) — HP 바 위치·폭도 함께 올린다
+        const shSz = E.SIZES.shard || { w: 18, h: 18 };
+        const topY = GY + shd.jy - shSz.h - 8;
+        drawHpBar(mcx, topY, Math.max(13, shSz.w), hp / mx, (shd.hpGhost != null ? shd.hpGhost : hp) / mx, r.def.black ? '#ff8a9a' : '#ffb37a');
         // 분열체는 간격이 좁아 남은 HP 숫자만 표시
         textOut(CFG.Fmt.num(hp), mcx, topY - 5.4, 4.8, '#fff2e8', 'center', true);
       });
     });
     // 포탈 라벨 (화면 가장자리에 왔을 때)
     (E.mapData(mapId).portals || []).forEach(function (pt) {
-      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 50, 6.6, '#fff2a8', 'left', true);
-      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 50, 6.6, '#fff2a8', 'right', true);
+      // 14t: 포탈이 80px 아치로 커져 라벨을 아치 위(GY-88)로 올린다
+      if (pt.side === 'left' && camX <= 4) textOut(pt.label, 6, GY - 88, 6.6, '#fff2a8', 'left', true);
+      if (pt.side === 'right' && camX >= mapW - V.W - 4) textOut(pt.label, V.W - 6, GY - 88, 6.6, '#fff2a8', 'right', true);
     });
     // BOSS 봉인된 길 안내
     if (mapId === 'boss') {

@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229s'
+VER = '?v=20261229t'
 results = []
 
 
@@ -37,8 +37,8 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20261229s 10곳 · 이전 r/q/p/o 0곳 · 타이틀 0.2v',
-      index_html.count(VER) == 10 and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
+check('A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p/o 0곳 · 타이틀 0.2v',
+      index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
       index_html.count(VER))
 check('A2. config.js — 강화석 소모량 표 STONE_COST(+1..+30) · 등급 배율 GRADE_MULT(1/2/3/5/8) · ATK_STEP/ATK_CUM · SHIELD_CAP 80',
       'const STONE_COST = [0,' in cfg and 'const GRADE_MULT = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 8 };' in cfg
@@ -184,9 +184,9 @@ with sync_playwright() as p:
     check('B8. 무기 추가 공격력 증가율 누적표 +1 8% ~ +30 1505% 전 30단계 · 증가폭 8,9,10..17,20,23..139',
           M['atk'] == [8, 17, 27, 38, 50, 63, 77, 92, 108, 125, 145, 168, 194, 223, 255, 294, 338, 387, 441, 500, 566, 639, 719, 806, 900, 1003, 1115, 1236, 1366, 1505]
           and M['atkStep'] == [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 23, 26, 29, 32, 39, 44, 49, 54, 59, 66, 73, 80, 87, 94, 103, 112, 121, 130, 139], M['atk'][-3:])
-    check('B9. 막대기(기본 추가 공격력 +5) 예시 — +0 5.0 · +5 7.5 · +10 11.25 · +15 17.75 · +20 30.0 · +25 50.0 · +30 80.25 · 표시 5.0/7.5/11.3/17.8/30.0/50.0/80.3',
+    check('B9. 막대기(기본 추가 공격력 +5) 예시 — +0 5.0 · +5 7.5 · +10 11.25 · +15 17.75 · +20 30.0 · +25 50.0 · +30 80.25 · 표시(14t 항상 내림) 5.0/7.5/11.2/17.7/30.0/50.0/80.2',
           all(abs(a - e) < 1e-9 for a, e in zip(M['stick'], [5.0, 7.5, 11.25, 17.75, 30.0, 50.0, 80.25]))
-          and M['stickDisp'] == ['5.0', '7.5', '11.3', '17.8', '30.0', '50.0', '80.3'], (M['stick'], M['stickDisp']))
+          and M['stickDisp'] == ['5.0', '7.5', '11.2', '17.7', '30.0', '50.0', '80.2'], (M['stick'], M['stickDisp']))
     check('B10. (14s) 추가 HP 증가율 = 추가 공격력 증가율과 같은 곡선 — +1 8 · +5 50 · +10 125 · +15 255 · +20 500 · +25 900 · +30 1505 · 표시 8.0/50.0/125.0/255.0/500.0/900.0/1505.0',
           all(abs(a - e) < 1e-9 for a, e in zip(M['hpG'], [8, 50, 125, 255, 500, 900, 1505]))
           and M['hpDisp'] == ['8.0', '50.0', '125.0', '255.0', '500.0', '900.0', '1505.0']
@@ -199,18 +199,18 @@ with sync_playwright() as p:
           and M['moveG'] == M['critG'] and abs(M['sneak30'] - 16.7) < 1e-9 and M['sneakDisp'] == '16.7', (M['sneak30'],))
     check('B13. 치명타 — 피해 500% 고정 · 확률만 증가(기본 0→+30 11.7%p) · 최종 상한 30% (기본 20→30, 25→30)',
           M['critFund'] == [5, 30, 11.7, 30, 30], M['critFund'])
-    check('B14. 화상·맹독(동일 곡선) +1 0.1 · +5 0.6 · +10 1.45 · +15 2.55 · +20 3.9 · +25 5.5 · +30 7.35 · 표시 7.4 (맹독=화상 전 단계 동일)',
+    check('B14. 화상·맹독(동일 곡선) +1 0.1 · +5 0.6 · +10 1.45 · +15 2.55 · +20 3.9 · +25 5.5 · +30 7.35 · 표시(14t 내림) 0.1/0.6/1.4/2.5/3.9/5.5/7.3 (맹독=화상 전 단계 동일)',
           all(abs(a - e) < 1e-9 for a, e in zip(M['burnG'], [0.1, 0.6, 1.45, 2.55, 3.9, 5.5, 7.35]))
-          and M['burnG'] == M['poisonG'] and M['bpDisp'] == ['0.1', '0.6', '1.5', '2.6', '3.9', '5.5', '7.4'], M['bpDisp'])
+          and M['burnG'] == M['poisonG'] and M['bpDisp'] == ['0.1', '0.6', '1.4', '2.5', '3.9', '5.5', '7.3'], M['bpDisp'])
     check('B15. 화상/맹독 기본 효과 고정 — 화상 4%/초·5초·ATK 20% 감소 · 맹독 3%/초·10초 · 중첩 없음·지속시간 갱신·서로 다른 상태 동시 적용',
           abs(M['rules']['burnPctPerSec'] - 0.04) < 1e-9 and M['rules']['burnSeconds'] == 5 and abs(M['rules']['burnAtkCut'] - 0.20) < 1e-9
           and abs(M['rules']['poisonPctPerSec'] - 0.03) < 1e-9 and M['rules']['poisonSeconds'] == 10 and M['rules']['stack'] is False)
     check('B16. 기절 — 발동 확률 +1 0.05 · +10 0.725 · +30 3.675%p · 지속시간(기본 1초) +1 1.02 · +30 2.035초',
           all(abs(a - e) < 1e-9 for a, e in zip(M['stunG'], [0.05, 0.725, 3.675]))
           and abs(M['stunD'][0] - 1.02) < 1e-9 and abs(M['stunD'][1] - 2.035) < 1e-9, (M['stunG'], M['stunD']))
-    check('B17. 빙화 — +1 0.08 · +5 0.46 · +10 1.07 · +15 1.83 · +20 2.74 · +25 3.8 · +30 5.01%p · 표시 0.1/0.5/1.1/1.8/2.7/3.8/5.0 · 기본 3초·이후 33% 약화 고정',
+    check('B17. 빙화 — +1 0.08 · +5 0.46 · +10 1.07 · +15 1.83 · +20 2.74 · +25 3.8 · +30 5.01%p · 표시(14t 내림) 0.0/0.4/1.0/1.8/2.7/3.8/5.0 · 기본 3초·이후 33% 약화 고정',
           all(abs(a - e) < 1e-9 for a, e in zip(M['freezeG'], [0.08, 0.46, 1.07, 1.83, 2.74, 3.8, 5.01]))
-          and M['freezeDisp'] == ['0.1', '0.5', '1.1', '1.8', '2.7', '3.8', '5.0']
+          and M['freezeDisp'] == ['0.0', '0.4', '1.0', '1.8', '2.7', '3.8', '5.0']
           and M['rules']['freezeLockSec'] == 3 and abs(M['rules']['freezeSlowPct'] - 0.33) < 1e-9, M['freezeDisp'])
     check('B18. 보호막 — +1 0.2 · +5 1.2 · +10 2.9 · +15 5.1 · +20 7.8 · +25 11.0 · +30 14.7%p · 기본 20% +30 = 34.7% · 최종 상한 80%',
           all(abs(a - e) < 1e-9 for a, e in zip(M['shieldG'], [0.2, 1.2, 2.9, 5.1, 7.8, 11.0, 14.7]))
@@ -417,8 +417,8 @@ with sync_playwright() as p:
       const p4 = E.playerStats(); const base = C.statsAt(1);
       return { p1: [p1.atkBase, p1.weaponAtk, p1.finalAtk], disp, r1, p2: [p2.critRaw, p2.critRate, p2.critMult], p3: p3.critRate,
                p4: { hpMax: p4.hpMax, baseHp: p4.baseHp, addHp: p4.armorAddHp, movePct: p4.movePct }, base }; })())"""))
-    check('D1. 막대기 +30 — 추가 공격력 80.25 (5×16.05) · 최종 ATK = 캐릭터 기본 ATK 10 + 80.25 = 90.25 (기본 ATK 에 곱하지 않음) · 표시 80.3',
-          abs(R['p1'][1] - 80.25) < 1e-9 and abs(R['p1'][2] - (R['base']['atk'] + 80.25)) < 1e-9 and R['p1'][0] == R['base']['atk'] and R['disp'] == '80.3', (R['p1'], R['disp']))
+    check('D1. 막대기 +30 — 추가 공격력 80.25 (5×16.05) · 최종 ATK = 캐릭터 기본 ATK 10 + 80.25 = 90.25 (기본 ATK 에 곱하지 않음) · 표시(14t 내림) 80.2',
+          abs(R['p1'][1] - 80.25) < 1e-9 and abs(R['p1'][2] - (R['base']['atk'] + 80.25)) < 1e-9 and R['p1'][0] == R['base']['atk'] and R['disp'] == '80.2', (R['p1'], R['disp']))
     check('D2. +30 최대 강화에서 강화 시도 불가(reason max)', R['r1']['ok'] is False and R['r1']['reason'] == 'max', R['r1'])
     check('D3. 치명타 — 기본 25% + 강화 11.7%p → 최종 상한 30% · 강화 0이면 25% · 치명타 피해 500%(×5) 고정',
           R['p2'][1] == 30 and R['p2'][2] == 5 and R['p3'] == 25, (R['p2'], R['p3']))
@@ -469,9 +469,9 @@ with sync_playwright() as p:
     sE = st()
     ev("JSON.stringify(SL.Engine.debug.advanceDeath(10))"); page.wait_for_timeout(400)
     sF = st()
-    check('E7. HP=0 사망 방어 유지 — 사망 진입 · advanceDeath(10) → 초록샘 마을 x=44 부활 · HP 100 · 콘솔 에러 0',
+    check('E7. HP=0 사망 방어 유지 — 사망 진입 · advanceDeath(10) → 초록샘 마을 x=44 부활 · HP 100% = 전체 최대 HP 160(기본 100 + 보호구 추가 HP 10+30+20 · 14t) · 콘솔 에러 0',
           sE['hp'] == 0 and sE['death'] is not None and len(errors) == errn and sF['map'] == 'town' and sF['death'] is None
-          and sF['hp'] == 100 and abs(sF['x'] - 44) < 0.6, (sE['death'] and sE['death']['phase'], sF['map'], round(sF['x'], 1), sF['hp']))
+          and sF['hp'] == 160 and abs(sF['stats']['hpMax'] - 160) < 1e-9 and abs(sF['x'] - 44) < 0.6, (sE['death'] and sE['death']['phase'], sF['map'], round(sF['x'], 1), sF['hp']))
 
     # ============================================================
     # F. 콘솔 · 요청 · 스크린샷

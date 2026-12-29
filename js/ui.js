@@ -45,7 +45,7 @@
   // 2026-12-28 라운드 12: 숫자 표시 공통 규칙 — 일반 수치 1자리 내림(+k/m 축약), 강화 확률만 2자리 내림
   function f2(v) { return CFG.Fmt.num(v); }
   function fprob(v) { return CFG.Fmt.prob(v); }
-  // 2026-12-29 라운드 14p: 강화창 확률·수치 — 소수점 첫째 자리 반올림 표시 (50.0% · 45.0% · 18.5%)
+  // 2026-12-29 라운드 14p → 14t: 강화창 확률·수치 — 소수점 첫째 자리 항상 내림 표시 (50.0% · 45.0% · 18.5%)
   function fprob1(v) { return CFG.Fmt.fixed1(v); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // 라운드 13: 인벤토리가 카드형 상세로 바뀌어 별도 아이템 툴팁은 쓰지 않는다 (기존 호출 호환용)
@@ -2463,7 +2463,8 @@
       if (o.ov.style.display !== 'block') o.ov.style.display = 'block';
       o.ov.style.background = 'conic-gradient(rgba(10,8,18,0.06) 0deg ' + bright + 'deg, rgba(10,8,18,0.86) ' + bright + 'deg 360deg)';
       if (o.tx.style.display !== 'flex') o.tx.style.display = 'flex';
-      o.tx.textContent = cd > 0.04 ? cd.toFixed(1) : '';
+      // 2026-12-29 라운드 14t: 쿨타임 숫자도 항상 내림 (0.10 미만은 빈칸)
+      o.tx.textContent = cd >= 0.1 ? CFG.Fmt.fixed1(cd) : '';
       o.btn.classList.add('cooling');
     } else {
       if (o.ov.style.display !== 'none') o.ov.style.display = 'none';
@@ -2699,7 +2700,8 @@
     if (dd && dd.phase === 'countdown') {
       if (!stageEl.classList.contains('death-bw')) stageEl.classList.add('death-bw');
       if (dov.classList.contains('hidden')) dov.classList.remove('hidden');
-      const dtTxt = Math.max(0, dd.t).toFixed(1) + ' 초';
+      // 2026-12-29 라운드 14t: 남은 시간 카운트다운도 항상 내림 (5.0 → 4.9 → …)
+      const dtTxt = CFG.Fmt.fixed1(Math.max(0, dd.t)) + ' 초';
       const dte = $('death-time'); if (dte.textContent !== dtTxt) dte.textContent = dtTxt;
       const lt = dd.lostText || '';
       const dlo = $('death-lost'); if (dlo.textContent !== lt) dlo.textContent = lt;

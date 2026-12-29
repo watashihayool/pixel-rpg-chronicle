@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229s'
+VER = '?v=20261229t'
 results = []
 
 
@@ -38,8 +38,8 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20261229s 10곳 · 이전 r/q/p 0곳 · 타이틀 0.2v',
-      index_html.count(VER) == 10 and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html
+check('A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p 0곳 · 타이틀 0.2v',
+      index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html
       and '?v=20261229p' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
       index_html.count(VER))
 check("A2. config.js — 추가 HP 곡선이 추가 공격력과 같은 표: GROWTH_DEF.hp { table: 'atk' } · growthAt g.table === 'atk' → ATK_CUM · hp 의 옛 first/step 곡선 제거",

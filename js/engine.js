@@ -72,14 +72,21 @@
   const FIELD_DISPAWN_MS = 60000;   // HP가 깎인 사냥터 몬스터 유지 시간 (1분)
   const BOSS_DISPAWN_MS = 5000;     // 보스방 이탈 후 보스 디스폰까지 (5초)
 
+  /* 2026-12-29 라운드 14t: 몬스터 히트박스 = 확대된 시각 크기와 정확히 일치 (CFG.WORLD_SCALE)
+   *  · 일반 슬라임 1.75× : 그린·옐로우 16×12 → 28×21 · 레드 20×20 → 35×35 · 분열체 10×10 → 18×18
+   *  · 블랙 3종 1.75×    : 그린·옐로우 18×14 → 32×25 · 레드 22×22 → 39×39
+   *  · 킹 슬라임 1.8×   : 56×44 → 101×79 */
+  const WS = CFG.WORLD_SCALE;
+  function wsSize(w, h, sc) { return { w: Math.round(w * sc), h: Math.round(h * sc) }; }
   const SIZES = {
-    green: { w: 16, h: 12 }, yellow: { w: 16, h: 12 }, red: { w: 20, h: 20 }, shard: { w: 10, h: 10 },
-    b_green: { w: 18, h: 14 }, b_yellow: { w: 18, h: 14 }, b_red: { w: 22, h: 22 }, b_shard: { w: 10, h: 10 },
+    green: wsSize(16, 12, WS.slime), yellow: wsSize(16, 12, WS.slime), red: wsSize(20, 20, WS.slime), shard: wsSize(10, 10, WS.shard),
+    b_green: wsSize(18, 14, WS.slime), b_yellow: wsSize(18, 14, WS.slime), b_red: wsSize(22, 22, WS.slime), b_shard: wsSize(10, 10, WS.shard),
   };
-  // 분열체 4마리가 서로 겹치지 않고 구분되도록 좌우로 떨어뜨리는 간격 (중심 기준 오프셋)
-  const SHARD_OFFSETS = [-24, -8, 8, 24];
+  // 분열체 4마리가 서로 겹치지 않고 구분되도록 좌우로 떨어뜨리는 간격 (중심 기준 오프셋) — 14t: 1.75× 확대에 맞춰 [-24,-8,8,24] → [-42,-14,14,42]
+  const SHARD_OFFSETS = [-24, -8, 8, 24].map(function (v) { return Math.round(v * WS.shard); });
+  const SHARD_MARGIN = Math.round(14 * WS.shard);   // 분열체 스폰 좌우 여백 (14 → 25)
   const KING = {
-    w: 56, h: 44,
+    w: Math.round(56 * WS.king), h: Math.round(44 * WS.king),
     compressTime: 0.45, leapTime: 0.7, leapHeight: 300, markTime: 1.15, fallG: 1700,
     shockTime: 0.45, recoverTime: 0.5,
     // 2026-12-28 라운드 12: 빨간 경고 돔도 실제 낙하 피해·충격파와 같은 반지름(킹 shockRadius 115)을 쓴다.
@@ -505,7 +512,7 @@
     resetRuntime();
     buildRuntimes();
     const mapId = CFG.MAPS[state.player.map] ? state.player.map : 'town';
-    P.hp = clamp(state.player.hp, 1, CFG.statsAt(state.player.lv).hp);
+    P.hp = clamp(state.player.hp, 1, fullMaxHp());
     P.facing = state.player.facing || 1;
     enterMap(mapId, state.player.x || 70, { silent: true, keepFacing: true });
     Audio.setMuted(!!state.settings.mute);
@@ -632,6 +639,9 @@
       expNeed: CFG.expNeed(lv),
     };
   }
+  // 2026-12-29 라운드 14t: 현재 최대 HP = 레벨 기본 HP + 보호구 추가 HP(playerStats().hpMax)
+  //  · 마을 자동 회복·부활·레벨업·로드가 기본 HP(CFG.statsAt(lv).hp)만 참조해 추가 HP가 비던 문제를 막는다
+  function fullMaxHp() { return playerStats().hpMax; }
   // 골드 획득(누적 획득 골드 통계 포함)
   function addGold(n) { if (!state || !(n > 0)) return; state.player.gold += n; state.stats.goldEarned = (state.stats.goldEarned || 0) + n; }
   // HP 회복(누적 회복 HP량 통계 포함)
@@ -648,7 +658,7 @@
   }
   function weaponAtkDisplay(w) {
     const def = CFG.WEAPONS[w.defId];
-    // 라운드 14p: 최종 결과만 소수점 첫째 자리 반올림 (5×2.25=11.25 → 11.3 · 5×16.05=80.25 → 80.3)
+    // 라운드 14t: 최종 결과만 소수점 첫째 자리 항상 내림 (5×2.25=11.25 → 11.2 · 5×16.05=80.25 → 80.2)
     return CFG.Fmt.fixed1(CFG.Enhance.weaponAtk(def.addAtk != null ? def.addAtk : def.atk, w.enh));
   }
 
@@ -666,7 +676,7 @@
       if (r.shards) {
         r.shards.forEach(function (s, i) {
           s.vx = 0; s.jy = 0; s.jvy = 0; s.state = 'idle'; s.t = 0; s.hitFlash = 0; s.knockT = 0; s.knockVx = 0; s.hpGhost = s.hp;
-          if (s.alive) { s.x = clamp(r.homeX + SHARD_OFFSETS[i], 14, mapWidth(mapId) - 14); s.y = GY; }
+          if (s.alive) { s.x = clamp(r.homeX + SHARD_OFFSETS[i], SHARD_MARGIN, mapWidth(mapId) - SHARD_MARGIN); s.y = GY; }
         });
       }
       if (r.alive && !r.def.isBoss) { r.x = r.homeX; r.y = GY; }
@@ -973,13 +983,13 @@
       pl.lv++;
       leveled = true;
       const st = CFG.statsAt(pl.lv);
-      state.player.hp = st.hp;
+      state.player.hp = fullMaxHp();   // 14t: 레벨업 때도 보호구 추가 HP까지 포함한 전체 HP로 회복
       pushFloat(P.x, P.y - 44, 'LEVEL UP! Lv.' + pl.lv, '#ffd94a');
     }
     if (pl.lv >= CFG.PLAYER.maxLevel) pl.exp = 0;
     if (leveled) {
       const st = CFG.statsAt(pl.lv);
-      toast('레벨 업! Lv.' + pl.lv + ' — HP ' + fmt2(st.hp) + ' / ATK ' + fmt2(st.atk));
+      toast('레벨 업! Lv.' + pl.lv + ' — HP ' + fmt2(fullMaxHp()) + ' / ATK ' + fmt2(st.atk));
       sfx('levelup');
     }
     save();
@@ -1009,7 +1019,7 @@
     const sz = SIZES[r.type];
     return { x: r.x - sz.w / 2, y: GY + r.jy - sz.h, w: sz.w, h: sz.h };
   }
-  function shardRect(sh) { return { x: sh.x - 5, y: GY - 10, w: 10, h: 10 }; }
+  function shardRect(sh) { const s = SIZES.shard; return { x: sh.x - s.w / 2, y: GY - s.h, w: s.w, h: s.h }; }   // 14t: 시각 크기(18×18)와 일치
   function kingRect() {
     const k = rt.king;
     // 2026-12-28 라운드 12: 3페이즈 「최후의 발악 킹 슬라임」은 축소된 시각 크기와 정확히 같은 히트박스를 쓴다 (점프로 넘을 수 있음)
@@ -1211,11 +1221,11 @@
       const shDef = shardDefForType(r.type);
       r.shards.forEach(function (sh, i) {
         sh.alive = true; sh.hp = shDef.hp; sh.hpGhost = shDef.hp; sh.burn = null;
-        sh.x = clamp(r.x + SHARD_OFFSETS[i], 14, mapWidth(r.map) - 14); sh.y = GY;
+        sh.x = clamp(r.x + SHARD_OFFSETS[i], SHARD_MARGIN, mapWidth(r.map) - SHARD_MARGIN); sh.y = GY;
         sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0; sh.knockT = 0; sh.knockVx = 0;
         sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0; sh.lastHitBy = null;
       });
-      pushFloat(r.x, GY - 30, def.name + ' 분열!', '#ffb3a0');
+      pushFloat(r.x, GY - 46, def.name + ' 분열!', '#ffb3a0');
     } else {
       grantKillRewards(r, hitBy);
       if (def.respawn > 0) r.respawnAt = Date.now() + def.respawn * 1000;
@@ -1555,7 +1565,10 @@
         if (r.t <= 0) { r.state = 'attack'; r.t = 0.42; r.hitDone = false; r.vx = dir * 135; r.jvy = -150; r.jy = -0.01; r.facing = dir; }
       } else if (r.state === 'attack') {
         r.t -= dt;
-        const box = { x: r.x - 8, y: GY + r.jy - 16, w: 16, h: 16 };
+        // 14t: 공격 판정 박스도 확대된 몸집(SIZES)에 맞춘다 — 기존 16×16 → 몸집 폭 × (몸집 높이 + 0.33)
+        const msz = SIZES[r.type] || { w: 16, h: 12 };
+        const mpd = Math.round(msz.h * 0.33);
+        const box = { x: r.x - msz.w / 2, y: GY + r.jy - msz.h - mpd, w: msz.w, h: msz.h + mpd };
         if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(r, def.atk), r.x)) r.hitDone = true; else r.hitDone = false; }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.25; r.vx = 0; }
       } else if (r.state === 'recover') {
@@ -1572,7 +1585,7 @@
       } else if (r.state === 'windup') {
         r.t -= dt;
         if (r.t <= 0) {
-          rt.projectiles.push({ x: r.x + dir * 10, y: GY - 8, vx: dir * 175, vy: 0, w: 9, h: 5, dmg: monAtkOf(r, def.atk), life: 2.4, kind: 'spike', black: !!def.black });
+          rt.projectiles.push({ x: r.x + dir * Math.round(10 * WS.projectile), y: GY - Math.round(8 * WS.projectile), vx: dir * 175, vy: 0, w: Math.round(9 * WS.projectile), h: Math.round(5 * WS.projectile), dmg: monAtkOf(r, def.atk), life: 2.4, kind: 'spike', black: !!def.black });
           r.state = 'recover'; r.t = 0.25; r.cd = def.interval;
           sfx('swing');
         }
@@ -1605,7 +1618,10 @@
         if (r.t <= 0) { r.state = 'attack'; r.t = 0.48; r.vx = dir * 240; r.hitDone = false; r.facing = dir; r.pattern = 1; }
       } else if (r.state === 'attack') {
         r.t -= dt;
-        const box = { x: r.x - 10, y: GY - 15, w: 20, h: 15 };
+        // 14t: 돌진 판정 박스도 확대된 몸집에 맞춘다 (기존 20×15 → 몸집 폭 × 몸집 높이의 0.75)
+        const csz = SIZES[r.type] || { w: 20, h: 20 };
+        const chh = Math.round(csz.h * 0.75);
+        const box = { x: r.x - csz.w / 2, y: GY - chh, w: csz.w, h: chh };
         if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(r, def.atk), r.x)) r.hitDone = true; }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.3; r.vx = 0; }
       } else if (r.state === 'jwindup') {
@@ -1715,14 +1731,15 @@
     }
     const dx = P.x - sh.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
     if (sh.state === 'idle') {
-      if (adx > 22 && adx < def.aggro) { sh.vx = dir * def.speed; sh.facing = dir; } else sh.vx = 0;
-      if (adx < 24 && sh.cd <= 0 && P.y >= GY - 26) { sh.state = 'windup'; sh.t = 0.3; sh.vx = 0; sh.facing = dir; }
+      // 14t: 분열체가 18px 로 커진 만큼 접근 정지·공격 시작 거리도 1.75배 (22→30 · 24→32)
+      if (adx > Math.round(22 * WS.shard) && adx < def.aggro) { sh.vx = dir * def.speed; sh.facing = dir; } else sh.vx = 0;
+      if (adx < Math.round(24 * WS.shard) && sh.cd <= 0 && P.y >= GY - 26) { sh.state = 'windup'; sh.t = 0.3; sh.vx = 0; sh.facing = dir; }
     } else if (sh.state === 'windup') {
       sh.t -= dt;
       if (sh.t <= 0) { sh.state = 'attack'; sh.t = 0.3; sh.hitDone = false; sh.vx = dir * 170; sh.jvy = -120; sh.jy = -0.01; sh.facing = dir; }
     } else if (sh.state === 'attack') {
       sh.t -= dt;
-      const box = { x: sh.x - 5, y: GY + sh.jy - 10, w: 10, h: 10 };
+      const ssz = SIZES.shard; const box = { x: sh.x - ssz.w / 2, y: GY + sh.jy - ssz.h, w: ssz.w, h: ssz.h };   // 14t: 분열체 10×10 → 18×18
       if (!sh.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(sh, def.atk), sh.x)) sh.hitDone = true; }
       if (sh.t <= 0) { sh.state = 'recover'; sh.t = 0.2; sh.vx = 0; }
     } else if (sh.state === 'recover') {
@@ -1822,8 +1839,8 @@
   function doRevive() {
     const d = rt.death;
     const lostText = d && d.lostText ? d.lostText : '';
-    const st = CFG.statsAt(state.player.lv);
-    state.player.hp = st.hp;                       // HP 100% 회복
+    // 14t: 부활도 「HP 100% 회복」 = 기본 HP + 보호구 추가 HP 전체(fullMaxHp)
+    state.player.hp = fullMaxHp();
     rt.death = null;
     rt.reviveT = DEATH.reviveTime;                 // 부활 모션
     enterMap('town', DEATH.townSpawnX, { silent: true, facing: 1 });
@@ -1831,7 +1848,7 @@
     P.vx = 0; P.vy = 0; P.onGround = true;
     addFx({ type: 'revive', x: DEATH.townSpawnX, y: GY, t: 0, life: DEATH.reviveTime });
     for (let i = 0; i < 5; i++) addFx({ type: 'dust', x: DEATH.townSpawnX + (i - 2) * 9, y: GY, dir: 0, t: 0, life: 0.28 + i * 0.05 });
-    toast('초록샘 마을에서 부활했습니다! HP ' + fmt2(st.hp) + ' / ' + fmt2(st.hp) + (lostText ? ' · ' + lostText : ''));
+    toast('초록샘 마을에서 부활했습니다! HP ' + fmt2(state.player.hp) + ' / ' + fmt2(fullMaxHp()) + (lostText ? ' · ' + lostText : ''));
     sfx('quest');
     save();
   }
@@ -2509,17 +2526,20 @@
     updateProjectiles(dt);
     updateFx(dt);
     updateCamera(dt);
-    // 마을(초록샘 마을) 체력 자동 회복 — 1초마다 최대 HP의 5%
+    // 마을(초록샘 마을) 체력 자동 회복 — 1초마다 전체 최대 HP(기본 HP + 보호구 추가 HP)의 5%
+    //  2026-12-29 라운드 14t: 회복 한도는 반드시 fullMaxHp()(= playerStats().hpMax) — 기본 HP에서 멈추지 않는다
     if (state.player.map === 'town') {
       const ps = playerStats();
-      if (state.player.hp < ps.hpMax) {
+      const hpCap = fullMaxHp();
+      if (state.player.hp < hpCap) {
         rt.townHealAcc += dt;
         while (rt.townHealAcc >= CFG.PROVISIONAL.TOWN_HEAL_INTERVAL) {
           rt.townHealAcc -= CFG.PROVISIONAL.TOWN_HEAL_INTERVAL;
-          if (state.player.hp >= ps.hpMax) { rt.townHealAcc = 0; break; }
-          const heal = Math.max(1, Math.floor(ps.hpMax * CFG.PROVISIONAL.TOWN_HEAL_PCT));
-          state.player.hp = Math.min(ps.hpMax, state.player.hp + heal);
-          pushFloat(P.x, P.y - 34, '+' + fmt2(heal), '#7ee36b', { size: 7.4, life: 0.9, vy: -24 });
+          if (state.player.hp >= hpCap) { rt.townHealAcc = 0; break; }
+          const heal = Math.max(1, Math.floor(hpCap * CFG.PROVISIONAL.TOWN_HEAL_PCT));
+          const before = state.player.hp;
+          state.player.hp = Math.min(hpCap, before + heal);
+          pushFloat(P.x, P.y - 34, '+' + fmt2(state.player.hp - before), '#7ee36b', { size: 7.4, life: 0.9, vy: -24 });
           addFx({ type: 'heal', x: P.x, y: P.y, t: 0, life: 0.5 });
         }
       } else rt.townHealAcc = 0;
@@ -2632,7 +2652,7 @@
       return { stars: stars, pick: CFG.PROTECT.pick(state.items, stars), count: CFG.PROTECT.countApplicable(state.items, stars), applicable: CFG.PROTECT.applicableKeys(stars), needNext: CFG.PROTECT.need(w.enh + 1) };
     },
     grantStone: function (type, n) { state.stones[type] = (state.stones[type] || 0) + (n == null ? 1 : n); save(); },
-    setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },
+    setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = fullMaxHp(); save(); },
     setEnh: function (uid, n) { const w = state.weapons.find(function (x) { return x.uid === uid; }); if (w) { w.enh = n; save(); } },
     weaponStats: function (uid, patch) { const w = state.weapons.find(function (x) { return x.uid === uid; }); if (w) { w.stats = Object.assign({}, w.stats || {}, patch); save(); } },
     setHp: function (hp) { state.player.hp = hp; save(); },
@@ -2680,7 +2700,7 @@
     setMain: function (i) { state.quests.main = i; save(); },
     setAway: function (on) { if (on) onVisibilityHidden(); else onVisibilityVisible(); },
     setSylviaDone: function (id) { state.quests.subs[id] = 'done'; save(); },
-    setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = CFG.statsAt(state.player.lv).hp; save(); },
+    setLevel: function (lv) { state.player.lv = clamp(lv, 1, 15); state.player.exp = 0; state.player.hp = fullMaxHp(); save(); },
     applyDeathLoss: function (randFn) { return applyDeathItemLoss(randFn); },
   };
 

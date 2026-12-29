@@ -117,7 +117,7 @@
         { side: 'left', to: 'nest', label: '← 1-3 붉은 둥지' },
       ],
       signs: [
-        { x: 336, y: GY - 96, text: '왕의 영역' },
+        { x: 336, y: GY - 122, text: '왕의 영역' },   // 14t: 커진 킹 슬라임(101×79 + 왕관) 위로 표지판을 올림
         { x: 606, y: GY - 66, text: '경호원', npc: true },
       ],
       spawns: [],

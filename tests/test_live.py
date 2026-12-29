@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14s 「모험의 숲 RPG 0.2v」 (?v=20261229s)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20261229t)
+  · 14t: 포탈(32×80)·몬스터(1.75× · 킹 1.8×)·마을 소품(1.7×) 비율 스케일업 — NB2 캐릭터 43×57(SCALE 1) 불변 · 픽셀 블록 스케일(scaledBlit)
+         마을 HP 회복·부활·레벨업 = 추가 HP 포함 전체 최대 HP(fullMaxHp) · 소수점 1자리 표시 전역 항상 내림(Fmt.floor1)
   · 14s: 추가 HP 강화 = 추가 공격력 강화와 같은 곡선(ATK_CUM +1 8% ~ +30 1505%)·공식(보호구 기본 추가 HP × (1 + 누적 증가율/100))
          강화창 「추가 HP 증가율 +X%」 → 다음, 장비창/상태 창 「추가 HP +값 (+X%)」 · 안전모·조끼·바지 강화창 라이브 확인
   · 14r: 제미나이 Nano Banana 2 6인 8비트 시트 → 정픽셀 PNG 43×57 (플레이어·NPC 5인 + 보호구 오버레이 4장)
@@ -16,7 +18,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229s'
+VER = '?v=20261229t'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
@@ -84,9 +86,9 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1800)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229s 10곳(js 9+css 1) · 이전 r/q/p 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229t 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and html.count(VER) == 10 and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
+          and html.count(VER) == 10 and '?v=20261229s' not in html and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js', 'js/world.js', 'js/audio.js', 'js/art.js', 'js/engine.js', 'js/render.js', 'js/net.js', 'js/ui.js', 'js/main.js', 'css/style.css']) s += await (await fetch(f + '?live=' + Date.now())).text(); return s; })()""")
     check('라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)',
@@ -98,6 +100,13 @@ with sync_playwright() as p:
           and "hp:     { table: 'atk', label: '추가 HP 증가율', unit: '%' }" in src and "if (g.table === 'atk') return ATK_CUM[" in src
           and "curText: '추가 HP 증가율 +' + f1(Enhance.hpGrowth(n)) + '%'" in src and 'function statValueText(l)' in src,
           (len(src), "W: 43" in src))
+    check('라이브 소스 14t — WORLD_SCALE(portal 32×80·slime 1.75·shard 1.75·king 1.8·prop 1.7·projectile 1.4) · scaledBlit · drawSlimeNative/drawShardNative/drawKingNative · PORTAL · Fmt.floor1 · fullMaxHp · 포탈 라벨 GY-88 · 소품 prop(12, 26, 46 / 24, 22 / 24, 24 / 28, 42)',
+          'const WORLD_SCALE = {' in src and 'portal: { w: 32, h: 80 },' in src and 'function scaledBlit(ctx, key, w, h, scale, cx, footY, drawFn) {' in src
+          and 'function drawSlimeNative(ctx, type, x, footY, jy, facing, t, hitFlash, state, stateT, burn) {' in src and 'function drawShardNative(ctx, x, jy, t, black, hitFlash) {' in src
+          and 'function drawKingNative(ctx, k, t) {' in src and 'const PORTAL = WS.portal;' in src and 'floor1(v) {' in src and 'return Math.floor(v * 10 + 1e-9) / 10;' in src
+          and 'function fullMaxHp() { return playerStats().hpMax; }' in src and 'textOut(pt.label, V.W - 6, GY - 88, 6.6' in src
+          and 'prop(12, 26, 46, function (px) {' in src and 'prop(12, 24, 22, function (px) {' in src and 'prop(12, 24, 24, function (px) {' in src and 'prop(12, 28, 42, function (px) {' in src,
+          (len(src), 'scaledBlit' in src))
     check('타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음',
           page.is_visible('#btn-login') and page.is_visible('#nick-input') and page.locator('#btn-talk').count() == 0
           and ev("document.getElementById('dialogue-portrait').width === 56 && document.getElementById('dialogue-portrait').height === 80"))
@@ -271,6 +280,56 @@ with sync_playwright() as p:
     hpall = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const st = E.playerStats(); return { hpMax: st.hpMax, baseHp: st.baseHp, addHp: st.armorAddHp }; })())"))
     check('라이브 14s 최대 HP — 안전모 +10 · 조끼 +30 · 바지 +30 → 추가 HP 22.5 + 481.5 + 321.0 = 825.0 · 최대 HP = 레벨 기본 HP + 825.0 (기본 HP 에 곱하지 않음)',
           abs(hpall['addHp'] - 825.0) < 1e-9 and abs(hpall['hpMax'] - (hpall['baseHp'] + 825.0)) < 1e-9 and hpall['baseHp'] >= 100, hpall)
+
+    # ---- 라운드 14t: 비율 스케일업 라이브 실측 ----
+    BBL = json.loads(ev("""(() => {
+      const A = SL.Art, GY = SL.CFG.VIEW.GROUND_Y;
+      function bbox(w, h, draw) {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.imageSmoothingEnabled = false; draw(x);
+        const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+        return { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      }
+      return JSON.stringify({
+        portal: bbox(480, 270, x => A.drawPortalGlow(x, 'town', 160, 0.3, 640)),
+        green: bbox(200, 250, x => A.drawSlime(x, 'green', 100, GY, 0, 1, 0.3, 0, 'idle', 0, null)),
+        red: bbox(200, 250, x => A.drawSlime(x, 'red', 100, GY, 0, 1, 0.3, 0, 'idle', 0, null)),
+        shard: bbox(200, 250, x => A.drawShard(x, 100, 0, 0.5, false, 0)),
+        king: bbox(220, 250, x => A.drawKing(x, { x: 100, yOff: 0, mode: 'idle', hitFlash: 0, targetX: 100, phase: 1 }, 0.3)),
+        weapon: bbox(300, 250, x => A.drawNpcProps(x, 'weapon', 100, GY, 0.3)),
+        potion: bbox(300, 250, x => A.drawNpcProps(x, 'potion', 100, GY, 0.3)),
+        sizes: SL.Engine.SIZES, kingW: SL.Engine.KING.w, kingH: SL.Engine.KING.h, kf: SL.CFG.KING_FINAL.w,
+        nb: { W: SL.Art.NB2.W, H: SL.Art.NB2.H, SCALE: SL.Art.NB2.SCALE }
+      });
+    })()"""))
+    check('라이브 14t 비율 스케일 — 포탈 32×78(> 캐릭터 57) · 그린 32×24 · 레드 39×45 · 분열체 19×19 · 킹 104×103(101×79 + 왕관) · 무기 거치대 26×44 · 물약 선반 28×42 · SIZES 28×21/35×35/18×18 · KING 101×79 · 3페이즈 26 유지 · NB2 43×57 SCALE 1',
+          (BBL['portal']['w'], BBL['portal']['h']) == (32, 78) and BBL['portal']['h'] > BBL['nb']['H']
+          and (BBL['green']['w'], BBL['green']['h']) == (32, 24) and (BBL['red']['w'], BBL['red']['h']) == (39, 45)
+          and (BBL['shard']['w'], BBL['shard']['h']) == (19, 19) and (BBL['king']['w'], BBL['king']['h']) == (104, 103)
+          and (BBL['weapon']['w'], BBL['weapon']['h']) == (26, 44) and (BBL['potion']['w'], BBL['potion']['h']) == (28, 42)
+          and BBL['sizes']['green'] == {'w': 28, 'h': 21} and BBL['sizes']['red'] == {'w': 35, 'h': 35} and BBL['sizes']['shard'] == {'w': 18, 'h': 18}
+          and (BBL['kingW'], BBL['kingH'], BBL['kf']) == (101, 79, 26) and BBL['nb'] == {'W': 43, 'H': 57, 'SCALE': 1},
+          (BBL['portal'], BBL['green'], BBL['king'], BBL['weapon'], BBL['potion']))
+    heal_l = json.loads(ev("""JSON.stringify((() => { const E = __SLIME__.Engine, s = E.getState(), ps = E.playerStats();
+      E.debug.setHp(1); for (let i = 0; i < 500; i++) E.update(0.05, false);
+      const afterHeal = s.player.hp;
+      E.debug.setHp(1); E.debug.killPlayer(); E.debug.advanceDeath(10);
+      const afterRevive = s.player.hp;
+      E.debug.setHp(60); E.debug.gainExp(999999);
+      const lv = s.player.lv, afterLv = s.player.hp, ps2 = E.playerStats();
+      return JSON.stringify({ hpMax: ps.hpMax, baseHp: ps.baseHp, addHp: ps.armorAddHp, afterHeal, afterRevive, lv, afterLv, hpMax2: ps2.hpMax,
+        f1: [11.25, 27.35, 7.35, 16.7, 80.25].map(v => SL.CFG.Fmt.fixed1(v)), fl: SL.CFG.Fmt.floor1(27.35) }); })())"""))
+    check('라이브 14t 마을 HP 회복 = 전체 최대 HP — 추가 HP 포함 hpMax(기본 HP + 825)까지 1 → hpMax · 부활 hp == hpMax · 레벨업 hp == 새 hpMax · Fmt.fixed1 내림 11.2/27.3/7.3/16.7/80.2',
+          heal_l['afterHeal'] == heal_l['hpMax'] and heal_l['hpMax'] > heal_l['baseHp'] + 100 and heal_l['afterRevive'] == heal_l['hpMax']
+          and heal_l['afterLv'] == heal_l['hpMax2'] and heal_l['f1'] == ['11.2', '27.3', '7.3', '16.7', '80.2'] and heal_l['fl'] == 27.3, heal_l)
+    ev("__SLIME__.Engine.debug.warp('meadow', 175)"); page.wait_for_function('SL.Engine.rt.monsters.green_A.alive === true', timeout=8000); page.wait_for_timeout(300)
+    page.screenshot(path=f'{SHOTS}/live_07_meadow_scale.png')
+    ev("__SLIME__.Engine.debug.warp('boss', 240)"); page.wait_for_timeout(500)
+    page.screenshot(path=f'{SHOTS}/live_08_boss_scale.png')
+    check('라이브 14t 스크린샷 — live_07_meadow_scale.png · live_08_boss_scale.png (> 8000 bytes)',
+          all(os.path.isfile(f'{SHOTS}/{n}') and os.path.getsize(f'{SHOTS}/{n}') > 8000 for n in ['live_07_meadow_scale.png', 'live_08_boss_scale.png']),
+          [os.path.getsize(f'{SHOTS}/{n}') for n in ['live_07_meadow_scale.png', 'live_08_boss_scale.png']])
 
     bgm = json.loads(ev("JSON.stringify(SL.Audio.getBgmState())"))
     check('BGM 2곡 유지 — 마을 village 재생 · boss 등록', bgm['track'] == 'village' and bgm['playing'] is True

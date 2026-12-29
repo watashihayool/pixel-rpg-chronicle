@@ -1,0 +1,162 @@
+[
+ {
+  "name": "A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지",
+  "ok": true,
+  "extra": "10"
+ },
+ {
+  "name": "A2. config.js WORLD_SCALE — portal 32×80 · slime 1.75 · shard 1.75 · king 1.8 · prop 1.7 · projectile 1.4 (CFG export)",
+  "ok": true,
+  "extra": "WORLD_SCALE"
+ },
+ {
+  "name": "A3. config.js Fmt — floor1(x)=Math.floor(x*10+1e-9)/10 · round1 은 내림 호환 · fixed1 은 floor1().toFixed(1) · fixed2 는 2자리 내림 (반올림 Math.round*10/100 제거)",
+  "ok": true,
+  "extra": "floor1"
+ },
+ {
+  "name": "A4. art.js — 픽셀 블록 스케일: scaledBlit + SLIME_BUF/SHARD_BUF/KING_BUF + drawSlimeNative/drawShardNative/drawKingNative(noShadow) · NB2 모듈 불변(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1)",
+  "ok": true,
+  "extra": "scaledBlit"
+ },
+ {
+  "name": "A5. art.js 포탈 32×80 아치(PORTAL = WS.portal · 반타원 링 · 빛기둥 · 빛 알갱이 10 · 보석) · 분열체 확대 · 킹 1.8배(1→2 컷신도 KS=WS.king 배율) · 3페이즈 drawKingFinal 은 그대로",
+  "ok": true,
+  "extra": "portal/king"
+ },
+ {
+  "name": "A6. art.js 소품 확대 — 무기 거치대 26×46 · 모루 24×22 · 자루 24×24 · 물약 선반 28×42 · 입구 이정표 24×38(x0..23) · 바닥 꽃 1.4× · 덤불 1.3× · 초원 나무 1.1/1.45 · 습지 1.3 · 둥지 바위 56 · 언덕 112/90",
+  "ok": true,
+  "extra": "props"
+ },
+ {
+  "name": "A7. engine.js — SIZES wsSize(1.75×) · SHARD_OFFSETS [-24,-8,8,24]×1.75 · SHARD_MARGIN · KING 56×44×1.8 · 공격 박스 msz/csz/ssz · shardRect SIZES.shard · 투사체 WS.projectile · 분열체 AI 거리",
+  "ok": true,
+  "extra": "engine scale"
+ },
+ {
+  "name": "A8. engine.js 마을 HP 회복·부활·레벨업 = fullMaxHp()(기본 HP + 보호구 추가 HP) · hpCap · 로드 clamp · debug.setLevel — 기본 HP(statsAt.hp)만 참조하던 곳 제거",
+  "ok": true,
+  "extra": "fullMaxHp"
+ },
+ {
+  "name": "A9. render.js — 포탈 라벨 GY-88 · 몬스터 HP 바 topY = GY + jy - sz.h - 12 · 폭 max(26, sz.w) · 분열체 HP 바 SIZES.shard(18) · 가시 투사체 14×11(판정 13×7) · 타이틀 나무 확대",
+  "ok": true,
+  "extra": "render"
+ },
+ {
+  "name": "A10. ui.js — 쿨타임 숫자·사망 카운트다운 내림(CFG.Fmt.fixed1) · world.js 왕의 영역 표지판 GY-122 · README 라운드 14t 표·수치 기록",
+  "ok": true,
+  "extra": "ui/world/readme"
+ },
+ {
+  "name": "B1. NB2 PNG 10장 해시 무변경 — 14r 추출 원본 그대로 (player·marcus·bron·alderic·sylvia·snooze + armor_head/body/legs/feet) · 1픽셀도 수정 없음",
+  "ok": true,
+  "extra": "{'player.png': True, 'marcus.png': True, 'bron.png': True, 'alderic.png': True, 'sylvia.png': True, 'snooze.png': True, 'armor_head.png': True, 'armor_body.png': True, 'armor_legs.png': True, 'armor_feet.png': True}"
+ },
+ {
+  "name": "B2. NB2 10장 모두 43×57 RGBA",
+  "ok": true,
+  "extra": "{'alderic.png': (43, 57), 'armor_body.png': (43, 57), 'armor_feet.png': (43, 57), 'armor_head.png': (43, 57), 'armor_legs.png': (43, 57), 'bron.png': (43, 57), 'marcus.png': (43, 57), 'player.png': (43, 57), 'snooze.png': (43, 57), 'sylvia.png': (43, 57)}"
+ },
+ {
+  "name": "C1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔/페이지 에러 0 · NB2 이미지 10장 200 OK · 실패 요청 0",
+  "ok": true,
+  "extra": "(200, 10, [], [])"
+ },
+ {
+  "name": "C2. 런타임 스케일 — WORLD_SCALE { portal 32×80 · slime 1.75 · shard 1.75 · king 1.8 · prop 1.7 · projectile 1.4 } · SIZES 그린/옐로우 28×21 · 레드 35×35 · 분열체 18×18 · 블랙 32×25 / 32×25 / 39×39 · KING 101×79 · 3페이즈 26×26 유지",
+  "ok": true,
+  "extra": "({'green': {'w': 28, 'h': 21}, 'yellow': {'w': 28, 'h': 21}, 'red': {'w': 35, 'h': 35}, 'shard': {'w': 18, 'h': 18}, 'b_green': {'w': 32, 'h': 25}, 'b_yellow': {'w': 32, 'h': 25}, 'b_red': {'w': 39, 'h': 39}, 'b_shard': {'w': 18, 'h': 18}}, {'w': 101, 'h': 79})"
+ },
+ {
+  "name": "C3. 포탈 실제 렌더 bbox 32×78 (왼쪽 포탈 x0=0·오른쪽 포탈 x1=479 · y 130..207) — 캐릭터 키 57px 보다 큼(78 > 57) · 높이 76~84 · 폭 28~36",
+  "ok": true,
+  "extra": "({'x0': 448, 'y0': 130, 'x1': 479, 'y1': 207, 'w': 32, 'h': 78, 'n': 2358}, {'x0': 0, 'y0': 130, 'x1': 31, 'y1': 207, 'w': 32, 'h': 78, 'n': 2360})"
+ },
+ {
+  "name": "C4. 일반·블랙 슬라임 렌더 bbox — 그린 32×24 · 옐로우 32×28(가시) · 레드 39×45(뿔) · 블랙 그린 36×28 · 블랙 옐로우 32×32 · 블랙 레드 43×49 · 이전 렌더 bbox 대비 모두 1.6~1.9× (1.75× 정픽셀 블록)",
+  "ok": true,
+  "extra": "{'green': (1.78, 1.71), 'yellow': (1.78, 1.75), 'red': (1.77, 1.73), 'b_green': (1.8, 1.75), 'b_yellow': (1.6, 1.78), 'b_red': (1.79, 1.69)}"
+ },
+ {
+  "name": "C5. 분열체 렌더 bbox 19×19 (레드·블랙 동일 · 기존 10×10 → 1.75×) · 킹 슬라임 1페이즈 bbox 104×103 (몸통 56×44 → 왕관 포함 · 1.7~2.0×) · 캐릭터 drawPlayer bbox 28×55(43×57 캔버스 안)",
+  "ok": true,
+  "extra": "({'x0': 89, 'y0': 191, 'x1': 107, 'y1': 209, 'w': 19, 'h': 19, 'n': 341}, {'x0': 48, 'y0': 106, 'x1': 151, 'y1': 208, 'w': 104, 'h': 103, 'n': 8123}, {'x0': 5, 'y0': 2, 'x1': 32, 'y1': 56, 'w': 28, 'h': 55, 'n': 1099})"
+ },
+ {
+  "name": "C6. 마을 소품 렌더 bbox — 무기 거치대 26×44 · 모루 24×21 · 자루 23×24 · 물약 선반 28×42 (각 기존 대비 1.6~2.0× · NPC 중심 100 에서 x0 ≥ 124 = +24px: NB2 스프라이트 오른쪽 끝 cx+24 와 겹치지 않음)",
+  "ok": true,
+  "extra": "({'x0': 124, 'y0': 164, 'x1': 149, 'y1': 207, 'w': 26, 'h': 44, 'n': 910}, {'x0': 124, 'y0': 187, 'x1': 147, 'y1': 207, 'w': 24, 'h': 21, 'n': 378}, {'x0': 125, 'y0': 184, 'x1': 147, 'y1': 207, 'w': 23, 'h': 24, 'n': 409}, {'x0': 124, 'y0': 166, 'x1': 151, 'y1': 207, 'w': 28, 'h': 42, 'n': 1176})"
+ },
+ {
+  "name": "C7. 판정 동기화 — 확대 히트박스(28×21) 경계: 플레이어 x=170 공격은 맞음(hp 90→80) · x=160 은 빗나감(hp 90) · 데미지 숫자 y=181(슬라임 상단 187 위) · 분열체 간격 [-42,-14,14,42] · kingHit {x 285.5, y 129, w 101, h 79}",
+  "ok": true,
+  "extra": "(80, 90, 181, [-42, -14, 14, 42], {'x': 285.5, 'y': 129, 'w': 101, 'h': 79})"
+ },
+ {
+  "name": "C8. 렌더 bbox ↔ 히트박스(SIZES) 일치 — 외곽선 포함 폭 차이 ≤ 5px (그린 32↔28 · 레드 39↔35 · 분열체 19↔18 · 킹 104↔101 · 블랙 그린 36↔32 · 블랙 레드 43↔39)",
+  "ok": true,
+  "extra": "(32, 39, 36, 43, 19, 104)"
+ },
+ {
+  "name": "C9. 몬스터 HP 바 동기화(텍스트 레이어 픽셀) — 그린 슬라임(x 중심) 바 색 #5ecf4f 가 y 172~176 · 폭 26~30 · 중심이 슬라임 x 와 ±3px (topY = GY-21-12 = 175)",
+  "ok": true,
+  "extra": "(211, 197.3, 224.6, 173.3, 174.8, 269)"
+ },
+ {
+  "name": "C10. 분열체 HP 바 동기화 — 색 #ffb37a 픽셀이 y 178~183 (topY = GY-18-8 = 182) 에 표시 · 화면에 살아있는 분열체 4마리",
+  "ok": true,
+  "extra": "{'alive': 4, 'ys': [180, 181.5], 'n': 910}"
+ },
+ {
+  "name": "C11. 가시 투사체 동기화 — w 13 · h 7 (1.4×) · 발사 높이 y = GY-11 = 197",
+  "ok": true,
+  "extra": "[{'w': 13, 'h': 7, 'y': 197, 'kind': 'spike'}]"
+ },
+ {
+  "name": "C12. 마을 HP 회복 — 보호구 착용(안전모+10·조끼+30·바지+30) 최대 HP 925.0: 100 → 2초 뒤 192(기본 HP 100 을 넘어 계속) → 20초 더(총 22초) 925.0 · HUD 「925 / 925」 · 바 100%",
+  "ok": true,
+  "extra": "{'hpMax': 925, 'base': 100, 'add': 825, 'hp2s': 192, 'hpFull': 925, 'hud': '925 / 925', 'fill': '100%'}"
+ },
+ {
+  "name": "C13. 부활·레벨업·포션도 전체 최대 HP 기준 — 부활 hp 925.0(기본 100만 아님) · 레벨업 Lv2 hp 935.0(110+825) · 포션 회복 = floor(935×10%) = 93 → hp 94",
+  "ok": true,
+  "extra": "{'revive': {'map': 'town', 'hp': 925, 'hpMax': 925}, 'levelup': {'lv': 2, 'hp': 935, 'hpMax': 935}, 'potion': {'hp': 94, 'heal': 93}}"
+ },
+ {
+  "name": "C14. Fmt.floor1 = 항상 내림 — 11.25→11.2 · 27.35→27.3 · 7.35→7.3 · 16.7→16.7 · 1.15→1.1 · 80.25→80.2 · 17.75→17.7 · 1.45→1.4 · 1.07→1.0 · 0.46→0.4 · -1.15→-1.2 (round1 도 같은 내림)",
+  "ok": true,
+  "extra": "{'floor1': [11.2, 27.3, 7.3, 16.7, 1.1, 80.2, 17.7, 1.4, 1, 0.4, -1.2], 'round1': [11.2, 27.3, 7.3, 16.7], 'fixed1': ['11.2', '27.3', '7.3', '16.7', '80.2', '0.0'], 'fixed2': ['86.95', '98.52', '91.74', '0.12'], 'num': ['67.4', '56.2', '14.2'], 'lines': [{'key': 'atk', 'cur': '11.2', 'next': '12.2', 'curText': '추가 공격력 증가율 +125.0%', 'nextText': '추가 공격력 증가율 +145.0%'}], 'lines11': [{'cur': '12.2', 'next': '13.4'}]}"
+ },
+ {
+  "name": "C15. equipStatLines 표시도 내림 — 막대기 +10 curValText 11.2(11.25) · nextValText 12.2(12.25) · +11 은 12.2 → 다음 13.4(13.4) · curText 「추가 공격력 증가율 +125.0%」 → nextText 「+145.0%」",
+  "ok": true,
+  "extra": "[{'key': 'atk', 'cur': '11.2', 'next': '12.2', 'curText': '추가 공격력 증가율 +125.0%', 'nextText': '추가 공격력 증가율 +145.0%'}]"
+ },
+ {
+  "name": "C16. 상태창·장비창·강화 목록·HUD 내림 — Lv15 + 막대기 +10: HUD ATK 「67.4」(67.45, 반올림 67.5 아님) · 상태창 「추가 ATK +11.2 (+125.0%)」 · 장비창 장착 효과 「추가 ATK +11.2」 · 강화 목록 「강화 +10 · 추가 ATK +11.2」 · 11.3 없음",
+  "ok": true,
+  "extra": "('67.4', '추가 ATK +11.2 (+125.0%) ·', '+10 막대기 ★ / 무기 등급 ★ / 장착 효과 / 추가 ATK +11.2 (+125.0%) / 무기 스킬 / 평타 (좌클릭) / 쿨타임 : 1초 / 스킬 (우클릭) / 쿨타임 : 3초 / 메가 스매시 — 전방을 ', ['강화 +10 · 추가 ATK +11.2'])"
+ },
+ {
+  "name": "C17. 타이머 숫자도 내림 — 사망 카운트다운 남은 4.98초 → 「4.9 초」(반올림 5.0 아님) · 스킬 쿨타임 표시 숫자 ≤ 실제 남은 시간(반올림이면 커짐) · 소스 CFG.Fmt.fixed1",
+  "ok": true,
+  "extra": "('4.9 초', {'cd': 2.9501000000000004, 'txt': '2.9'})"
+ },
+ {
+  "name": "C18. NB2 회귀 0 — 6인+보호구 4장 로드 · URL assets/sprites/nb2/player.png?v=20261229r · 실패 0 · SCALE 1 · 43×57",
+  "ok": true,
+  "extra": "{'all': True, 'keys': ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze'], 'armor': [True, True, True, True], 'url': 'assets/sprites/nb2/player.png?v=20261229r', 'failed': {}}"
+ },
+ {
+  "name": "C19. 스크린샷 3장 저장 — r14t_village_scale.png(640px 마을 합성 · 1280×540) · r14t_meadow_slime_scale.png · r14t_boss_king_scale.png (> 8000 bytes)",
+  "ok": true,
+  "extra": "[19487, 43434, 46417]"
+ },
+ {
+  "name": "C20. 콘솔 에러 0 · 페이지 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0",
+  "ok": true,
+  "extra": "([], [])"
+ }
+]

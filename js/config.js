@@ -62,6 +62,26 @@
   /* ---------- 화면 / 렌더 ---------- */
   const VIEW = { W: 480, H: 270, TILE: 16, GROUND_Y: 208 };
 
+  /* ---------- 월드 비율 스케일 (2026-12-29 라운드 14t) ----------
+   * NB2 캐릭터(43×57 · SCALE 1)는 1픽셀도 건드리지 않고,
+   * 포탈·몬스터(슬라임 3종 + 블랙 3종 + 분열체)·마을 소품·투사체를 캐릭터 키 57px 에 맞춰 키운다.
+   *  · portal     : 32×80  (기존 20×40 → 캐릭터 57px 보다 큰 80px 아치)
+   *  · slime 1.75 : 그린 16×12→28×21 · 옐로우 16×12→28×21 · 레드 20×20→35×35
+   *                 블랙 그린 18×14→32×25 · 블랙 옐로우 18×14→32×25 · 블랙 레드 22×22→39×39
+   *  · shard 1.75 : 분열체 10×10→18×18 (좌우 간격 16→28)
+   *  · king  1.8  : 킹 슬라임 1페이즈 56×44→101×79  (3페이즈 최후의 발악 26×26 은 점프 회피 설계라 그대로)
+   *  · prop  1.7  : 마을 소품(무기 거치대·모루·자루·물약 선반·이정표) 1.5~1.8배
+   *  · projectile 1.4 : 옐로우 가시 9×5→13×7
+   */
+  const WORLD_SCALE = {
+    portal: { w: 32, h: 80 },
+    slime: 1.75,
+    shard: 1.75,
+    king: 1.8,
+    prop: 1.7,
+    projectile: 1.4,
+  };
+
   /* ---------- 숫자 표시 공통 규칙 (라운드 12) ---------- */
   const Fmt = {
     K: 1000, M: 1000000,
@@ -85,18 +105,22 @@
       if (typeof v !== 'number' || !isFinite(v)) return String(v);
       return String(Fmt.floorTo(v, 2));
     },
-    // 라운드 14p: 강화 수치·확률 표시 — 소수점 첫째 자리 반올림 (예: 5×2.25=11.25 → 11.3 · 27.35 → 27.4)
-    round1(v) {
+    /* 2026-12-29 라운드 14t: 소수점 첫째 자리 표시는 반올림·올림 없이 전역 「항상 내림」
+     *  · floor1(x) = Math.floor(x * 10 + 1e-9) / 10  — 1.15*10=11.4999… 같은 부동소수점 오차 보정
+     *  · 예: 11.25 → 11.2 · 27.35 → 27.3 · 7.35 → 7.3 · 16.7 → 16.7 (음수도 항상 아래로 내림) */
+    floor1(v) {
       if (typeof v !== 'number' || !isFinite(v)) return v;
-      return Math.round(v * 10 + (v >= 0 ? 1e-6 : -1e-6)) / 10;
+      return Math.floor(v * 10 + 1e-9) / 10;
     },
+    // 구 이름 호환 — 14t부터 round1 도 항상 내림(floor1)과 같은 값
+    round1(v) { return Fmt.floor1(v); },
     fixed1(v) {
-      const r = Fmt.round1(v);
+      const r = Fmt.floor1(v);
       return (typeof r === 'number' && isFinite(r)) ? r.toFixed(1) : String(v);
     },
     fixed2(v) {
       if (typeof v !== 'number' || !isFinite(v)) return String(v);
-      return (Math.round(v * 100 + (v >= 0 ? 1e-6 : -1e-6)) / 100).toFixed(2);
+      return (Math.floor(v * 100 + 1e-9) / 100).toFixed(2);
     },
   };
 
@@ -178,8 +202,8 @@
    *    - 기절 발동확률       : first 0.05%p, step 0.005%p / 지속시간 first 0.02초, step 0.001초
    *    - 빙화 발동확률       : first 0.08%p, step 0.006%p → +1 0.08 · +10 1.07 · +20 2.74 · +30 5.01
    *    - 보호막 대미지 감소  : first 0.2%p, step 0.02%p → +30 14.7 (최종 대미지 감소율 상한 80%)
-   *  · 표시: 강화 수치·확률은 소수점 첫째 자리 반올림(Fmt.fixed1). 계산은 반올림 없이 진행하고 최종 표시만 반올림
-   *    (5×2.25=11.25 → 11.3 · 5×16.05=80.25 → 80.3 · 20×1.3675=27.35 → 27.4)
+   *  · 표시: 강화 수치·확률은 소수점 첫째 자리 「항상 내림」(Fmt.floor1 · Fmt.fixed1 — 라운드 14t). 계산은 내림 없이 진행하고 최종 표시만 내림
+   *    (5×2.25=11.25 → 11.2 · 5×16.05=80.25 → 80.2 · 20×1.3675=27.35 → 27.3 · 7.35 → 7.3)
    * ============================================================ */
   const ENH_MAX = 30;
   // 목표 강화 단계(+1~+30)별 성공 / 파괴 확률(%) — 실패 = 100 − 성공 − 파괴
@@ -417,7 +441,7 @@
     const def = ARMORS[a.defId];
     return (a.enh > 0 ? '+' + a.enh + ' ' : '') + def.name + ' ' + starsOf(def.stars || 1);
   }
-  // 장비(무기/보호구) 강화 능력치 목록 — 장비가 보유한 능력치만 반환 (라운드 14p: 수치는 소수점 첫째 자리 반올림 표시)
+  // 장비(무기/보호구) 강화 능력치 목록 — 장비가 보유한 능력치만 반환 (라운드 14p → 14t: 수치는 소수점 첫째 자리 항상 내림 표시)
   //  각 항목: { key, name, unit, growthKey, base, curVal, nextVal, curPct, nextPct, curText, nextText }
   function equipStatLines(kind, def, enh) {
     const n = Math.max(0, enh | 0);
@@ -696,7 +720,7 @@
     STATUS_INFO, STATUS_RULES,
     MONSTERS, KING_FINAL, CUTSCENE, BLACK_STAT_SCALE: 1.5, ITEMS, SHINY_CHANCE, POTION, POTION_EXTRA, PROTECT_KEY,
     INV_CATEGORIES, LOOT_ORDER, LOOT_NORMAL_ORDER, LOOT_SHINY_ORDER, MOVE_ITEM_ORDER,
-    Fmt, SHOCK, shockZoneHit,
+    Fmt, SHOCK, shockZoneHit, WORLD_SCALE,
     MAPS, MAP_ORDER, MAIN_QUESTS, SUB_QUESTS, SAVE_KEY, SAVE_QUEST_VERSION, rewardText, questRewardLabel, josaIGa,
   };
 })(window);
