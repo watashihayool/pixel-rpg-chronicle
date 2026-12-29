@@ -156,58 +156,20 @@
   }
 
   /* ------------------------------------------------------------
-   * 플레이어 (커마 합성 + 장착 막대기 + 보호구)
+   * 플레이어 (커마 합성 + 보호구) · 라운드 14e 무기 독립형 모션 + 손 소켓
+   *  · 대기/걷기/점프/공격(휘두르기) 모션은 「빈손」 기준으로 먼저 계산하고
+   *    매 프레임 handSocket { x, y, angle, facing, len, glow, motion } 을 만든다.
+   *  · 장착 무기는 종류와 무관하게 이 소켓에 부착해 무기 렌더러 하나가 그린다.
+   *    (drawStickLine 3톤 팔레트 = STICK_ART 그대로 · 아이콘과 동일한 선)
    * ------------------------------------------------------------ */
   const POSE_HAND = [[6.2, -20.5], [6.0, -20.5], [6.4, -20.5], [20.5, -29.5]];
   const ATT_ANIM = Art.ATT_ANIM || 0.22, SKL_ANIM = Art.SKL_ANIM || 0.42;
   const origDrawPlayer = Art.drawPlayer;
 
-  function drawStickAt(ctx, hx, hy, ang, len, f, glow, t) {
-    const dx = Math.cos(ang) * f, dy = Math.sin(ang);
-    const tx = hx + dx * len, ty = hy + dy * len;
-    Art.drawStickLine(ctx, hx, hy, tx, ty, 1);
-    if (glow) {
-      R(ctx, tx - 1, ty - 5 - (Math.floor(t * 20) % 2), 2, 2, '#fff2a8');
-      R(ctx, tx + 3, ty + 1, 2, 2, '#fff2a8');
-      R(ctx, tx - 5, ty + 2, 2, 2, '#ffd94a');
-    }
-    return { tx: tx, ty: ty };
-  }
-
-  /* 보호구 픽셀 오버레이 — 발 위치(0,0) 기준, 오른쪽 보기 → facing<0 이면 좌우 반전 */
-  function drawArmorOverlay(ctx, sx, footY, f, bob, poseIdx, armor) {
-    if (!armor) return;
-    const OL = '#2a2030';
-    ctx.save();
-    ctx.translate(Math.round(sx), Math.round(footY + bob));
-    ctx.scale(f, 1);
-    function P(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
-    if (armor.head) {
-      P(-9, -47, 18, 2, OL); P(-8, -45, 16, 4, '#ffd23f'); P(-8, -41, 16, 2, '#e5b832');
-      P(-10, -40, 20, 2, OL); P(-9, -40, 18, 1, '#c9961a'); P(-3, -46, 6, 2, '#fff2a8'); P(-1, -44, 2, 4, '#c9961a');
-    }
-    if (armor.body) {
-      P(-7, -27, 14, 2, OL); P(-8, -25, 16, 12, OL); P(-7, -25, 14, 11, '#f07a1a');
-      P(-7, -25, 14, 1, '#ff9a2e'); P(-1, -25, 2, 11, '#ffe066'); P(-7, -19, 14, 1, '#ffe066'); P(-7, -14, 14, 1, '#c05a10');
-    }
-    if (armor.legs) {
-      P(-7, -11, 7, 5, OL); P(0, -11, 7, 5, OL); P(-6, -11, 5, 4, '#3f5a8a'); P(1, -11, 5, 4, '#3f5a8a');
-      P(-6, -11, 5, 1, '#c9961a'); P(1, -11, 5, 1, '#c9961a');
-    }
-    if (armor.feet) {
-      P(-7, -4, 7, 3, OL); P(0, -4, 7, 3, OL); P(-6, -4, 6, 2, '#f0f0f0'); P(1, -4, 6, 2, '#f0f0f0');
-      P(-5, -3, 3, 1, '#e2503c'); P(2, -3, 3, 1, '#e2503c');
-    }
-    ctx.restore();
-  }
-
-  function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, lookOrPal, armor) {
-    const look = (lookOrPal && lookOrPal.eyes != null) ? sanitizeLook(lookOrPal) : heroLook;
-    const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
+  // 빈손 기준 플레이어 모션 (무기가 없어도 항상 같은 타임라인으로 계산)
+  function unarmedMotion(P, t, attackAnim, skillAnim) {
     const moving = !!P.moving && P.onGround;
     const animT = (P.animT != null ? P.animT : t);
-    const f = P.facing >= 0 ? 1 : -1;
-
     let poseIdx = 0;
     if (skillAnim > 0 || attackAnim > 0) poseIdx = 3;
     else if (moving) poseIdx = (Math.floor(animT * 11) % 2 === 0) ? 1 : 2;
@@ -215,11 +177,221 @@
     const step = walk === 1 ? 1 : walk === 3 ? 2 : 0;
     const bob = P.onGround ? (moving ? (walk === 2 ? -1 : 0) : (Math.floor(t * 2.2) % 2 === 0 ? 0 : 1)) : 0;
 
+    let ang = -0.85 + Math.sin(t * 2) * 0.04, len = 13, glow = false, motion = 'idle';
+    if (skillAnim > 0) {
+      motion = 'skill';
+      const pr = 1 - Math.min(1, skillAnim / SKL_ANIM);
+      if (pr < 0.28) { ang = -1.5 - (pr / 0.28) * 0.9; len = 15; glow = true; }
+      else if (pr < 0.62) { const q = (pr - 0.28) / 0.34; ang = -2.2 + q * 3.0; len = 19; glow = q > 0.4; }
+      else { const q = (pr - 0.62) / 0.38; ang = 0.8 - q * 0.5; len = 18; glow = q < 0.4; }
+    } else if (attackAnim > 0) {
+      motion = 'attack';
+      const pr = 1 - Math.min(1, attackAnim / ATT_ANIM);
+      if (pr < 0.22) { ang = -1.2 - (pr / 0.22) * 1.0; len = 14; }
+      else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; ang = -2.2 + q * 2.85; len = 17; }
+      else { const q = (pr - 0.68) / 0.32; ang = 0.65 - q * 0.25; len = 16; }
+    } else if (!P.onGround) { motion = 'jump'; ang = -1.2; len = 13; }
+    else if (moving) { motion = 'walk'; ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); len = 13; }
+
+    const hand = POSE_HAND[poseIdx] || POSE_HAND[0];
+    return { poseIdx: poseIdx, moving: moving, step: step, bob: bob, ang: ang, len: len, glow: glow, motion: motion, handX: hand[0], handY: hand[1], facing: P.facing >= 0 ? 1 : -1 };
+  }
+
+  // 프레임별 손 소켓 — 플레이어 발 위치(앵커) 기준 로컬 좌표. x 는 바라보는 방향이 반영된 화면 오프셋.
+  function handSocketFromMotion(m) {
+    return {
+      x: m.facing * m.handX, y: m.handY + m.bob,
+      angle: m.ang, facing: m.facing, len: m.len, glow: m.glow,
+      motion: m.motion, pose: m.poseIdx, step: m.step, bob: m.bob,
+    };
+  }
+  function handSocketFor(P, t, attackAnim, skillAnim) {
+    return handSocketFromMotion(unarmedMotion(P, t, attackAnim || 0, skillAnim || 0));
+  }
+
+  /* 무기 렌더러 — 현재·향후 모든 무기는 이 소켓 하나로 대기/걷기/휘두르기를 따라간다.
+   *  defId 별 렌더러를 등록하지 않아도 기본 렌더러(drawStickLine 3톤 막대기)가
+   *  같은 소켓의 x·y·angle 을 그대로 써서 그려지므로 새 무기도 자동으로 모션이 적용된다. */
+  let weaponOverride = null;     // 테스트·미리보기용 가상 무기 ID (null 이면 장착 무기 사용)
+  const weaponRenderers = {};    // defId → function(ctx, socket, t, defId) → { from, to }
+  function weaponDefIdOf(w) {
+    if (!w) return null;
+    if (typeof w === 'string') return w;
+    if (typeof w === 'object') return w.defId || w.id || 'STICK';
+    return 'STICK';
+  }
+  function defaultWeaponRenderer(ctx, socket, t) {
+    const f = socket.facing >= 0 ? 1 : -1;
+    const dx = Math.cos(socket.angle) * f, dy = Math.sin(socket.angle);
+    const tx = socket.sx + dx * socket.len, ty = socket.sy + dy * socket.len;
+    Art.drawStickLine(ctx, socket.sx, socket.sy, tx, ty, 1);
+    if (socket.glow) {
+      R(ctx, tx - 1, ty - 5 - (Math.floor(t * 20) % 2), 2, 2, '#fff2a8');
+      R(ctx, tx + 3, ty + 1, 2, 2, '#fff2a8');
+      R(ctx, tx - 5, ty + 2, 2, 2, '#ffd94a');
+    }
+    return { from: { x: socket.sx, y: socket.sy }, to: { x: tx, y: ty } };
+  }
+  let lastWeaponTrace = null;
+  function drawWeaponAtSocket(ctx, socket, weapon, t) {
+    const defId = weaponDefIdOf(weapon);
+    if (!defId) { lastWeaponTrace = null; return null; }
+    const fn = weaponRenderers[defId] || defaultWeaponRenderer;
+    const geom = fn(ctx, socket, t, defId) || {};
+    lastWeaponTrace = {
+      defId: defId, renderer: fn === defaultWeaponRenderer ? 'default-stick' : 'custom',
+      socket: { x: socket.x, y: socket.y, angle: socket.angle, facing: socket.facing, len: socket.len, glow: socket.glow, motion: socket.motion, pose: socket.pose },
+      screen: { sx: socket.sx, sy: socket.sy }, from: geom.from || null, to: geom.to || null, t: t,
+    };
+    return lastWeaponTrace;
+  }
+
+  /* ------------------------------------------------------------
+   * 보호구 픽셀 오버레이 — 라운드 14e 정밀 정렬
+   *  · 좌표는 베이스 스프라이트(base_0~3.png)의 실제 픽셀 좌표(px, py) 기준.
+   *  · 합성 스프라이트에서 베이스 픽셀 px 는 로컬 x = px + round(-ax), py 는 y = py - 48 에 그려진다.
+   *    (getHeroCanvas: lx = -(PAD+ax) → drawImage(px-ax) 반올림, footY - ay + bob + py)
+   *  · 포즈 0 idle · 1/2 walk · 3 attack 각각의 머리(헤어 실루엣)/몸통/골반·허벅지/발 실루엣에 행별로 맞춘다.
+   * ------------------------------------------------------------ */
+  const ARMOR_OL = '#23212c';
+  const META_AX = (R14 && R14.look && R14.look.poses) ? R14.look.poses.map(function (p) { return p.ax; }) : [9.79, 11.67, 12.46, 9.81];
+  // 헬멧: 머리 중심 cx(포즈별) + [y, 반폭, 종류] 행 — 머리카락 실루엣 안쪽에 맞춘 돔·챙
+  const HELM_CX = [10, 11, 12, 17];
+  const HELM_ROWS = [[-5, 2, 'top'], [-4, 4, 'dome'], [-3, 5, 'dome'], [-2, 6, 'dome'], [-1, 8, 'dome'], [0, 9, 'dome'], [1, 9, 'band'], [2, 9, 'band'], [3, 11, 'brimLine'], [4, 11, 'brim'], [5, 10, 'brimUnder']];
+  // 조끼: [py, x0, x1] — 몸통 실루엣(양팔 제외) 행
+  const VEST_ROWS = [
+    [[23, 8, 13], [24, 8, 14], [25, 8, 15], [26, 8, 15], [27, 8, 15], [28, 8, 15], [29, 8, 15], [30, 9, 15], [31, 8, 15], [32, 9, 15]],
+    [[23, 8, 14], [24, 8, 15], [25, 9, 15], [26, 9, 16], [27, 9, 16], [28, 9, 16], [29, 9, 16], [30, 10, 16], [31, 11, 16], [32, 10, 15]],
+    [[23, 9, 15], [24, 9, 16], [25, 10, 16], [26, 10, 17], [27, 10, 17], [28, 10, 17], [29, 10, 17], [30, 11, 17], [31, 11, 17], [32, 10, 16]],
+    [[24, 13, 16], [25, 12, 16], [26, 11, 16], [27, 11, 16], [28, 10, 16], [29, 9, 15], [30, 9, 15], [31, 11, 15], [32, 10, 15]]
+  ];
+  // 바지: 포즈별 [py, x0, x1] — 골반(반바지 영역)과 허벅지(다리 실루엣)를 따라 내려간다
+  const PANTS_ROWS = [
+    [[33, 7, 15], [34, 7, 15], [35, 7, 15], [36, 6, 15], [37, 6, 10], [37, 12, 15], [38, 6, 10], [38, 12, 15],
+     [39, 6, 9], [40, 6, 9], [41, 5, 8], [42, 5, 8], [43, 5, 8], [39, 12, 15], [40, 12, 15], [41, 12, 15], [42, 12, 15], [43, 12, 15]],
+    [[33, 6, 16], [34, 6, 16], [35, 6, 16], [36, 7, 15], [37, 7, 15], [38, 8, 14], [39, 7, 14], [40, 7, 15], [41, 6, 14],
+     [42, 5, 9], [42, 11, 15], [43, 4, 8]],
+    [[33, 7, 17], [34, 7, 17], [35, 7, 17], [36, 8, 16], [37, 8, 16], [38, 9, 15], [39, 8, 16], [40, 7, 16], [41, 6, 16],
+     [42, 5, 10], [42, 12, 16], [43, 4, 8]],
+    [[33, 4, 17], [34, 4, 18], [35, 4, 19], [36, 3, 19], [37, 4, 19], [38, 4, 10], [38, 13, 20],
+     [39, 3, 9], [40, 3, 8], [41, 2, 7], [42, 2, 6], [43, 1, 5], [39, 14, 20], [40, 16, 20], [41, 16, 20], [42, 16, 19], [43, 16, 19]]
+  ];
+  // 운동화: 포즈별 [왼발 행들, 오른발 행들] — 각 행 [py, x0, x1], 마지막 행이 밑창
+  const SHOE_ART = [
+    [[[45, 4, 8], [46, 4, 8], [47, 4, 8]], [[45, 11, 16], [46, 11, 17]]],
+    [[[44, 4, 8], [45, 5, 8], [46, 6, 9], [47, 7, 8]], [[43, 12, 18], [44, 12, 19], [45, 12, 19], [46, 13, 18], [47, 13, 16]]],
+    [[[44, 5, 8], [45, 5, 9], [46, 6, 9]], [[43, 13, 19], [44, 13, 20], [45, 14, 20], [46, 14, 19], [47, 14, 17]]],
+    [[[44, 1, 4], [45, 0, 4], [46, 0, 5], [47, 0, 5]], [[44, 16, 20], [45, 16, 21], [46, 16, 22]]]
+  ];
+
+  function drawArmorOverlay(ctx, sx, footY, f, bob, poseIdx, armor) {
+    if (!armor) return;
+    const pi = Math.max(0, Math.min(3, poseIdx | 0));
+    const off = Math.round(-(META_AX[pi] || 10));
+    ctx.save();
+    ctx.translate(Math.round(sx), Math.round(footY + bob));
+    ctx.scale(f, 1);
+    // 베이스 스프라이트 픽셀 좌표(px, py)로 바로 그린다
+    function S(px, py, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(px + off), Math.round(py - 48), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }
+
+    // ----- 운동화 -----
+    if (armor.feet) {
+      SHOE_ART[pi].forEach(function (shoe) {
+        const n = shoe.length;
+        shoe.forEach(function (r, i) {
+          const y = r[0], x0 = r[1], x1 = r[2], iw = x1 - x0 - 1;
+          S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+          if (iw <= 0) return;
+          if (i === n - 1) { S(x0 + 1, y, iw, 1, '#c9ced6'); return; }           // 밑창
+          S(x0 + 1, y, iw, 1, i === 0 ? '#ffffff' : '#f2f2f2');
+          if (i === 1) {                                                    // 빨간 포인트
+            const c0 = Math.floor((x0 + x1) / 2);
+            S(c0, y, iw >= 3 ? 2 : 1, 1, '#e2503c');
+          }
+        });
+      });
+    }
+
+    // ----- 안전 바지 (골반 + 허벅지) -----
+    if (armor.legs) {
+      const rows = PANTS_ROWS[pi];
+      const yTop = Math.min.apply(null, rows.map(function (r) { return r[0]; }));
+      rows.forEach(function (r) {
+        const y = r[0], x0 = r[1], x1 = r[2], w = x1 - x0 + 1;
+        if (w <= 2) { S(x0, y, w, 1, ARMOR_OL); return; }
+        S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+        const iw = w - 2;
+        const hasBelow = rows.some(function (q) { return q[0] === y + 1 && q[1] < x1 && q[2] > x0; });
+        let base = y === yTop ? '#2b3f63' : '#3f5a8a';
+        if (!hasBelow) base = '#2b3f63';                                      // 밑단 그림자
+        S(x0 + 1, y, iw, 1, base);
+        if (iw >= 3 && hasBelow) S(x0 + 1, y, 1, 1, '#5b7cb0');              // 왼쪽 하이라이트
+      });
+    }
+
+    // ----- 안전제일 조끼 (몸통) -----
+    if (armor.body) {
+      const rows = VEST_ROWS[pi];
+      const n = rows.length;
+      const s1 = Math.round((n - 1) / 3), s2 = Math.round(2 * (n - 1) / 3);
+      rows.forEach(function (r, i) {
+        const y = r[0], x0 = r[1], x1 = r[2], w = x1 - x0 + 1;
+        if (i === 0 || i === n - 1) { S(x0, y, w, 1, ARMOR_OL); return; }
+        S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+        const iw = w - 2; if (iw <= 0) return;
+        const stripe = (i === s1 || i === s2);
+        let base = '#f07a1a';
+        if (stripe) base = '#ffe066';
+        else if (i === 1) base = '#ff9a2e';
+        else if (i === n - 2) base = '#d26414';
+        S(x0 + 1, y, iw, 1, base);
+        const zc = Math.floor((x0 + x1) / 2);
+        if (zc > x0 && zc < x1) S(zc, y, 1, 1, stripe ? '#fff2a8' : '#ffd23f');   // 지퍼
+      });
+    }
+
+    // ----- 안전모 (머리) -----
+    if (armor.head) {
+      const cx = HELM_CX[pi];
+      HELM_ROWS.forEach(function (r) {
+        const y = r[0], hw = r[1], kind = r[2];
+        const x0 = cx - hw, x1 = cx + hw, w = 2 * hw + 1;
+        if (kind === 'top' || kind === 'brimLine') { S(x0, y, w, 1, ARMOR_OL); return; }
+        if (kind === 'brim') {
+          S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+          S(x0 + 1, y, w - 2, 1, '#ffd23f');
+          S(cx - 5, y, 4, 1, '#fff2a8');
+          return;
+        }
+        if (kind === 'brimUnder') {
+          S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+          S(x0 + 1, y, w - 2, 1, '#c9961a');
+          return;
+        }
+        // dome / band
+        S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+        S(x0 + 1, y, w - 2, 1, kind === 'band' ? '#e5b832' : '#ffd23f');
+        if (kind === 'dome' && y <= -1) S(x0 + 2, y, Math.max(1, hw - 2), 1, '#ffe066');   // 왼쪽 빛
+        if (y >= -4 && y <= 2) S(cx, y, 1, 1, '#c9961a');                                    // 중앙 능선
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawPlayer(ctx, P, t, weapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, lookOrPal, armor) {
+    const look = (lookOrPal && lookOrPal.eyes != null) ? sanitizeLook(lookOrPal) : heroLook;
+    const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
+    const f = P.facing >= 0 ? 1 : -1;
+
+    // 빈손 기준 모션 (무기 유무와 무관하게 같은 타임라인)
+    const motion = unarmedMotion(P, t, attackAnim || 0, skillAnim || 0);
+    const poseIdx = motion.poseIdx, bob = motion.bob;
+
     const comp = getHeroCanvas(poseIdx, look);
     if (!comp) {
       // 이미지 미로드 폴백: 기존 절차적 드로잉
       const pal = lookOrPal && lookOrPal.tunic ? lookOrPal : null;
-      return origDrawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal);
+      return origDrawPlayer(ctx, P, t, !!(weapon || weaponOverride), attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal);
     }
 
     // 바닥 그림자
@@ -240,27 +412,12 @@
     // 보호구 오버레이 (합성 스프라이트 위)
     drawArmorOverlay(ctx, sx, footY, f, bob, poseIdx, armor);
 
-    // 앞팔 + 막대기 포즈 (drawStickLine 공유)
-    const hand = POSE_HAND[poseIdx] || POSE_HAND[0];
-    let ang = -0.85 + Math.sin(t * 2) * 0.04, wlen = 13, glow = false;
-    if (skillAnim > 0) {
-      const pr = 1 - Math.min(1, skillAnim / SKL_ANIM);
-      if (pr < 0.28) { ang = -1.5 - (pr / 0.28) * 0.9; wlen = 15; glow = true; }
-      else if (pr < 0.62) { const q = (pr - 0.28) / 0.34; ang = -2.2 + q * 3.0; wlen = 19; glow = q > 0.4; }
-      else { const q = (pr - 0.62) / 0.38; ang = 0.8 - q * 0.5; wlen = 18; glow = q < 0.4; }
-    } else if (attackAnim > 0) {
-      const pr = 1 - Math.min(1, attackAnim / ATT_ANIM);
-      if (pr < 0.22) { ang = -1.2 - (pr / 0.22) * 1.0; wlen = 14; }
-      else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; ang = -2.2 + q * 2.85; wlen = 17; }
-      else { const q = (pr - 0.68) / 0.32; ang = 0.65 - q * 0.25; wlen = 16; }
-    } else if (!P.onGround) { ang = -1.2; wlen = 13; }
-    else if (moving) { ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); wlen = 13; }
-
-    if (hasWeapon) {
-      // 손 위치는 포즈 앵커 기준 → 월드 좌표
-      const hx = sx + f * hand[0], hy = footY + hand[1] + bob;
-      drawStickAt(ctx, hx, hy, ang, wlen, f, glow, t);
-    }
+    // 손 소켓(빈손 모션 기준) → 장착 무기는 종류와 무관하게 이 소켓에 부착해 렌더
+    const socket = handSocketFromMotion(motion);
+    socket.sx = sx + socket.x; socket.sy = footY + socket.y;
+    const wid = weaponOverride || weaponDefIdOf(weapon);
+    if (wid) drawWeaponAtSocket(ctx, socket, wid, t);
+    else lastWeaponTrace = null;
 
     // 피격 연출
     if (hurtAnim > 0) {
@@ -573,6 +730,13 @@
   Art.drawPlayer = drawPlayer;
   Art.drawNpc = drawNpc;
   Art.drawSnooze = drawSnooze;
+  Art.getHandSocket = handSocketFor;
+  Art.getUnarmedMotion = function (P, t, attackAnim, skillAnim) { return unarmedMotion(P, t, attackAnim || 0, skillAnim || 0); };
+  Art.drawWeaponAtSocket = drawWeaponAtSocket;
+  Art.registerWeaponRenderer = function (defId, fn) { if (defId && typeof fn === 'function') weaponRenderers[defId] = fn; };
+  Art.setWeaponOverride = function (defId) { weaponOverride = defId || null; return weaponOverride; };
+  Art.getWeaponOverride = function () { return weaponOverride; };
+  Art.getWeaponTrace = function () { return lastWeaponTrace; };
   Art.drawSlime = drawSlime;
   Art.drawShard = drawShard;
   Art.drawKing = drawKing;

@@ -19,7 +19,7 @@
 | 마우스 좌클릭 (꾹 누르면 공속에 따라 반복) | 기본 공격 (바라보는 방향 · 점프 중 가능) |
 | 마우스 우클릭 | 장착 무기의 고유 스킬 (막대기 → 「메가 스매시」, 임시) |
 | `1` / `2` / `3` (키보드) 또는 중앙 하단 단축키 칸 클릭/탭 | 단축키 슬롯에 등록한 아이템 사용 (물약 → 회복, 그 외 → 「사용할 수 있는 아이템이 아닙니다.」) · 인벤토리 툴팁에서 등록·해제 |
-| NPC 클릭/탭 (또는 모바일 「대화」 버튼) | 마을 NPC 대화 · 상점 · 퀘스트 |
+| NPC 클릭/탭 · `E` / `F` 키 (가까이 있을 때) | 마을 NPC 대화 · 상점 · 퀘스트 |
 | 포탈 | 각 사냥터 좌우 끝으로 걸어 들어가면 자동 이동 (입장 조건·해금 없음) |
 | 모바일 | ◀ ▶ / 점프 / 공격 / 스킬 / 물약 터치 버튼 |
 
@@ -384,3 +384,16 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 4. **테스트 갱신**: `tests/test_round14d_snooze_village_20261229.py` 신규 · `tests/test_round14_v03_20261229.py` · `tests/test_live.py` · `tests/test_round13_v012_20261229.py` L 절을 마을 1-1 포탈 앞 기준으로 갱신.
 
 - **검증**: `tests/test_round14d_snooze_village_20261229.py` 30/30 · `tests/test_round14_v03_20261229.py` 51/51 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14d_snooze_village_portal.png` (+ `r14d_snooze_dialogue.png` · `r14d_village_npcs_left.png` · `r14d_snooze_village_overview.png`).
+
+
+## 2026-12-29 라운드 14e — 우하단 대화 버튼 삭제 · 강화 기본 정렬 등급순 · 무기 손 소켓 분리 · 스누즈 구매 후 자동 대화 해제 · 초상화 반전 · 보호구 정밀 정렬 · 원형 보호막 (`?v=20261229e`)
+
+1. **우하단 노란 「~ 대화」 버튼 삭제**: `index.html`의 `#btn-talk` 요소 · `js/ui.js`의 표시/클릭 핸들러 · `css/style.css`의 `#btn-talk` 규칙(데스크톱·모바일) 제거. NPC 머리 위 `클릭/탭 : ○○` 안내와 캔버스 클릭/탭 대화는 유지하고, 가까운 NPC와는 `E` / `F` 키로도 대화할 수 있다.
+2. **강화창(브론의 대장간) 기본 정렬 = 등급순**: `forgeSort` 기본값을 `rarity`로 바꾸고 대장간을 열 때마다 초기화 — 레어도(★) 내림차순 → 등급 순 → 강화 수치 내림차순 → uid 안정 정렬(장착 무기는 맨 위). 강화순·획득순 전환 UI는 그대로.
+3. **무기 독립형 플레이어 모션(손 소켓)**: 대기·걷기·점프·공격/스킬(휘두르기) 모션을 빈손 기준 `unarmedMotion` → 프레임별 `handSocket { x, y, angle, facing, len, glow, motion }`으로 분리(`js/art_r14.js`). 장착 무기는 `drawWeaponAtSocket` → 기본 렌더러(`drawStickLine` 3톤 팔레트 `STICK_ART` 유지)가 소켓에 부착해 그리며, 새 무기 ID도 등록 없이 같은 소켓으로 움직인다. `Art.registerWeaponRenderer` · `Art.setWeaponOverride` · `Art.getWeaponTrace` 공개. 베이스 스프라이트(`base_0~3.png`)는 해시까지 불변.
+4. **스누즈 최초 구매 후 자동 대화 차단 해제**: `updateSnooze`에서 `flags.scrollBoughtOnce`면 자동 차단·대화 없이 깨어 선 채 대기. 마을 포탈을 지나가거나 초원에서 돌아와도 자동 대화/이동 차단이 없고, 클릭/탭·`E`/`F`로 말을 걸 때만 「마을 귀환서가 필요한거지?」 → 구매창.
+5. **NPC 초상화 좌우 반전**: `#dialogue-portrait`(대화 레이어)와 `.dlg-portrait`(모달)에 `transform: scaleX(-1)` — 원본 초상화가 왼쪽을 향하므로 반전해 오른쪽 대화창 쪽을 바라보게 했다.
+6. **보호구 4종 오버레이 정밀 정렬**: `drawArmorOverlay`를 베이스 스프라이트 실제 픽셀 좌표 기준으로 다시 작성 — 포즈 0(idle)·1/2(walk)·3(attack)의 머리카락 실루엣(헬멧) · 몸통(조끼) · 골반·허벅지(바지) · 발(운동화) 행별 실루엣에 맞췄다.
+7. **원형 보호막 버블**: `js/render.js` — 중심을 스프라이트 몸통 정중앙(`footY - 26`, 머리카락 끝 -52 ~ 발 끝 0)에, 반지름 32~33(캐릭터 높이 반 26 + 여유 6~7)인 정원 버블(그라데이션 채움 · 테두리 · 하이라이트 호 · 도는 반짝임 4개). `Render.shieldBubbleGeom(P, t)` 공개.
+
+- **검증**: `tests/test_round14e_20261229.py` 69/69 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14e_no_npc_talk_btn.png` · `r14e_enhance_sort_rarity.png` · `r14e_armor_equipped.png`(+`_zoom`) · `r14e_shield_circle.png`(+`_zoom`) · `r14e_portrait_flip_dialogue.png` · `r14e_portrait_flip_modal.png`.

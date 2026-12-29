@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14d 「모험의 숲 RPG 0.3v」 (?v=20261229d)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14e 「모험의 숲 RPG 0.3v」 (?v=20261229e)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229d'
+VER = '?v=20261229e'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     check('타이틀 로그인/게스트 UI · [외형 변경] 버튼', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.is_visible('#btn-customize'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229d · CSS+JS 12개 전부 · 옛 c/b/a 0개)', html.count(VER) == 12 and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229e · CSS+JS 12개 전부 · 옛 d/c/b/a 0개)', html.count(VER) == 12 and '?v=20261229d' not in html and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
     check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
@@ -66,9 +66,9 @@ with sync_playwright() as p:
     check('원거리 NPC 상호작용 불가', not ev("!!__SLIME__.UI.getDialogue()"))
     check('라이브 마을: 중도트 배경(village) + 저도트 스프라이트 렌더 · BGM 마을 재생', ev("SL.Art.hasBackdrop('town')") and ev("SL.Audio.getBgmState().track") == 'village' and ev("SL.Audio.getBgmState().playing") is True, ev("JSON.stringify({t: SL.Audio.getBgmState().track, p: SL.Audio.getBgmState().playing})"))
     ev("__SLIME__.Engine.debug.warp('town', 112)"); page.wait_for_timeout(250)
-    page.click('#btn-talk'); page.wait_for_timeout(400)
-    pimg = json.loads(ev("JSON.stringify((() => { const im = document.getElementById('dialogue-portrait'); return { tag: im.tagName, src: im.getAttribute('src'), nw: im.naturalWidth, fit: getComputedStyle(im).objectFit }; })())"))
-    check('라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain', pimg['tag'] == 'IMG' and pimg['nw'] > 0 and (pimg['src'] or '').endswith('assets/portraits/marcus.png') and pimg['fit'] == 'contain', pimg)
+    page.click('#game'); page.wait_for_timeout(400)   # 라운드 14e: 우하단 대화 버튼 삭제 — 캔버스 클릭(근접 NPC)으로 대화
+    pimg = json.loads(ev("JSON.stringify((() => { const im = document.getElementById('dialogue-portrait'); return { tag: im.tagName, src: im.getAttribute('src'), nw: im.naturalWidth, fit: getComputedStyle(im).objectFit, tf: getComputedStyle(im).transform }; })())"))
+    check('라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain · 좌우 반전 scaleX(-1)', pimg['tag'] == 'IMG' and pimg['nw'] > 0 and (pimg['src'] or '').endswith('assets/portraits/marcus.png') and pimg['fit'] == 'contain' and pimg['tf'] == 'matrix(-1, 0, 0, 1, 0, 0)', pimg)
     lines = dlg()
     check('마커스 첫 대사 5줄', lines and lines[0] == '음? 못보던 얼굴인데. 이 마을에는 왜 온거지?' and lines[-1] == '막대기★를 획득했다!' and len(lines) == 5, lines)
     adv(); page.wait_for_timeout(150)

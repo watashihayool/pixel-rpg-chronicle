@@ -1838,11 +1838,19 @@
   /* 2026-12-29 라운드 14d: 포탈지기 스누즈 (초록샘 마을 1-1 초원 포탈 앞 · x=912)
    *  · 플레이어가 처음으로 죽은 뒤(flags.diedOnce) 마을의 1-1 포탈 쪽으로 다가오면 일어서서 막고 대화를 시작한다.
    *  · 대화가 끝나면(endSnoozeEvent) 비켜 주고, 스누즈 곁을 벗어나면 다시 막을 준비를 한다.
+   *  · 14e: 최초 구매(flags.scrollBoughtOnce)를 마친 뒤에는 자동으로 막거나 말 걸지 않는다 —
+   *    다른 상인 NPC처럼 클릭/탭·상호작용 키(E/F)로 말을 걸 때만 대화/구매 창이 열린다.
    */
   function updateSnooze(now) {
     const n = W.NPCS.snooze;
     if (!n) return;
     if (!state.flags.diedOnce) { rt.snoozeStand = false; return; }
+    if (state.flags.scrollBoughtOnce) {
+      // 첫 구매 완료 후: 깨어 선 채로 대기하고, 자동 대화·이동 차단 없음
+      rt.snoozeEvent = false;
+      rt.snoozeStand = true;
+      return;
+    }
     if (rt.snoozeEvent) {
       // 대화 중에는 스누즈가 플레이어를 막는다 (플레이어가 있던 쪽에 머무르게)
       if (rt.snoozeSide > 0) { if (P.x < n.x + 10) P.x = n.x + 10; }

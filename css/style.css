@@ -66,7 +66,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- HUD ---------- */
 #hud { position: absolute; inset: 0; pointer-events: none; }
-#hud button, #bottom-dock, #touch-left, #touch-right, #btn-talk, #chat-panel, #chat-panel *, #skill-slots, #skill-slots * { pointer-events: auto; }
+#hud button, #bottom-dock, #touch-left, #touch-right, #chat-panel, #chat-panel *, #skill-slots, #skill-slots * { pointer-events: auto; }
 
 #hud-left {
   position: absolute; left: 0.6em; top: 0.6em; min-width: 17em; max-width: 21.5em;
@@ -278,12 +278,6 @@ button { font-family: inherit; cursor: pointer; }
 .dock-btn .dock-ico { display: flex; align-items: center; justify-content: center; width: 2.08em; height: 2.08em; pointer-events: none; }
 .dock-btn .dock-svg { display: block; width: 100%; height: 100%; fill: #111111; shape-rendering: crispEdges; pointer-events: none; }
 
-#btn-talk {
-  position: absolute; right: 0.8em; bottom: 8.8em; font-size: 0.9em; font-weight: 900;
-  background: #ffd94a; color: #2a1c10; border: 0.14em solid #5c3b22; box-shadow: 0 0 0 0.14em #1c1a24;
-  padding: 0.34em 0.8em;
-}
-
 #touch-left, #touch-right { display: none; }
 
 /* ---------- 모달 ---------- */
@@ -374,7 +368,7 @@ button { font-family: inherit; cursor: pointer; }
 .m-quest-item .q-desc { color: #6a4a2a; font-size: 0.9em; }
 .m-quest-item .q-prog { color: #8a3a2a; font-weight: 800; font-size: 0.86em; }
 .dlg { display: flex; gap: 0.7em; align-items: flex-start; }
-.dlg-portrait { flex: none; width: 4.6em; height: 6em; background: #d8c09a; border: 0.14em solid #5c3b22; image-rendering: pixelated; object-fit: contain; }
+.dlg-portrait { flex: none; width: 4.6em; height: 6em; background: #d8c09a; border: 0.14em solid #5c3b22; image-rendering: pixelated; object-fit: contain; transform: scaleX(-1); }
 .dlg-main { flex: 1; min-width: 0; }
 .dlg-name { font-weight: 900; font-size: 1.05em; color: #5c3b22; margin-bottom: 0.2em; }
 .dlg-text { font-size: 0.9em; line-height: 1.5; margin-bottom: 0.5em; }
@@ -743,7 +737,6 @@ button { font-family: inherit; cursor: pointer; }
   #t-attack { background: rgba(226,80,60,0.92) !important; width: 56px !important; height: 56px !important; font-size: 13px !important; }
   #t-skill { background: rgba(138,90,208,0.92) !important; }
 
-  #btn-talk { position: fixed; right: 10px; bottom: 208px; font-size: 13px; z-index: 22; }
 
   #modal { position: fixed; font-size: 13px; }
   .modal-box { font-size: 13px; max-height: 92%; }
@@ -791,6 +784,8 @@ button { font-family: inherit; cursor: pointer; }
   background: linear-gradient(#3a2e22, #221913); border: 0.16em solid #c9961a;
   box-shadow: 0 0 0 0.16em #1c1a24, inset 0 0 0 0.1em #1c1a24;
   filter: drop-shadow(0 0.3em 0.35em rgba(0, 0, 0, 0.55));
+  /* 라운드 14e: 초상화 원본은 왼쪽을 향하므로 좌우 반전해 오른쪽 대화창 쪽을 바라보게 한다 */
+  transform: scaleX(-1);
 }
 #dialogue-box {
   position: absolute; left: 16%; right: 3%; bottom: 2.2em; min-height: 10.4em;
@@ -985,7 +980,6 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 .dock-btn .dock-ico { width: 2.91em; height: 2.91em; }
 .dock-btn .dock-key { font-size: 0.72em; }
 #bottom-dock { gap: 0.4em; padding: 0.26em; }
-#btn-talk { bottom: 12.6em; }
 
 /* ---------- 장비 창 (무기 / 보호구) ---------- */
 .eq-tabs .m-tab { font-size: 0.95em; padding: 0.32em 1.1em; }

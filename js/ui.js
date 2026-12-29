@@ -20,7 +20,7 @@
   let forgeTab = 'enhance';     // 'enhance' | 'stone'
   let forgeScreen = 'root';     // 'root' | 'weaponSelect' | 'weaponEnhance' | 'exchange' | 'synth'
   let forgeType = 'weapon';     // 'weapon' | 'armor'(준비 중)
-  let forgeSort = 'recent';     // 'recent' | 'rarity' | 'enhance'
+  let forgeSort = 'rarity';     // 'rarity'(default · 등급순) | 'enhance' | 'recent'
   let forgeNearOverride = false;
   let exchangeOpen = {};        // stageId -> true/false (아코디언 펼침)
   let enhSelUid = null;
@@ -65,7 +65,7 @@
     el.modalBox = el.modal ? el.modal.querySelector('.modal-box') : null;
     el.modalTitle = $('modal-title'); el.modalBody = $('modal-body');
     el.toastWrap = $('toast-wrap'); el.stage = $('stage');
-    el.minimap = $('minimap'); el.btnTalk = $('btn-talk');
+    el.minimap = $('minimap');
     // 12.28 공통 대화 레이어
     el.dlgLayer = $('dialogue-layer'); el.dlgDim = $('dialogue-dim'); el.dlgBox = $('dialogue-box');
     el.dlgName = $('dialogue-name'); el.dlgText = $('dialogue-text'); el.dlgHint = $('dialogue-hint');
@@ -89,10 +89,6 @@
     if (el.dlgLogClose) el.dlgLogClose.addEventListener('click', function (e) { e.stopPropagation(); });
     if (el.dlgLogPanel) el.dlgLogPanel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     if (el.dlgActions) el.dlgActions.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    el.btnTalk.onclick = function () {
-      const id = Engine.rt.nearbyNpc;
-      if (id) openNpc(id);
-    };
     document.querySelectorAll('#bottom-dock .dock-btn').forEach(function (b) {
       b.onclick = function () {
         if (screen !== 'game') return;
@@ -201,6 +197,13 @@
       e.preventDefault();
       if (enhBusy) return;   // 강화 연출 중에는 창 전환 잠금
       togglePanel(lk === 'z' ? 'status' : lk === 'x' ? 'weapon' : lk === 'c' ? 'inventory' : 'quests');
+      return;
+    }
+    // 2026-12-29 라운드 14e: 우하단 노란 대화 버튼 삭제 — 가까운 NPC 와는 E / F 키로도 대화(캔버스 클릭/탭 유지)
+    if (lk === 'e' || lk === 'f') {
+      if (modalOpen) return;
+      const nearTalk = Engine.rt.nearbyNpc;
+      if (nearTalk) { e.preventDefault(); openNpc(nearTalk); }
       return;
     }
     // 2026-12-28 7차 추가 요청: [ = 마우스 좌클릭(평타) · ] = 마우스 우클릭(무기 스킬)
@@ -1363,6 +1366,7 @@
     shopCtx = { npcId: 'blacksmith', kind: 'forge', beforeMain: Engine.getState().quests.main };
     forgeTab = opts.tab === 'stone' ? 'stone' : 'enhance';
     forgeScreen = 'root'; forgeType = 'weapon';
+    forgeSort = 'rarity';   // 라운드 14e: 강화 목록 기본 정렬 = 등급순
     forgeNearOverride = !!opts.near;
     enhSelUid = null; enhSelKind = 'weapon'; enhSelStone = null; enhProtect = false;
     enhLog = { lines: [], cls: '' }; enhAnim = null; enhBusy = false;
@@ -1459,7 +1463,7 @@
       const out = arr.slice();
       out.sort(function (a, b) {
         const da = equipKindDef(kind, a), db = equipKindDef(kind, b);
-        if (forgeSort === 'rarity') return ((db.stars || 0) - (da.stars || 0)) || (b.enh - a.enh) || (a.uid - b.uid);
+        if (forgeSort === 'rarity') return ((db.stars || 0) - (da.stars || 0)) || (CFG.GRADE_ORDER.indexOf(db.grade) - CFG.GRADE_ORDER.indexOf(da.grade)) || (b.enh - a.enh) || (a.uid - b.uid);
         if (forgeSort === 'enhance') return (b.enh - a.enh) || (a.uid - b.uid);
         return a.uid - b.uid;
       });
@@ -2883,9 +2887,6 @@
     } else {
       bossBar.classList.add('hidden');
     }
-    // 대화 버튼
-    if (Engine.rt.nearbyNpc) { el.btnTalk.classList.remove('hidden'); el.btnTalk.textContent = W.NPCS[Engine.rt.nearbyNpc].name + ' 대화'; }
-    else el.btnTalk.classList.add('hidden');
     // 스킬 슬롯 쿨타임
     updateSkillSlots();
     // 실시간 접속자 하트비트

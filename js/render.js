@@ -226,6 +226,14 @@
     textOut(mmss(left), cx, by + 48, 19, pulse ? '#ffcf6a' : '#ffffff', 'center', true);
   }
 
+  /* ---------- 플레이어 원형 보호막 버블 (라운드 14e) ---------- */
+  const SHIELD_BUBBLE = { cyOff: -26, rBase: 32 };   // 스프라이트 y -52(머리 끝) ~ 0(발 끝) 정중앙 · 반지름 32~33
+  function shieldBubbleGeom(P, t, camX) {
+    const c = (camX != null) ? camX : Math.round(global.SL.Engine.rt.cam.x);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+    return { cx: Math.round(P.x - c), cy: Math.round(P.y) + SHIELD_BUBBLE.cyOff, r: SHIELD_BUBBLE.rBase + Math.round(pulse), pulse: pulse };
+  }
+
   /* ---------- 타이틀 장면 ---------- */
   function drawTitle(t) {
     if (Art.drawBackdrop) {
@@ -390,7 +398,7 @@
       g.translate(sx, P.y);
       g.rotate(rot);
       g.translate(-sx, -P.y);
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
+      Art.drawPlayer(g, P, t, E.equippedWeapon(), 0, 0, P.hurtAnim, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
       g.restore();
       if (prog < 0.5) {
         g.fillStyle = 'rgba(255,60,60,' + (0.5 * (1 - prog / 0.5)).toFixed(2) + ')';
@@ -402,25 +410,39 @@
       const lift = Math.round(q * q * 52);
       g.save();
       g.globalAlpha = Math.max(0.15, Math.min(1, (1 - q) * 1.8 + 0.2));
-      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, !!E.equippedWeapon(), 0, 0, 0, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
+      Art.drawPlayer(g, Object.assign({}, P, { y: P.y - lift, onGround: false }), t, E.equippedWeapon(), 0, 0, 0, false, camX, null, E.equippedArmors ? E.equippedArmors() : null);
       g.restore();
     } else {
-      Art.drawPlayer(g, P, t, !!E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX, null, E.equippedArmors ? E.equippedArmors() : null);
+      Art.drawPlayer(g, P, t, E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX, null, E.equippedArmors ? E.equippedArmors() : null);
     }
-    // 2026-12-29 라운드 13: 화면 이탈 · 복귀 후 3초 무적 보호막 (시각적 돔)
+    // 2026-12-29 라운드 14e: 화면 이탈 · 복귀 무적 보호막 — 머리부터 발끝까지 감싸는 원형 버블(정원)
+    //  · 중심 = 스프라이트 몸통 정중앙 (머리카락 끝 -52 ~ 발 끝 0 → y = footY - 26)
+    //  · 반지름 = 캐릭터 전체 높이 반(26) + 여유(6~7) = 32~33
     if (!death && E.shieldActive && E.shieldActive()) {
-      const psx = Math.round(P.x - camX), psy = Math.round(P.y - 10);
-      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      const bubble = shieldBubbleGeom(P, t, camX);
+      const psx = bubble.cx, bodyCy = bubble.cy, R_SHIELD = bubble.r;
+      const pulse = bubble.pulse;
       g.save();
-      g.strokeStyle = 'rgba(120,200,255,' + (0.55 + pulse * 0.35).toFixed(2) + ')';
-      g.lineWidth = 1.4;
-      g.beginPath(); g.ellipse(psx, psy, 16 + pulse, 20 + pulse, 0, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(140,210,255,' + (0.14 + pulse * 0.08).toFixed(2) + ')';
-      g.beginPath(); g.ellipse(psx, psy, 16 + pulse, 20 + pulse, 0, 0, Math.PI * 2); g.fill();
+      // 은은한 원형 버블 채움 (가운데는 옅고 테두리로 갈수록 짙은 유리 느낌)
+      const grad = g.createRadialGradient(psx, bodyCy - 8, R_SHIELD * 0.2, psx, bodyCy, R_SHIELD);
+      grad.addColorStop(0, 'rgba(170,225,255,' + (0.04 + pulse * 0.03).toFixed(2) + ')');
+      grad.addColorStop(0.72, 'rgba(140,210,255,' + (0.10 + pulse * 0.05).toFixed(2) + ')');
+      grad.addColorStop(1, 'rgba(120,200,255,' + (0.22 + pulse * 0.08).toFixed(2) + ')');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(psx, bodyCy, R_SHIELD, 0, Math.PI * 2); g.fill();
+      // 원형 테두리
+      g.strokeStyle = 'rgba(150,220,255,' + (0.72 + pulse * 0.24).toFixed(2) + ')';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(psx, bodyCy, R_SHIELD, 0, Math.PI * 2); g.stroke();
+      // 왼쪽 위 하이라이트 호
+      g.strokeStyle = 'rgba(236,249,255,' + (0.55 + pulse * 0.25).toFixed(2) + ')';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.arc(psx, bodyCy, R_SHIELD - 2.4, Math.PI * 1.08, Math.PI * 1.52); g.stroke();
+      // 테두리를 따라 도는 반짝임 4개
       g.fillStyle = '#e8f6ff';
       for (let i = 0; i < 4; i++) {
         const a = t * 1.8 + i * Math.PI / 2;
-        g.fillRect(Math.round(psx + Math.cos(a) * 15), Math.round(psy + Math.sin(a) * 18), 2, 2);
+        g.fillRect(Math.round(psx + Math.cos(a) * R_SHIELD), Math.round(bodyCy + Math.sin(a) * R_SHIELD), 2, 2);
       }
       g.restore();
     }
@@ -561,7 +583,7 @@
   const skillIconCache = {};
   const uiIconCache = {};
   global.SL.Render = {
-    init: init, draw: draw, setTitle: setTitle, resizeText: resizeText,
+    init: init, draw: draw, setTitle: setTitle, resizeText: resizeText, shieldBubbleGeom: shieldBubbleGeom,
     skillIconURL: function (kind) {
       if (skillIconCache[kind]) return skillIconCache[kind];
       const c = document.createElement('canvas'); c.width = 16; c.height = 16;

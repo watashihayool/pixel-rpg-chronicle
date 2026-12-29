@@ -1,0 +1,347 @@
+[
+ {
+  "name": "0-베이스 base_0.png 불변(해시 일치 · 수정/교체/리사이즈 없음)",
+  "ok": true,
+  "extra": "1f448bc96f017d33"
+ },
+ {
+  "name": "0-베이스 base_1.png 불변(해시 일치 · 수정/교체/리사이즈 없음)",
+  "ok": true,
+  "extra": "a22eaa7abe32672a"
+ },
+ {
+  "name": "0-베이스 base_2.png 불변(해시 일치 · 수정/교체/리사이즈 없음)",
+  "ok": true,
+  "extra": "14b92abed2705915"
+ },
+ {
+  "name": "0-베이스 base_3.png 불변(해시 일치 · 수정/교체/리사이즈 없음)",
+  "ok": true,
+  "extra": "57d0b6b44a3a26c6"
+ },
+ {
+  "name": "0. verify_formulas.py ALL PASS",
+  "ok": true,
+  "extra": "==== RESULT: ALL PASS ===="
+ },
+ {
+  "name": "A1. index.html 캐시 버전 ?v=20261229e 12곳 · 이전 d 0개",
+  "ok": true,
+  "extra": "12"
+ },
+ {
+  "name": "A2. 0.3v 표기 유지 (title · GAME_VERSION · GAME_FULL)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "B1. 「~ 대화」 버튼 요소·스타일·핸들러 완전 삭제 (index/ui/css에 btn-talk·btnTalk 0건)",
+  "ok": true,
+  "extra": "{'index.html': (0, 0), 'js/ui.js': (0, 0), 'js/render.js': (0, 0), 'css/style.css': (0, 0)}"
+ },
+ {
+  "name": "B2. DOM에 #btn-talk 없음 · CSSOM에 btn-talk 규칙 0개 · 노란 대화 버튼 잔재 0",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "B3-weapon_merchant. 마커스 근처: nearbyNpc 설정 · 화면에 「~ 대화」 버튼 0개",
+  "ok": true,
+  "extra": "('weapon_merchant', [])"
+ },
+ {
+  "name": "B4-weapon_merchant. 마커스 캔버스 클릭 → 대화 열림(화자 일치)",
+  "ok": true,
+  "extra": "{'speaker': '마커스', 'npcId': 'weapon_merchant', 'uiName': '마커스'}"
+ },
+ {
+  "name": "B5-weapon_merchant. 마커스 키보드 E·F 상호작용 → 대화 열림",
+  "ok": true,
+  "extra": "(True, True)"
+ },
+ {
+  "name": "B3-blacksmith. 브론 근처: nearbyNpc 설정 · 화면에 「~ 대화」 버튼 0개",
+  "ok": true,
+  "extra": "('blacksmith', [])"
+ },
+ {
+  "name": "B4-blacksmith. 브론 캔버스 클릭 → 대화 열림(화자 일치)",
+  "ok": true,
+  "extra": "{'speaker': '브론', 'npcId': 'blacksmith', 'uiName': '브론'}"
+ },
+ {
+  "name": "B5-blacksmith. 브론 키보드 E·F 상호작용 → 대화 열림",
+  "ok": true,
+  "extra": "(True, True)"
+ },
+ {
+  "name": "B3-loot_merchant. 알데릭 근처: nearbyNpc 설정 · 화면에 「~ 대화」 버튼 0개",
+  "ok": true,
+  "extra": "('loot_merchant', [])"
+ },
+ {
+  "name": "B4-loot_merchant. 알데릭 캔버스 클릭 → 대화 열림(화자 일치)",
+  "ok": true,
+  "extra": "{'speaker': '알데릭', 'npcId': 'loot_merchant', 'uiName': '알데릭'}"
+ },
+ {
+  "name": "B5-loot_merchant. 알데릭 키보드 E·F 상호작용 → 대화 열림",
+  "ok": true,
+  "extra": "(True, True)"
+ },
+ {
+  "name": "B3-potion_merchant. 실비아 근처: nearbyNpc 설정 · 화면에 「~ 대화」 버튼 0개",
+  "ok": true,
+  "extra": "('potion_merchant', [])"
+ },
+ {
+  "name": "B4-potion_merchant. 실비아 캔버스 클릭 → 대화 열림(화자 일치)",
+  "ok": true,
+  "extra": "{'speaker': '실비아', 'npcId': 'potion_merchant', 'uiName': '실비아'}"
+ },
+ {
+  "name": "B5-potion_merchant. 실비아 키보드 E·F 상호작용 → 대화 열림",
+  "ok": true,
+  "extra": "(True, True)"
+ },
+ {
+  "name": "B3-snooze. 포탈지기 스누즈 근처: nearbyNpc 설정 · 화면에 「~ 대화」 버튼 0개",
+  "ok": true,
+  "extra": "('snooze', [])"
+ },
+ {
+  "name": "B4-snooze. 포탈지기 스누즈 캔버스 클릭 → 대화 열림(화자 일치)",
+  "ok": true,
+  "extra": "{'speaker': '포탈지기 스누즈', 'npcId': 'snooze', 'uiName': '포탈지기 스누즈'}"
+ },
+ {
+  "name": "B5-snooze. 포탈지기 스누즈 키보드 E·F 상호작용 → 대화 열림",
+  "ok": true,
+  "extra": "(True, True)"
+ },
+ {
+  "name": "B6. 대화는 클릭/탭(E·F)일 때만 열림 — 원거리(warp 300) 클릭은 공격/대화 없음",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C1. 대화창 초상화 #dialogue-portrait: scaleX(-1) 반전(matrix(-1,0,0,1,0,0)) · 마커스 PNG · 왼쪽에 배치(대화창은 오른쪽)",
+  "ok": true,
+  "extra": "{'tf': 'matrix(-1, 0, 0, 1, 0, 0)', 'fit': 'contain', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'tag': 'IMG', 'pr': {'l': 59.296875, 'r': 199.65625}, 'boxL': 204.796875, 'name': '마커스'}"
+ },
+ {
+  "name": "C2. 상점 모달 .dlg-portrait: CSS 규칙 transform scaleX(-1) · 실제 요소 matrix(-1,0,0,1,0,0) · 모달 열림 상태",
+  "ok": true,
+  "extra": "{'tf': 'matrix(-1, 0, 0, 1, 0, 0)', 'rule': 'scaleX(-1)', 'w': 62, 'h': 81, 'nw': 256, 'modalOpen': True}"
+ },
+ {
+  "name": "C3-r14e_no_npc_talk_btn. 스크린샷 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C3-r14e_portrait_flip_dialogue. 스크린샷 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C3-r14e_portrait_flip_modal. 스크린샷 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "D1. 첫 구매 전(첫 사망 후): 포탈에서 떨어져 있으면 스누즈는 앉아 자고 자동 대화 없음",
+  "ok": true,
+  "extra": "{'stand': False, 'evt': False, 'dlg': False}"
+ },
+ {
+  "name": "D2. 포탈 앞 접근 → 자동으로 일어서서 막고 첫 대사 4줄 (이동 차단: x ≤ 902)",
+  "ok": true,
+  "extra": "(890.7, {'speaker': '포탈지기 스누즈', 'npcId': 'snooze', 'lines': ['이봐, 젊은 모험가.', '위험한 상황이거나 빨리 이동해야 할 때, 있지 않아?', '내가 그 때 유용한 물건이 있거든. 사용하자마자 이 마을로 이동이 된다고. 게으름뱅이인 나에게 안성맞춤이지.', '구매하겠어?']})"
+ },
+ {
+  "name": "D3. 최초 대화 후 구매창: 포탈지기 스누즈 · 초록샘 마을 귀환서 10G",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "D4. 최초 구매 완료: scrollBoughtOnce=true · 귀환서 +1 · 골드 50→40",
+  "ok": true,
+  "extra": "(True, 1, 40)"
+ },
+ {
+  "name": "D5. 최초 구매 작별 대사 2줄 → 대화 종료 · 자동 이벤트 해제",
+  "ok": true,
+  "extra": "{'speaker': '포탈지기 스누즈', 'npcId': 'snooze', 'lines': ['필요할 때 언제나 와.', '당신의 모험에 행운이 있기를!']}"
+ },
+ {
+  "name": "D6. 구매 후 마을 포탈을 그대로 지나 초원 이동 — 자동 대화·차단 없음",
+  "ok": true,
+  "extra": "('meadow', {'dlg': False, 'evt': False, 'modal': False})"
+ },
+ {
+  "name": "D7. 초원→마을 복귀 직후(스누즈 바로 곁) 자동 대화 없음 · 깨어 선 채 대기 · 이벤트 false",
+  "ok": true,
+  "extra": "{'map': 'town', 'x': 927.8688000000001, 'dlg': False, 'evt': False, 'stand': True, 'modal': False}"
+ },
+ {
+  "name": "D8. 구매 후 스누즈 곁을 지나 왼쪽 이동 가능 (이동 차단 없음 · 자동 대화 없음)",
+  "ok": true,
+  "extra": "870.3"
+ },
+ {
+  "name": "D9. 구매 후 스누즈 앞을 다시 지나가도 자동 대화 없음",
+  "ok": true,
+  "extra": "908.7"
+ },
+ {
+  "name": "D10. 구매 후에는 클릭할 때만 스누즈 대화 열림 (nearbyNpc·「마을 귀환서가 필요한거지?」)",
+  "ok": true,
+  "extra": "('snooze', {'speaker': '포탈지기 스누즈', 'npcId': 'snooze', 'lines': ['마을 귀환서가 필요한거지?']})"
+ },
+ {
+  "name": "D11. 클릭 대화 후 구매 창(포탈지기 스누즈 · 구매 버튼) 열림",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "D12. 구매 후 상호작용 키 E 로도 스누즈 대화·구매 창 열림",
+  "ok": true,
+  "extra": "{'speaker': '포탈지기 스누즈', 'npcId': 'snooze', 'lines': ['마을 귀환서가 필요한거지?']}"
+ },
+ {
+  "name": "E1. 강화 탭 무기 선택 목록: 정렬 버튼 [등급순, 강화순, 획득순] 유지 · 기본 선택 = 등급순 (on · aria-pressed)",
+  "ok": true,
+  "extra": "(['등급순', '강화순', '획득순'], {'cls': 'fs-btn on', 'pressed': 'true', 'onCount': 1})"
+ },
+ {
+  "name": "E2. 첫 오픈 DOM 순서 = 등급순 (장착 무기 먼저 · 4★ → 3★+9 → 3★+2 → 1★+3 · 동등급 강화 수치 내림차순 · uid 안정)",
+  "ok": true,
+  "extra": "([1, 5, 4, 3, 2], [1, 5, 4, 3, 2])"
+ },
+ {
+  "name": "E3. 정렬 전환 UI 정상: 강화순 → 강화 내림차순 · 획득순 → uid 오름차순",
+  "ok": true,
+  "extra": "([1, 4, 2, 3, 5], [1, 4, 2, 3, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5])"
+ },
+ {
+  "name": "E4. 강화창을 다시 열어도 기본 정렬은 등급순 · DOM 순서 동일",
+  "ok": true,
+  "extra": "(True, [1, 5, 4, 3, 2])"
+ },
+ {
+  "name": "E5. 스크린샷 r14e_enhance_sort_rarity.png 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "F1. handSocket(x, y, angle) 존재 — 대기: motion idle · pose 0 · 손 위치 x≈6.2 · y=-20.5+bob · angle≈-0.85",
+  "ok": true,
+  "extra": "{'x': 6.2, 'y': -20.5, 'angle': -0.8136281029269727, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0, 'step': 0, 'bob': 0}"
+ },
+ {
+  "name": "F2. 걷기 모션: pose 1↔2 · step 별 각도 변화(-0.99 / -0.85 / -0.73) · motion walk",
+  "ok": true,
+  "extra": "[(2, -0.99), (1, -0.85), (2, -0.73)]"
+ },
+ {
+  "name": "F3. 공격(휘두르기) 모션: motion attack · pose 3 · 각도가 프레임별로 회전(Δ≈1.43 rad) · 뻗기 14→17",
+  "ok": true,
+  "extra": "(-1.613, -0.184, 14, 17)"
+ },
+ {
+  "name": "F4. 스킬 모션·점프·좌우 반전: motion skill/jump · facing -1 이면 x 부호 반전 · glow",
+  "ok": true,
+  "extra": "({'x': 20.5, 'y': -29.5, 'angle': -1.6530612244897958, 'facing': 1, 'len': 15, 'glow': True, 'motion': 'skill', 'pose': 3, 'step': 0, 'bob': 0}, {'x': 6.2, 'y': -20.5, 'angle': -1.2, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'jump', 'pose': 0, 'step': 0, 'bob': 0}, {'x': -6.2, 'y': -20.5, 'angle': -0.8136281029269727, 'facing': -1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0, 'step': 0, 'bob': 0})"
+ },
+ {
+  "name": "F5. 장착 막대기 렌더: 기본 렌더러(default-stick) · 손 소켓에서 drawStickLine · tip = 소켓 + len*(cosθ, sinθ)",
+  "ok": true,
+  "extra": "({'defId': 'STICK', 'renderer': 'default-stick', 'socket': {'x': 6.2, 'y': -20.5, 'angle': -0.8136281029269727, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0}, 'from': {'x': 38.2, 'y': 33.5}, 'to': {'x': 47.12925946022969, 'y': 24.051808348054184}}, 38.2, 33.5, 47.12925946022969, 24.051808348054184)"
+ },
+ {
+  "name": "F6. 테스트용 가상 무기 ID(TEST_GLAIVE)도 같은 소켓으로 동일하게 렌더 — 대기·걷기·공격 모두 STICK 과 from/to 완전 일치",
+  "ok": true,
+  "extra": "('TEST_GLAIVE', 'default-stick', {'x': 47.12925946022969, 'y': 24.051808348054184}, {'x': 47.12925946022969, 'y': 24.051808348054184})"
+ },
+ {
+  "name": "F7. 같은 가상 무기가 프레임(소켓) 따라 회전·이동 — 공격 0.10 vs 0.20 에서 tip 좌표 크게 달라짐",
+  "ok": true,
+  "extra": "({'x': 20.5, 'y': -29.5, 'angle': -0.18359683794466441, 'facing': 1, 'len': 17, 'glow': False, 'motion': 'attack', 'pose': 3}, {'x': 20.5, 'y': -29.5, 'angle': -1.6132231404958675, 'facing': 1, 'len': 14, 'glow': False, 'motion': 'attack', 'pose': 3})"
+ },
+ {
+  "name": "F8. 커스텀 무기 렌더러 등록(registerWeaponRenderer)도 같은 소켓을 받음 — 공격 소켓과 일치",
+  "ok": true,
+  "extra": "({'x': 20.5, 'y': -29.5, 'angle': -0.18359683794466441, 'facing': 1, 'len': 17, 'motion': 'attack'}, {'x': 20.5, 'y': -29.5, 'angle': -0.18359683794466441, 'facing': 1, 'len': 17, 'glow': False, 'motion': 'attack', 'pose': 3, 'step': 0, 'bob': 0})"
+ },
+ {
+  "name": "F9. 막대기 3톤 팔레트 STICK_ART 100% 유지 (outline #33200f · body #a86a34 · hi #c98b4a · icon 3,12→12,3)",
+  "ok": true,
+  "extra": "{'outline': '#33200f', 'body': '#a86a34', 'hi': '#c98b4a', 'iconFrom': [3, 12], 'iconTo': [12, 3]}"
+ },
+ {
+  "name": "F10. 라이브 프레임: 장착 무기(STICK)가 같은 프레임 handSocket 에 부착 · trace 소켓 = getHandSocket(P)",
+  "ok": true,
+  "extra": "({'x': 6.2, 'y': -19.5, 'angle': -0.8206241160850349, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0}, {'x': 6.2, 'y': -19.5, 'angle': -0.8206241160850349, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0, 'step': 0, 'bob': 1})"
+ },
+ {
+  "name": "F11. 라이브 프레임: 가상 무기 ID 꽂아도(default-stick 렌더러) 같은 소켓으로 그려짐",
+  "ok": true,
+  "extra": "('TEST_GLAIVE', {'x': 6.2, 'y': -19.5, 'angle': -0.8323098025396983, 'facing': 1, 'len': 13, 'glow': False, 'motion': 'idle', 'pose': 0})"
+ },
+ {
+  "name": "F12. 라이브 공격 중 가상 무기 소켓 각도가 프레임마다 회전 (서로 다른 각도 ≥3개 · 폭 > 0.8 rad)",
+  "ok": true,
+  "extra": "[-1.888, -1.685, -0.747, -0.279, 0.649, 0.53, 0.412, -0.852, -0.853]"
+ },
+ {
+  "name": "F13. 빈손(무기 해제): 무기 trace 없음 · 빈손 기준 모션(대기 idle·공격 attack·pose 3)은 그대로 동작",
+  "ok": true,
+  "extra": "(None, {'iMotion': 'idle', 'aMotion': 'attack', 'aLen': 17, 'pose': 3})"
+ },
+ {
+  "name": "G1. 보호구 4종(헤드·몸통·바지·신발)이 7프레임(idle·walk3·attack3) 모두에서 실제 부위 좌표 대역에 정렬 — 실루엣 밖 삐져나옴 0~2px",
+  "ok": true,
+  "extra": "{'idle': {'head': (179, 0, -5, 5), 'body': (75, 2, 23, 32), 'legs': (95, 0, 33, 43), 'feet': (28, 0, 45, 47)}, 'walk1': {'head': (179, 0, -5, 5), 'body': (75, 0, 23, 32), 'legs': (104, 0, 33, 43), 'feet': (45, 0, 43, 47)}, 'walk2': {'head': (179, 0, -5, 5), 'body': (73, 0, 23, 32), 'legs': (99, 0, 33, 43), 'feet': (48, 0, 43, 47)}, 'walk3': {'head': (179, 0, -5, 5), 'body': (75, 0, 23, 32), 'legs': (104, 0, 33, 43), 'feet': (45, 0, 43, 47)}, 'attack1': {'head': (179, 0, -5, 5), 'body': (53, 0, 24, 32), 'legs': (147, 0, 33, 43), 'feet': (39, 0, 44, 47)}, 'attack2': {'head': (179, 0, -5, 5), 'body': (53, 0, 24, 32), 'legs': (147, 0, 33, 43), 'feet': (39, 0, 44, 47)}, 'attack3': {'head': (179, 0, -5, 5), 'body': (53, 0, 24, 32), 'legs': (147, 0, 33, 43), 'feet': (39, 0, 44, 47)}, 'idle_flip': {'head': (179, 0, -5, 5), 'body': (75, 2, 23, 32), 'legs': (95, 0, 33, 43), 'feet': (28, 0, 45, 47)}}"
+ },
+ {
+  "name": "G2. 조끼 폭 ≤ 12px(몸통 실루엣 내부) · 헬멧 폭 ≤ 24px(머리 실루엣 내부) — 과하게 넓지 않음",
+  "ok": true,
+  "extra": "{'idle': (22, 7, 10), 'walk1': (22, 8, 13), 'walk2': (22, 8, 12), 'attack1': (22, 7, 19)}"
+ },
+ {
+  "name": "G3. 마을에서 보호구 4종 전부 착용 상태 · 스크린샷 r14e_armor_equipped(.png/_zoom.png) 저장",
+  "ok": true,
+  "extra": "{'head': 6, 'body': 7, 'legs': 8, 'feet': 9}"
+ },
+ {
+  "name": "H1. 보호막 = 정원(원형) · 중심 = 스프라이트 몸통 정중앙(footY-26) · 반지름 32~33 이 머리 끝(-52)~발 끝(0)을 여유(4px+) 있게 덮음",
+  "ok": true,
+  "extra": "{'g': {'cx': 240, 'cy': 182, 'r': 33, 'pulse': 0.9987474933020273}, 'sx': 240, 'footY': 208, 'active': True, 'camX': 80}"
+ },
+ {
+  "name": "H2. 실제 캔버스 픽셀 diff: 그려진 보호막 바운딩 박스 = 정원(가로≈세로 64~68px) · 중심≈(플레이어 x, footY-26)",
+  "ok": true,
+  "extra": "{'bbox_w': 67, 'bbox_h': 67, 'center': (240.0, 182.0), 'expect': (240, 182), 'n': 544, 'miny': 149, 'maxy': 215}"
+ },
+ {
+  "name": "H3. 스크린샷 r14e_shield_circle(.png/_zoom.png) 저장",
+  "ok": true,
+  "extra": "True"
+ },
+ {
+  "name": "H4. 보호막 비활성 시 shieldActive false (표시 안 함)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "I1. 콘솔 에러 0",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "I2. 실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0)",
+  "ok": true,
+  "extra": "([], [])"
+ }
+]
