@@ -34,7 +34,8 @@
     if (preloadStarted || !R14) return;
     preloadStarted = true;
     R14.look.poses.forEach(function (p, i) { reg('pose_' + i, p.src); });
-    ['eyes', 'nose', 'mouth', 'hair'].forEach(function (kind) {
+    ['brows', 'eyes', 'nose', 'mouth', 'hair'].forEach(function (kind) {
+      if (!R14.look[kind]) return;
       R14.look[kind].forEach(function (p, i) { if (p.src) reg('part_' + kind + '_' + (i + 1), p.src); });
     });
     Object.keys(R14.npcs).forEach(function (k) { reg('npc_' + k, R14.npcs[k].src); });
@@ -56,9 +57,9 @@
   /* ------------------------------------------------------------
    * 커마(외형) — 팔레트·마커 치환·합성 캐시
    * ------------------------------------------------------------ */
-  const LOOK_KEYS = ['eyes', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
-  let heroLook = R14 ? Object.assign({}, R14.look.defaults) : { eyes: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
-  function lookCounts() { return (R14 && R14.look.counts) || { eyes: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 }; }
+  const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
+  let heroLook = R14 ? Object.assign({}, R14.look.defaults) : { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
+  function lookCounts() { return (R14 && R14.look.counts) || { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 }; }
   function lookDefaults() { return Object.assign({}, (R14 && R14.look.defaults) || heroLook); }
   function sanitizeLook(l) {
     const c = lookCounts(); const o = {}; const d = lookDefaults();
@@ -96,9 +97,11 @@
   function markerMap(kind, look) {
     const colors = R14.look.colors, mk = R14.look.markers; const map = [];
     if (kind === 'eyes') {
-      const brow = parseHex(colors.brow[look.browColor - 1]), eye = parseHex(colors.eye[look.eyeColor - 1]);
-      map.push([mk.brow[0], mk.brow[1], mk.brow[2], brow[0], brow[1], brow[2]]);
+      const eye = parseHex(colors.eye[look.eyeColor - 1]);
       map.push([mk.iris[0], mk.iris[1], mk.iris[2], eye[0], eye[1], eye[2]]);
+    } else if (kind === 'brows') {
+      const brow = parseHex(colors.brow[look.browColor - 1]);
+      map.push([mk.brow[0], mk.brow[1], mk.brow[2], brow[0], brow[1], brow[2]]);
     } else if (kind === 'mouth') {
       const lip = parseHex(colors.lip[look.lipColor - 1]); const line = mix(lip, [64, 34, 24], 0.55);
       map.push([mk.lip[0], mk.lip[1], mk.lip[2], lip[0], lip[1], lip[2]]);
@@ -110,7 +113,7 @@
     return map;
   }
   function recolorPart(kind, partIdx, look) {
-    const ck = kind + '|' + partIdx + '|' + (kind === 'eyes' ? look.eyeColor + '_' + look.browColor : kind === 'mouth' ? look.lipColor : kind === 'hair' ? look.hairColor : '0');
+    const ck = kind + '|' + partIdx + '|' + (kind === 'eyes' ? look.eyeColor : kind === 'brows' ? look.browColor : kind === 'mouth' ? look.lipColor : kind === 'hair' ? look.hairColor : '0');
     if (recolorCache[ck]) return recolorCache[ck];
     const img = IMG['part_' + kind + '_' + (partIdx + 1)];
     if (!img || !img._ok) return null;
@@ -132,8 +135,8 @@
     recolorCache[ck] = c; return c;
   }
 
-  // 14f: 원본 격자(33×72 ~ 49×72) 베이스 여백 — 머리카락 파츠가 위로 ~53px 솟아도 잘리지 않게 32
-  const PAD = 32;
+  // 14g: 48px 정픽셀 베이스(21~32×48) 여백 — 머리카락 파츠가 위로 ~10px 솟아도 잘리지 않게 18
+  const PAD = 18;
   // 합성 캔버스 캐시 키: 포즈 | 커마 | 머리카락 숨김(모자 대체) | 표시할 보호구 4종
   function heroCompKey(poseIdx, look, hideHair, armor) {
     const av = armor ? (armor.head ? 'h' : '') + (armor.body ? 'b' : '') + (armor.legs ? 'l' : '') + (armor.feet ? 'f' : '') : '';
@@ -155,8 +158,9 @@
     // 원본 true_base 픽셀을 1:1 그대로 — 리사이즈·보간 없음
     x.drawImage(base, PAD, PAD);
     const fx = PAD + pose.face[0], fy = PAD + pose.face[1];
-    // 14f: 모자(헬멧)가 보이는 중이면 머리카락 레이어를 아예그리지 않는다 (머리카락은 모자 아래·밖으로 삐지지 않음)
-    const kinds = hideHair ? ['eyes', 'nose', 'mouth'] : ['hair', 'eyes', 'nose', 'mouth'];
+    // 14g: 모자(헬멧)가 보이는 중이면 머리카락 레이어를 아예 그리지 않는다 (머리카락은 모자 아래·밖으로 삐지지 않음)
+    //      얼굴 순서: 눈썹 → 눈 → 코 → 입 (눈썹 별도 8종)
+    const kinds = hideHair ? ['brows', 'eyes', 'nose', 'mouth'] : ['hair', 'brows', 'eyes', 'nose', 'mouth'];
     kinds.forEach(function (kind) {
       const idx = look[kind] - 1;
       const p = R14.look[kind][idx]; if (!p || !p.src) return;
@@ -176,8 +180,8 @@
    *  · 장착 무기는 종류와 무관하게 이 소켓에 부착해 무기 렌더러 하나가 그린다.
    *    (drawStickLine 3톤 팔레트 = STICK_ART 그대로 · 아이콘과 동일한 선)
    * ------------------------------------------------------------ */
-  // 14f: 원본 격자 33×72 기준 손 위치(발 앵커 기준 로컬 좌표) — idle/walk1/walk2/attack(오른손 뻗기)
-  const POSE_HAND = [[10.7, -23.0], [15.8, -25.0], [17.0, -26.5], [29.2, -37.5]];
+  // 14g: 48px 베이스 손 위치(발 앵커 기준 로컬 좌표) — idle/walk1/walk2/attack(오른손 뻗기)
+  const POSE_HAND = [[7.0, -13.5], [9.3, -16.0], [10.3, -16.7], [19.3, -25.0]];
   const ATT_ANIM = Art.ATT_ANIM || 0.22, SKL_ANIM = Art.SKL_ANIM || 0.42;
   const origDrawPlayer = Art.drawPlayer;
 
@@ -192,21 +196,21 @@
     const step = walk === 1 ? 1 : walk === 3 ? 2 : 0;
     const bob = P.onGround ? (moving ? (walk === 2 ? -1 : 0) : (Math.floor(t * 2.2) % 2 === 0 ? 0 : 1)) : 0;
 
-    let ang = -0.85 + Math.sin(t * 2) * 0.04, len = 20, glow = false, motion = 'idle';
+    let ang = -0.85 + Math.sin(t * 2) * 0.04, len = 13, glow = false, motion = 'idle';
     if (skillAnim > 0) {
       motion = 'skill';
       const pr = 1 - Math.min(1, skillAnim / SKL_ANIM);
-      if (pr < 0.28) { ang = -1.5 - (pr / 0.28) * 0.9; len = 22; glow = true; }
-      else if (pr < 0.62) { const q = (pr - 0.28) / 0.34; ang = -2.2 + q * 3.0; len = 28; glow = q > 0.4; }
-      else { const q = (pr - 0.62) / 0.38; ang = 0.8 - q * 0.5; len = 27; glow = q < 0.4; }
+      if (pr < 0.28) { ang = -1.5 - (pr / 0.28) * 0.9; len = 15; glow = true; }
+      else if (pr < 0.62) { const q = (pr - 0.28) / 0.34; ang = -2.2 + q * 3.0; len = 19; glow = q > 0.4; }
+      else { const q = (pr - 0.62) / 0.38; ang = 0.8 - q * 0.5; len = 18; glow = q < 0.4; }
     } else if (attackAnim > 0) {
       motion = 'attack';
       const pr = 1 - Math.min(1, attackAnim / ATT_ANIM);
-      if (pr < 0.22) { ang = -1.2 - (pr / 0.22) * 1.0; len = 21; }
-      else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; ang = -2.2 + q * 2.85; len = 26; }
-      else { const q = (pr - 0.68) / 0.32; ang = 0.65 - q * 0.25; len = 24; }
-    } else if (!P.onGround) { motion = 'jump'; ang = -1.2; len = 20; }
-    else if (moving) { motion = 'walk'; ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); len = 20; }
+      if (pr < 0.22) { ang = -1.2 - (pr / 0.22) * 1.0; len = 14; }
+      else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; ang = -2.2 + q * 2.85; len = 17; }
+      else { const q = (pr - 0.68) / 0.32; ang = 0.65 - q * 0.25; len = 16; }
+    } else if (!P.onGround) { motion = 'jump'; ang = -1.2; len = 13; }
+    else if (moving) { motion = 'walk'; ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); len = 13; }
 
     const hand = POSE_HAND[poseIdx] || POSE_HAND[0];
     return { poseIdx: poseIdx, moving: moving, step: step, bob: bob, ang: ang, len: len, glow: glow, motion: motion, handX: hand[0], handY: hand[1], facing: P.facing >= 0 ? 1 : -1 };
@@ -269,54 +273,42 @@
    *  · 포즈 0 idle · 1/2 walk · 3 attack 각각의 머리(헤어 실루엣)/몸통/골반·허벅지/발 실루엣에 행별로 맞춘다.
    * ------------------------------------------------------------ */
   const ARMOR_OL = '#23212c';
-  /* 14f: 보호구 4종 좌표를 원본 격자(true_base 33×72 ~ 49×72) 소스 픽셀(px, py) 기준으로 재정렬.
-   *  · py 0 = 윗머리 꼭대기 · py 71/74 = 발끝 밑선, 모든 행은 base_N.png 실제 픽셀 좌표 그대로.
-   *  · 합성 캔버스의 (PAD, PAD) 에 베이스가 그려지므로 drawArmorOverlay(x, PAD, PAD, …) 로 얹는다. */
-  // 헬멧: 머리 중심 cx(포즈별) + [py, 반폭, 종류] 행 — 새 머리 실루엣(가로 최대 33px)에 맞춘 돔·챙
-  const HELM_CX = [17, 19, 20, 21];
+  /* 14g: 보호구 4종 좌표를 48px 정픽셀 베이스(21×48 ~ 32×48) 소스 픽셀(px, py) 기준으로 재정렬.
+   *  · py 0 = 윗머리 꼭대기 · py 47 = 발끝 밑선, 모든 행은 base_N.png 실제 픽셀 좌표 그대로.
+   *  · 합성 캔버스의 (PAD, PAD) 에 베이스가 그려지므로 drawArmorOverlay(x, PAD, PAD, …) 로 얹는다.
+   *  · 머리 중심 cx = [10.5, 11.5, 12.5, 13.5] — 반폭 hw 는 x0=round(cx-hw), x1=round(cx+hw)-1 로 대칭 스팬. */
+  // 헬멧: 머리 중심 cx(포즈별) + [py, 반폭, 종류] 행 — 이마에 밀착(눈썹 rows 8~9 위 2~3px) · 돔 + 챙 + 옆면 귀 위까지 감쌈
+  const HELM_CX = [10.5, 11.5, 12.5, 13.5];
   const HELM_ROWS = [
-    [-8, 3, 'top'], [-7, 5, 'dome'], [-6, 7, 'dome'], [-5, 9, 'dome'], [-4, 11, 'dome'], [-3, 12, 'dome'],
-    [-2, 13, 'dome'], [-1, 14, 'dome'], [0, 14, 'dome'],
-    [1, 14, 'band'], [2, 14, 'band'], [3, 14, 'band'],
-    [4, 17, 'brimLine'], [5, 17, 'brim'], [6, 17, 'brim'], [7, 16, 'brimUnder']
+    [0, 4, 'top'], [1, 7, 'dome'], [2, 9, 'dome'], [3, 10, 'dome'],
+    [4, 10, 'band'], [5, 11, 'brimLine'], [6, 12, 'brim'], [7, 11, 'brimUnder'],
+    [8, 10, 'side'], [9, 10, 'side'], [10, 10, 'side'], [11, 10, 'side'], [12, 10, 'side']
   ];
-  // 조끼: [py, x0, x1] — 흰 민소매(몸통) 실루엣 행
+  // 조끼: [py, x0, x1] — 흰 민소매(몸통) 실루엣 행 (rows 22~31)
   const VEST_ROWS = [
-    [[33, 14, 22], [34, 13, 23], [35, 12, 24], [36, 12, 24], [37, 12, 24], [38, 12, 24], [39, 12, 24], [40, 12, 24],
-     [41, 12, 24], [42, 12, 24], [43, 12, 24], [44, 12, 24], [45, 12, 24], [46, 12, 24], [47, 12, 24], [48, 12, 24], [49, 12, 24]],
-    [[34, 15, 21], [35, 14, 22], [36, 14, 24], [37, 14, 25], [38, 14, 26], [39, 14, 26], [40, 14, 26], [41, 14, 26],
-     [42, 14, 26], [43, 14, 26], [44, 14, 26], [45, 14, 26], [46, 14, 26], [47, 14, 26], [48, 14, 26], [49, 14, 26],
-     [50, 14, 26], [51, 14, 26]],
-    [[34, 16, 22], [35, 15, 23], [36, 15, 25], [37, 15, 26], [38, 15, 27], [39, 15, 27], [40, 15, 27], [41, 15, 27],
-     [42, 15, 27], [43, 15, 27], [44, 15, 27], [45, 15, 27], [46, 15, 27], [47, 15, 27], [48, 15, 27], [49, 15, 27],
-     [50, 15, 27], [51, 15, 27]],
-    [[33, 16, 24], [34, 15, 25], [35, 15, 26], [36, 15, 27], [37, 15, 27], [38, 15, 27], [39, 15, 27], [40, 15, 27],
-     [41, 15, 27], [42, 15, 27], [43, 13, 25], [44, 13, 24], [45, 14, 25], [46, 14, 25], [47, 14, 25], [48, 15, 25]]
+    [[22, 6, 14], [23, 5, 15], [24, 6, 16], [25, 6, 16], [26, 7, 16], [27, 8, 16], [28, 8, 16], [29, 8, 16], [30, 10, 17], [31, 11, 16]],
+    [[22, 6, 16], [23, 8, 16], [24, 8, 17], [25, 8, 17], [26, 8, 16], [27, 8, 16], [28, 9, 16], [29, 9, 16], [30, 10, 17], [31, 11, 17]],
+    [[22, 7, 17], [23, 8, 17], [24, 8, 17], [25, 8, 17], [26, 9, 17], [27, 9, 17], [28, 9, 17], [29, 9, 17], [30, 10, 17], [31, 11, 17]],
+    [[22, 7, 17], [23, 8, 17], [24, 8, 17], [25, 9, 17], [26, 9, 17], [27, 9, 17], [28, 9, 17], [29, 9, 17], [30, 10, 17], [31, 11, 16]]
   ];
-  // 바지: 포즈별 [py, x0, x1] — 파란 줄무늬 반바지(허리~밑단)와 허벅지 실루엣을 따라 내려간다
+  // 바지: 포즈별 [py, x0, x1] — 파란 안전 바지(허리 rows 32~밑단 38 · 허벅지 39~43)
   const PANTS_ROWS = [
-    [[50, 10, 25], [51, 10, 26], [52, 10, 26], [53, 10, 26], [54, 9, 26], [55, 9, 25], [56, 8, 25], [57, 9, 26],
-     [58, 9, 16], [58, 18, 24], [59, 9, 15], [59, 18, 24], [60, 9, 15], [60, 18, 24], [61, 8, 14], [61, 18, 24],
-     [62, 8, 14], [62, 18, 23], [63, 8, 14], [63, 18, 23], [64, 8, 13], [64, 18, 23]],
-    [[52, 10, 26], [53, 10, 26], [54, 10, 26], [55, 10, 26], [56, 11, 25], [57, 11, 25], [58, 12, 24], [59, 12, 24],
-     [60, 13, 23], [61, 12, 23], [62, 11, 24], [63, 11, 24], [64, 10, 24]],
-    [[52, 11, 27], [53, 11, 27], [54, 11, 27], [55, 11, 27], [56, 12, 26], [57, 12, 26], [58, 13, 25], [59, 13, 25],
-     [60, 14, 24], [61, 13, 25], [62, 12, 25], [63, 11, 25], [64, 10, 26]],
-    [[50, 7, 26], [51, 7, 28], [52, 6, 29], [53, 6, 29], [54, 5, 29], [55, 5, 30],
-     [56, 6, 16], [56, 19, 31], [57, 6, 15], [57, 20, 31], [58, 6, 15], [58, 21, 31], [59, 5, 14], [59, 22, 31],
-     [60, 5, 13], [60, 25, 31], [61, 4, 12], [61, 25, 31], [62, 3, 11], [62, 25, 31], [63, 3, 11], [63, 25, 30],
-     [64, 2, 9], [64, 25, 30]]
+    [[32, 10, 16], [33, 8, 16], [34, 6, 16], [35, 6, 17], [36, 6, 17], [37, 6, 16],
+     [38, 7, 9], [38, 12, 15], [39, 6, 9], [39, 12, 15], [40, 6, 9], [40, 12, 15],
+     [41, 5, 8], [41, 12, 15], [42, 5, 8], [42, 12, 15], [43, 5, 8], [43, 12, 15]],
+    [[32, 10, 16], [33, 9, 16], [34, 7, 16], [35, 7, 16], [36, 7, 15], [37, 7, 12],
+     [38, 8, 14], [39, 7, 14], [40, 7, 15], [41, 6, 15], [42, 5, 9], [42, 11, 15], [43, 4, 8]],
+    [[33, 8, 17], [34, 8, 17], [35, 8, 17], [36, 8, 16], [37, 8, 15], [38, 10, 14], [39, 9, 15],
+     [40, 8, 15], [41, 7, 15], [42, 6, 10], [42, 12, 15], [43, 5, 8]],
+    [[33, 6, 17], [34, 5, 18], [35, 5, 19], [36, 4, 19], [37, 4, 17], [38, 4, 10], [38, 13, 18],
+     [39, 4, 9], [39, 14, 18], [40, 3, 8], [40, 16, 19], [41, 2, 7], [41, 16, 19], [42, 2, 6], [42, 16, 18], [43, 1, 5], [43, 16, 18]]
   ];
   // 운동화: 포즈별 [왼발 행들, 오른발 행들] — 각 행 [py, x0, x1], 마지막 행이 밑창
   const SHOE_ART = [
-    [[[66, 7, 14], [67, 6, 14], [68, 6, 14], [69, 5, 15], [70, 5, 15], [71, 6, 15]],
-     [[66, 17, 24], [67, 16, 25], [68, 16, 28], [69, 16, 28], [70, 17, 28]]],
-    [[[67, 6, 15], [68, 6, 14], [69, 6, 14], [70, 7, 15], [71, 8, 15], [72, 8, 16], [73, 9, 16]],
-     [[67, 18, 26], [68, 18, 31], [69, 19, 32], [70, 19, 32], [71, 20, 31], [72, 20, 30], [73, 20, 28], [74, 21, 26]]],
-    [[[67, 6, 15], [68, 6, 14], [69, 7, 14], [70, 7, 15], [71, 8, 16], [72, 8, 16], [73, 9, 16]],
-     [[67, 19, 29], [68, 20, 33], [69, 20, 33], [70, 20, 33], [71, 21, 32], [72, 21, 31], [73, 21, 29], [74, 22, 27]]],
-    [[[66, 0, 9], [67, 0, 9], [68, 0, 9], [69, 0, 10], [70, 0, 9], [71, 0, 9]],
-     [[66, 24, 31], [67, 23, 34], [68, 23, 35], [69, 23, 35], [70, 24, 35]]]
+    [[[45, 4, 8], [46, 4, 8], [47, 4, 8]], [[45, 11, 16], [46, 11, 17], [47, 14, 17]]],
+    [[[45, 5, 8], [46, 6, 9], [47, 6, 9]], [[44, 12, 19], [45, 12, 19], [46, 13, 18], [47, 13, 16]]],
+    [[[45, 5, 9], [46, 6, 9], [47, 8, 9]], [[44, 13, 20], [45, 14, 20], [46, 14, 19], [47, 14, 17]]],
+    [[[44, 1, 4], [45, 0, 5], [46, 0, 5], [47, 0, 5]], [[44, 16, 20], [45, 16, 21], [46, 16, 22]]]
   ];
 
   // 합성 캔버스(소스 픽셀 1:1) 위에 그린다 — ox, oy = 베이스 (0,0) 이 놓인 캔버스 좌표 (= PAD)
@@ -388,12 +380,18 @@
       const cx = HELM_CX[pi];
       HELM_ROWS.forEach(function (r) {
         const y = r[0], hw = r[1], kind = r[2];
-        const x0 = cx - hw, x1 = cx + hw, w = 2 * hw + 1;
+        const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) - 1, w = x1 - x0 + 1;
         if (kind === 'top' || kind === 'brimLine') { S(x0, y, w, 1, ARMOR_OL); return; }
+        if (kind === 'side') {
+          // 머리통 양옆 윤곽을 감싸는 옆면(귀 위쪽까지) — 가운데 얼굴은 열어 둔다
+          S(x0, y, 1, 1, ARMOR_OL); S(x0 + 1, y, 1, 1, '#ffd23f');
+          S(x1, y, 1, 1, ARMOR_OL); S(x1 - 1, y, 1, 1, '#ffd23f');
+          return;
+        }
         if (kind === 'brim') {
           S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
           S(x0 + 1, y, w - 2, 1, '#ffd23f');
-          S(cx - 8, y, 6, 1, '#fff2a8');
+          S(Math.round(cx) - 4, y, 4, 1, '#fff2a8');
           return;
         }
         if (kind === 'brimUnder') {
@@ -404,8 +402,8 @@
         // dome / band
         S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
         S(x0 + 1, y, w - 2, 1, kind === 'band' ? '#e5b832' : '#ffd23f');
-        if (kind === 'dome' && y <= -1) S(x0 + 2, y, Math.max(1, hw - 2), 1, '#ffe066');   // 왼쪽 빛
-        if (y >= -6 && y <= 3) S(cx, y, 1, 1, '#c9961a');                                    // 중앙 능선
+        if (kind === 'dome' && y <= 2) S(x0 + 2, y, Math.max(1, hw - 2), 1, '#ffe066');   // 왼쪽 빛
+        if (y >= 1 && y <= 4) S(Math.round(cx), y, 1, 1, '#c9961a');                        // 중앙 능선
       });
     }
     ctx.restore();
@@ -435,13 +433,13 @@
       return origDrawPlayer(ctx, P, t, !!(weapon || weaponOverride), attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal);
     }
 
-    // 바닥 그림자 (원본 격자 33×72 실루엣에 맞춘 폭 22)
+    // 바닥 그림자 (48px 실루엣에 맞춘 폭 16)
     const shY = P.onGround ? footY : GY;
-    const shW = P.onGround ? 22 : Math.max(10, Math.round(22 - (GY - footY) * 0.24));
+    const shW = P.onGround ? 16 : Math.max(8, Math.round(16 - (GY - footY) * 0.18));
     ctx.fillStyle = 'rgba(0,0,0,0.24)';
     ctx.fillRect(sx - Math.floor(shW / 2), shY, shW, 2);
 
-    // 합성 스프라이트 (원본 true_base 픽셀 1:1 · 발이 footY 에 닿도록, 앵커 x 중심)
+    // 합성 스프라이트 (48px 정픽셀 · 발이 footY 에 닿도록, 앵커 x 중심)
     ctx.save();
     ctx.translate(sx, 0);
     ctx.scale(f, 1);
@@ -458,19 +456,19 @@
     if (wid) drawWeaponAtSocket(ctx, socket, wid, t);
     else lastWeaponTrace = null;
 
-    // 피격 연출 (72px 실루엣 기준)
+    // 피격 연출 (48px 실루엣 기준)
     if (hurtAnim > 0) {
       ctx.fillStyle = 'rgba(255,80,80,0.20)';
-      ctx.fillRect(sx - 13, footY - 68, 27, 66);
-      R(ctx, sx - 18, footY - 50, 2, 2, '#ff8a70'); R(ctx, sx + 16, footY - 38, 2, 2, '#ff8a70');
+      ctx.fillRect(sx - 9, footY - 46, 18, 44);
+      R(ctx, sx - 12, footY - 34, 2, 2, '#ff8a70'); R(ctx, sx + 11, footY - 26, 2, 2, '#ff8a70');
     }
     // 무적 반짝임 (캐릭터는 항상 선명하게 유지)
     if (invulnBlink) {
       const ph = Math.floor(t * 14) % 4;
-      R(ctx, sx - 16 + ph * 2, footY - 66, 2, 2, '#bfe6ff');
-      R(ctx, sx + 13 - ph * 2, footY - 12, 2, 2, '#bfe6ff');
-      R(ctx, sx - 19 + ph, footY - 33, 2, 2, '#fff2a8');
-      R(ctx, sx + 16 - ph, footY - 48, 2, 2, '#fff2a8');
+      R(ctx, sx - 11 + ph * 2, footY - 44, 2, 2, '#bfe6ff');
+      R(ctx, sx + 9 - ph * 2, footY - 8, 2, 2, '#bfe6ff');
+      R(ctx, sx - 13 + ph, footY - 22, 2, 2, '#fff2a8');
+      R(ctx, sx + 11 - ph, footY - 32, 2, 2, '#fff2a8');
     }
   }
 

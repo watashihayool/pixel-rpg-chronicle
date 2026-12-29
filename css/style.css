@@ -1161,6 +1161,7 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 .cz-opt canvas { display: block; }
 .cz-opt.on { border-color: #ffd94a; background: #fff8dc; box-shadow: 0 0 0 0.12em #ffd94a, 0 0 0.4em rgba(255,217,74,0.55); }
 .cz-opt-eyes canvas { width: 5.6em; height: 2.8em; }
+.cz-opt-brows canvas { width: 5.6em; height: 1.6em; }
 .cz-opt-nose canvas { width: 3.6em; height: 2.16em; }
 .cz-opt-mouth canvas { width: 4.0em; height: 2.16em; }
 .cz-opt-hair canvas { width: 5.3em; height: 5.3em; }
@@ -1187,6 +1188,7 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
   #cz-preview { width: 9.6em; height: 11.1em; }
   .cz-right { max-width: 100%; width: 100%; }
   .cz-opt-eyes canvas { width: 4.1em; height: 2.05em; }
+  .cz-opt-brows canvas { width: 4.1em; height: 1.17em; }
   .cz-opt-nose canvas { width: 2.9em; height: 1.74em; }
   .cz-opt-mouth canvas { width: 3.2em; height: 1.74em; }
   .cz-opt-hair canvas { width: 3.25em; height: 3.25em; }

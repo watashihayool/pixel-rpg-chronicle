@@ -1,377 +1,89 @@
-/* 자동 생성: tools/build_assets_r14.py — 모험의 숲 RPG 0.3v 에셋 메타데이터 */
+/* 자동 생성: tools/rebuild_player_r14g.py — 모험의 숲 RPG 0.3v 에셋 메타데이터 (48px 정픽셀) */
 (function (global) {
   global.SL = global.SL || {};
   global.SL.R14 = {
  "VERSION": "0.3v",
  "assetsBase": "assets/",
  "look": {
-  "eyes": [
-   {
-    "src": "assets/sprites/player/eyes_1.png",
-    "w": 20,
-    "h": 9,
-    "dx": -10.15,
-    "dy": -17.59
-   },
-   {
-    "src": "assets/sprites/player/eyes_2.png",
-    "w": 20,
-    "h": 8,
-    "dx": -10.15,
-    "dy": -17.32
-   },
-   {
-    "src": "assets/sprites/player/eyes_3.png",
-    "w": 20,
-    "h": 8,
-    "dx": -10.15,
-    "dy": -17.04
-   },
-   {
-    "src": "assets/sprites/player/eyes_4.png",
-    "w": 20,
-    "h": 10,
-    "dx": -10.15,
-    "dy": -17.86
-   },
-   {
-    "src": "assets/sprites/player/eyes_5.png",
-    "w": 20,
-    "h": 9,
-    "dx": -10.15,
-    "dy": -17.86
-   },
-   {
-    "src": "assets/sprites/player/eyes_6.png",
-    "w": 20,
-    "h": 8,
-    "dx": -10.15,
-    "dy": -17.04
-   },
-   {
-    "src": "assets/sprites/player/eyes_7.png",
-    "w": 20,
-    "h": 8,
-    "dx": -10.15,
-    "dy": -15.96
-   },
-   {
-    "src": "assets/sprites/player/eyes_8.png",
-    "w": 20,
-    "h": 8,
-    "dx": -10.15,
-    "dy": -15.96
-   }
-  ],
-  "nose": [
-   {
-    "src": "assets/sprites/player/nose_1.png",
-    "w": 4,
-    "h": 2,
-    "dx": -2.3,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_2.png",
-    "w": 5,
-    "h": 2,
-    "dx": -2.3,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_3.png",
-    "w": 4,
-    "h": 2,
-    "dx": -2.3,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_4.png",
-    "w": 5,
-    "h": 2,
-    "dx": -2.3,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_5.png",
-    "w": 5,
-    "h": 3,
-    "dx": -3.38,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_6.png",
-    "w": 7,
-    "h": 3,
-    "dx": -3.38,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_7.png",
-    "w": 5,
-    "h": 3,
-    "dx": -3.92,
-    "dy": -9.47
-   },
-   {
-    "src": "assets/sprites/player/nose_8.png",
-    "w": 7,
-    "h": 2,
-    "dx": -3.65,
-    "dy": -9.47
-   }
-  ],
-  "mouth": [
-   {
-    "src": "assets/sprites/player/mouth_1.png",
-    "w": 9,
-    "h": 2,
-    "dx": -3.75,
-    "dy": -7.77
-   },
-   {
-    "src": "assets/sprites/player/mouth_2.png",
-    "w": 10,
-    "h": 3,
-    "dx": -4.56,
-    "dy": -8.04
-   },
-   {
-    "src": "assets/sprites/player/mouth_3.png",
-    "w": 11,
-    "h": 5,
-    "dx": -5.09,
-    "dy": -9.11
-   },
-   {
-    "src": "assets/sprites/player/mouth_4.png",
-    "w": 10,
-    "h": 3,
-    "dx": -3.75,
-    "dy": -9.11
-   },
-   {
-    "src": "assets/sprites/player/mouth_5.png",
-    "w": 9,
-    "h": 3,
-    "dx": -4.29,
-    "dy": -8.04
-   },
-   {
-    "src": "assets/sprites/player/mouth_6.png",
-    "w": 8,
-    "h": 6,
-    "dx": -3.75,
-    "dy": -9.11
-   },
-   {
-    "src": "assets/sprites/player/mouth_7.png",
-    "w": 9,
-    "h": 3,
-    "dx": -4.56,
-    "dy": -8.04
-   },
-   {
-    "src": "assets/sprites/player/mouth_8.png",
-    "w": 12,
-    "h": 4,
-    "dx": -5.89,
-    "dy": -8.57
-   }
-  ],
-  "hair": [
-   {
-    "src": "assets/sprites/player/hair_1.png",
-    "w": 41,
-    "h": 28,
-    "dx": -20.89,
-    "dy": -43.41
-   },
-   {
-    "src": "assets/sprites/player/hair_2.png",
-    "w": 56,
-    "h": 47,
-    "dx": -29.31,
-    "dy": -52.63
-   },
-   {
-    "src": "assets/sprites/player/hair_3.png",
-    "w": 60,
-    "h": 64,
-    "dx": -30.46,
-    "dy": -50.61
-   },
-   {
-    "src": "assets/sprites/player/hair_4.png",
-    "w": 44,
-    "h": 28,
-    "dx": -22.93,
-    "dy": -43.0
-   },
-   {
-    "src": "assets/sprites/player/hair_5.png",
-    "w": 47,
-    "h": 38,
-    "dx": -23.47,
-    "dy": -44.04
-   },
-   {
-    "src": "assets/sprites/player/hair_6.png",
-    "w": 49,
-    "h": 45,
-    "dx": -27.17,
-    "dy": -45.35
-   },
-   {
-    "src": "assets/sprites/player/hair_7.png",
-    "w": 57,
-    "h": 57,
-    "dx": -28.25,
-    "dy": -44.69
-   },
-   {
-    "src": "assets/sprites/player/hair_8.png",
-    "w": 52,
-    "h": 29,
-    "dx": -25.97,
-    "dy": -44.04
-   },
-   {
-    "src": "assets/sprites/player/hair_9.png",
-    "w": 53,
-    "h": 47,
-    "dx": -26.74,
-    "dy": -44.07
-   },
-   {
-    "src": "assets/sprites/player/hair_10.png",
-    "w": 50,
-    "h": 50,
-    "dx": -30.12,
-    "dy": -46.53
-   },
-   {
-    "src": "assets/sprites/player/hair_11.png",
-    "w": 40,
-    "h": 35,
-    "dx": -19.81,
-    "dy": -50.59
-   },
-   {
-    "src": "assets/sprites/player/hair_12.png",
-    "w": 79,
-    "h": 53,
-    "dx": -39.47,
-    "dy": -44.98
-   },
-   {
-    "src": "assets/sprites/player/hair_13.png",
-    "w": 59,
-    "h": 57,
-    "dx": -29.09,
-    "dy": -44.69
-   },
-   {
-    "src": "assets/sprites/player/hair_14.png",
-    "w": 56,
-    "h": 62,
-    "dx": -27.98,
-    "dy": -48.69
-   },
-   {
-    "src": "assets/sprites/player/hair_15.png",
-    "w": 63,
-    "h": 64,
-    "dx": -31.17,
-    "dy": -50.05
-   },
-   {
-    "src": "assets/sprites/player/hair_16.png",
-    "w": 53,
-    "h": 53,
-    "dx": -28.87,
-    "dy": -50.27
-   }
-  ],
   "poses": [
    {
     "src": "assets/sprites/player/base_0.png",
-    "w": 33,
-    "h": 72,
-    "ax": 15.74,
-    "ay": 72.0,
+    "w": 21,
+    "h": 48,
+    "ax": 9.87,
+    "ay": 48.0,
     "face": [
-     16.5,
-     36.0
+     10.5,
+     24.0
     ],
     "faceBox": [
      1,
      1,
-     32,
-     31
+     19,
+     24
     ],
-    "earW": 31.0,
-    "ovalW": 28.0
+    "earW": 21.0,
+    "ovalW": 21.0
    },
    {
     "src": "assets/sprites/player/base_1.png",
-    "w": 39,
-    "h": 75,
-    "ax": 18.7,
-    "ay": 75.0,
+    "w": 24,
+    "h": 48,
+    "ax": 12.16,
+    "ay": 48.0,
     "face": [
-     19.0,
-     36.0
+     11.5,
+     24.0
+    ],
+    "faceBox": [
+     2,
+     1,
+     20,
+     24
+    ],
+    "earW": 21.0,
+    "ovalW": 21.0
+   },
+   {
+    "src": "assets/sprites/player/base_2.png",
+    "w": 26,
+    "h": 48,
+    "ax": 12.73,
+    "ay": 48.0,
+    "face": [
+     12.5,
+     24.0
     ],
     "faceBox": [
      3,
      1,
-     35,
-     32
+     22,
+     24
     ],
-    "earW": 32.0,
-    "ovalW": 29.0
+    "earW": 22.0,
+    "ovalW": 22.0
    },
    {
-    "src": "assets/sprites/player/base_2.png",
-    "w": 41,
-    "h": 75,
-    "ax": 19.52,
-    "ay": 75.0,
+    "src": "assets/sprites/player/base_3.png",
+    "w": 32,
+    "h": 48,
+    "ax": 9.67,
+    "ay": 48.0,
     "face": [
-     20.0,
-     36.0
+     13.5,
+     24.0
     ],
     "faceBox": [
      4,
      1,
-     36,
-     32
+     30,
+     24
     ],
-    "earW": 32.0,
-    "ovalW": 29.0
-   },
-   {
-    "src": "assets/sprites/player/base_3.png",
-    "w": 49,
-    "h": 72,
-    "ax": 15.85,
-    "ay": 72.0,
-    "face": [
-     21.0,
-     36.0
-    ],
-    "faceBox": [
-     5,
-     1,
-     37,
-     32
-    ],
-    "earW": 32.0,
-    "ovalW": 29.0
+    "earW": 22.0,
+    "ovalW": 22.0
    }
   ],
-  "faceW": 31.666666666666668,
+  "faceW": 21.33,
   "colors": {
    "eye": [
     "#101010",
@@ -464,26 +176,352 @@
     "#abdac6"
    ]
   },
-  "counts": {
-   "eyes": 8,
-   "nose": 8,
-   "mouth": 8,
-   "hair": 16,
-   "eyeColor": 8,
-   "browColor": 8,
-   "lipColor": 8,
-   "hairColor": 8
-  },
-  "defaults": {
-   "eyes": 1,
-   "nose": 1,
-   "mouth": 2,
-   "hair": 1,
-   "eyeColor": 2,
-   "browColor": 2,
-   "lipColor": 1,
-   "hairColor": 3
-  },
+  "eyes": [
+   {
+    "src": "assets/sprites/player/eyes_1.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_2.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_3.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_4.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_5.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_6.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_7.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   },
+   {
+    "src": "assets/sprites/player/eyes_8.png",
+    "w": 13,
+    "h": 5,
+    "dx": -6.5,
+    "dy": -13.0
+   }
+  ],
+  "brows": [
+   {
+    "src": "assets/sprites/player/brows_1.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_2.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_3.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_4.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_5.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_6.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_7.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   },
+   {
+    "src": "assets/sprites/player/brows_8.png",
+    "w": 13,
+    "h": 2,
+    "dx": -6.5,
+    "dy": -16.0
+   }
+  ],
+  "nose": [
+   {
+    "src": "assets/sprites/player/nose_1.png",
+    "w": 1,
+    "h": 1,
+    "dx": -0.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_2.png",
+    "w": 3,
+    "h": 2,
+    "dx": -1.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_3.png",
+    "w": 1,
+    "h": 2,
+    "dx": -0.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_4.png",
+    "w": 3,
+    "h": 1,
+    "dx": -1.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_5.png",
+    "w": 2,
+    "h": 2,
+    "dx": -1.0,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_6.png",
+    "w": 3,
+    "h": 2,
+    "dx": -1.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_7.png",
+    "w": 3,
+    "h": 2,
+    "dx": -1.5,
+    "dy": -8.0
+   },
+   {
+    "src": "assets/sprites/player/nose_8.png",
+    "w": 4,
+    "h": 1,
+    "dx": -2.0,
+    "dy": -8.0
+   }
+  ],
+  "mouth": [
+   {
+    "src": "assets/sprites/player/mouth_1.png",
+    "w": 5,
+    "h": 1,
+    "dx": -2.5,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_2.png",
+    "w": 5,
+    "h": 2,
+    "dx": -2.5,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_3.png",
+    "w": 4,
+    "h": 2,
+    "dx": -2.0,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_4.png",
+    "w": 4,
+    "h": 1,
+    "dx": -2.0,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_5.png",
+    "w": 5,
+    "h": 2,
+    "dx": -2.5,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_6.png",
+    "w": 5,
+    "h": 2,
+    "dx": -2.5,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_7.png",
+    "w": 5,
+    "h": 2,
+    "dx": -2.5,
+    "dy": -6.0
+   },
+   {
+    "src": "assets/sprites/player/mouth_8.png",
+    "w": 5,
+    "h": 2,
+    "dx": -2.5,
+    "dy": -6.0
+   }
+  ],
+  "hair": [
+   {
+    "src": "assets/sprites/player/hair_1.png",
+    "w": 27,
+    "h": 22,
+    "dx": -13.38,
+    "dy": -27.81
+   },
+   {
+    "src": "assets/sprites/player/hair_2.png",
+    "w": 36,
+    "h": 28,
+    "dx": -18.78,
+    "dy": -33.72
+   },
+   {
+    "src": "assets/sprites/player/hair_3.png",
+    "w": 39,
+    "h": 40,
+    "dx": -19.51,
+    "dy": -32.43
+   },
+   {
+    "src": "assets/sprites/player/hair_4.png",
+    "w": 28,
+    "h": 23,
+    "dx": -14.69,
+    "dy": -27.55
+   },
+   {
+    "src": "assets/sprites/player/hair_5.png",
+    "w": 30,
+    "h": 22,
+    "dx": -15.04,
+    "dy": -28.22
+   },
+   {
+    "src": "assets/sprites/player/hair_6.png",
+    "w": 32,
+    "h": 29,
+    "dx": -17.41,
+    "dy": -29.06
+   },
+   {
+    "src": "assets/sprites/player/hair_7.png",
+    "w": 36,
+    "h": 33,
+    "dx": -18.1,
+    "dy": -28.63
+   },
+   {
+    "src": "assets/sprites/player/hair_8.png",
+    "w": 33,
+    "h": 22,
+    "dx": -16.64,
+    "dy": -28.22
+   },
+   {
+    "src": "assets/sprites/player/hair_9.png",
+    "w": 34,
+    "h": 30,
+    "dx": -17.13,
+    "dy": -28.24
+   },
+   {
+    "src": "assets/sprites/player/hair_10.png",
+    "w": 31,
+    "h": 32,
+    "dx": -19.03,
+    "dy": -29.81
+   },
+   {
+    "src": "assets/sprites/player/hair_11.png",
+    "w": 26,
+    "h": 27,
+    "dx": -13.5,
+    "dy": -32.41
+   },
+   {
+    "src": "assets/sprites/player/hair_12.png",
+    "w": 51,
+    "h": 34,
+    "dx": -25.29,
+    "dy": -28.82
+   },
+   {
+    "src": "assets/sprites/player/hair_13.png",
+    "w": 38,
+    "h": 37,
+    "dx": -18.64,
+    "dy": -28.63
+   },
+   {
+    "src": "assets/sprites/player/hair_14.png",
+    "w": 36,
+    "h": 40,
+    "dx": -17.93,
+    "dy": -31.19
+   },
+   {
+    "src": "assets/sprites/player/hair_15.png",
+    "w": 40,
+    "h": 41,
+    "dx": -19.97,
+    "dy": -32.07
+   },
+   {
+    "src": "assets/sprites/player/hair_16.png",
+    "w": 34,
+    "h": 25,
+    "dx": -18.5,
+    "dy": -32.21
+   }
+  ],
   "markers": {
    "brow": [
     255,
@@ -527,6 +565,28 @@
      0
     ]
    ]
+  },
+  "counts": {
+   "eyes": 8,
+   "brows": 8,
+   "nose": 8,
+   "mouth": 8,
+   "hair": 16,
+   "eyeColor": 8,
+   "browColor": 8,
+   "lipColor": 8,
+   "hairColor": 8
+  },
+  "defaults": {
+   "eyes": 1,
+   "brows": 1,
+   "nose": 1,
+   "mouth": 2,
+   "hair": 1,
+   "eyeColor": 2,
+   "browColor": 2,
+   "lipColor": 1,
+   "hairColor": 3
   }
  },
  "npcs": {

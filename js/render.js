@@ -63,10 +63,10 @@
     const x = fx.x - camX, y = fx.y;
     if (fx.type === 'slash') {
       const pr = Math.max(0, Math.min(1, fx.t / fx.life));
-      const cx = x + fx.dir * 6, cy = y - 20;
+      const cx = x + fx.dir * 5, cy = y - 13;
       ctx.globalAlpha = Math.max(0, 1 - pr * pr * pr);
       const aStart = -1.45 + pr * 1.15, aEnd = 1.0;
-      const rad = 29 + Math.sin(pr * Math.PI) * 5;
+      const rad = 22 + Math.sin(pr * Math.PI) * 4;
       for (let k = 0; k < 3; k++) {
         const rr = rad - k * 3;
         for (let i = 0; i <= 18; i++) {
@@ -93,19 +93,19 @@
         for (let i = 0; i < 8; i++) {
           const a = Math.PI * 2 * i / 8 + q * 1.4;
           const r = 22 * (1 - q) + 5;
-          const px = x + Math.cos(a) * r, py = y - 20 + Math.sin(a) * r * 0.8;
+          const px = x + Math.cos(a) * r, py = y - 13 + Math.sin(a) * r * 0.8;
           R2(ctx, px - 1, py - 1, 2 + (i % 2), 2, i % 2 ? '#ffe066' : '#fff2a8');
         }
-        R2(ctx, x + dir * 8 - 2, y - 44, 4, 4, '#fff2a8');
+        R2(ctx, x + dir * 6 - 2, y - 30, 4, 4, '#fff2a8');
         ctx.globalAlpha = 1;
       } else if (pr < 0.72) {
         const q = (pr - 0.3) / 0.42;
         // 큰 황금 초승달 참격
-        const cx = x + dir * 6, cy = y - 20;
+        const cx = x + dir * 5, cy = y - 13;
         const a0 = -1.45 + q * 0.9, a1 = 0.95;
         ctx.globalAlpha = 1 - q * 0.35;
         for (let pass = 0; pass < 2; pass++) {
-          const rad = (pass === 0 ? 34 : 26) + q * 12;
+          const rad = (pass === 0 ? 25 : 19) + q * 9;
           for (let i = 0; i <= 20; i++) {
             const a = a0 + (a1 - a0) * (i / 20);
             const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad;
@@ -118,7 +118,7 @@
         // 전방 충격파 (방향성 지면 파동)
         const wx = x + dir * (10 + q * fx.range * 0.86);
         for (let i = 0; i < 5; i++) {
-          const bh = 46 - i * 7;
+          const bh = 34 - i * 5;
           R2(ctx, wx - dir * i * 4 - 1, y - bh, 3, bh, i === 0 ? '#ffffff' : i === 1 ? '#ffe066' : 'rgba(255,180,70,' + (0.75 - i * 0.14).toFixed(2) + ')');
         }
         R2(ctx, wx - dir * 14 - 4, y - 3, 22, 3, 'rgba(255,224,102,0.8)');
@@ -127,7 +127,7 @@
         for (let i = 0; i < 6; i++) {
           const ang = -1.1 + i * 0.42;
           const r = 18 + q * 22 + (i % 2) * 6;
-          R2(ctx, x + dir * (8 + Math.cos(ang) * r), y - 20 + Math.sin(ang) * r * 0.8, 2, 2, i % 2 ? '#fff2a8' : '#ffb04a');
+          R2(ctx, x + dir * (8 + Math.cos(ang) * r), y - 14 + Math.sin(ang) * r * 0.8, 2, 2, i % 2 ? '#fff2a8' : '#ffb04a');
         }
         ctx.globalAlpha = 1;
       } else {
@@ -226,8 +226,8 @@
     textOut(mmss(left), cx, by + 48, 19, pulse ? '#ffcf6a' : '#ffffff', 'center', true);
   }
 
-  /* ---------- 플레이어 원형 보호막 버블 (라운드 14e · 14f: 33×72 원본 격자 기준) ---------- */
-  const SHIELD_BUBBLE = { cyOff: -36, rBase: 43 };   // 스프라이트 y -72(머리 끝) ~ 0(발 끝) 정중앙 · 반지름 43~44
+  /* ---------- 플레이어 원형 보호막 버블 (라운드 14g: 48px 정픽셀 기준) ---------- */
+  const SHIELD_BUBBLE = { cyOff: -26, rBase: 32 };   // 스프라이트 y -52(머리카락 끝) ~ 0(발 끝) 정중앙 · 반지름 32~33
   function shieldBubbleGeom(P, t, camX) {
     const c = (camX != null) ? camX : Math.round(global.SL.Engine.rt.cam.x);
     const pulse = 0.5 + 0.5 * Math.sin(t * 6);
@@ -417,9 +417,9 @@
     } else {
       Art.drawPlayer(g, P, t, E.equippedWeapon(), P.attackAnim, P.skillAnim, P.hurtAnim, blink, camX, null, armorVis);
     }
-    // 2026-12-29 라운드 14f: 화면 이탈 · 복귀 무적 보호막 — 머리부터 발끝까지 감싸는 원형 버블(정원)
-    //  · 중심 = 스프라이트 몸통 정중앙 (머리 끝 -72 ~ 발 끝 0 → y = footY - 36)
-    //  · 반지름 = 캐릭터 전체 높이 반(36) + 여유(7~8) = 43~44
+    // 2026-12-29 라운드 14g: 화면 이탈 · 복귀 무적 보호막 — 머리부터 발끝까지 감싸는 원형 버블(정원)
+    //  · 중심 = 스프라이트 몸통 정중앙 (머리카락 끝 -52 ~ 발 끝 0 → y = footY - 26)
+    //  · 반지름 = 캐릭터 전체 높이 반(26) + 여유(6~7) = 32~33
     if (!death && E.shieldActive && E.shieldActive()) {
       const bubble = shieldBubbleGeom(P, t, camX);
       const psx = bubble.cx, bodyCy = bubble.cy, R_SHIELD = bubble.r;
@@ -523,22 +523,22 @@
         else textOut('다음 지역 (준비 중)', gx, 66, 7, '#c8b8ff', 'center', true);
       }
     }
-    // 다른 플레이어 이름표 + 말풍선 (14f: 72px 원본 격자 머리 위)
+    // 다른 플레이어 이름표 + 말풍선 (14g: 48px 정픽셀 머리 위)
     remoteHere.forEach(function (pl) {
       const x = pl.x - camX;
       if (x < -60 || x > V.W + 60) return;
-      textOut(pl.name || '모험가', x, GY - 80.5, 6.2, '#d8f0ff', 'center', true);
-      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 86);
+      textOut(pl.name || '모험가', x, GY - 60.5, 6.2, '#d8f0ff', 'center', true);
+      if (pl.bubble && Date.now() < pl.bubbleUntil) drawBubble(pl.bubble, x, GY - 66);
     });
     // 내 캐릭터 머리 위 이름표 (칭호 포함 — [모험가] 전하율)
     const myName = E.displayName ? E.displayName() : E.playerName();
     const mySX = P.x - camX;
-    textOut(myName, mySX, P.y - 80.5, 6.4, '#fff6d8', 'center', true);
-    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 86);
+    textOut(myName, mySX, P.y - 60.5, 6.4, '#fff6d8', 'center', true);
+    if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 66);
     // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
     if (rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
-      const px = P.x - camX, py = P.y - 92;
+      const px = P.x - camX, py = P.y - 72;
       const pulse = Math.floor(t * 4) % 2 === 0;
       tg.globalAlpha = 1;
       tg.font = font(5.6, true); tg.textAlign = 'center'; tg.textBaseline = 'middle';

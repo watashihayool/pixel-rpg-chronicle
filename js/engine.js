@@ -28,9 +28,9 @@
   function playerName() { return profile.name || '게스트'; }
 
   /* ---------- 2026-12-29 라운드 14 (0.3v): 캐릭터 외형(커마) — 게스트/구글 계정별 localStorage + 세이브 저장 ---------- */
-  const LOOK_COUNTS = { eyes: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 };
-  const LOOK_DEFAULT = { eyes: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
-  const LOOK_KEYS = ['eyes', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
+  const LOOK_COUNTS = { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 };
+  const LOOK_DEFAULT = { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
+  const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
   let look = Object.assign({}, LOOK_DEFAULT);
   function sanitizeLook(l) {
     const o = {};

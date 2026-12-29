@@ -565,19 +565,19 @@
   }
 
   /* ============================================================
-   * 캐릭터 외형 설정 (라운드 14 · 0.3v)
-   *  · 눈 8 · 코 8 · 입 8 · 머리카락 16 · 눈알/눈썹/입술/머리색 각 8색
+   * 캐릭터 외형 설정 (라운드 14 · 0.3v · 14g 48px 정픽셀)
+   *  · 눈 8 · 눈썹 8 · 코 8 · 입 8 · 머리카락 16 · 눈알/눈썹/입술/머리색 각 8색
    *  · 첫 캐릭터 생성(새 모험 시작) · 타이틀 [외형 변경] · 상태 창 [🎨 외형 변경]
    * ============================================================ */
   let czOpen = false, czMode = 'title', czDraft = null, czRaf = 0, czT0 = 0;
-  const CZ_KINDS = ['eyes', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
-  const CZ_LABEL = { eyes: '눈', nose: '코', mouth: '입', hair: '머리카락', eyeColor: '눈동자 색', browColor: '눈썹 색', lipColor: '입술 색', hairColor: '머리 색' };
-  const CZ_THUMB = { eyes: [56, 28], nose: [40, 24], mouth: [44, 24], hair: [52, 52], eyeColor: [26, 26], browColor: [26, 26], lipColor: [26, 26], hairColor: [26, 26] };
+  const CZ_KINDS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
+  const CZ_LABEL = { eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리카락', eyeColor: '눈동자 색', browColor: '눈썹 색', lipColor: '입술 색', hairColor: '머리 색' };
+  const CZ_THUMB = { eyes: [56, 28], brows: [56, 16], nose: [40, 24], mouth: [44, 24], hair: [52, 52], eyeColor: [26, 26], browColor: [26, 26], lipColor: [26, 26], hairColor: [26, 26] };
   const czThumbCanvases = {};   // kind -> [canvas...]
-  function czLookDefaults() { return (global.SL.R14 && global.SL.R14.look.defaults) || { eyes: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }; }
+  function czLookDefaults() { return (global.SL.R14 && global.SL.R14.look.defaults) || { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }; }
   function czCount(kind) {
     if (kind === 'hair') return 16;
-    if (kind === 'eyes' || kind === 'nose' || kind === 'mouth' || kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') return 8;
+    if (kind === 'eyes' || kind === 'brows' || kind === 'nose' || kind === 'mouth' || kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') return 8;
     return (Engine.LOOK_COUNTS && Engine.LOOK_COUNTS[kind]) || 8;
   }
   function initCustomize() {
@@ -590,7 +590,7 @@
   }
   function randomLook() {
     const rnd = function (n) { return 1 + Math.floor(Math.random() * n); };
-    return { eyes: rnd(8), nose: rnd(8), mouth: rnd(8), hair: rnd(16), eyeColor: rnd(8), browColor: rnd(8), lipColor: rnd(8), hairColor: rnd(8) };
+    return { eyes: rnd(8), brows: rnd(8), nose: rnd(8), mouth: rnd(8), hair: rnd(16), eyeColor: rnd(8), browColor: rnd(8), lipColor: rnd(8), hairColor: rnd(8) };
   }
   function buildCzOptions() {
     CZ_KINDS.forEach(function (kind) {
@@ -639,7 +639,7 @@
   }
   function drawCzThumbs() {
     const Art = global.SL.Art; if (!Art || !Art.getPartCanvas) return;
-    ['eyes', 'nose', 'mouth', 'hair'].forEach(function (kind) {
+    ['brows', 'eyes', 'nose', 'mouth', 'hair'].forEach(function (kind) {
       const list = czThumbCanvases[kind] || [];
       list.forEach(function (c, i) {
         const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -696,7 +696,7 @@
       x.fillText('불러오는 중…', W / 2, H / 2);
       return;
     }
-    const S = 3;   // 14f: 33×72 원본 격자 컴포지트(여백 32 포함)를 3배 픽셀 — 발이 잔디 라인에 닿게
+    const S = 4;   // 14g: 48px 정픽셀 컴포지트(여백 18 포함 57×66) → 228×264 칸에 정확히 4배 픽셀
     const pad = comp.pad || 18;
     const bob = Math.floor((performance.now() - czT0) / 480) % 2 === 0 ? 0 : 1;
     x.fillStyle = 'rgba(0,0,0,0.22)';
