@@ -29,7 +29,9 @@
 
   /* ---------- 2026-12-29 라운드 14 (0.3v): 캐릭터 외형(커마) — 게스트/구글 계정별 localStorage + 세이브 저장 ---------- */
   const LOOK_COUNTS = { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 };
-  const LOOK_DEFAULT = { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
+  // 14h: 기본 외형 = 민머리(hair 0) · 점 눈(eyes 1) — 기존 저장값 hair 1..16 은 그대로 유효
+  const LOOK_MIN = { hair: 0 };
+  const LOOK_DEFAULT = { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
   const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
   let look = Object.assign({}, LOOK_DEFAULT);
   function sanitizeLook(l) {
@@ -37,7 +39,7 @@
     LOOK_KEYS.forEach(function (k) {
       let v = parseInt(l && l[k], 10);
       if (!isFinite(v)) v = LOOK_DEFAULT[k];
-      o[k] = Math.max(1, Math.min(LOOK_COUNTS[k], v | 0));
+      o[k] = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(LOOK_COUNTS[k], v | 0));
     });
     return o;
   }
@@ -2704,7 +2706,7 @@
     getState: function () { return state; },
     setProfile: setProfile, playerName: playerName, getProfile: function () { return Object.assign({}, profile); },
     getLook: getLook, setLook: setLook, sanitizeLook: sanitizeLook, loadLookForProfile: loadLookForProfile,
-    LOOK_COUNTS: LOOK_COUNTS, LOOK_DEFAULT: LOOK_DEFAULT,
+    LOOK_COUNTS: LOOK_COUNTS, LOOK_DEFAULT: LOOK_DEFAULT, LOOK_MIN: LOOK_MIN,
     displayName: displayName, titleOf: titleOf, titlePrefix: titlePrefix,
     newGame: newGame, loadGame: loadGame, save: save, hasSave: hasSave, resetSave: resetSave,
     enterMap: enterMap,

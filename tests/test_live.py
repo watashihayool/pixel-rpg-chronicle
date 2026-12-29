@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14g 「모험의 숲 RPG 0.3v」 (?v=20261229g)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14h 「모험의 숲 RPG 0.3v」 (?v=20261229h)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229g'
+VER = '?v=20261229h'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     check('타이틀 로그인/게스트 UI · [외형 변경] 버튼', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.is_visible('#btn-customize'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229g · CSS+JS 12개 전부 · 옛 f/e/d/c/b/a 0개)', html.count(VER) == 12 and '?v=20261229f' not in html and '?v=20261229e' not in html and '?v=20261229d' not in html and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229h · CSS+JS 12개 전부 · 옛 g/f/e/d 0개)', html.count(VER) == 12 and '?v=20261229g' not in html and '?v=20261229f' not in html and '?v=20261229e' not in html and '?v=20261229d' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
     check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
@@ -46,12 +46,15 @@ with sync_playwright() as p:
     page.click('#btn-new'); page.wait_for_timeout(800)
     if page.is_visible('#confirm-new-yes'):
         page.click('#confirm-new-yes'); page.wait_for_timeout(500)
-    cz_ok = page.is_visible('#customize-screen') and page.locator('#cz-eyes .cz-opt').count() == 8 and page.locator('#cz-brows .cz-opt').count() == 8 and page.locator('#cz-nose .cz-opt').count() == 8 and page.locator('#cz-mouth .cz-opt').count() == 8 and page.locator('#cz-hair .cz-opt').count() == 16 and all(page.locator(f'#cz-{k} .cz-opt').count() == 8 for k in ['eyeColor', 'browColor', 'lipColor', 'hairColor'])
+    cz_ok = page.is_visible('#customize-screen') and page.locator('#cz-eyes .cz-opt').count() == 8 and page.locator('#cz-brows .cz-opt').count() == 8 and page.locator('#cz-nose .cz-opt').count() == 8 and page.locator('#cz-mouth .cz-opt').count() == 8 and page.locator('#cz-hair .cz-opt').count() == 17 and all(page.locator(f'#cz-{k} .cz-opt').count() == 8 for k in ['eyeColor', 'browColor', 'lipColor', 'hairColor'])
+    draft0 = json.loads(ev("JSON.stringify(__SLIME__.UI.getCzDraft())"))
+    first_hair = ev("document.querySelector('#cz-hair .cz-opt').getAttribute('aria-label')")
+    check('라이브 기본 외형(14h) = 민머리(hair 0) + 점 눈(eyes 1) · 외형 설정 머리 17종(첫 칸 민머리)', draft0['hair'] == 0 and draft0['eyes'] == 1 and first_hair == '민머리', (draft0, first_hair))
     page.click('#cz-eyes .cz-opt[data-value="4"]'); page.click('#cz-hair .cz-opt[data-value="5"]'); page.click('#cz-hairColor .cz-opt[data-value="6"]'); page.click('#cz-eyeColor .cz-opt[data-value="3"]'); page.wait_for_timeout(150)
     page.screenshot(path=f'{SHOTS}/live_01b_customize.png')
     look_sel = json.loads(ev("JSON.stringify(__SLIME__.UI.getCzDraft())"))
     page.click('#cz-save'); page.wait_for_timeout(600)
-    check('새 모험 시작 → 외형 설정 화면(눈8·눈썹8·코8·입8·머리16·색8×4) → 저장 후 게임 시작 · 커마 저장',
+    check('새 모험 시작 → 외형 설정 화면(눈8·눈썹8·코8·입8·머리17(민머리+16)·색8×4) → 저장 후 게임 시작 · 커마 저장',
           cz_ok and ev("__SLIME__.UI.screen()") == 'game' and st()['look'] == look_sel and json.loads(ev("localStorage.getItem('slime_rpg_look_guest')")) == look_sel, (cz_ok, look_sel))
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue()"); page.wait_for_timeout(100)
     s = st()

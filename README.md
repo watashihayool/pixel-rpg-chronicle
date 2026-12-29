@@ -419,3 +419,15 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 7. **캐시 쿼리**: `?v=20261229f` → `?v=20261229g` (`index.html` 12곳). 0.3v 표기 · `equipHidden` · `handSocket` · 스누즈 · 강화창 등급순 · 초상화 반전 · 정원형 보호막 규칙 유지.
 
 - **검증**: `tests/test_round14g_20261229.py` 44/44 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14g_face_clean_zoom.png` · `r14g_face_variants_sheet.png` · `r14g_helmet_fit_zoom.png` · `r14g_customize_modal.png` + NPC 8배 나란히 비교 `r14g_npc_size_compare.png` (bron·alderic·sylvia·snooze·guard 옆에 플레이어 4포즈·안전모·4종 착용).
+
+## 2026-12-29 라운드 14h — NPC 동일 민머리·점 눈 플레이어 교체 · 작은 점 눈 얼굴 파츠 · 밀착 안전모 (`?v=20261229h`)
+
+1. **플레이어 베이스 교체 (확정 시안)**: 사용자가 `"맞아맞아"`(`#33651`)로 확정한 `art_concepts/player_from_npc_bald_doteye.png` / `human_base_npc_matched.png`(둥근 민머리 · 흰 민소매 메리아스 · 파랑/흰 세로줄무늬 반바지) 실루엣을 48px 정픽셀 4포즈로 제작 — `base_0~3.png` = 20×48 · 25×48 · 27×48 · 32×48. 9색 정제 팔레트(1px 갈색 외곽선 `#3f2b29` · 복숭아 피부 3톤 · 흰 셔츠 2톤 · 파랑 3톤), 바이너리 알파, 내부 구멍 0, 실루엣 경계 100% 외곽선. `tools/rebuild_player_r14h.py`(포즈별 픽셀 맵 + `outline_boundary` + 보호구 좌표 자동 산출).
+2. **걷기 3번(`base_2`) 반대 발 앞 교차**: 시안 2·3번 포즈가 같은 발 앞이던 것을 `base_2`(walk2)만 뒤집어, 머리 방향(우측)은 그대로 두고 **왼쪽 골반에서 나온 다리가 오른쪽 앞으로 교차**(디딘 발) · 오른쪽 골반 다리는 왼쪽 뒤로(들린 발) 가도록 제작. `base_1`은 다리 2개가 분리된 일반 보행, `base_2`는 row 42~43 다리가 교차해 한 덩어리.
+3. **작고 단정한 점 눈 얼굴 파츠 8×4**: 기본 눈 `eyes_1` = `1×2` 점 두 개(9×2 · 눈동자 마커 4px) — 시안의 NP 동일 점 눈. 나머지 `eyes_2~8`도 높이 2~3px 이내(웃는 눈 `^ ^` · 졸린 반눈 · 윙크 · 살짝 큰 동그란 눈 2×2 · 날카로운 눈 · 반짝 점 눈 · 감은 눈). `brows_1~8`(9×1~2 · 1px 눈썹) · `nose_1~8`(≤3×2) · `mouth_1~8`(≤5×2) 전부 바이너리 알파 · 마커 분리 유지. 얼굴 파츠 중심을 머리 중심에서 **+2px 오른쪽**(3/4 우측 향함 보정)으로 앵커 — 눈 rows 12~13 · 눈썹 row 9~10 · 코 15~16 · 입 17~18.
+4. **기본 외형 = 민머리 + 점 눈**: `DEFAULT_LOOK` = `{ eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }` — `hair: 0`(민머리)을 새로 허용(`LOOK_MIN = { hair: 0 }`, 엔진·아트 `sanitizeLook`)하고 기존 저장값 `hair 1~16`은 그대로 호환. 외형 설정 머리 줄은 **17칸(첫 칸 민머리 + 머리카락 16종)** · 첫 칸 썸네일은 머리만 크롭 · 원격 플레이어 `lookForUid()` 는 계속 1~16. 머리카락 16종은 새 둥근 두상에 밀착 확인(머리색 200px+ · 왕관 rows≤2 · 양옆 폭).
+5. **안전모 밀착 핏 재설계**: `R14.look.armor.helmet`(포즈별 `[py, x0, x1, kind]`) — 위쪽 돔 rows 0~5 · 띠 5 · 이마 챙 row 6(머리보다 1px 넓게) · 챙 그늘 row 7. 이전 라운드 14g의 옆면 줄무늬(rows 8~12) 제거 → 귀 아래까지 내려오지 않음. 눈썹 row 9 위에 밀착, 안전모 표시 중 머리카락 0px·눈 토글 숨김 시 머리카락 복원·스탯 불변 유지.
+6. **보호구 4종 · 손 소켓 재정렬**: `R14.look.armor`(vest rows 22~31 · pants 33~43 · shoes 44~47 · helmet 0~7)를 새 베이스 픽셀에서 자동 산출, `js/art_r14.js` 가 이 좌표로 오버레이(`_ARM`, 없으면 이전 상수 폴백). `POSE_HAND` = `R14.look.poses[i].hand` = `[[6.63,-13.5],[7.17,-14.5],[8.3,-14.5],[15.29,-24.0]]` — 대기·걷기·공격 오른손에 막대기가 그대로 잡힘. 원형 보호막(`SHIELD_BUBBLE { cyOff: -26, rBase: 32 }`, 66×66px) · 0.3v · 스누즈 · 강화창 등급순 · 초상화 반전 · 우하단 대화 버튼 없음 모두 유지.
+7. **캐시 쿼리**: `?v=20261229g` → `?v=20261229h` (`index.html` 12곳).
+
+- **검증**: `tests/test_round14h_20261229.py` 41/41 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14h_npc_size_compare.png`(NPC 5인 옆 플레이어 4포즈·안전모·4종 착용 8배) · `r14h_npc_in_game.png`(초록샘 마을 브론·알데릭 사이) · `r14h_face_clean_zoom.png` · `r14h_helmet_fit_zoom.png` · `r14h_customize_modal.png`.

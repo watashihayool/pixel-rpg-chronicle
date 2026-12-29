@@ -574,7 +574,7 @@
   const CZ_LABEL = { eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리카락', eyeColor: '눈동자 색', browColor: '눈썹 색', lipColor: '입술 색', hairColor: '머리 색' };
   const CZ_THUMB = { eyes: [56, 28], brows: [56, 16], nose: [40, 24], mouth: [44, 24], hair: [52, 52], eyeColor: [26, 26], browColor: [26, 26], lipColor: [26, 26], hairColor: [26, 26] };
   const czThumbCanvases = {};   // kind -> [canvas...]
-  function czLookDefaults() { return (global.SL.R14 && global.SL.R14.look.defaults) || { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }; }
+  function czLookDefaults() { return (global.SL.R14 && global.SL.R14.look.defaults) || { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }; }
   function czCount(kind) {
     if (kind === 'hair') return 16;
     if (kind === 'eyes' || kind === 'brows' || kind === 'nose' || kind === 'mouth' || kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') return 8;
@@ -598,12 +598,15 @@
       const n = czCount(kind);
       box.innerHTML = '';
       czThumbCanvases[kind] = [];
-      for (let v = 1; v <= n; v++) {
+      // 14h: 머리카락은 0(민머리) + 1..16 (기존 저장값 1..16 호환)
+      const vals = (kind === 'hair') ? [0] : [];
+      for (let v = 1; v <= n; v++) vals.push(v);
+      vals.forEach(function (v) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'cz-opt cz-opt-' + kind;
+        b.className = 'cz-opt cz-opt-' + kind + (kind === 'hair' && v === 0 ? ' cz-opt-hair-none' : '');
         b.dataset.kind = kind; b.dataset.value = String(v);
-        b.setAttribute('aria-label', CZ_LABEL[kind] + ' ' + v + '번');
+        b.setAttribute('aria-label', (kind === 'hair' && v === 0) ? '민머리' : (CZ_LABEL[kind] + ' ' + v + '번'));
         b.setAttribute('aria-pressed', 'false');
         if (kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') {
           const sw = document.createElement('span');
@@ -618,11 +621,12 @@
           czThumbCanvases[kind].push(c);
         }
         box.appendChild(b);
-      }
+      });
       box.onclick = function (ev) {
         const btn = ev.target && ev.target.closest ? ev.target.closest('.cz-opt') : null;
         if (!btn) return;
-        czDraft[btn.dataset.kind] = parseInt(btn.dataset.value, 10) || 1;
+        const pv = parseInt(btn.dataset.value, 10);
+        czDraft[btn.dataset.kind] = isFinite(pv) ? pv : 1;
         Audio.play('equip');
         refreshCz();
       };
@@ -647,7 +651,17 @@
         // 칸 배경
         ctx.fillStyle = '#f4e6c8'; ctx.fillRect(0, 0, c.width, c.height);
         ctx.fillStyle = '#e2cfa8'; ctx.fillRect(0, c.height - 2, c.width, 2);
-        const part = Art.getPartCanvas(kind, i, czDraft);
+        // 14h: 머리 0번(민머리) 칸 — 둥근 두상만 크롭해 보여준다
+        if (kind === 'hair' && i === 0) {
+          const comp = Art.getLookCanvas ? Art.getLookCanvas(0, Object.assign({}, czDraft, { hair: 0 }), { hideHair: true }) : null;
+          if (comp) {
+            const sw = 20, sh = 21, sx = Math.round(comp.pad), sy = Math.round(comp.pad - 1);
+            const sc = Math.min((c.width - 4) / sw, (c.height - 4) / sh);
+            ctx.drawImage(comp.canvas, sx, sy, sw, sh, Math.round((c.width - sw * sc) / 2), Math.round((c.height - sh * sc) / 2), Math.round(sw * sc), Math.round(sh * sc));
+          }
+          return;
+        }
+        const part = Art.getPartCanvas(kind, kind === 'hair' ? i - 1 : i, czDraft);
         if (!part) return;
         const sc = Math.max(1, Math.min(Math.floor((c.width - 4) / part.width), Math.floor((c.height - 4) / part.height)) || ((c.width - 4) / part.width));
         const dw = Math.max(1, Math.round(part.width * sc)), dh = Math.max(1, Math.round(part.height * sc));

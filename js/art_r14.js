@@ -58,15 +58,17 @@
    * 커마(외형) — 팔레트·마커 치환·합성 캐시
    * ------------------------------------------------------------ */
   const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
-  let heroLook = R14 ? Object.assign({}, R14.look.defaults) : { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 1, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
+  let heroLook = R14 ? Object.assign({}, R14.look.defaults) : { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
   function lookCounts() { return (R14 && R14.look.counts) || { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 }; }
   function lookDefaults() { return Object.assign({}, (R14 && R14.look.defaults) || heroLook); }
+  // 14h: hair 0 = 민머리(머리카락 없음) — 기존 저장값 1..16 은 그대로 호환
+  const LOOK_MIN = { hair: 0 };
   function sanitizeLook(l) {
     const c = lookCounts(); const o = {}; const d = lookDefaults();
     LOOK_KEYS.forEach(function (k) {
       let v = parseInt(l && l[k], 10);
       if (!isFinite(v)) v = d[k];
-      v = Math.max(1, Math.min(c[k] || 8, v | 0));
+      v = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(c[k] || 8, v | 0));
       o[k] = v;
     });
     return o;
@@ -160,7 +162,8 @@
     const fx = PAD + pose.face[0], fy = PAD + pose.face[1];
     // 14g: 모자(헬멧)가 보이는 중이면 머리카락 레이어를 아예 그리지 않는다 (머리카락은 모자 아래·밖으로 삐지지 않음)
     //      얼굴 순서: 눈썹 → 눈 → 코 → 입 (눈썹 별도 8종)
-    const kinds = hideHair ? ['brows', 'eyes', 'nose', 'mouth'] : ['hair', 'brows', 'eyes', 'nose', 'mouth'];
+    // 14h: 민머리(look.hair === 0)면 머리카락 레이어를 그리지 않는다 (모자 숨김과 무관)
+    const kinds = (hideHair || !(look.hair > 0)) ? ['brows', 'eyes', 'nose', 'mouth'] : ['hair', 'brows', 'eyes', 'nose', 'mouth'];
     kinds.forEach(function (kind) {
       const idx = look[kind] - 1;
       const p = R14.look[kind][idx]; if (!p || !p.src) return;
@@ -180,8 +183,10 @@
    *  · 장착 무기는 종류와 무관하게 이 소켓에 부착해 무기 렌더러 하나가 그린다.
    *    (drawStickLine 3톤 팔레트 = STICK_ART 그대로 · 아이콘과 동일한 선)
    * ------------------------------------------------------------ */
-  // 14g: 48px 베이스 손 위치(발 앵커 기준 로컬 좌표) — idle/walk1/walk2/attack(오른손 뻗기)
-  const POSE_HAND = [[7.0, -13.5], [9.3, -16.0], [10.3, -16.7], [19.3, -25.0]];
+  // 14h: 48px 새 베이스(민머리·점 눈) 손 위치(발 앵커 기준 로컬 좌표) — R14.look.poses[i].hand 에서 주입
+  const POSE_HAND = (R14 && R14.look && R14.look.poses && R14.look.poses[0] && R14.look.poses[0].hand)
+    ? R14.look.poses.map(function (p) { return p.hand; })
+    : [[6.63, -13.5], [7.17, -14.5], [8.3, -14.5], [15.29, -24.0]];
   const ATT_ANIM = Art.ATT_ANIM || 0.22, SKL_ANIM = Art.SKL_ANIM || 0.42;
   const origDrawPlayer = Art.drawPlayer;
 
@@ -311,6 +316,13 @@
     [[[44, 1, 4], [45, 0, 5], [46, 0, 5], [47, 0, 5]], [[44, 16, 20], [45, 16, 21], [46, 16, 22]]]
   ];
 
+  // 14h: 새 48px 베이스에서 자동 정렬한 보호구 좌표 (R14.look.armor — tools/rebuild_player_r14h.py 생성)
+  const _ARM = (R14 && R14.look && R14.look.armor) ? R14.look.armor : null;
+  const HELM_ART = _ARM ? _ARM.helmet : null;
+  const VEST_USE = _ARM ? _ARM.vest : VEST_ROWS;
+  const PANTS_USE = _ARM ? _ARM.pants : PANTS_ROWS;
+  const SHOE_USE = _ARM ? _ARM.shoes : SHOE_ART;
+
   // 합성 캔버스(소스 픽셀 1:1) 위에 그린다 — ox, oy = 베이스 (0,0) 이 놓인 캔버스 좌표 (= PAD)
   function drawArmorOverlay(ctx, ox, oy, poseIdx, armor) {
     if (!armor) return;
@@ -321,7 +333,7 @@
 
     // ----- 운동화 -----
     if (armor.feet) {
-      SHOE_ART[pi].forEach(function (shoe) {
+      SHOE_USE[pi].forEach(function (shoe) {
         const n = shoe.length;
         shoe.forEach(function (r, i) {
           const y = r[0], x0 = r[1], x1 = r[2], iw = x1 - x0 - 1;
@@ -339,7 +351,7 @@
 
     // ----- 안전 바지 (골반 + 허벅지) -----
     if (armor.legs) {
-      const rows = PANTS_ROWS[pi];
+      const rows = PANTS_USE[pi];
       const yTop = Math.min.apply(null, rows.map(function (r) { return r[0]; }));
       rows.forEach(function (r) {
         const y = r[0], x0 = r[1], x1 = r[2], w = x1 - x0 + 1;
@@ -356,7 +368,7 @@
 
     // ----- 안전제일 조끼 (몸통) -----
     if (armor.body) {
-      const rows = VEST_ROWS[pi];
+      const rows = VEST_USE[pi];
       const n = rows.length;
       const s1 = Math.round((n - 1) / 3), s2 = Math.round(2 * (n - 1) / 3);
       rows.forEach(function (r, i) {
@@ -375,36 +387,58 @@
       });
     }
 
-    // ----- 안전모 (머리) -----
+    // ----- 안전모 (머리) ----- 14h: 둥근 두상에 밀착 — 위쪽 돔 + 이마 챙 (옆면이 귀 아래까지 내려오지 않음)
     if (armor.head) {
-      const cx = HELM_CX[pi];
-      HELM_ROWS.forEach(function (r) {
-        const y = r[0], hw = r[1], kind = r[2];
-        const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) - 1, w = x1 - x0 + 1;
-        if (kind === 'top' || kind === 'brimLine') { S(x0, y, w, 1, ARMOR_OL); return; }
-        if (kind === 'side') {
-          // 머리통 양옆 윤곽을 감싸는 옆면(귀 위쪽까지) — 가운데 얼굴은 열어 둔다
-          S(x0, y, 1, 1, ARMOR_OL); S(x0 + 1, y, 1, 1, '#ffd23f');
-          S(x1, y, 1, 1, ARMOR_OL); S(x1 - 1, y, 1, 1, '#ffd23f');
-          return;
-        }
-        if (kind === 'brim') {
+      if (HELM_ART) {
+        HELM_ART[pi].forEach(function (r) {
+          const y = r[0], x0 = r[1], x1 = r[2], kind = r[3], w = x1 - x0 + 1;
+          if (kind === 'top') { S(x0, y, w, 1, ARMOR_OL); return; }
+          if (kind === 'brim') {
+            S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+            S(x0 + 1, y, w - 2, 1, '#ffd23f');
+            S(x0 + 2, y, Math.max(2, Math.floor((w - 4) / 2)), 1, '#fff2a8');    // 왼쪽 빛
+            return;
+          }
+          if (kind === 'brimUnder') {
+            S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+            S(x0 + 1, y, w - 2, 1, '#c9961a');
+            return;
+          }
+          // dome / band
           S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
-          S(x0 + 1, y, w - 2, 1, '#ffd23f');
-          S(Math.round(cx) - 4, y, 4, 1, '#fff2a8');
-          return;
-        }
-        if (kind === 'brimUnder') {
+          S(x0 + 1, y, w - 2, 1, kind === 'band' ? '#e5b832' : '#ffd23f');
+          const cxr = Math.round((x0 + x1) / 2);
+          if (kind === 'dome' && y <= 2) S(x0 + 2, y, Math.max(1, Math.floor(w / 3)), 1, '#ffe066');   // 왼쪽 빛
+          if (kind === 'dome' && y >= 1) S(cxr, y, 1, 1, '#c9961a');                                    // 중앙 능선
+        });
+      } else {
+        const cx = HELM_CX[pi];
+        HELM_ROWS.forEach(function (r) {
+          const y = r[0], hw = r[1], kind = r[2];
+          const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) - 1, w = x1 - x0 + 1;
+          if (kind === 'top' || kind === 'brimLine') { S(x0, y, w, 1, ARMOR_OL); return; }
+          if (kind === 'side') {
+            S(x0, y, 1, 1, ARMOR_OL); S(x0 + 1, y, 1, 1, '#ffd23f');
+            S(x1, y, 1, 1, ARMOR_OL); S(x1 - 1, y, 1, 1, '#ffd23f');
+            return;
+          }
+          if (kind === 'brim') {
+            S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+            S(x0 + 1, y, w - 2, 1, '#ffd23f');
+            S(Math.round(cx) - 4, y, 4, 1, '#fff2a8');
+            return;
+          }
+          if (kind === 'brimUnder') {
+            S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
+            S(x0 + 1, y, w - 2, 1, '#c9961a');
+            return;
+          }
           S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
-          S(x0 + 1, y, w - 2, 1, '#c9961a');
-          return;
-        }
-        // dome / band
-        S(x0, y, 1, 1, ARMOR_OL); S(x1, y, 1, 1, ARMOR_OL);
-        S(x0 + 1, y, w - 2, 1, kind === 'band' ? '#e5b832' : '#ffd23f');
-        if (kind === 'dome' && y <= 2) S(x0 + 2, y, Math.max(1, hw - 2), 1, '#ffe066');   // 왼쪽 빛
-        if (y >= 1 && y <= 4) S(Math.round(cx), y, 1, 1, '#c9961a');                        // 중앙 능선
-      });
+          S(x0 + 1, y, w - 2, 1, kind === 'band' ? '#e5b832' : '#ffd23f');
+          if (kind === 'dome' && y <= 2) S(x0 + 2, y, Math.max(1, hw - 2), 1, '#ffe066');
+          if (y >= 1 && y <= 4) S(Math.round(cx), y, 1, 1, '#c9961a');
+        });
+      }
     }
     ctx.restore();
   }

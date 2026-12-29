@@ -1,0 +1,207 @@
+[
+ {
+  "name": "0a. base_0~3: 48px · 20/25/27/32×48 · 바이너리 알파 · 9색 정제 팔레트 · 외곽선 100% #3f2b29 · 내부 구멍 0 · 피부/흰 민소매/파랑+흰 세로줄 반바지",
+  "ok": true,
+  "extra": "[{'size': (20, 48), 'alphas': [0, 255], 'colors': 9, 'pal_ok': True, 'bnd_bad': 0, 'bnd_n': 134, 'holes': 0, 'skin': 330, 'white': 59, 'blue_m': 20, 'stripe': 12, 'outline': 166, 'opaque': 698}, {'size': (25, 48), 'alphas': [0, 255], 'colors': 9, 'pal_ok': True, 'bnd_bad': 0, 'bnd_n': 157, 'holes': 0, 'skin': 332, 'white': 61, 'blue_m': 15, 'stripe': 11, 'outline': 177, 'opaque': 704}, {'size': (27, 48), 'alphas': [0, 255], 'colors': 9, 'pal_ok': True, 'bnd_bad': 0, 'bnd_n': 164, 'holes': 0, 'skin': 330, 'white': 59, 'blue_m': 15, 'stripe': 11, 'outline': 186, 'opaque': 707}, {'size': (32, 48), 'alphas': [0, 255], 'colors': 9, 'pal_ok': True, 'bnd_bad': 0, 'bnd_n': 177, 'holes': 0, 'skin': 338, 'white': 66, 'blue_m': 23, 'stripe': 22, 'outline': 189, 'opaque': 775}]"
+ },
+ {
+  "name": "0b. 4포즈 둥근 민머리: 꼭대기 4~10px → 단조 증가 · 머리 최대폭 17px+ · row 20은 좁은 목/턱 · 옆귀가 머리보다 왼쪽으로 돌출",
+  "ok": true,
+  "extra": "[{'pose': 0, 'top': 6, 'head_w': 20, 'neck_row': 8, 'ear': (0, 2), 'mono': True}, {'pose': 1, 'top': 6, 'head_w': 20, 'neck_row': 8, 'ear': (2, 4), 'mono': True}, {'pose': 2, 'top': 6, 'head_w': 20, 'neck_row': 8, 'ear': (3, 5), 'mono': True}, {'pose': 3, 'top': 6, 'head_w': 22, 'neck_row': 8, 'ear': (7, 8), 'mono': True}]"
+ },
+ {
+  "name": "0c. 반바지 세로줄: 4포즈 모두 rows 34~37 내내 이어지는 흰 줄 열 2개+ (체크무늬 아님)",
+  "ok": true,
+  "extra": "[{'pose': 0, 'stripe_cols': [9, 13], 'dark': 3}, {'pose': 1, 'stripe_cols': [11, 15], 'dark': 3}, {'pose': 2, 'stripe_cols': [12, 16], 'dark': 3}, {'pose': 3, 'stripe_cols': [11, 13, 17, 19], 'dark': 3}]"
+ },
+ {
+  "name": "0d. 걷기 2포즈 반대 발 앞 교차: base_1(walk1) row 42·43 다리 2개 분리(뒤·앞) ↔ base_2(walk2) row 42·43 다리가 교차해 한 덩어리 · 머리 방향 동일",
+  "ok": true,
+  "extra": "{'walk1_43': [(6, 10), (14, 18)], 'walk2_43': [(8, 17)], 'walk1_42': [(7, 12), (14, 18)], 'walk2_42': [(11, 16)]}"
+ },
+ {
+  "name": "0d2. walk2 머리 방향 유지(좌우 반전 아님): 머리 꼭대기 시작 열 walk1 +1 == walk2 (몸통 폭 25→27 확장에 따른 +1 이동)",
+  "ok": true,
+  "extra": "(10, 11)"
+ },
+ {
+  "name": "0v. verify_formulas.py ALL PASS",
+  "ok": true,
+  "extra": "==== RESULT: ALL PASS ===="
+ },
+ {
+  "name": "1a. 얼굴 파츠 8×4: 눈 8(9×2~3) · 눈썹 8(9×1~2 · 1px 눈썹) · 코 8(≤3×2) · 입 8(≤5×2) · 바이너리 알파 · 허용 팔레트/마커만",
+  "ok": true,
+  "extra": "{'eyes': [(9, 2, 4), (9, 2, 6), (9, 2, 8), (9, 2, 5), (9, 2, 8), (9, 2, 8), (9, 2, 4), (9, 1, 4)], 'brows': [(9, 1, 4), (9, 1, 6), (9, 1, 2), (9, 1, 4), (9, 2, 4), (9, 2, 4), (9, 2, 4), (9, 2, 6)], 'nose': [(1, 1, 1), (1, 1, 1), (2, 1, 2), (1, 2, 2), (2, 1, 2), (3, 2, 2), (3, 1, 2), (3, 1, 3)], 'mouth': [(4, 1, 4), (5, 2, 5), (4, 2, 8), (2, 1, 2), (5, 2, 5), (5, 2, 8), (4, 2, 4), (5, 2, 8)]}"
+ },
+ {
+  "name": "1b. 눈은 작고 단정한 점 눈 규격(왕눈알 금지): eyes_1 = 1×2 점 두 개 · 전 눈 파츠 높이 ≤3px · 눈동자 ≤8px(2×2까지) · 흰자 ≤2px",
+  "ok": true,
+  "extra": "[(1, (9, 2), 4, 0), (2, (9, 2), 6, 0), (3, (9, 2), 4, 0), (4, (9, 2), 5, 0), (5, (9, 2), 8, 0), (6, (9, 2), 8, 0), (7, (9, 2), 2, 2), (8, (9, 1), 4, 0)]"
+ },
+ {
+  "name": "1c. eyes_1(기본 점 눈) 픽셀 = (0,0)(0,1)(8,0)(8,1) 정확히 4개 · 전부 눈동자 마커(0,255,255)",
+  "ok": true,
+  "extra": "[(0, 0), (0, 1), (8, 0), (8, 1)]"
+ },
+ {
+  "name": "1d. 입 8종: 입술 마커(255,0,255)·입선 마커(128,0,128)·치아 흰색만 사용",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A1. index.html 캐시 버전 ?v=20261229h 12곳 · 이전 g/f/e 0개",
+  "ok": true,
+  "extra": "12"
+ },
+ {
+  "name": "A2. 0.3v 표기 유지 (title · GAME_VERSION · GAME_FULL)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A3. 포즈 메타 4포즈 = 20/25/27/32×48 · face y 24 · hand 주입 · 파츠 8/8/8/8/16 · defaults eyes 1 · hair 0(민머리) · 에셋 ready",
+  "ok": true,
+  "extra": "({'eyes': 8, 'brows': 8, 'nose': 8, 'mouth': 8, 'hair': 16}, {'eyes': 1, 'brows': 1, 'nose': 1, 'mouth': 2, 'hair': 0, 'eyeColor': 2, 'browColor': 2, 'lipColor': 1, 'hairColor': 3})"
+ },
+ {
+  "name": "A4. 새 게임 기본 외형 = 민머리(hair 0) + 점 눈(eyes 1) + 눈썹 1 + 미소 입 + 기본 색 · 엔진/아트 기본값 일치",
+  "ok": true,
+  "extra": "{'eyes': 1, 'brows': 1, 'nose': 1, 'mouth': 2, 'hair': 0, 'eyeColor': 2, 'browColor': 2, 'lipColor': 1, 'hairColor': 3}"
+ },
+ {
+  "name": "A5. 기본 외형 4포즈 합성: 민머리(머리카락 0px) · 눈동자 점 4px = rows 12~13 × {face cx-2.5, +8} (3/4 우측 보정) · 눈썹 rows 9~10 · 입 rows 17~18",
+  "ok": true,
+  "extra": "[{'pose': 0, 'iris': [[8, 12], [8, 13], [16, 12], [16, 13]], 'brow_y': [9], 'lip_y': [18], 'hair': 0, 'ax': 10.87}, {'pose': 1, 'iris': [[10, 12], [10, 13], [18, 12], [18, 13]], 'brow_y': [9], 'lip_y': [18], 'hair': 0, 'ax': 13.33}, {'pose': 2, 'iris': [[11, 12], [11, 13], [19, 12], [19, 13]], 'brow_y': [9], 'lip_y': [18], 'hair': 0, 'ax': 13.2}, {'pose': 3, 'iris': [[15, 12], [15, 13], [23, 12], [23, 13]], 'brow_y': [9], 'lip_y': [18], 'hair': 0, 'ax': 13.21}]"
+ },
+ {
+  "name": "B1. 머리카락 16종 모두 새 둥근 두상에 밀착: 머리색 200px+ · 꼭대기 row≤0 덮음 · 왕관(rows≤2) 8px+ · 양옆 head 폭 이상 · 머리카락 위로 점 눈 4px 보임",
+  "ok": true,
+  "extra": "[(1, 300, -4, 100, 4), (2, 539, -10, 164, 4), (3, 739, -8, 168, 4), (4, 309, -4, 106, 4), (5, 443, -4, 112, 4)]"
+ },
+ {
+  "name": "B2. 색 커스터마이징: 눈동자 4번(#3f7eb4)·눈썹 5번(#4ca265)·입술 3번(#d16676) 으로 바뀐 색 픽셀만 치환 · 기본 눈동자(#54362b) 4px · 눈썹 4px+",
+  "ok": true,
+  "extra": "{'eye4': 4, 'brow5': 4, 'lip3': 3, 'defEye': 4, 'defBrow': 4}"
+ },
+ {
+  "name": "C1. 안전모 4포즈: rows 0~7(위쪽 돔 0~5 + 이마 챙 6~7)만 · 옆면 귀 아래(rows 8+) 0px · 챙 폭 16px+ · 머리카락 0px · 눈썹 row 9 보임",
+  "ok": true,
+  "extra": "[{'p': 0, 'y': [1, 7], 'x': [2, 18], 'n': 84, 'maxW': 17, 'brow': {'9': 4}, 'hair': 0, 'lower': 0}, {'p': 1, 'y': [1, 7], 'x': [4, 20], 'n': 84, 'maxW': 17, 'brow': {'9': 4}, 'hair': 0, 'lower': 0}, {'p': 2, 'y': [1, 7], 'x': [5, 21], 'n': 84, 'maxW': 17, 'brow': {'9': 4}, 'hair': 0, 'lower': 0}, {'p': 3, 'y': [1, 7], 'x': [8, 27], 'n': 98, 'maxW': 20, 'brow': {'9': 4}, 'hair': 0, 'lower': 0}]"
+ },
+ {
+  "name": "C2. 챙(row 6) 폭(외곽선 포함 = 노랑+2)이 같은 행 머리 실루엣보다 넓음 — 4포즈",
+  "ok": true,
+  "extra": "([19, 19, 19, 22], [18, 18, 18, 20])"
+ },
+ {
+  "name": "C3. drawPlayer 5프레임(idle·walk1·walk2·attack·반전): 안전모 표시 시 머리카락 0px · 모자 60px+ · 헬멧 없으면 머리카락 200px+",
+  "ok": true,
+  "extra": "{'idle': (739, 0, 84), 'walk1': (739, 0, 84), 'walk2': (739, 0, 84), 'attack': (739, 0, 98), 'flip': (739, 0, 84)}"
+ },
+ {
+  "name": "D1. 보호구 탭 눈 모양 토글 4종(helmet·armor·pants·shoes · svg · aria-pressed=true) 유지",
+  "ok": true,
+  "extra": "[{'key': 'helmet', 'pressed': 'true', 'hasSvg': True}, {'key': 'armor', 'pressed': 'true', 'hasSvg': True}, {'key': 'pants', 'pressed': 'true', 'hasSvg': True}, {'key': 'shoes', 'pressed': 'true', 'hasSvg': True}]"
+ },
+ {
+  "name": "D2. 안전모 눈 클릭(숨김): equipHidden.helmet=true · 장착 유지 · armorVisuals.head=null(외형만 숨김)",
+  "ok": true,
+  "extra": "{'hid': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}, 'eqHead': True, 'vis': None}"
+ },
+ {
+  "name": "D3. 안전모 숨김 → 머리카락(5번) 즉시 복원 200px+ · 모자 0 · 조끼/바지 외형 유지(orange 20+ · navy 40+) · 스탯 완전 불변",
+  "ok": true,
+  "extra": "({'hair': 443, 'helm': 0, 'orange': 28, 'navy': 60}, {'hpMax': 160, 'movePct': 5}, {'hpMax': 160, 'movePct': 5})"
+ },
+ {
+  "name": "D4. 안전모 눈 재클릭 → equipHidden 전부 false · armorVisuals 4/4 복귀 · 스탯 불변",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "E1. 보호구 4종 4포즈 정렬(diff): 조끼 rows 22~31 · 바지 33~43 · 운동화 44~47 · 헬멧 rows 0~7 (idle·walk1·walk2·attack·반전)",
+  "ok": true,
+  "extra": "{'idle': {'head': (104, 0, 7), 'body': (100, 22, 31), 'legs': (119, 33, 43), 'feet': (43, 44, 47)}, 'walk1': {'head': (104, 0, 7), 'body': (99, 22, 31), 'legs': (102, 33, 43), 'feet': (40, 44, 47)}, 'walk2': {'head': (104, 0, 7), 'body': (100, 22, 31), 'legs': (111, 33, 43), 'feet': (36, 44, 47)}, 'attack': {'head': (118, 0, 7), 'body': (110, 22, 31), 'legs': (142, 33, 43), 'feet': (39, 44, 47)}, 'flip': {'head': (104, 0, 7), 'body': (100, 22, 31), 'legs': (119, 33, 43), 'feet': (43, 44, 47)}}"
+ },
+ {
+  "name": "E2. 폭 검증: 조끼 8~11px(새 몸통) · 바지 ≤26px(양다리) · 운동화 ≤24px(양발) — 새 48px 실루엣 밖으로 튀지 않음",
+  "ok": true,
+  "extra": "{'idle': (10, 12, 13), 'walk1': (11, 12, 16), 'walk2': (11, 13, 16), 'attack': (11, 19, 22)}"
+ },
+ {
+  "name": "E3. 전신 착용 합성: 조끼 주황 20+ · 바지 남색 40+ · 운동화 빨간 포인트 2+ · 헬멧 노랑 40+",
+  "ok": true,
+  "extra": "{'orange': 28, 'navy': 60, 'red': 4, 'yellow': 49}"
+ },
+ {
+  "name": "F1. 보호막 = 정원 · 중심 = 48px 몸통 정중앙(footY-26) · 반지름 32~33 (지름 64~66)",
+  "ok": true,
+  "extra": "{'g': {'cx': 240, 'cy': 182, 'r': 33, 'pulse': 0.9987474933020273}, 'sx': 240, 'footY': 208}"
+ },
+ {
+  "name": "F2. 실제 캔버스 픽셀 diff: 보호막 바운딩 박스 = 정원(가로≈세로 60~70px) · 중심≈(플레이어 x, footY-26)",
+  "ok": true,
+  "extra": "{'bbox': (66, 66), 'center': (239.5, 181.5), 'expect': (240, 182), 'n': 411}"
+ },
+ {
+  "name": "G1. 손 소켓 = 새 48px 베이스 오른손 좌표: idle (6.63,-13.5) · walk pose2→(8.3,-14.5) · pose1→(7.17,-14.5+bob-1) · attack pose3 (15.29,-24) — R14.look.poses[i].hand 와 일치",
+  "ok": true,
+  "extra": "([[6.63, -13.5], [7.17, -14.5], [8.3, -14.5], [15.29, -24]], 6.63, 8.3, 7.17, 15.29)"
+ },
+ {
+  "name": "G2. 모션 규칙 유지: idle pose0 len13 · 걷기 pose 1↔2 len13 · 공격 pose3 len14→17 회전 Δ>1rad · 스킬 glow len15 · 점프 len13 · 반전 x 부호",
+  "ok": true,
+  "extra": "(14, 17, 15)"
+ },
+ {
+  "name": "G3. 장착 막대기: default-stick · 손 소켓 (64+x, 110+y) → tip = 소켓+len(cosθ,sinθ) · 공격 프레임도 같은 소켓",
+  "ok": true,
+  "extra": "({'x': 79.55925946022968, 'y': 87.05180834805418}, 79.55925946022968, 87.05180834805418)"
+ },
+ {
+  "name": "H1. 호환/경계: 예전 세이브(hair 5 · brows 없음) → brows 1 자동 보충 · hair 5 유지 · hair 0(민머리) 허용 · 음수는 0 · 99는 16 클램프",
+  "ok": true,
+  "extra": "{'browsDefault': 1, 'look': {'eyes': 3, 'brows': 1, 'nose': 2, 'mouth': 4, 'hair': 5, 'eyeColor': 4, 'browColor': 3, 'lipColor': 2, 'hairColor': 6}, 'san0': 0, 'sanNeg': 0, 'sanBig': 16, 'hair5': 5}"
+ },
+ {
+  "name": "H2. [이어하기] 후 look 복원 · brows 1 포함 · hair 5(머리카락) 유지 · 9키 전부 유효",
+  "ok": true,
+  "extra": "{'eyes': 3, 'brows': 1, 'nose': 2, 'mouth': 4, 'hair': 5, 'eyeColor': 4, 'browColor': 3, 'lipColor': 2, 'hairColor': 6}"
+ },
+ {
+  "name": "H3. 원격 플레이어 lookForUid(): hair 1~16 범위(민머리 0 제외) · eyes 1~8",
+  "ok": true,
+  "extra": "[7, 8, 9, 10, 11]"
+ },
+ {
+  "name": "I1. 외형 설정 창: 눈 8 · 눈썹 8 · 코 8 · 입 8 · 머리 17(민머리 0 + 머리카락 1~16) · 첫 칸 = 민머리 · 기본 선택 0 · 실시간 미리보기",
+  "ok": true,
+  "extra": "{'counts': {'eyes': 8, 'brows': 8, 'nose': 8, 'mouth': 8, 'hair': 17}, 'firstLabel': '민머리', 'firstVal': '0', 'onVal': '0', 'hairVals': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 'preview': True}"
+ },
+ {
+  "name": "I2. 머리카락 10번 · 눈 2번(웃는 눈) · 눈썹 5번 클릭 → 초안 반영(hair 10)",
+  "ok": true,
+  "extra": "{'eyes': 2, 'brows': 5, 'nose': 1, 'mouth': 2, 'hair': 10, 'eyeColor': 2, 'browColor': 2, 'lipColor': 1, 'hairColor': 3}"
+ },
+ {
+  "name": "I3. [저장] → getLook 에 hair 10(머리카락) 저장 · 민머리 0 선택도 저장 가능",
+  "ok": true,
+  "extra": "{'eyes': 1, 'brows': 1, 'nose': 1, 'mouth': 2, 'hair': 10, 'eyeColor': 2, 'browColor': 2, 'lipColor': 1, 'hairColor': 3}"
+ },
+ {
+  "name": "K1. 콘솔 에러 0",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "K2. 실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0)",
+  "ok": true,
+  "extra": "([], [])"
+ },
+ {
+  "name": "K3. 대표 스크린샷 5장 저장 (npc_size_compare · npc_in_game · face_clean_zoom · helmet_fit_zoom · customize_modal)",
+  "ok": true,
+  "extra": "{'r14h_npc_size_compare': 72324, 'r14h_npc_in_game': 269643, 'r14h_face_clean_zoom': 18747, 'r14h_helmet_fit_zoom': 18956, 'r14h_customize_modal': 211823}"
+ }
+]
