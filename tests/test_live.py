@@ -33,7 +33,7 @@ CMP_JS = """(async () => {
   const out = { sizes: {}, eq: {}, mirror: null };
   for (const k of ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze']) { const p = await pngCells(k); out.sizes[k] = [p.w, p.h]; out['png_' + k] = p.cells; }
   out.eq.player = JSON.stringify(plCells({})) === JSON.stringify(out.png_player);
-  out.eq.left = JSON.stringify(plCells({ facing: -1 })) === JSON.stringify(out.png_player.map((v, i) => v === '.' ? '.' : out.png_player[(Math.floor(i / W)) * W + (38 - (i % W))]));
+  out.eq.left = JSON.stringify(plCells({ facing: -1 })) === JSON.stringify(out.png_player.map((v, i) => { const r = Math.floor(i / W), c = i % W, sc = 38 - c; return (sc >= 0 && sc < W) ? out.png_player[r * W + sc] : '.'; }));
   out.eq.walk1 = JSON.stringify(plCells({ moving: true, animT: 0.1 })) === JSON.stringify(out.png_player.map((v, i) => { const r = Math.floor(i / W), c = i % W; return c >= 1 ? out.png_player[r * W + c - 1] : '.'; }));
   out.eq.air = JSON.stringify(plCells({ onGround: false })) === JSON.stringify(out.png_player);
   const arm = { head: {}, body: {}, legs: {}, feet: {} };

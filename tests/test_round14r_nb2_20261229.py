@@ -56,7 +56,12 @@ def composite_layers(base_cells, layers):
 
 
 def mirror_cells(c):
-    return [c[r * W + (2 * AX - col)] for r in range(H) for col in range(W)]
+    out = []
+    for r in range(H):
+        for col in range(W):
+            sc = 2 * AX - col
+            out.append(c[r * W + sc] if 0 <= sc < W else '.')
+    return out
 
 
 def shift_cells(c, dx, dy):
