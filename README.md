@@ -552,3 +552,16 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 11. **기존 기능 100% 보존**: 0.3v 참고 8비트 NPC 5인·측면 플레이어(20×32)·보호구 4종 외형·10분 이탈 자동 로그아웃·전리품 정렬(일반→빛나는)·실비아 기본 대사·HP=0 사망 방어·640px 마을·BGM 2곡·강화창 기본 정렬 등급순.
 12. **캐시 쿼리**: `?v=20261229o` → **`?v=20261229p`** (`index.html` 10곳 — css 1 + js 9). 버전 표기 0.2v.
 13. **검증**: `tests/test_round14p_enhance_v3_20261229.py` ALL PASS · `tests/verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔·페이지 에러 0, 실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14p_enhance_weapon_ui.png`(막대기 +9 강화창) · `r14p_enhance_armor_ui.png`(안전제일 조끼 +29 강화창 — 추가 HP만 표시).
+
+## 2026-12-29 라운드 14q — 캐릭터만 깔끔한 8비트 `?v=20261229m` (`f947227`) `drawChibi` 스타일로 전면 복원 (`?v=20261229q`)
+
+사용자 요청: `?v=20261229o`의 32×32 SPR 맵 캐릭터를 보고 **"캐릭터 다 너무 깨졌다... 그냥 원래대로 해줘 임마"**.
+
+1. **캐릭터 그래픽 원복 (`js/art.js` — `git show f947227:js/art.js` 기준)**:
+   - NPC 5인(마커스·브론·알데릭·실비아·스누즈)을 **깔끔한 8비트 `drawChibi`(16×28 격자)** 스타일로 되돌렸습니다 — 마커스(붉은 튜닉·흰 두건·하늘색 앞치마), 브론(회색 튜닉·가죽 앞치마·검은 수염·민머리), 알데릭(초록 두건·초록 튜닉), 실비아(보라 마녀 모자·보라 머리), 스누즈(전용 `drawSnooze` 남색 후드 로브·회색 수염·나무 지팡이). 외곽선 `#2a2030`.
+   - 플레이어는 **정면 16×28 흰 란닝구 + 파란 줄무늬 반바지 내복(`drawUnderwearHero`)** 으로 원복. `?v=20261229o`에서 넣었던 32×32/20×32 `SPR` 맵 20개(`bron`·`marcus`·`sylvia`·`alderic`·`snooze`·`p_hero_*`·`p_*` 보호구 맵)와 `blitSpr`·`sprCanvas`·측면 플레이어·`drawNpcPose`·`NPW/NPH/PW/PH` 는 전부 제거했습니다.
+   - **보호구 4종 외형은 유지(`#34219`)**: `render.js` 가 `Engine.armorVisuals()`(장착 중이면서 눈 토글 숨김이 아닌 슬롯만, 숨김은 null)를 `drawPlayer(..., armor)` 로 넘기고, `drawUnderwearHero` 가 정면 16×28 격자 위에 **안전모(노랑 `#f4c63c`/`#ffe27a`)·안전제일 조끼(주황 `#f08a2c`/`#ffb45a` + 반사띠 `#fff6cc`/`#ffe066`)·작업복 바지(남색 `#46618e`/`#5c7fb0`/`#3f5680`)·낡은 운동화(흰 `#f2f0e8` + 빨간 줄 `#d9534a` + 회색 밑창 `#8a8880`)** 를 깔끔하게 입힙니다. 걷기 2프레임·점프·좌우 반전 밀착, 숨김 시 민몸과 픽셀 동일.
+   - NPC 이름표(`GY-40`/`GY-35.5`)·퀘스트 표시(`GY-47`)·대화 힌트(`P.y-46`)·클릭 히트박스(`GY-30`)·보호막(`cyOff -14 · rBase 17`)·대화 초상화 오프스크린(28×40, 캔버스 `56×80`)을 16×28 `drawChibi` 비율로 되돌리고, `drawNpcProps` 소품 위치도 원래 자리(x+12·x+11·x+10·x+10)로 복원했습니다.
+2. **기존 기능 100% 보존**: `?v=20261229p` 대규모 업데이트 3(강화 시스템 전면 개편 1~16절 — `STONE_COST`·`GRADE_MULT`·`ATK_STEP/ATK_CUM`·방지권·`monAtkOf`·`stunDur`·표시 반올림) 그대로 · 640px 초록샘 마을과 NPC 비균일 배치(118·218·336·432·562, 스폰 44) 유지 · 10분 이탈 자동 로그아웃(`awayGuard`) · 전리품 정렬(일반 → 빛나는) · 실비아 기본 대사 · 스누즈 1-1 포탈 앞 · 강화창 기본 정렬 등급순 · 장비 눈 토글 · 정원형 보호막 · HP=0 사망 5중 방어 · BGM 2곡. `drawTownDecor` 의 바닥 꽃·풀숲은 16px `drawChibi` NPC 발밑과 겹치지 않게 그 자리를 비웁니다.
+3. **캐시 쿼리**: `?v=20261229p` → **`?v=20261229q`** (`index.html` 10곳 — css 1 + js 9). 버전 표기 0.2v.
+4. **검증**: `tests/test_round14q_restore_20261229.py` ALL PASS · `tests/test_round14p_enhance_v3_20261229.py` ALL PASS(강화 개편 회귀 0) · `tests/verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔·페이지 에러 0, 실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14q_village_restored.png`(640px 초록샘 마을 전체 — drawChibi NPC 5인 + 정면 내복 플레이어) · `r14q_player_armor_restored.png`(민몸 1 + 보호구 4종 풀장착 5컷 10배).

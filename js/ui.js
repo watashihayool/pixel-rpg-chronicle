@@ -1895,10 +1895,10 @@
    * ============================================================ */
   function portraitURL(look) {
     if (portraitCache[look]) return portraitCache[look];
-    /* 2026-12-29 라운드 14o: NPC 스프라이트가 32×32 로 커져 초상화 오프스크린도 32×40 (중심 16열 · 발 38행) */
-    const c = document.createElement('canvas'); c.width = 32; c.height = 40;
+    /* 2026-12-29 라운드 14q: 초상화 오프스크린을 16×28 drawChibi 비율(28×40 · 중심 14열 · 발 36행)로 원복 */
+    const c = document.createElement('canvas'); c.width = 28; c.height = 40;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    global.SL.Art.drawNpc(x, look, 16, 38, 0);
+    global.SL.Art.drawNpc(x, look, 14, 36, 0);
     portraitCache[look] = c.toDataURL();
     return portraitCache[look];
   }
@@ -1906,10 +1906,10 @@
     const c = el.dlgPortrait; if (!c) return;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, c.width, c.height);
-    const off = document.createElement('canvas'); off.width = 32; off.height = 40;
+    const off = document.createElement('canvas'); off.width = 28; off.height = 40;
     const ox = off.getContext('2d'); ox.imageSmoothingEnabled = false;
-    global.SL.Art.drawNpc(ox, look, 16, 38, 0);
-    x.drawImage(off, 0, 0, 32, 40, 0, 0, c.width, c.height);
+    global.SL.Art.drawNpc(ox, look, 14, 36, 0);
+    x.drawImage(off, 0, 0, 28, 40, 0, 0, c.width, c.height);
   }
   function stopDlgTimer() {
     if (dlgTimer) { clearInterval(dlgTimer); dlgTimer = null; }

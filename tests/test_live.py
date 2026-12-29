@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14p 「모험의 숲 RPG 0.2v」 (?v=20261229p)
-  · 0.2v 8비트 코드 픽셀(0.3v PNG 아트 0) · 0.3v 참고 NPC 5인(32×32)·측면 플레이어(20×32) · 점 눈
-  · 보호구 4종 외형 오버레이 · 10분 자동 로그아웃 · 전리품 정렬(일반 → 빛나는) · HP=0 사망 버그 수정 · 기능 유지"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14q 「모험의 숲 RPG 0.2v」 (?v=20261229q)
+  · 14q: 캐릭터만 깔끔한 8비트 ?v=20261229m (f947227) drawChibi 스타일로 복원 — NPC 5인 16×28 drawChibi + 스누즈 drawSnooze · 정면 내복 플레이어 16×28
+  · 보호구 4종 외형 오버레이(drawPlayer armor) · 10분 자동 로그아웃 · 전리품 정렬(일반 → 빛나는) · 14p 강화 시스템 · HP=0 사망 버그 수정 · 기능 유지"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229p'
+VER = '?v=20261229q'
 res = []
 
 
@@ -55,61 +55,55 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1600)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229p 10곳(js 9+css 1) · 이전 o 0곳 · r14 스크립트 0개',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229q 10곳(js 9+css 1) · 이전 p/o 0곳 · r14 스크립트 0개',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229o' not in html and 'art_r14' not in html and 'r14_data' not in html,
+          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229p' not in html and '?v=20261229o' not in html and 'art_r14' not in html and 'r14_data' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
-    check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0 · 라운드 14o 코드(SPR 맵·awayGuard·LOOT_NORMAL_ORDER) + 14p 강화 시스템(STONE_COST·ATK_STEP·gradeMult·round1) 포함',
+    check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0 · 14q 캐릭터 복원(drawChibi·OUT #2a2030·SPR 맵 0) + 14o 기능(awayGuard·LOOT_NORMAL_ORDER·armorVisuals) + 14p 강화 시스템(STONE_COST·ATK_STEP·gradeMult·round1) 포함',
           '모험의 숲 RPG' in src and '0.3v' not in src and 'R14' not in src and 'art_r14' not in src and 'btn-talk' not in src and '0.12v' not in src
-          and 'const SPR = {' in src and 'AWAY_LOGOUT_MS = 10 * 60 * 1000' in src and 'LOOT_NORMAL_ORDER' in src and "const OUT = '#3b2a1e';" in src
+          and 'const SPR = {' not in src and "const OUT = '#2a2030';" in src and 'function drawSnooze(ctx, x, footY, t, stand)' in src
+          and 'AWAY_LOGOUT_MS = 10 * 60 * 1000' in src and 'LOOT_NORMAL_ORDER' in src and 'armorVisuals' in src
           and 'const STONE_COST = [0,' in src and 'const ATK_STEP = [0,' in src and 'gradeMult(stars)' in src and 'fixed1(v)' in src and 'function monAtkOf(r, base)' in src)
     check('타이틀 UI: Google 로그인/게스트 · 외형 변경(커마) 없음 · #btn-talk 없음', page.is_visible('#btn-login') and page.is_visible('#nick-input') and page.locator('#btn-customize').count() == 0 and page.locator('#btn-talk').count() == 0)
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
-    artinfo = json.loads(ev("JSON.stringify({ r14: typeof SL.R14, bd: typeof SL.Art.drawBackdrop, as: typeof SL.Art.assetsStatus, chibi: typeof SL.Art.drawChibi, spr: Object.keys(SL.Art.SPR).length, npw: SL.Art.NPW, nph: SL.Art.NPH, pw: SL.Art.PW, ph: SL.Art.PH })"))
-    check('라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi 함수 · SPR 맵 20개 · NP 32×32 / P 20×32',
-          artinfo == {'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function', 'spr': 20, 'npw': 32, 'nph': 32, 'pw': 20, 'ph': 32}, artinfo)
+    artinfo = json.loads(ev("JSON.stringify({ r14: typeof SL.R14, bd: typeof SL.Art.drawBackdrop, as: typeof SL.Art.assetsStatus, chibi: typeof SL.Art.drawChibi, spr: typeof SL.Art.SPR, pose: typeof SL.Art.drawNpcPose, draw: typeof SL.Art.drawPlayer })"))
+    check('라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi/drawPlayer 함수 · SPR 맵/drawNpcPose 제거(14q 복원)',
+          artinfo == {'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function', 'spr': 'undefined', 'pose': 'undefined', 'draw': 'function'}, artinfo)
 
-    # 플레이어 측면 20×32 (drawPlayer 실제 렌더) — 점 눈 · 흰자 없음 · 반전
+    # 플레이어 정면 16×28 (drawPlayer 실제 렌더) — 14q 복원(흰 란닝구 + 파란 줄무늬 반바지) + 보호구 4종 오버레이
     pspr = json.loads(ev("""(() => {
-      function pl(P) { const c = document.createElement('canvas'); c.width = 20; c.height = 32; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-        SL.Art.drawPlayer(x, Object.assign({ x: 10, y: 32, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), 0.3, false, 0, 0, 0, false, 0, null, null);
-        const d = x.getImageData(0, 0, 20, 32).data; const cells = []; const m = {}; const at = (cc, rr) => { const i = (rr * 20 + cc) * 4; return '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
-        for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { cells.push('.'); continue; } const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; cells.push(k); }
-        return { m: m, cells: cells, eye1: at(10, 6), eye2: at(10, 7), at11_6: at(11, 6) }; }
-      const idle = pl({}); const left = pl({ facing: -1 }); const w1 = pl({ moving: true, animT: 0.095 }); const w2 = pl({ moving: true, animT: 0.275 });
-      const flip = []; for (let r = 0; r < 32; r++) for (let cc = 0; cc < 20; cc++) flip.push(idle.cells[r * 20 + (19 - cc)]);
-      const headWhite = (() => { let n = 0; for (let r = 0; r < 12; r++) for (let cc = 0; cc < 20; cc++) if (idle.cells[r * 20 + cc] === '#ffffff') n++; return n; })();
-      let lowDiff1 = 0, lowDiff2 = 0; for (let r = 23; r < 32; r++) for (let cc = 0; cc < 20; cc++) { if (w1.cells[r * 20 + cc] !== idle.cells[r * 20 + cc]) lowDiff1++; if (w2.cells[r * 20 + cc] !== idle.cells[r * 20 + cc]) lowDiff2++; }
-      return JSON.stringify({ m: idle.m, eye1: idle.eye1, eye2: idle.eye2, at11_6: idle.at11_6, flip: flip.join('') === left.cells.join(''), headWhite: headWhite, lowDiff1: lowDiff1, lowDiff2: lowDiff2 });
+      function pl(P, armor) { const c = document.createElement('canvas'); c.width = 16; c.height = 28; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+        SL.Art.drawPlayer(x, Object.assign({ x: 8, y: 28, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), 0.3, false, 0, 0, 0, false, 0, null, armor || null);
+        const d = x.getImageData(0, 0, 16, 28).data; const mm = {}; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); mm[k] = (mm[k] || 0) + 1; }
+        return mm; }
+      const A = { head: { defId: 'helmet' }, body: { defId: 'vest' }, legs: { defId: 'pants' }, feet: { defId: 'sneakers' } };
+      return JSON.stringify({ bare: pl({}), full: pl({}, A), air: pl({ onGround: false }) });
     })()"""))
-    pm = pspr['m']
-    check('라이브 플레이어 측면(14o): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 부츠(#6a4526) · 점 눈 1×2 (10열 6~7행)=#2e1e15 · 그 오른쪽(11열 6행)=피부 · 머리 흰자 0px · 반전 일치 · 걷기 2프레임 하단 변화 · 옛 셔츠·스카프 0',
-          pm.get('#f7f6f2', 0) >= 20 and pm.get('#d8d5cc', 0) >= 2 and pm.get('#5b9be8', 0) >= 8 and pm.get('#f0f6ff', 0) >= 4 and pm.get('#6a4526', 0) >= 6
-          and pspr['eye1'] == '#2e1e15' and pspr['eye2'] == '#2e1e15' and pspr['at11_6'] == '#fbd0aa' and pspr['headWhite'] == 0 and pspr['flip'] is True
-          and pspr['lowDiff1'] >= 10 and pspr['lowDiff2'] >= 10
-          and not any(pm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#2a2438', '#2a2030']),
-          (pm.get('#f7f6f2', 0), pspr['eye1'], pspr['at11_6'], pspr['headWhite'], pspr['flip']))
+    pm = pspr['bare']; am = pspr['full']
+    check('라이브 플레이어 정면 16×28(14q drawChibi 복원): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 부츠(#8f5f36) · 옛 셔츠·스카프 0 · 보호구 4종 풀장착 시 안전모 #f4c63c·조끼 #f08a2c·바지 #46618e·운동화 #f2f0e8 표시(민몸 0)',
+          pm.get('#f7f6f2', 0) >= 12 and pm.get('#d8d5cc', 0) >= 6 and pm.get('#5b9be8', 0) >= 4 and pm.get('#f0f6ff', 0) >= 4 and pm.get('#8f5f36', 0) >= 4
+          and not any(pm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#2a2438'])
+          and am.get('#f4c63c', 0) >= 15 and am.get('#f08a2c', 0) >= 20 and am.get('#46618e', 0) >= 6 and am.get('#f2f0e8', 0) >= 5
+          and pm.get('#f4c63c', 0) == 0 and pm.get('#f08a2c', 0) == 0 and pm.get('#46618e', 0) == 0 and pm.get('#f2f0e8', 0) == 0,
+          (pm.get('#f7f6f2', 0), pm.get('#5b9be8', 0), am.get('#f4c63c', 0), am.get('#f08a2c', 0)))
 
-    # NPC 5인 32×32 맵 (drawNpc 실제 렌더)
+    # NPC 5인 drawChibi (drawNpc 실제 렌더)
     npcchk = json.loads(ev("""(() => {
-      const out = { pose: typeof SL.Art.drawNpcPose, maps: Object.keys(SL.Art.SPR).length };
-      function cnt(look, stand) { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; SL.Art.drawNpc(x, look, 16, 32, 0.4, { stand: stand !== false });
-        const d = x.getImageData(0, 0, 32, 32).data; const m = {}; const at = (cc, rr) => { const i = (rr * 32 + cc) * 4; return d[i + 3] < 128 ? '.' : '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
+      function cnt(look, stand) { const c = document.createElement('canvas'); c.width = 28; c.height = 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; SL.Art.drawNpc(x, look, 14, 36, 0.4, { stand: stand !== false });
+        const d = x.getImageData(0, 0, 28, 40).data; const m = {};
         for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; }
-        return { m: m, e1: at(12, 8), e2: at(12, 9), e3: at(19, 8), white: m['#ffffff'] || 0 }; }
-      out.weapon = cnt('weapon'); out.smith = cnt('smith'); out.loot = cnt('loot'); out.potion = cnt('potion'); out.snooze = cnt('snooze'); out.snooze_sit = cnt('snooze', false);
-      return JSON.stringify(out); })()"""))
+        return m; }
+      return JSON.stringify({ weapon: cnt('weapon'), smith: cnt('smith'), loot: cnt('loot'), potion: cnt('potion'), snooze: cnt('snooze'), snooze_sit: cnt('snooze', false) }); })()"""))
     w = npcchk
-    check('라이브 NPC 5인(14o · 32×32 · 0.3v 정본): 마커스 은회색 흉갑 #aab4bc·금 손잡이 #e2b84a · 브론 올리브 티 #77894e·앞치마 #966640·강철 망치 #b8c0ca · 실비아 땋은 머리 #8a5a3a·올리브 앞치마 #74894f·파란 물약병 #5a9ce4 (옛 보라 마녀 #8a5ad0 0) · 알데릭 갈색 조끼 #a86c3c·크림 셔츠 #ece0c2·돈주머니 #8a5a34 (옛 초록 두건 #356e3d 0) · 스누즈 파란 망토 #5a7e9c·회색 수염 #c2c9d2·금 단추 #e8c050',
-          w['pose'] == 'function' and w['maps'] == 20
-          and w['weapon']['m'].get('#aab4bc', 0) >= 12 and w['weapon']['m'].get('#e2b84a', 0) >= 2 and w['weapon']['m'].get('#c94f3d', 0) == 0
-          and w['smith']['m'].get('#77894e', 0) >= 15 and w['smith']['m'].get('#966640', 0) >= 40 and w['smith']['m'].get('#b8c0ca', 0) >= 5
-          and w['potion']['m'].get('#8a5a3a', 0) >= 25 and w['potion']['m'].get('#74894f', 0) >= 40 and w['potion']['m'].get('#5a9ce4', 0) >= 8 and w['potion']['m'].get('#8a5ad0', 0) == 0 and w['potion']['m'].get('#ff6fb0', 0) == 0
-          and w['loot']['m'].get('#a86c3c', 0) >= 40 and w['loot']['m'].get('#ece0c2', 0) >= 15 and w['loot']['m'].get('#8a5a34', 0) >= 12 and w['loot']['m'].get('#356e3d', 0) == 0
-          and w['snooze']['m'].get('#5a7e9c', 0) >= 80 and w['snooze']['m'].get('#c2c9d2', 0) >= 60 and w['snooze']['m'].get('#e8c050', 0) >= 1 and w['snooze']['m'].get('#2f568a', 0) == 0
-          and w['smith']['e1'] == '#2e1e15' and w['smith']['e2'] == '#2e1e15' and w['smith']['e3'] == '#2e1e15' and w['smith']['white'] == 0 and w['snooze_sit']['m'].get('#5a7e9c', 0) >= 60,
-          (w['weapon']['m'].get('#aab4bc', 0), w['potion']['m'].get('#5a9ce4', 0), w['loot']['m'].get('#a86c3c', 0), w['snooze']['m'].get('#5a7e9c', 0)))
+    check('라이브 NPC 5인(14q drawChibi 복원): 마커스 붉은 튜닉 #943426·하늘색 앞치마 #f2e2c0·흰 두건 #ffffff · 브론 회색 튜닉 #47474f·가죽 앞치마 #8a6a4a·검은 수염 #2b2b2b · 알데릭 초록 #4f9a5a/#356e3d·노란 허리띠 #c9961a · 실비아 보라 마녀 #8a5ad0/#623a9c·금 띠 #ffd23f · 스누즈 남색 로브 #2f568a·회색 수염 #cfd6e0·지팡이 #8a5a2a · 0.3v 색 0',
+          w['weapon'].get('#943426', 0) >= 10 and w['weapon'].get('#f2e2c0', 0) >= 8 and w['weapon'].get('#ffffff', 0) >= 10 and w['weapon'].get('#aab4bc', 0) == 0
+          and w['smith'].get('#47474f', 0) >= 10 and w['smith'].get('#8a6a4a', 0) >= 8 and w['smith'].get('#2b2b2b', 0) >= 6 and w['smith'].get('#77894e', 0) == 0
+          and w['loot'].get('#4f9a5a', 0) >= 15 and w['loot'].get('#356e3d', 0) >= 30 and w['loot'].get('#c9961a', 0) >= 4 and w['loot'].get('#a86c3c', 0) == 0
+          and w['potion'].get('#8a5ad0', 0) >= 20 and w['potion'].get('#623a9c', 0) >= 15 and w['potion'].get('#ffd23f', 0) >= 5 and w['potion'].get('#74894f', 0) == 0
+          and w['snooze'].get('#2f568a', 0) >= 20 and w['snooze'].get('#cfd6e0', 0) >= 20 and w['snooze'].get('#8a5a2a', 0) >= 10 and w['snooze'].get('#5a7e9c', 0) == 0
+          and w['snooze_sit'].get('#2f568a', 0) >= 20,
+          (w['weapon'].get('#943426', 0), w['smith'].get('#8a6a4a', 0), w['potion'].get('#8a5ad0', 0), w['snooze'].get('#2f568a', 0)))
 
     # 새 모험 시작 → 초록샘 마을
     page.click('#btn-new'); page.wait_for_timeout(800)
@@ -121,13 +115,13 @@ with sync_playwright() as p:
           and s0['equipHidden'] == {'helmet': False, 'armor': False, 'pants': False, 'shoes': False}, (s0['map'], s0['equipHidden']))
     world = json.loads(ev("JSON.stringify({ town: SL.World.MAP_DATA.town.npcs, meadow: (SL.World.MAP_DATA.meadow.npcs || []), townB: SL.World.MAP_DATA.town.buildings || null, snooze: { x: SL.World.NPCS.snooze.x, map: SL.World.NPCS.snooze.map }, tw: SL.CFG.MAPS.town.w, xs: SL.World.MAP_DATA.town.npcs.map(id => SL.World.NPCS[id].x) })"))
     wgaps = [world['xs'][i + 1] - world['xs'][i] for i in range(4)] if len(world['xs']) == 5 else []
-    check('14o 여유 마을: 폭 640 · NPC 5인(마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562) 비균일 간격 100·118·96·130 · 초원 NPC 0 · 0.3v buildings 없음',
+    check('14n 여유 마을 유지: 폭 640 · NPC 5인(마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562) 비균일 간격 100·118·96·130 · 초원 NPC 0 · 0.3v buildings 없음',
           world['town'] == ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'] and world['meadow'] == []
           and world['snooze'] == {'x': 562, 'map': 'town'} and world['townB'] is None and world['tw'] == 640
           and world['xs'] == [118, 218, 336, 432, 562] and wgaps == [100, 118, 96, 130] and len(set(wgaps)) == 4, (world, wgaps))
-    check('라이브 8비트 렌더: 게임 캔버스 픽셀 · 대화 초상화 canvas 64×80 · 외부 스프라이트/배경/초상화 요청 0',
+    check('라이브 8비트 렌더: 게임 캔버스 픽셀 · 대화 초상화 canvas 56×80(14q 원복) · 외부 스프라이트/배경/초상화 요청 0',
           ev("(() => { const d = document.getElementById('game').getContext('2d').getImageData(150, 120, 180, 150).data; const s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; })()") > 20
-          and ev("document.getElementById('dialogue-portrait').width === 64 && document.getElementById('dialogue-portrait').height === 80")
+          and ev("document.getElementById('dialogue-portrait').width === 56 && document.getElementById('dialogue-portrait').height === 80")
           and not any(re.search(r'assets/(sprites|bg|portraits)/', u) for u in reqs))
     bgm = json.loads(ev("JSON.stringify(SL.Audio.getBgmState())"))
     check('BGM 2곡 유지: 마을 village MP3 재생 · boss MP3 등록', bgm['track'] == 'village' and bgm['playing'] is True and bgm['files']['village'].endswith('assets/audio/bgm_green_spring_village.mp3') and bgm['files']['boss'].endswith('assets/audio/bgm_king_slime_boss.mp3'), (bgm['track'], bgm['playing']))
@@ -136,28 +130,28 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.debug.warp('town', 44)"); page.wait_for_timeout(500)
     im0 = game_img()
     c_player = span_has(im0, 34, 62, ['#f7f6f2', '#5b9be8'])
-    c_marcus = span_has(im0, 102, 134, ['#aab4bc', '#6f513c', '#e2b84a'])
-    c_bron = span_has(im0, 202, 234, ['#77894e', '#966640', '#b8c0ca'])
-    check('라이브 마을(카메라 0): 플레이어(흰 란닝구·파란 줄무늬) 44 · 마커스(은회색 흉갑·금 손잡이·갈색 머리) 118 · 브론(올리브 티·앞치마·강철 망치) 218 표시',
-          c_player['#f7f6f2'] >= 8 and c_player['#5b9be8'] >= 3 and c_marcus['#aab4bc'] >= 3 and c_marcus['#6f513c'] >= 3 and c_marcus['#e2b84a'] >= 1
-          and c_bron['#77894e'] >= 3 and c_bron['#966640'] >= 5 and c_bron['#b8c0ca'] >= 2, (c_player, c_marcus, c_bron))
+    c_marcus = span_has(im0, 102, 134, ['#943426', '#f2e2c0', '#ffffff'])
+    c_bron = span_has(im0, 202, 234, ['#47474f', '#8a6a4a', '#2b2b2b'])
+    check('라이브 마을(카메라 0): 플레이어(흰 란닝구·파란 줄무늬) 44 · 마커스(붉은 튜닉·하늘색 앞치마·흰 두건) 118 · 브론(회색 튜닉·가죽 앞치마·검은 수염) 218 표시',
+          c_player['#f7f6f2'] >= 8 and c_player['#5b9be8'] >= 3 and c_marcus['#943426'] >= 8 and c_marcus['#f2e2c0'] >= 5 and c_marcus['#ffffff'] >= 5
+          and c_bron['#47474f'] >= 5 and c_bron['#8a6a4a'] >= 5 and c_bron['#2b2b2b'] >= 5, (c_player, c_marcus, c_bron))
     page.screenshot(path=f'{SHOTS}/live_02_town.png')
 
     # 마을 오른쪽(카메라 160) — 알데릭 · 실비아 · 스누즈 · 포탈
     ev("__SLIME__.Engine.debug.warp('town', 500)"); page.wait_for_timeout(700)
     im1 = game_img()
     cam1 = ev("Math.round(SL.Engine.rt.cam.x)")
-    c_alderic = span_has(im1, 320 - 160, 352 - 160, ['#a86c3c', '#ece0c2', '#8a5a34'])
-    c_sylvia = span_has(im1, 416 - 160, 448 - 160, ['#74894f', '#5a9ce4', '#8a5a3a'])
-    c_snooze = span_has(im1, 546 - 160, 580 - 160, ['#5a7e9c', '#c2c9d2', '#a9754a'])
+    c_alderic = span_has(im1, 320 - 160, 352 - 160, ['#4f9a5a', '#356e3d', '#c9961a'])
+    c_sylvia = span_has(im1, 416 - 160, 448 - 160, ['#8a5ad0', '#623a9c', '#ffd23f'])
+    c_snooze = span_has(im1, 546 - 160, 580 - 160, ['#2f568a', '#cfd6e0', '#8a5a2a'])
     c_portal = span_has(im1, 615 - 160, 480, ['#6a5a9a', '#8a7aba', '#7a6aba'])
-    oldc = ['#e8d8b8', '#cbb894', '#4a6a9a', '#6a8aba', '#9a9aa2', '#7a7a82', '#efe0f0', '#cdb8d0', '#a87ae8', '#d97a3a', '#f2d0a0', '#8a5ad0', '#b98ae8', '#356e3d', '#4f9a5a', '#c94f3d', '#ff6fb0']
+    oldc = ['#e8d8b8', '#cbb894', '#4a6a9a', '#6a8aba', '#9a9aa2', '#7a7a82', '#efe0f0', '#cdb8d0', '#a87ae8', '#d97a3a', '#f2d0a0', '#aab4bc', '#77894e', '#a86c3c', '#74894f', '#5a7e9c', '#c08450']
     allpx = im1.getcolors(maxcolors=300000)
     hexset = {'#%02x%02x%02x' % c2 for _, c2 in allpx}
-    check('라이브 14o 마을(카메라 160): 알데릭(갈색 조끼·크림 셔츠·돈주머니) · 실비아(올리브 앞마·파란 물약병·갈색 머리) · 스누즈(파란 망토·회색 수염) · 포탈 표시 · 옛 집/보라 마녀/초록 두건/붉은 튜닉 색 0px',
-          cam1 == 160 and c_alderic['#a86c3c'] >= 5 and c_alderic['#ece0c2'] >= 3 and c_alderic['#8a5a34'] >= 2
-          and c_sylvia['#74894f'] >= 3 and c_sylvia['#5a9ce4'] >= 2 and c_sylvia['#8a5a3a'] >= 2
-          and c_snooze['#5a7e9c'] >= 6 and c_snooze['#c2c9d2'] >= 3 and c_snooze['#a9754a'] >= 1
+    check('라이브 14q 마을(카메라 160): 알데릭(초록 두건·튜닉) · 실비아(보라 마녀 모자) · 스누즈(남색 후드 로브) · 포탈 표시 · 옛 0.3v/집 색 0px',
+          cam1 == 160 and c_alderic['#4f9a5a'] >= 10 and c_alderic['#356e3d'] >= 20 and c_alderic['#c9961a'] >= 4
+          and c_sylvia['#8a5ad0'] >= 15 and c_sylvia['#623a9c'] >= 10
+          and c_snooze['#2f568a'] >= 6 and c_snooze['#cfd6e0'] >= 3 and c_snooze['#8a5a2a'] >= 2
           and c_portal['#6a5a9a'] + c_portal['#8a7aba'] + c_portal['#7a6aba'] >= 20 and not any(k in hexset for k in oldc),
           (cam1, c_alderic, c_sylvia, c_snooze, [k for k in oldc if k in hexset]))
 
@@ -183,11 +177,11 @@ with sync_playwright() as p:
     sv_shop = ev("document.getElementById('modal-title').textContent")
     page.click('#shop-close-btn'); page.wait_for_timeout(180)
     sv_bye = dlg(); adv(); page.wait_for_timeout(100)
-    check('라이브 실비아: 원래 기본 문구 유지 · 물약 상점 · 닫으면 작별 문구 · 대화 초상화(64×80)에 새 실비아(땋은 머리 #8a5a3a · 파란 물약병 #5a9ce4 · 올리브 앞치마 #74894f · 옛 보라 #8a5ad0 0)',
+    check('라이브 실비아: 원래 기본 문구 유지 · 물약 상점 · 닫으면 작별 문구 · 대화 초상화(56×80)에 drawChibi 실비아(보라 마녀 모자 #8a5ad0/#623a9c · 보라 머리 #9a6ad0)',
           sv_default and sv_default['lines'] == ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'] and sv_shop == '실비아의 물약 상점'
           and sv_bye and sv_bye['lines'] == ['방문해 주셔서 감사합니다! 또 오세요~']
-          and port['w'] == 64 and port['h'] == 80 and port['n'] >= 900 and port['m'].get('#8a5a3a', 0) >= 40 and port['m'].get('#5a9ce4', 0) >= 10 and port['m'].get('#74894f', 0) >= 30 and port['m'].get('#8a5ad0', 0) == 0,
-          (sv_default, sv_shop, sv_bye, port['n'], port['m'].get('#5a9ce4', 0)))
+          and port['w'] == 56 and port['h'] == 80 and port['n'] >= 500 and port['m'].get('#8a5ad0', 0) >= 20 and port['m'].get('#623a9c', 0) >= 15 and port['m'].get('#9a6ad0', 0) >= 4,
+          (sv_default, sv_shop, sv_bye, port['n'], port['m'].get('#8a5ad0', 0)))
 
     # 보호구 4종 외형 (라이브) — 장착 → 게임 캔버스에 안전모·조끼·바지·운동화 색 · 4종 숨김 → 민몸과 동일
     ev("__SLIME__.Engine.debug.warp('town', 300)"); page.wait_for_timeout(400)
@@ -208,9 +202,9 @@ with sync_playwright() as p:
     vis_all_hidden = json.loads(ev("JSON.stringify((() => { const av = SL.Engine.armorVisuals(); return Object.keys(av).filter(k => !!av[k]); })())"))
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(300)
     hid_im = game_img(); hid_g = span_has(hid_im, 212, 268, ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8'])
-    check('라이브 보호구 4종 외형(14o): 장착 → 안전모 #f4c63c·조끼 #f08a2c·청바지 #46618e·운동화 #f2f0e8 가 게임 캔버스에 표시(민몸 0) · 눈 토글 4종 → 모두 숨김 시 게임 캔버스 색 0(비표시) · 스탯 불변',
+    check('라이브 보호구 4종 외형(14q 정면 8비트): 장착 → 안전모 #f4c63c·조끼 #f08a2c·작업복 바지 #46618e·운동화 #f2f0e8 가 게임 캔버스에 표시(민몸 0) · 눈 토글 4종 → 모두 숨김 시 게임 캔버스 색 0(비표시) · 스탯 불변',
           keys == 'helmet,armor,pants,shoes' and bare_g['#f4c63c'] == 0 and bare_g['#f08a2c'] == 0 and bare_g['#46618e'] == 0 and bare_g['#f2f0e8'] == 0
-          and full_g['#f4c63c'] >= 15 and full_g['#f08a2c'] >= 20 and full_g['#46618e'] >= 6 and full_g['#f2f0e8'] >= 5
+          and full_g['#f4c63c'] >= 10 and full_g['#f08a2c'] >= 15 and full_g['#46618e'] >= 5 and full_g['#f2f0e8'] >= 3
           and st1['hid']['helmet'] is True and st1['vis'] == ['body', 'legs', 'feet'] and vis_all_hidden == []
           and hid_g['#f4c63c'] == 0 and hid_g['#f08a2c'] == 0 and hid_g['#46618e'] == 0 and hid_g['#f2f0e8'] == 0
           and (st0['hpMax'], st0['addHp'], round(st0['movePct'], 4)) == (st1['hpMax'], st1['addHp'], round(st1['movePct'], 4)) and st0['hpMax'] == 160,
@@ -277,12 +271,12 @@ with sync_playwright() as p:
     check('라이브 14p 수학 — 최대 +30 · +30 5/60/35 · ATK +1 8%/+30 1505% · 막대기 +5 7.5/+10 11.25(11.3)/+30 80.25(80.3) · ★★★ +15 63개 · 배율 1/2/3/5/8 · 조끼 41.0/안전모 13.7/바지 27.4 · 운동화 16.7 · 보호막 34.7(상한 80) · 화상·맹독 7.35 · 빙화 5.01 · 기절 0.05%p/2.035초 · 방지권 1/2/4/5장·낮은 등급 우선 · 치명 30%/×5',
           mathp == want_math, mathp)
 
-    # 정원형 보호막 (키 32px — 중심 footY-16 · 반지름 19~20)
+    # 정원형 보호막 (키 28px 복원 — 중심 footY-14 · 반지름 17~18)
     ev("__SLIME__.Engine.debug.warp('town', 250)"); page.wait_for_timeout(900)
     ev("(() => { SL.Engine.P.shieldUntil = Date.now() + 30000; SL.Engine.rt.shieldUntil = Date.now() + 30000; })()"); page.wait_for_timeout(200)
     bub = json.loads(ev("JSON.stringify((() => { const g = SL.Render.shieldBubbleGeom(SL.Engine.P, 0.25); const E = SL.Engine; return { g, footY: Math.round(E.P.y), active: E.shieldActive() }; })())"))
     g = bub['g']
-    check('정원형 보호막(14o · 키 32px): 중심 footY-16 · 반지름 19~20 · 활성', bub['active'] is True and abs(g['cy'] - (bub['footY'] - 16)) <= 1 and 19 <= g['r'] <= 20, bub)
+    check('정원형 보호막(14q · 키 28px): 중심 footY-14 · 반지름 17~18 · 활성', bub['active'] is True and abs(g['cy'] - (bub['footY'] - 14)) <= 1 and 17 <= g['r'] <= 18, bub)
     ev("SL.Engine.P.shieldUntil = 0; SL.Engine.rt.shieldUntil = 0;")
 
     # 스누즈: 마을 1-1 포탈 앞 · 첫 사망 후 차단 · 첫 구매 후 자동 해제
