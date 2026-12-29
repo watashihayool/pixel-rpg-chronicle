@@ -335,6 +335,8 @@
       if (mapId === 'town') Art.drawTownDecor(g, camX, t, st);
       else Art.drawFieldDecor(g, mapId, camX, t, st);
     }
+    // 14j: 초록샘 마을 상점 건물 3채 — NPC·이름표보다 뒤 레이어(배경 바로 앞)에 그린다
+    if (Art.drawBuildings) Art.drawBuildings(g, mapId, camX, t);
     Art.drawPortalGlow(g, mapId, camX, t, mapW);
 
     // NPC (현재 맵에 배치된 NPC 전부 — 마을 6명 + BOSS 왕의 영역 경호원)

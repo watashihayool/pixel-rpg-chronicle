@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14i 「모험의 숲 RPG 0.3v」 (?v=20261229i)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14j 「모험의 숲 RPG 0.3v」 (?v=20261229j)
+  · 풀장착 4모션(equip_idle/walk/run/attack) · 정면 NPC 5인 · 마을 상점 건물 3채(대장간·전리품·물약)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229i'
+VER = '?v=20261229j'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -33,7 +34,7 @@ with sync_playwright() as p:
     check('타이틀 로그인/게스트 UI · [외형 변경] 버튼 없음(커마 비활성)', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.locator('#btn-customize').count() == 0 and page.locator('#customize-screen').count() == 0)
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229i · CSS+JS 12개 전부 · 옛 h/g/f/e/d 0개)', html.count(VER) == 12 and '?v=20261229h' not in html and '?v=20261229g' not in html and '?v=20261229f' not in html and '?v=20261229e' not in html and '?v=20261229d' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229j · CSS+JS 12개 전부 · 옛 i/h/g/f/e/d 0개)', html.count(VER) == 12 and '?v=20261229i' not in html and '?v=20261229h' not in html and '?v=20261229g' not in html and '?v=20261229f' not in html and '?v=20261229e' not in html and '?v=20261229d' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
     check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
@@ -41,7 +42,10 @@ with sync_playwright() as p:
         if ev("SL.Art.assetsStatus().ready"): break
         page.wait_for_timeout(200)
     ast = json.loads(ev("JSON.stringify(SL.Art.assetsStatus())"))
-    check('라이브 0.3v 에셋 로드 (스프라이트 71개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)', ast['ready'] and ast['failed'] == [] and ast['total'] >= 60, (ast['loaded'], ast['total']))
+    check('라이브 0.3v 에셋 로드 (스프라이트 86개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)', ast['ready'] and ast['failed'] == [] and ast['total'] == 86, (ast['loaded'], ast['total']))
+    m14j = json.loads(ev("JSON.stringify({ eq: Object.keys(SL.R14.equip || {}), eqw: Object.values(SL.R14.equip || {}).map(v => v.w + 'x' + v.h), bld: Object.keys(SL.R14.buildings || {}), bldw: Object.values(SL.R14.buildings || {}).map(v => v.w + 'x' + v.h), bronW: SL.R14.npcs.bron.w, townB: (SL.World.MAP_DATA.town.buildings || []).map(b => b.key + ':' + b.npc), drawB: typeof SL.Art.drawBuildings })"))
+    check('라이브 14j 에셋: 풀장착 4모션 24/26/31/35×48 · 상점 건물 3채 131×102/124×94/128×92 · 정면 NPC 5인(bron 28) · town.buildings→브론/알데릭/실비아 · drawBuildings',
+          m14j['eq'] == ['idle', 'walk', 'run', 'attack'] and m14j['eqw'] == ['24x48', '26x48', '31x48', '35x48'] and m14j['bld'] == ['shop_forge', 'shop_potion', 'shop_loot'] and m14j['bldw'] == ['131x102', '124x94', '128x92'] and m14j['bronW'] == 28 and m14j['townB'] == ['shop_forge:blacksmith', 'shop_loot:loot_merchant', 'shop_potion:potion_merchant'] and m14j['drawB'] == 'function', m14j)
     # ---------- 새 게임 → 외형 설정 창 없이 곧바로 초록샘 마을 (14i: 커마 비활성) ----------
     page.click('#btn-new'); page.wait_for_timeout(800)
     if page.is_visible('#confirm-new-yes'):
@@ -174,6 +178,14 @@ with sync_playwright() as p:
     cfg = json.loads(ev("""JSON.stringify((() => { const E = SL.CFG.Enhance; const ok = []; for (let n = 1; n <= 30; n++) ok.push(E.successRate(n) + E.failRate(n) + E.destroyRate(n)); return { sums: ok.every(v => Math.abs(v - 100) < 1e-9), s10: E.successRate(10), s30: E.successRate(30), d30: E.destroyRate(30), w30: E.weaponAtk(5, 30), v30: E.addHp(30, 30), m30: E.moveSpeedPct(5, 30), need21: SL.CFG.PROTECT.need(21) }; })())"""))
     check('강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장',
           cfg['sums'] and cfg['s10'] == 50 and cfg['s30'] == 5 and cfg['d30'] == 35 and abs(cfg['w30'] - 7.925) < 1e-9 and abs(cfg['v30'] - 41.025) < 1e-9 and abs(cfg['m30'] - 16.7) < 1e-9 and cfg['need21'] == 4, cfg)
+    # 라운드 14j: 라이브 풀장착 4모션 — 보호구 4종 + 막대기 → equip 스프라이트(별도 막대기 라인 0) · 일부 숨김 → 기존 경로
+    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue(); (() => { const E = __SLIME__.Engine; if (E.getState().player.map !== 'town') E.debug.warp('town', 340); ['helmet','vest','pants','sneakers'].forEach(d => { const a = E.debug.grantArmor(d); E.debug.setEquipArmor(a.uid); }); ['helmet','armor','pants','shoes'].forEach(k => E.setEquipHidden(k, false)); E.debug.giveStick(); E.debug.warp('town', 340); })()"); page.wait_for_timeout(700)
+    live_eq = json.loads(ev("JSON.stringify({ eq: SL.Art.getEquipTrace(), wt: SL.Art.getWeaponTrace() })")); page.screenshot(path=f'{SHOTS}/live_07_equip_town.png')
+    ev("SL.Engine.setEquipHidden('helmet', true)"); page.wait_for_timeout(250)
+    live_hid = json.loads(ev("JSON.stringify({ eq: SL.Art.getEquipTrace(), wt: SL.Art.getWeaponTrace() ? SL.Art.getWeaponTrace().defId : null })"))
+    ev("SL.Engine.setEquipHidden('helmet', false)")
+    check('라이브 14j 풀장착: 보호구 4종+막대기 → equip_idle(weaponTrace null) · 안전모 숨김 → 기존 경로(equip null · STICK 라인)',
+          live_eq['eq'] is not None and live_eq['eq']['pose'] == 'idle' and live_eq['eq']['src'].endswith('equip_idle.png') and live_eq['wt'] is None and live_hid['eq'] is None and live_hid['wt'] == 'STICK', (live_eq, live_hid))
     # 콘솔/요청
     bad = [s for s in statuses if s[0] >= 400]
     check('콘솔 에러 0', len(errs) == 0, errs[:4])

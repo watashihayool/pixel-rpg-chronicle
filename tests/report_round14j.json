@@ -1,0 +1,172 @@
+[
+ {
+  "name": "0a. 풀장착 4모션 equip_idle/walk/run/attack: 24/26/31/35×48 · 바이너리 알파 · 54~56색 따뜻한 명암 · 갈색 외곽선(≥20색) · 안전모 노랑·조끼 주황·피부 · 구 마커 0 · 머리 꼭대기 0행 정렬(공통 배율)",
+  "ok": true,
+  "extra": "[{'size': (24, 48), 'colors': 56, 'opaque': 762, 'bnd_colors': 36, 'bmean': [128.6, 96.0, 73.8], 'rows': (0, 47), 'yellow': 149, 'skin': 155, 'orange': 136, 'holes': 0}, {'size': (26, 48), 'colors': 56, 'opaque': 731, 'bnd_colors': 40, 'bmean': [135.1, 99.8, 75.9], 'rows': (0, 47), 'yellow': 167, 'skin': 145, 'orange': 145, 'holes': 2}, {'size': (31, 48), 'colors': 56, 'opaque': 752, 'bnd_colors': 42, 'bmean': [131.4, 98.6, 75.9], 'rows': (0, 44), 'yellow': 150, 'skin': 192, 'orange': 162, 'holes': 12}, {'size': (35, 48), 'colors': 56, 'opaque': 734, 'bnd_colors': 44, 'bmean': [121.4, 91.6, 71.7], 'rows': (0, 44), 'yellow': 132, 'skin': 147, 'orange': 170, 'holes': 1}]"
+ },
+ {
+  "name": "0b. equip 4포즈 = player_equipped_4motions_preview.png 재슬라이스와 픽셀 100% 동일 · 공통 배율 k=48/406(bbox 406/406/384/384) · 4포즈 안전모 폭 17±2px 로 동일(캐릭터 크기 불변)",
+  "ok": true,
+  "extra": "{'eq': True, 'k': 0.118227, 'src_h': [406, 406, 384, 384], 'helm_w': [17, 17, 16, 15]}"
+ },
+ {
+  "name": "0c. 정면 NPC 5인 bron/marcus/sylvia/alderic/snooze_stand: 28/23/22/22/27×48 · 바이너리 알파 · 56색 · 갈색 외곽선 · 재슬라이스 100% 동일 · 직업 시그니처 색(앞치마·강철·초록·장부·파란 망토) · 5인 서로 다른 포즈(픽셀 diff ≥ 0.7)",
+  "ok": true,
+  "extra": "{'reslice': True, 'pair_min_diff': 0.833, 'sig': True, 'det': [{'size': (28, 48), 'colors': 56, 'opaque': 856, 'bnd_colors': 43, 'bmean': [93.0, 70.2, 55.8], 'skin': 149, 'blue': 0, 'steel': 0, 'green': 0, 'red': 88}, {'size': (23, 48), 'colors': 56, 'opaque': 813, 'bnd_colors': 45, 'bmean': [81.0, 70.0, 63.4], 'skin': 120, 'blue': 0, 'steel': 139, 'green': 0, 'red': 0}, {'size': (22, 48), 'colors': 56, 'opaque': 785, 'bnd_colors': 34, 'bmean': [109.8, 78.6, 58.8], 'skin': 152, 'blue': 0, 'steel': 0, 'green': 108, 'red': 13}, {'size': (22, 48), 'colors': 56, 'opaque': 754, 'bnd_colors': 39, 'bmean': [104.6, 80.6, 65.1], 'skin': 117, 'blue': 0, 'steel': 0, 'green': 0, 'red': 27}, {'size': (27, 48), 'colors': 56, 'opaque': 978, 'bnd_colors': 34, 'bmean': [76.3, 73.0, 80.8], 'skin': 71, 'blue': 355, 'steel': 43, 'green': 0, 'red': 0}]}"
+ },
+ {
+  "name": "0d. snooze_sit(33×38) · snooze_mid(45×48) · guard(25×48) 기존 파일 불변 — 스누즈 앉기/일어나기 3포즈·경호원 유지",
+  "ok": true,
+  "extra": "{'snooze_sit': (33, 38), 'snooze_mid': (45, 48), 'guard': (25, 48)}"
+ },
+ {
+  "name": "0e. 상점 건물 3채 shop_forge/shop_potion/shop_loot: 131×102 / 124×94 / 128×92 (높이 92~102, 공통 배율 0.32 = 세 건물 픽셀 굵기 동일) · 64색 · 재슬라이스 100% 동일 · 대장간 연기 제거(상단 5행 ≤30px 굴뚝만) · 기단 바닥선 채움",
+  "ok": true,
+  "extra": "{'reslice': True, 'top_w': 24, 'base_w': 128, 'det': [{'size': (131, 102), 'colors': 64, 'bnd': 50, 'bmean': [97.8, 84.8, 73.5], 'ratio': 0.3208, 'opaque': 9513}, {'size': (124, 94), 'colors': 64, 'bnd': 43, 'bmean': [105.1, 94.0, 71.7], 'ratio': 0.3208, 'opaque': 8965}, {'size': (128, 92), 'colors': 64, 'bnd': 39, 'bmean': [101.9, 79.7, 64.6], 'ratio': 0.3194, 'opaque': 8758}]}"
+ },
+ {
+  "name": "0v. verify_formulas.py ALL PASS",
+  "ok": true,
+  "extra": "==== RESULT: ALL PASS ===="
+ },
+ {
+  "name": "A1. index.html 캐시 버전 ?v=20261229j 12곳 · 옛 i/h/g/f 0개",
+  "ok": true,
+  "extra": "12"
+ },
+ {
+  "name": "A2. 0.3v 표기 유지 · 타이틀/로고 · 「모험의 숲 RPG」",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A3. 커스터마이징 UI 비활성 유지: #customize-screen · #btn-customize · 「외형 변경」 0개",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A4. 에셋 로드 ready · failed 0 · 총 86개(기존 75 + 풀장착 4 + 건물 3 + …)",
+  "ok": true,
+  "extra": "(86, 86)"
+ },
+ {
+  "name": "A5. R14.equip 4모션(24/26/31/35×48 · ay 48) · R14.buildings 3채(131×102/124×94/128×92 · ay=h) · R14.npcs 정면 5인 크기 갱신 · World.town.buildings 3채→브론/알데릭/실비아 · NPC x 불변(118/246/382/516/912)",
+  "ok": true,
+  "extra": "{'equip': [[24, 48], [26, 48], [31, 48], [35, 48]], 'bld': [[131, 102], [124, 94], [128, 92]], 'townB': [{'key': 'shop_forge', 'npc': 'blacksmith'}, {'key': 'shop_loot', 'npc': 'loot_merchant'}, {'key': 'shop_potion', 'npc': 'potion_merchant'}]}"
+ },
+ {
+  "name": "B1. [새 모험 시작] → 외형 설정 없이 곧바로 초록샘 마을 (screen game · 모달 false · 커마 false · map town)",
+  "ok": true,
+  "extra": "{'screen': 'game', 'modal': False, 'cz': False, 'map': 'town', 'weapons': 0}"
+ },
+ {
+  "name": "B2. openCustomize() no-op · #customize-screen DOM 없음",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C1. 맨손·보호구 0: 풀장착 스프라이트 미사용(equip trace null · 무기 trace null)",
+  "ok": true,
+  "extra": "{'eq': None, 'wt': None}"
+ },
+ {
+  "name": "C2. 풀장착(보호구 4종 표시 + 막대기) 인게임: equip_idle 스프라이트 사용(pose idle · src equip_idle.png · 24×48 · ax 12 · ay 48) · 별도 막대기 라인 없음(weaponTrace null)",
+  "ok": true,
+  "extra": "{'pose': 'idle', 'src': 'assets/sprites/player/equip_idle.png', 'w': 24, 'h': 48, 'ax': 12, 'ay': 48, 'sx': 240, 'footY': 208, 'bob': 1, 'facing': 1, 't': 3.2499999999999933}"
+ },
+ {
+  "name": "C3. drawPlayer 풀장착 캔버스 = equip 스프라이트 1:1 + 그림자 16×2 뿐 (기존 보호구 오버레이·별도 막대기 라인 0px) — idle/walk/run/attack 4포즈 전부",
+  "ok": true,
+  "extra": "{'idle': {'pose': 'idle', 'ok': True, 'px': 769}, 'walk': {'pose': 'walk', 'ok': True, 'px': 738}, 'run': {'pose': 'run', 'ok': True, 'px': 752}, 'attack': {'pose': 'attack', 'ok': True, 'px': 741}}"
+ },
+ {
+  "name": "C4. 동작 분기: 스킬 → attack · 빠른 이동(speedUntil 활성) → run · 점프(!onGround) → run · 반전(facing -1) → facing -1 미러(픽셀 일치)",
+  "ok": true,
+  "extra": "{'skill': 'attack', 'fast': 'run', 'flip': -1}"
+ },
+ {
+  "name": "C5. 실시간 입력: 서기=idle 고정 · 걷기=idle↔walk 교차(전환 3회+) · 점프(Space)→run · 좌클릭 평타(attack())→attack · 후 idle 복귀",
+  "ok": true,
+  "extra": "{'idle': 'iiiiiiiiiiii', 'walk': 'wwwiiiiiwwwwwwiiiiiwwwwwiiiiiiwwwwwiiiiiiwwww', 'jump': 'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrriiiiiiiiii', 'attack': 'aaaaaaaaaaaaaiiiii'}"
+ },
+ {
+  "name": "C6. 안전모 눈 토글 숨김 → 풀장착 해제(equip null) · 기존 base+오버레이+손 소켓 막대기 라인(STICK) · 스탯 완전 불변 · 토글 복귀/운동화 재장착 → equip_idle 복귀 · 3종 착용(하나라도 빠짐) → 기존 경로",
+  "ok": true,
+  "extra": "({'eq': None, 'wt': 'STICK', 'hidden': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}, 'stats': {'hpMax': 160, 'movePct': 5}}, {'eq': 'idle', 'wt': None}, {'eq': None, 'wt': 'STICK'}, 'idle')"
+ },
+ {
+  "name": "C7. 막대기 해제(맨손) → 풀장착 해제(equip null · 무기 라인 null) · 재장착 → equip_idle 복귀",
+  "ok": true,
+  "extra": "({'eq': None, 'wt': None}, 'idle')"
+ },
+ {
+  "name": "D1. drawBuildings(town): 대장간(182,106) · 전리품 상점(322,116) · 물약 상점(458,114) — 각 NPC 바로 뒤·바닥선 GY(208) 정렬 · camX 만큼 스크롤 · 다른 맵 0회",
+  "ok": true,
+  "extra": "[{'src': 'shop_forge.png', 'x': 182, 'y': 106, 'w': 131, 'h': 102}, {'src': 'shop_loot.png', 'x': 322, 'y': 116, 'w': 128, 'h': 92}, {'src': 'shop_potion.png', 'x': 458, 'y': 114, 'w': 124, 'h': 94}]"
+ },
+ {
+  "name": "D2. render.js 순서: drawBuildings → drawNpcProps → drawNpc(캐릭터) → 텍스트 레이어 NPC 이름표 — 건물이 NPC·이름표보다 뒤 레이어",
+  "ok": true,
+  "extra": "(14681, 14988, 15054, 21487)"
+ },
+ {
+  "name": "D3. 실제 캔버스 diff: 건물 3채 켬/끔 — 건물 영역(화면 bbox x 81~478, y 106~208)만 변하고, NPC 몸통 픽셀(브론·알데릭·실비아)은 불변(NPC 가 건물 앞) · 하늘 불변",
+  "ok": true,
+  "extra": "{'bbox': [82, 479, 106, 207], 'n': 23821, 'npc_changed': [False, False, False], 'roof_changed': [True, True, True]}"
+ },
+ {
+  "name": "D4. 절차적 소품: 대장간(모루·화덕)·물약(약병 선반)·전리품(자루) 은 건물 스프라이트로 대체되어 0회 · 마커스 무기 거치대·스누즈 의자/안내판은 유지",
+  "ok": true,
+  "extra": "{'smith': 0, 'potion': 0, 'loot': 0, 'weapon': 6, 'snooze': 8}"
+ },
+ {
+  "name": "D5. NPC 5인 전부 새 정면 스프라이트로 48px 렌더: 브론(28)·마커스(23)·실비아(22)·알데릭(22)·스누즈 서기(27) · y = GY-48",
+  "ok": true,
+  "extra": "{'bron': {'src': 'bron.png', 'x': 226, 'y': 160, 'w': 28, 'h': 48}, 'marcus': {'src': 'marcus.png', 'x': 230, 'y': 160, 'w': 23, 'h': 48}, 'sylvia': {'src': 'sylvia.png', 'x': 230, 'y': 160, 'w': 22, 'h': 48}, 'alderic': {'src': 'alderic.png', 'x': 230, 'y': 160, 'w': 22, 'h': 48}, 'snooze': {'src': 'snooze_stand.png', 'x': 229, 'y': 160, 'w': 27, 'h': 48}}"
+ },
+ {
+  "name": "E1. 0.3v 유지 · 스누즈 마을 1-1 포탈 앞(x=912 · town.npcs 포함 · meadow.npcs 없음) · 우하단 대화 버튼 0 · 표지판/포탈 유지",
+  "ok": true,
+  "extra": "{'ver': '0.3v', 'full': '모험의 숲 RPG 0.3v', 'snoozeMap': 'town', 'snoozeX': 912, 'snoozeInTown': True, 'snoozeInMeadow': False, 'talkBtn': 0, 'dockText': 'Z\\nX\\nC\\nV', 'sigh': 5, 'portals': 1}"
+ },
+ {
+  "name": "E2. 장비/강화창 정렬 버튼 등급순 우선 유지",
+  "ok": true,
+  "extra": "(['등급순', '강화순', '획득순', '가나다'], '등급순')"
+ },
+ {
+  "name": "E3. 대화 초상화: <img> 중도트 PNG 로드 · object-fit contain · 좌우 반전 scaleX(-1) 유지",
+  "ok": true,
+  "extra": "{'tag': 'IMG', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'fit': 'contain', 'tf': 'matrix(-1, 0, 0, 1, 0, 0)'}"
+ },
+ {
+  "name": "E4. 원형 보호막: 중심 footY-26 · 반지름 32~33(지름 64~66) · 펄스 최대 66px 유지",
+  "ok": true,
+  "extra": "({'cx': 112, 'cy': 182, 'r': 33, 'pulse': 0.9987474933020273}, 32)"
+ },
+ {
+  "name": "G1. r14j_village_full.png — 마을 전체 2패널(좌 camX=100: 건물 3채+마커스·브론·알데릭·실비아+풀장착 플레이어 / 우 camX=480: 스누즈+포탈) 합성 저장",
+  "ok": true,
+  "extra": "(100, 480, 638517)"
+ },
+ {
+  "name": "G3. r14j_player_4motions_zoom.png — 실제 게임 캔버스 4컷(4배): idle·walk·run·attack 모두 equip_*.png 스프라이트 · pose 순서 일치",
+  "ok": true,
+  "extra": "(['idle', 'walk', 'run', 'attack'], ['equip_idle.png', 'equip_walk.png', 'equip_run.png', 'equip_attack.png'])"
+ },
+ {
+  "name": "H1. 콘솔 에러 0",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "H2. 실패 요청 0 (requestfailed 0 · HTTP 4xx/5xx 0)",
+  "ok": true,
+  "extra": "([], [])"
+ },
+ {
+  "name": "H3. 대표 스크린샷 4장 저장 (village_full · npc_5_and_player_compare · player_4motions_zoom · shops_with_npcs_zoom)",
+  "ok": true,
+  "extra": "{'r14j_village_full': 638517, 'r14j_npc_5_and_player_compare': 87339, 'r14j_player_4motions_zoom': 80807, 'r14j_shops_with_npcs_zoom': 211296}"
+ }
+]

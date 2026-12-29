@@ -3,6 +3,7 @@
  *  2026-12-29 라운드 13~14 (모험의 숲 RPG 0.3v):
  *   · 초록샘 마을의 1-1 초원 포탈 앞에 포탈지기 스누즈(앉아 있음 → 첫 사망 후 포탈을 막고 마을 귀환서 판매) — 라운드 14d에서 1-1 초원 → 마을 포탈 앞으로 이동
  *   · 퀘스트 전면 교체로 마을 주민·여행자 제거, 마커스·알데릭·실비아·브론·경호원·스누즈만 유지
+ *   · 라운드 14j: 초록샘 마을에 상점 건물 3채(대장간·전리품 상점·물약 상점) — 브론·알데릭·실비아 뒤에 배치
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -54,6 +55,12 @@
       id: 'town',
       w: CFG.MAPS.town.w,
       npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'],
+      /* 2026-12-29 라운드 14j: 마을 상점 건물 3채 — 각 NPC 바로 뒤·같은 바닥선(GY)에 배치 (건물은 뒤 레이어, NPC·이름표가 앞) */
+      buildings: [
+        { key: 'shop_forge', npc: 'blacksmith' },
+        { key: 'shop_loot', npc: 'loot_merchant' },
+        { key: 'shop_potion', npc: 'potion_merchant' },
+      ],
       portals: [
         { side: 'right', to: 'meadow', label: '1-1 초원 →' },
       ],

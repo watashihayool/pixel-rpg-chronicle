@@ -39,6 +39,9 @@
       R14.look[kind].forEach(function (p, i) { if (p.src) reg('part_' + kind + '_' + (i + 1), p.src); });
     });
     Object.keys(R14.npcs).forEach(function (k) { reg('npc_' + k, R14.npcs[k].src); });
+    // 14j: 풀장착 플레이어 4모션 + 마을 상점 건물 3채
+    if (R14.equip) Object.keys(R14.equip).forEach(function (k) { reg('equip_' + k, R14.equip[k].src); });
+    if (R14.buildings) Object.keys(R14.buildings).forEach(function (k) { reg('bld_' + k, R14.buildings[k].src); });
     Object.keys(R14.slimes).forEach(function (t) {
       R14.slimes[t].forEach(function (p, f) { reg('slime_' + t + '_' + f, p.src); });
     });
@@ -430,6 +433,56 @@
     }
     ctx.restore();
   }
+  /* ------------------------------------------------------------
+   * 14j: 풀장착 4모션 스프라이트 (equip_idle · equip_walk · equip_run · equip_attack)
+   *  · 조건: 보호구 4종(머리·몸통·다리·발) 모두 '보이는' 상태 & 막대기 장착
+   *    (하나라도 벗거나 장비 창 눈 토글로 숨기면 기존 base_0~3 + 보호구 오버레이 경로)
+   *  · 풀장착 스프라이트에는 안전모·조끼·바지·운동화·막대기가 이미 그려져 있으므로
+   *    기존 평면 보호구 오버레이(drawArmorOverlay)와 별도 막대기 라인(drawWeaponAtSocket)을 덧그리지 않는다.
+   *  · 동작: 공격(좌클릭)/스킬 → equip_attack · 점프(!onGround)/빠른 이동(신속 물약·넉백) → equip_run
+   *          평지 걷기 → equip_idle ↔ equip_walk 교차 · 서기 → equip_idle
+   * ------------------------------------------------------------ */
+  function equipFullArmor(avis) { return !!(avis && avis.head && avis.body && avis.legs && avis.feet); }
+  function equipSpritePoseName(P, t, attackAnim, skillAnim) {
+    if (skillAnim > 0 || attackAnim > 0) return 'attack';
+    if (!P.onGround) return 'run';
+    if (P.moving) {
+      const fast = (P.speedUntil && Date.now() < P.speedUntil) || (P.knockT || 0) > 0;
+      if (fast) return 'run';
+      const at = (P.animT != null ? P.animT : t);
+      return (Math.floor(at * 11) % 2 === 0) ? 'walk' : 'idle';
+    }
+    return 'idle';
+  }
+  let lastEquipTrace = null;
+  function equipModeFor(avis, wid) {
+    if (!R14 || !R14.equip || !equipFullArmor(avis)) return false;
+    if (wid !== 'STICK') return false;
+    return !!(IMG['equip_idle'] && IMG['equip_idle']._ok);
+  }
+  function drawEquipSprite(ctx, P, t, sx, footY, f, poseName) {
+    const em = (R14.equip && R14.equip[poseName]) || R14.equip.idle;
+    const eimg = IMG['equip_' + ((R14.equip && R14.equip[poseName]) ? poseName : 'idle')];
+    if (!em || !eimg || !eimg._ok) { lastEquipTrace = null; return false; }
+    // 바닥 그림자 (48px 실루엣에 맞춘 폭 16)
+    const shY = P.onGround ? footY : GY;
+    const shW = P.onGround ? 16 : Math.max(8, Math.round(16 - (GY - footY) * 0.18));
+    ctx.fillStyle = 'rgba(0,0,0,0.24)';
+    ctx.fillRect(sx - Math.floor(shW / 2), shY, shW, 2);
+    let bob = 0;
+    if (P.onGround) {
+      if (poseName === 'idle') bob = (Math.floor(t * 2.2) % 2 === 0 ? 0 : 1);
+      else if (poseName === 'walk') { const at = (P.animT != null ? P.animT : t); bob = (Math.floor(at * 11) % 4 === 2) ? -1 : 0; }
+    }
+    ctx.save();
+    ctx.translate(sx, 0);
+    ctx.scale(f, 1);
+    ctx.drawImage(eimg, -Math.round(em.ax), Math.round(footY - em.ay + bob));
+    ctx.restore();
+    lastEquipTrace = { pose: poseName, src: em.src, w: em.w, h: em.h, ax: em.ax, ay: em.ay, sx: sx, footY: footY, bob: bob, facing: f, t: t };
+    return true;
+  }
+
   function drawPlayer(ctx, P, t, weapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, lookOrPal, armor) {
     const look = (lookOrPal && lookOrPal.eyes != null) ? sanitizeLook(lookOrPal) : heroLook;
     const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
@@ -446,6 +499,28 @@
       ['head', 'body', 'legs', 'feet'].forEach(function (sl) { if (armor[sl]) avis[sl] = armor[sl]; });
       if (!Object.keys(avis).length) avis = null;
     }
+    const wid = weaponOverride || weaponDefIdOf(weapon);
+    // 14j: 풀장착(보호구 4종 표시 + 막대기) → 확정 시안 4모션 스프라이트 (오버레이·별도 막대기 라인 없음)
+    if (equipModeFor(avis, wid)) {
+      const poseName = equipSpritePoseName(P, t, attackAnim || 0, skillAnim || 0);
+      if (drawEquipSprite(ctx, P, t, sx, footY, f, poseName)) {
+        lastWeaponTrace = null;
+        if (hurtAnim > 0) {
+          ctx.fillStyle = 'rgba(255,80,80,0.20)';
+          ctx.fillRect(sx - 9, footY - 46, 18, 44);
+          R(ctx, sx - 12, footY - 34, 2, 2, '#ff8a70'); R(ctx, sx + 11, footY - 26, 2, 2, '#ff8a70');
+        }
+        if (invulnBlink) {
+          const ph = Math.floor(t * 14) % 4;
+          R(ctx, sx - 11 + ph * 2, footY - 44, 2, 2, '#bfe6ff');
+          R(ctx, sx + 9 - ph * 2, footY - 8, 2, 2, '#bfe6ff');
+          R(ctx, sx - 13 + ph, footY - 22, 2, 2, '#fff2a8');
+          R(ctx, sx + 11 - ph, footY - 32, 2, 2, '#fff2a8');
+        }
+        return;
+      }
+    }
+    lastEquipTrace = null;
     // 14f: 모자(헬멧)가 보이는 중이면 머리카락 레이어를 그리지 않고 모자만 — 헬멧을 벗거나 숨기면 머리카락 원상 복원
     const hideHair = !!(avis && avis.head);
     const comp = getHeroCanvas(poseIdx, look, { hideHair: hideHair, armor: avis });
@@ -474,7 +549,6 @@
     // 손 소켓(빈손 모션 기준) → 장착 무기는 종류와 무관하게 이 소켓에 부착해 렌더
     const socket = handSocketFromMotion(motion);
     socket.sx = sx + socket.x; socket.sy = footY + socket.y;
-    const wid = weaponOverride || weaponDefIdOf(weapon);
     if (wid) drawWeaponAtSocket(ctx, socket, wid, t);
     else lastWeaponTrace = null;
 
@@ -539,6 +613,36 @@
   }
 
   function drawSnooze(ctx, x, footY, t, stand) { drawSnoozeR14(ctx, x, footY, t, stand); }
+
+  /* ------------------------------------------------------------
+   * 14j: 초록샘 마을 상점 건물 3채 (대장간·전리품 상점·물약 상점)
+   *  · 각 NPC(브론·알데릭·실비아)의 바로 뒤, 같은 바닥선(GY)에 그린다.
+   *  · NPC·이름표보다 먼저(뒤 레이어) 그려져 캐릭터가 건물에 가려지지 않는다.
+   * ------------------------------------------------------------ */
+  function drawBuildings(ctx, mapId, camX, t) {
+    if (!R14 || !R14.buildings) return;
+    const W = global.SL.World;
+    const md = W && W.MAP_DATA && W.MAP_DATA[mapId];
+    const list = (md && md.buildings) || [];
+    list.forEach(function (b) {
+      const meta = R14.buildings[b.key]; const img = IMG['bld_' + b.key];
+      if (!meta || !img || !img._ok) return;
+      const npc = W.NPCS[b.npc];
+      const wx = (b.x != null) ? b.x : (npc ? npc.x : 0);
+      const x = Math.round(wx - camX);
+      if (x + meta.w < -40 || x - meta.w > V.W + 200) return;
+      ctx.drawImage(img, Math.round(x - meta.ax), Math.round(GY - meta.ay));
+    });
+  }
+  Art.drawBuildings = drawBuildings;
+
+  // 14j: 상점 건물 3채·정면 NPC 스프라이트로 대체된 절차적 소품(모루·화덕·약병 선반·자루)은 덧그리지 않는다
+  const origDrawNpcProps = Art.drawNpcProps;
+  function drawNpcProps(ctx, look, x, footY, t) {
+    if (look === 'smith' || look === 'potion' || look === 'loot') return;
+    if (origDrawNpcProps) origDrawNpcProps(ctx, look, x, footY, t);
+  }
+  Art.drawNpcProps = drawNpcProps;
 
   /* ------------------------------------------------------------
    * 슬라임 4종 (그린/옐로우/레드/킹) × 4프레임(Idle/Jump/Attack/Hurt) + 블랙 틴트
@@ -796,6 +900,8 @@
   Art.setWeaponOverride = function (defId) { weaponOverride = defId || null; return weaponOverride; };
   Art.getWeaponOverride = function () { return weaponOverride; };
   Art.getWeaponTrace = function () { return lastWeaponTrace; };
+  Art.getEquipTrace = function () { return lastEquipTrace; };
+  Art.equipPoseName = equipSpritePoseName;
   Art.drawSlime = drawSlime;
   Art.drawShard = drawShard;
   Art.drawKing = drawKing;

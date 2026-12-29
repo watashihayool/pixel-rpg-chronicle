@@ -1,4 +1,4 @@
-/* 자동 생성: tools/rebuild_player_r14i.py — 모험의 숲 RPG 0.3v 에셋 메타데이터 (확정 NPC 동일 그림체 플레이어 직접 슬라이스) */
+/* 자동 생성: tools/rebuild_sprites_r14j.py — 모험의 숲 RPG 0.3v 에셋 메타데이터 (풀장착 4모션·정면 NPC 5인·상점 건물 3채) */
 (function (global) {
   global.SL = global.SL || {};
   global.SL.R14 = {
@@ -1488,37 +1488,37 @@
  "npcs": {
   "bron": {
    "src": "assets/sprites/bron.png",
-   "w": 21,
+   "w": 28,
    "h": 48,
-   "ax": 10.11,
+   "ax": 14.5,
    "ay": 48
   },
   "marcus": {
    "src": "assets/sprites/marcus.png",
    "w": 23,
    "h": 48,
-   "ax": 10.49,
+   "ax": 10.5,
    "ay": 48
   },
   "sylvia": {
    "src": "assets/sprites/sylvia.png",
-   "w": 23,
+   "w": 22,
    "h": 48,
-   "ax": 11.36,
+   "ax": 10.5,
    "ay": 48
   },
   "alderic": {
    "src": "assets/sprites/alderic.png",
-   "w": 23,
+   "w": 22,
    "h": 48,
-   "ax": 10.25,
+   "ax": 10.0,
    "ay": 48
   },
   "snooze_stand": {
    "src": "assets/sprites/snooze_stand.png",
-   "w": 24,
+   "w": 27,
    "h": 48,
-   "ax": 11.92,
+   "ax": 11.5,
    "ay": 48
   },
   "snooze_mid": {
@@ -1743,6 +1743,59 @@
   },
   "boss": {
    "src": "assets/audio/bgm_king_slime_boss.mp3"
+  }
+ },
+ "equip": {
+  "idle": {
+   "src": "assets/sprites/player/equip_idle.png",
+   "w": 24,
+   "h": 48,
+   "ax": 12.0,
+   "ay": 48
+  },
+  "walk": {
+   "src": "assets/sprites/player/equip_walk.png",
+   "w": 26,
+   "h": 48,
+   "ax": 14.5,
+   "ay": 48
+  },
+  "run": {
+   "src": "assets/sprites/player/equip_run.png",
+   "w": 31,
+   "h": 48,
+   "ax": 18.5,
+   "ay": 48
+  },
+  "attack": {
+   "src": "assets/sprites/player/equip_attack.png",
+   "w": 35,
+   "h": 48,
+   "ax": 13.5,
+   "ay": 48
+  }
+ },
+ "buildings": {
+  "shop_forge": {
+   "src": "assets/sprites/buildings/shop_forge.png",
+   "w": 131,
+   "h": 102,
+   "ax": 64.5,
+   "ay": 102
+  },
+  "shop_potion": {
+   "src": "assets/sprites/buildings/shop_potion.png",
+   "w": 124,
+   "h": 94,
+   "ax": 58.5,
+   "ay": 94
+  },
+  "shop_loot": {
+   "src": "assets/sprites/buildings/shop_loot.png",
+   "w": 128,
+   "h": 92,
+   "ax": 60.0,
+   "ay": 92
   }
  }
 };
