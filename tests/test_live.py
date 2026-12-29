@@ -318,8 +318,8 @@ with sync_playwright() as p:
       const afterRevive = s.player.hp;
       E.debug.setHp(60); E.debug.gainExp(999999);
       const lv = s.player.lv, afterLv = s.player.hp, ps2 = E.playerStats();
-      return JSON.stringify({ hpMax: ps.hpMax, baseHp: ps.baseHp, addHp: ps.armorAddHp, afterHeal, afterRevive, lv, afterLv, hpMax2: ps2.hpMax,
-        f1: [11.25, 27.35, 7.35, 16.7, 80.25].map(v => SL.CFG.Fmt.fixed1(v)), fl: SL.CFG.Fmt.floor1(27.35) }); })())"""))
+      return { hpMax: ps.hpMax, baseHp: ps.baseHp, addHp: ps.armorAddHp, afterHeal, afterRevive, lv, afterLv, hpMax2: ps2.hpMax,
+        f1: [11.25, 27.35, 7.35, 16.7, 80.25].map(v => SL.CFG.Fmt.fixed1(v)), fl: SL.CFG.Fmt.floor1(27.35) }; })())"""))
     check('라이브 14t 마을 HP 회복 = 전체 최대 HP — 추가 HP 포함 hpMax(기본 HP + 825)까지 1 → hpMax · 부활 hp == hpMax · 레벨업 hp == 새 hpMax · Fmt.fixed1 내림 11.2/27.3/7.3/16.7/80.2',
           heal_l['afterHeal'] == heal_l['hpMax'] and heal_l['hpMax'] > heal_l['baseHp'] + 100 and heal_l['afterRevive'] == heal_l['hpMax']
           and heal_l['afterLv'] == heal_l['hpMax2'] and heal_l['f1'] == ['11.2', '27.3', '7.3', '16.7', '80.2'] and heal_l['fl'] == 27.3, heal_l)
@@ -327,6 +327,7 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SHOTS}/live_07_meadow_scale.png')
     ev("__SLIME__.Engine.debug.warp('boss', 240)"); page.wait_for_timeout(500)
     page.screenshot(path=f'{SHOTS}/live_08_boss_scale.png')
+    ev("__SLIME__.Engine.debug.warp('town', 218)"); page.wait_for_timeout(500)   # BGM 확인 전 마을로 복귀 (village 재생)
     check('라이브 14t 스크린샷 — live_07_meadow_scale.png · live_08_boss_scale.png (> 8000 bytes)',
           all(os.path.isfile(f'{SHOTS}/{n}') and os.path.getsize(f'{SHOTS}/{n}') > 8000 for n in ['live_07_meadow_scale.png', 'live_08_boss_scale.png']),
           [os.path.getsize(f'{SHOTS}/{n}') for n in ['live_07_meadow_scale.png', 'live_08_boss_scale.png']])

@@ -5,14 +5,19 @@
   "extra": "200"
  },
  {
-  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229s 10곳(js 9+css 1) · 이전 r/q/p 0곳",
+  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229t 10곳(js 9+css 1) · 이전 s/r/q/p 0곳",
   "ok": true,
   "extra": "('모험의 숲 RPG 0.2v', 10)"
  },
  {
   "name": "라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)",
   "ok": true,
-  "extra": "(573167, True)"
+  "extra": "(586619, True)"
+ },
+ {
+  "name": "라이브 소스 14t — WORLD_SCALE(portal 32×80·slime 1.75·shard 1.75·king 1.8·prop 1.7·projectile 1.4) · scaledBlit · drawSlimeNative/drawShardNative/drawKingNative · PORTAL · Fmt.floor1 · fullMaxHp · 포탈 라벨 GY-88 · 소품 prop(12, 26, 46 / 24, 22 / 24, 24 / 28, 42)",
+  "ok": true,
+  "extra": "(586619, True)"
  },
  {
   "name": "타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음",
@@ -73,6 +78,21 @@
   "name": "라이브 14s 최대 HP — 안전모 +10 · 조끼 +30 · 바지 +30 → 추가 HP 22.5 + 481.5 + 321.0 = 825.0 · 최대 HP = 레벨 기본 HP + 825.0 (기본 HP 에 곱하지 않음)",
   "ok": true,
   "extra": "{'hpMax': 925, 'baseHp': 100, 'addHp': 825}"
+ },
+ {
+  "name": "라이브 14t 비율 스케일 — 포탈 32×78(> 캐릭터 57) · 그린 32×24 · 레드 39×45 · 분열체 19×19 · 킹 104×103(101×79 + 왕관) · 무기 거치대 26×44 · 물약 선반 28×42 · SIZES 28×21/35×35/18×18 · KING 101×79 · 3페이즈 26 유지 · NB2 43×57 SCALE 1",
+  "ok": true,
+  "extra": "({'x0': 448, 'y0': 130, 'x1': 479, 'y1': 207, 'w': 32, 'h': 78}, {'x0': 84, 'y0': 186, 'x1': 115, 'y1': 209, 'w': 32, 'h': 24}, {'x0': 48, 'y0': 106, 'x1': 151, 'y1': 208, 'w': 104, 'h': 103}, {'x0': 124, 'y0': 164, 'x1': 149, 'y1': 207, 'w': 26, 'h': 44}, {'x0': 124, 'y0': 166, 'x1': 151, 'y1': 207, 'w': 28, 'h': 42})"
+ },
+ {
+  "name": "라이브 14t 마을 HP 회복 = 전체 최대 HP — 추가 HP 포함 hpMax(기본 HP + 825)까지 1 → hpMax · 부활 hp == hpMax · 레벨업 hp == 새 hpMax · Fmt.fixed1 내림 11.2/27.3/7.3/16.7/80.2",
+  "ok": true,
+  "extra": "{'hpMax': 925, 'baseHp': 100, 'addHp': 825, 'afterHeal': 925, 'afterRevive': 925, 'lv': 15, 'afterLv': 1156, 'hpMax2': 1156, 'f1': ['11.2', '27.3', '7.3', '16.7', '80.2'], 'fl': 27.3}"
+ },
+ {
+  "name": "라이브 14t 스크린샷 — live_07_meadow_scale.png · live_08_boss_scale.png (> 8000 bytes)",
+  "ok": true,
+  "extra": "[54450, 57336]"
  },
  {
   "name": "BGM 2곡 유지 — 마을 village 재생 · boss 등록",
