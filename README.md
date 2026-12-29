@@ -468,3 +468,24 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
    - `sylviaM5Intro`/`sylviaGiftShown` 를 기본 `flags`(newGame·loadGame)에 포함하고, 플래그를 세우는 즉시 `Engine.save()` 로 저장합니다.
 3. **캐시 쿼리**: `?v=20261229k` → `?v=20261229l` (`index.html` 10곳 — css 1 + js 9). 버전 표기 **0.2v**.
 4. **검증**: `tests/test_round14l_underwear_sylvia_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14l_underwear_zoom.png` · `r14l_underwear_meadow.png` · `r14l_sylvia_dialogue.png`.
+
+## 2026-12-29 라운드 14m — 스누즈 외형 새로 제작 · 초록샘 마을 컴팩트 개편(집·텐트 제거, 폭 480) · 플레이어 8비트 외형 재디자인 (`?v=20261229m`)
+
+1. **포탈지기 스누즈 8비트 외형 완전 교체 (`js/art.js`)**:
+   - 알데릭(초록 후드·갈색 머리·자루)과 실루엣·색상·소품이 100% 다른 **남색 마법사 포탈지기**로 새로 그렸습니다. 전용 팔레트 `SNOOZE_PAL` — 남색 후드 로브 `#2f568a` · 하이라이트 `#4a78b5` · 음영 `#1e3759`, 긴 회색·흰 수염 `#cfd6e0` / `#eef2f7`(그늘 `#a8b4c6`), 회색 눈썹, **졸린 반감은 눈(1px 가로선)** `#1c1a24`, 나무 포탈 지팡이(`#8a5a2a`/`#b07a42`, 14~17열) 끝에 **보라/하늘 포탈 보석**(`#b39cff`/`#8fe0ff`)과 2프레임 반짝임, 하늘색 허리띠·밑단 단(`#8fd3f4`).
+   - `stand=true` 서 있는 자세(0~27행, 지팡이를 잡은 소매·손) / `stand=false` 앉아서 쿨쿨 자는 자세(4~27행, 걸상 다리·구두 + Zzz). 18열 폭 격자(중심 8열)로 몸 2~12열·지팡이 14~17열. `drawSnooze` 는 `drawChibi` 를 쓰지 않는 전용 렌더러이고, `drawNpcProps` 의 옛 의자·안내판 소품은 제거했습니다.
+2. **초록샘 마을 컴팩트 개편 (`js/config.js` · `js/world.js` · `js/art.js` · `js/engine.js`)**:
+   - `CFG.MAPS.town.w` **960 → 480 (`30 * 16`)** — 480×270 화면에서 카메라가 0으로 고정되어 마을 전체가 한 화면에 들어옵니다.
+   - `drawTownDecor` 에서 **집·대장간 건물·가판대·텐트·주민 집·울타리·우물·나무를 모두 제거**(`drawHouse` 함수도 삭제)하고, 동선을 막지 않는 **바닥 꽃·풀숲·작은 나무 표지판·포탈 옆 반짝임**만 남겼습니다. 브론의 큰 화덕 구조물도 제거(모루·망치만 유지). `1-1 초원 →` 포탈은 그대로(오른쪽 끝 460~478).
+   - NPC 재배치: **마커스 124 · 브론 196 · 알데릭 268 · 실비아 340 · 스누즈 412** (NPC 간 72px, 이름표·클릭 히트박스 ±16px·근접 42px 모두 겹침 없음).
+   - 플레이어 스폰·부활 좌표 **46**(초기값 3곳: newGame·enterMap·loadGame + `DEATH.townSpawnX`), 초원에서 마을로 돌아올 때 도착 좌표는 `dest.w - 60 = 420`(스누즈 412 바로 곁 — 첫 사망 후 구매 전이면 예전처럼 일어서서 막고 대화). 포탈 통과는 `P.x >= 470`, 스누즈 차단 ±22·재무장 66 그대로.
+   - `MAP_DATA.town.signs` 는 쓰이지 않는 NPC 이름 간판을 정리하고 `초록샘 마을` 표시만 남겼습니다.
+3. **플레이어 8비트 기본 복장 전면 재디자인 (`js/art.js` — NPC·몬스터·다른 것은 그대로)**:
+   - `HERO` 팔레트의 `underwear: true` 일 때만 쓰는 전용 렌더러 `drawUnderwearHero` 를 추가하고 `drawChibi` 가 조기 분기합니다. 16×28 격자, 머리(0~10행)는 기존 8비트 두상 그대로.
+   - **목 연결**: 11~13행 4px 피부 목(어깨끈 사이) → 14행 2px U넥 → 15행 닫힘. 목·어깨를 가로지르던 검은 선이 사라져 머리가 몸에 자연스럽게 이어집니다.
+   - **양팔**: 좌우 대칭 2px 두께 + 1px 외곽선. 뒷팔은 `drawUnderwearHero`(cols 1~2, 그늘 피부), 앞팔은 `drawFrontArm` 전용 분기(어깨 13열 15행 → 손, 4px 외곽선·2px 피부, 걷기 시 ±1px 스윙·점프 시 18행).
+   - **흰 란닝구**: `#f7f6f2` 몸판 · `#ffffff` 하이라이트 · `#d8d5cc` 밑단·그늘, 2px 어깨끈과 둥근 U넥.
+   - **파란 줄무늬 반바지**: 허리 밴드 `#5b9be8`/`#3f78c8`(20행) + 21행 4~11열 흰/파랑(`#f0f6ff`↔`#5b9be8`) 1px 세로 줄무늬 8칸 + 22행 밑단(같은 절대 열 기준이라 줄이 세로로 이어짐, 뒷다리 그늘 `#c4d8f0`/`#3f78c8`). 23~24행 맨다리, 25~27행 부츠.
+   - 원격 플레이어(`heroPalette(uid)`)도 같은 새 복장을 씁니다.
+4. **캐시 쿼리**: `?v=20261229l` → **`?v=20261229m`** (`index.html` 10곳 — css 1 + js 9). 버전 표기 0.2v.
+5. **검증**: `tests/test_round14m_snooze_compact_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14m_compact_village.png`(집·텐트 없는 한 화면 마을 — 플레이어 + NPC 5인 + 1-1 포탈) · `r14m_snooze_vs_alderic_zoom.png`(새 스누즈 서기·앉기 vs 알데릭 12배 + 인게임 크롭) · `r14m_player_underwear_fixed_zoom.png`(서기 + 걷기 2프레임 10배).

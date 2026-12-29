@@ -565,7 +565,8 @@
 
   /* ---------- 지역 ---------- */
   const MAPS = {
-    town:   { id: 'town',   name: PROVISIONAL.TOWN_NAME,  short: '마을',  w: 60 * 16, safe: true },
+    // 2026-12-29 라운드 14m: 마을 폭 960 → 480 (30×16, 한 화면) — 집·텐트 제거 후 NPC 5인 + 1-1 포탈이 한눈에
+    town:   { id: 'town',   name: PROVISIONAL.TOWN_NAME,  short: '마을',  w: 30 * 16, safe: true },
     meadow: { id: 'meadow', name: '1-1 초원',             short: '초원',  w: 72 * 16 },
     swamp:  { id: 'swamp',  name: '1-2 습지',             short: '습지',  w: 72 * 16 },
     nest:   { id: 'nest',   name: '1-3 붉은 둥지',        short: '둥지',  w: 72 * 16 },

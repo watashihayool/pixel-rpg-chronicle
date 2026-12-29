@@ -66,7 +66,7 @@
     respawnTime: 5.0,       // 흑백 카운트다운 (5.0 → 0.0 초)
     reviveTime: 0.95,       // 초록샘 마을 부활 모션 시간 (초)
     lossRate: 0.15,         // 아이템 1개당 소실 확률 15% (무기 제외)
-    townSpawnX: 70,         // 초록샘 마을 스폰 지점
+    townSpawnX: 46,         // 초록샘 마을 스폰 지점 (라운드 14m: 컴팩트 마을 왼쪽 끝 — 마커스 124 와 78px)
   };
   // 디스폰 최적화 상수 (2026-12-28 6차)
   const FIELD_DISPAWN_MS = 60000;   // HP가 깎인 사냥터 몬스터 유지 시간 (1분)
@@ -261,7 +261,7 @@
       questVersion: CFG.SAVE_QUEST_VERSION,
       createdAt: Date.now(),
       player: {
-        lv: 1, exp: 0, hp: CFG.PLAYER.baseHp, gold: 0, potions: 0, map: 'town', x: 70, facing: 1, equippedUid: null,
+        lv: 1, exp: 0, hp: CFG.PLAYER.baseHp, gold: 0, potions: 0, map: 'town', x: 46, facing: 1, equippedUid: null,
         armor: { head: null, body: null, legs: null, feet: null }, title: null,
       },
       items: {}, stones: { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 },
@@ -285,7 +285,7 @@
     resetRuntime();
     buildRuntimes();
     P.hp = CFG.PLAYER.baseHp;
-    enterMap('town', 70, { silent: true, facing: 1 });
+    enterMap('town', 46, { silent: true, facing: 1 });
     save();
   }
 
@@ -449,7 +449,7 @@
     let s; try { s = JSON.parse(raw); } catch (e) { return false; }
     if (!s || !s.player) return false;
     state = s;
-    state.player = Object.assign({ lv: 1, exp: 0, hp: 100, gold: 0, potions: 0, map: 'town', x: 70, facing: 1, equippedUid: null }, s.player);
+    state.player = Object.assign({ lv: 1, exp: 0, hp: 100, gold: 0, potions: 0, map: 'town', x: 46, facing: 1, equippedUid: null }, s.player);
     state.player.lv = clamp(state.player.lv | 0 || 1, 1, CFG.PLAYER.maxLevel);
     state.items = state.items || {};
     Object.keys(CFG.ITEMS).forEach(function (k) { if (state.items[k] == null) state.items[k] = 0; });
@@ -820,7 +820,9 @@
 
   function enterPortal(pt) {
     const dest = W.MAP_DATA[pt.to];
-    const enterX = pt.side === 'right' ? 30 : dest.w - 30;
+    // 2026-12-29 라운드 14m: 컴팩트 마을(480px) — 초원에서 마을로 돌아오면 1-1 포탈지기 스누즈 곁(x=420)에 도착
+    let enterX = pt.side === 'right' ? 30 : dest.w - 30;
+    if (pt.to === 'town') enterX = dest.w - 60;
     enterMap(pt.to, enterX, { facing: pt.side === 'right' ? 1 : -1 });
   }
 
@@ -1825,7 +1827,7 @@
   }
 
   /* ---------- 포탈 · 봉인된 길 ---------- */
-  /* 2026-12-29 라운드 14d: 포탈지기 스누즈 (초록샘 마을 1-1 초원 포탈 앞 · x=912)
+  /* 2026-12-29 라운드 14d: 포탈지기 스누즈 (초록샘 마을 1-1 초원 포탈 앞 · 라운드 14m x=412)
    *  · 플레이어가 처음으로 죽은 뒤(flags.diedOnce) 마을의 1-1 포탈 쪽으로 다가오면 일어서서 막고 대화를 시작한다.
    *  · 대화가 끝나면(endSnoozeEvent) 비켜 주고, 스누즈 곁을 벗어나면 다시 막을 준비를 한다.
    *  · 14e: 최초 구매(flags.scrollBoughtOnce)를 마친 뒤에는 자동으로 막거나 말 걸지 않는다 —
