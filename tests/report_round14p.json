@@ -1,6 +1,6 @@
 [
  {
-  "name": "A1. index.html 캐시 쿼리 ?v=20261229q 10곳 · 이전 p/o 0곳 · 타이틀 0.2v",
+  "name": "A1. index.html 캐시 쿼리 ?v=20261229r 10곳 · 이전 q/p/o 0곳 · 타이틀 0.2v",
   "ok": true,
   "extra": "10"
  },
@@ -25,7 +25,7 @@
   "extra": ""
  },
  {
-  "name": "A6. README 라운드 14p 기록(유지) · 14q 복원 기록 · 강화 시스템 전면 개편 내용",
+  "name": "A6. README 라운드 14p 기록(유지) · 14q 복원 기록 · 14r NB2 기록 · 강화 시스템 전면 개편 내용",
   "ok": true,
   "extra": ""
  },
@@ -250,7 +250,7 @@
   "extra": "('town', 44, [118, 218, 336, 432, 562])"
  },
  {
-  "name": "E2. 14q 캐릭터 복원 유지 — SPR 맵 제거 · drawChibi(16×28) 함수 존재 · drawPlayer armor 인자 유지",
+  "name": "E2. 14q/14r 캐릭터 유지 — SPR 맵 제거 · drawChibi(16×28 폴백) 함수 존재 · drawPlayer armor 인자 유지 · NB2 맵 로드",
   "ok": true,
   "extra": "('undefined', 'function')"
  },

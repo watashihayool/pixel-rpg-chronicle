@@ -1,0 +1,207 @@
+[
+ {
+  "name": "A1. index.html 캐시 쿼리 ?v=20261229r 10곳 · 이전 q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80",
+  "ok": true,
+  "extra": "10"
+ },
+ {
+  "name": "A2. assets/sprites/nb2 — 6인 + 보호구 오버레이 4장 총 10장 PNG · tools/build_nb2_sprites.py (피치 2.95px 측정·샘플링 · halo 제거 · k-means)",
+  "ok": true,
+  "extra": "['alderic.png', 'armor_body.png', 'armor_feet.png', 'armor_head.png', 'armor_legs.png', 'bron.png', 'marcus.png', 'player.png', 'snooze.png', 'sylvia.png']"
+ },
+ {
+  "name": "A3. art.js — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1 · 6인 keys · look 매핑 · preload · imageSmoothingEnabled=false · AX 축 scale(-1,1))",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A4. art.js — drawPlayer 이 NB2 player.png + 보호구 4종 오버레이(legs→feet→body→head) · 걷기 보빙/발끝 오프셋 · drawChibi 폴백 유지 · 스윙 동적 앞팔",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A5. art.js — drawNpc NB2 look 매핑 + 스누즈 잠 Zzz(drawSnoozeZzz) + guard 폴백 · drawNpcProps +12px · drawTownDecor 제외 반경 24·스폰 44",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A6. render.js — 보호막 cyOff -29/rBase 30 · NPC 이름표 GY-66/GY-61.5 · 퀘스트 GY-73 · 내 이름 P.y-61.5 · 말풍선 -67 · 대화 힌트 P.y-72 · 사망 섬광 44×57 · 이펙트 중심 y-28",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A7. engine.js — npcHitBox(NB2 반폭 22 · GY-57 ~ GY+6 · guard 는 16/GY-30) · npcAtWorld 가 npcHitBox 사용 · armorVisuals 유지",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A8. ui.js — 초상화 NB2 PNG 크롭(5,0,28,40) → 56×80 2배 정픽셀 · portraitURL NB2 URL · 대장간 대사 「일반 강화석★ 2개를 획득했다!」",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A9. config.js — 메인 퀘스트 보상 조정(#34475): m6 강화석 교환 일반 강화석 ★ ×2 (common 2) · m7 무기 강화 일반 강화석 ★ ×3 (common 3) · 옛 1/2개 문구 0",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A10. README 라운드 14r 기록 · ?v=20261229r · Nano Banana 2 · 43×57 · armor_head · 퀘스트 보상 조정 · 남은 제한",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "A11. 기존 ?v=20261229q 기능 정적 보존 — 14p 강화(STONE_COST·ATK_STEP·GRADE_MULT·gradeMult·fixed1·monAtkOf·stunDur) · LOOT_ORDER · AWAY_LOGOUT_MS · 실비아 문구 · BGM 2곡 · drawChibi 폴백 · HERO underwear",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "B1. 6인 PNG 공통 규격 — 모두 43×57 RGBA · 알파 {0,255} 이진값 · 투명 배경 · 불투명 1000px+ · 6장 서로 다름",
+  "ok": true,
+  "extra": "{'player': 1099, 'marcus': 1212, 'bron': 1300, 'alderic': 1140, 'sylvia': 1162, 'snooze': 1566}"
+ },
+ {
+  "name": "B2. 동일 발밑 기준선 — 6인 모두 마지막 불투명 행 == 56(FOOT_ROW) · 윗머리 0~3행 · 모든 열 0~42 안 · 공용 팔레트 32색 이하",
+  "ok": true,
+  "extra": "32"
+ },
+ {
+  "name": "B3. 배경·halo·UI·워터마크 잔재 0 — 세이지그린(#c1d3bd) 근접 불투명 픽셀 0 · 초록 번짐(halo) 0 · UI 버튼/워터마크 원색(#faf9f9·#e6ede5·#d1dcce) 픽셀 0",
+  "ok": true,
+  "extra": "(0, 0, 0)"
+ },
+ {
+  "name": "B4. 보호구 4종 PNG — 43×57 · 외곽선 #3b2a1e · 부위별 색/행 범위(안전모 2~12 · 조끼 26~39 · 바지 40~50 · 운동화 51~56) · player 불투명 픽셀 위에만",
+  "ok": true,
+  "extra": "{'head': (2, 12, 216), 'body': (26, 39, 161), 'legs': (40, 50, 145), 'feet': (51, 56, 92)}"
+ },
+ {
+  "name": "B5. 추출 재현성 — tools/build_nb2_sprites.py 다시 실행해도 10장 PNG 해시 동일(원본 시트에서 결정적으로 추출)",
+  "ok": true,
+  "extra": "True"
+ },
+ {
+  "name": "C1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔 에러 0 · NB2 이미지 10장 200 OK",
+  "ok": true,
+  "extra": "(200, 10, [])"
+ },
+ {
+  "name": "C2. NB2 상태 — 6인+보호구 4장 로드 완료 · W 43 · H 57 · AX 19 · FOOT_ROW 56 · SCALE 1 · look 매핑 · URL ?v=20261229r · 실패 0",
+  "ok": true,
+  "extra": "{'all': True, 'keys': ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze'], 'ready': [True, True, True, True, True, True], 'armor': [True, True, True, True], 'W': 43, 'H': 57, 'AX': 19, 'FOOT': 56, 'SCALE': 1, 'look': {'weapon': 'marcus', 'smith': 'bron', 'loot': 'alderic', 'potion': 'sylvia', 'snooze': 'snooze'}, 'url': 'assets/sprites/nb2/player.png?v=20261229r', 'failed': {}}"
+ },
+ {
+  "name": "C3. 새 모험 시작 → 초록샘 마을 x=44 · HP 100 · equipHidden 4종 false · 히트박스(NB2 반폭 22 · GY-57~GY+6 · 경호원 16) · npcAtWorld 머리끝/발끝 판정",
+  "ok": true,
+  "extra": "('town', 44, {'helmet': False, 'armor': False, 'pants': False, 'shoes': False})"
+ },
+ {
+  "name": "C4. drawPlayer 민몸 == 원본 NB2 player.png 픽셀 동일(43×57) — 장비 숨김/미장착 시 픽셀 손상 0 · 보호구 색(#f4c63c·#f08a2c·#46618e·#f2f0e8·#3b2a1e) 0",
+  "ok": true,
+  "extra": "(0, None)"
+ },
+ {
+  "name": "C5. 좌우 반전 — facing<0 = 기준 열 AX=19 축 정확한 가로 뒤집기 (반전해도 머리·발 중심이 cx)",
+  "ok": true,
+  "extra": "mirror diff"
+ },
+ {
+  "name": "C6. 걷기 — walk0 == 민몸(step 0) · walk1 = +1px 발끝 오프셋(오른쪽) · walk2 = 1px 보빙 위 · walk3 = −1px 발끝 오프셋(왼쪽)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C7. 점프(onGround:false) — 보빙·발끝 오프셋 0 으로 민몸과 동일(정픽셀 유지)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C8. 보호구 4종 오버레이 — 풀장착 == PNG 합성(legs→feet→body→head) 픽셀 동일 · 안전모 #f4c63c≥100 · 조끼 #f08a2c≥60/반사띠 #fff6cc·#ffe066≥20 · 바지 #46618e≥60 · 운동화 #f2f0e8≥30/#d9534a≥4/#8a8880≥10 · 외곽선 #3b2a1e≥100",
+  "ok": true,
+  "extra": "{'#f4c63c': 110, '#f08a2c': 66, '#fff6cc': 22, '#46618e': 63, '#f2f0e8': 38, '#3b2a1e': 122}"
+ },
+ {
+  "name": "C9. 보호구 부위별 변화 행 — 안전모 2~12행 · 조끼 26~39행 · 바지 40~50행 · 운동화 51~56행에만 변화(각 90px+) · 단독 장착 == PNG 합성",
+  "ok": true,
+  "extra": "((216, (2, 12)), (161, (26, 39)), (145, (40, 50)), (92, (51, 56)))"
+ },
+ {
+  "name": "C10. NPC 5인 drawNpc == NB2 PNG 픽셀 동일(마커스·브론·알데릭·실비아·스누즈 서기) · 스누즈 잠: 보빙 0 프레임 == PNG + 머리 위 Zzz(#fff2a8/#ffd94a) 표시 · t=1.0 은 1px 아래 보빙",
+  "ok": true,
+  "extra": "({'weapon': True, 'smith': True, 'loot': True, 'potion': True, 'snooze': True}, 17)"
+ },
+ {
+  "name": "C11. 640px 초록샘 마을 전체 합성(카메라 0 + 160) — 플레이어 44 · 마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562 6명 모두 NB2 PNG 와 발밑 GY(208) 기준 픽셀 일치 · 스크린샷 r14r_village_nb2.png",
+  "ok": true,
+  "extra": "(0, 160, {'player': (1099, 0, 0), 'marcus': (1212, 0, 0), 'bron': (1300, 0, 0), 'alderic': (1140, 0, 0), 'sylvia': (1162, 0, 0), 'snooze': (1566, 0, 1)})"
+ },
+ {
+  "name": "C12. 6인 확대 비교샷 r14r_nb2_6chars_zoom.png (체커보드 · 같은 발밑 기준선 빨간 선 · 6배) 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "C13. 대화 초상화 — 56×80 캔버스 == NB2 PNG 크롭(5,0,28,40) 2배 정픽셀 확대와 픽셀 동일(마커스·실비아) · image-rendering pixelated · 실비아 기본 문구 · r14r_dialogue_nb2.png 저장",
+  "ok": true,
+  "extra": "({'diff': 0, 'n': 3500, 'w': 56, 'h': 80, 'ir': 'crisp-edges', 'mc': '마커스', 'lines': 5}, 0, '안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?')"
+ },
+ {
+  "name": "C14. equipHidden 눈 토글 — 4종 표시 시 풀장착 PNG 합성과 동일 · 안전모만 숨김 == 머리 오버레이 제외 합성 · 4종 모두 숨김 == 원본 player.png 픽셀 동일 · 다시 켜면 풀장착 복귀 · 스탯 불변",
+  "ok": true,
+  "extra": "(['body', 'legs', 'feet'], [], ['head', 'body', 'legs', 'feet'], 160)"
+ },
+ {
+  "name": "C15. 보호구 확대 비교샷 r14r_player_armor_nb2.png (민몸 · 부위별 4컷 · 풀장착 · 왼쪽 · 걷기 2프레임 — 6배) 저장",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "name": "D1. CFG.MAIN_QUESTS — m6 반짝반짝 눈이부셔 reward.stones.common 2 · rewardLabel 「일반 강화석 ★ ×2」 · m7 강해져버린 몽둥이 common 3 · 「일반 강화석 ★ ×3」 · rewardText 2개/3개",
+  "ok": true,
+  "extra": "[{'id': 'm6', 'reward': {'stones': {'common': 2}}, 'label': '일반 강화석 ★ ×2'}, {'id': 'm7', 'reward': {'stones': {'common': 3}}, 'label': '일반 강화석 ★ ×3'}]"
+ },
+ {
+  "name": "D2. 퀘스트 창(m6 진행 중) — 「[메인] 반짝반짝 눈이부셔」 · 보수 : 일반 강화석 ★ ×2 표시",
+  "ok": true,
+  "extra": "[메인] 반짝반짝 눈이부셔 진행 중 / 내용 : 빛나는 전리품을 강화석으로 교환하기 / 보수 : 일반 강화석 ★ ×2 / ▶ 빛나는 전리품 강화석 교환 0 / 1"
+ },
+ {
+  "name": "D3. 「강화석 교환」 메인 퀘스트(m6) — 교환 1개 + 보수 2개 = 일반 강화석 ★ 3개 · shiny_green −1 · 메인 7 진행 · 토스트에 「보수: 일반 강화석 ★ ×2」",
+  "ok": true,
+  "extra": "(6, 3, '메인 퀘스트 완료: 「반짝반짝 눈이부셔」 · 보수: 일반 강화석 ★ ×2 → 다음 「강해져버린 몽둥이」\\n일반 강화석 1개로 교환했어요!')"
+ },
+ {
+  "name": "D4. 대장간 닫으면 대사 — 「일반 강화석★ 2개를 획득했다!」 (보상 2개에 맞춘 문구)",
+  "ok": true,
+  "extra": "{'npcId': 'blacksmith', 'lines': ['일반 강화석★ 2개를 획득했다!']}"
+ },
+ {
+  "name": "D5. 「무기 강화하기」 메인 퀘스트(m7) — 막대기 +1 성공(강화석 1개 소모) → 3−1+3 = 일반 강화석 ★ 5개 · 메인 8 진행 · 토스트에 「보수: 일반 강화석 ★ ×3」",
+  "ok": true,
+  "extra": "(7, 1, 5, '메인 퀘스트 완료: 「반짝반짝 눈이부셔」 · 보수: 일반 강화석 ★ ×2 → 다음 「강해져버린 몽둥이」\\n일반 강화석 1개로 교환했어요!\\n메인 퀘스트 완료: 「강해져버린 몽둥이」 · 보수: 일반 강화석 ★ ×3 → 다음 「저격수 슬라임?」')"
+ },
+ {
+  "name": "D6. 퀘스트 창 「이전 메인 퀘스트」 — 반짝반짝 눈이부셔 「보수 : 일반 강화석 ★ ×2 (수령 완료)」 · 강해져버린 몽둥이 「보수 : 일반 강화석 ★ ×3 (수령 완료)」",
+  "ok": true,
+  "extra": "[메인] 마커스에게 말을 걸어보자! 완료 / 내용 : 마커스에게 말 걸어보기 / 보수 : 막대기 ★ (수령 완료) / [메인] 몽둥이 마스터 완료 / 내용 : 막대기 장착하기 / 보수 : 모험가 칭호 (수령 완료) / [메인] 그린 슬라임 5마리 처치 완료 / 내용 : 1-1의 그린 슬라임 5마리 처치하기 / 보수 : 10G · 알데릭과의 상호작용 (수령 완료) / [메인] 슬라임 오타쿠 완"
+ },
+ {
+  "name": "D7. 정원형 보호막(NB2 키 57px 기준) — 중심 footY-29 · 반지름 30~31 · 활성 (몸 전체를 감쌈)",
+  "ok": true,
+  "extra": "{'g': {'cx': 240, 'cy': 179, 'r': 31, 'pulse': 0.9987474933020273}, 'footY': 208, 'active': True}"
+ },
+ {
+  "name": "E1. 콘솔 에러 0 · 페이지 에러 0",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "E2. 실패 요청 0 · HTTP 4xx/5xx 0 · NB2 10장 모두 200 OK",
+  "ok": true,
+  "extra": "[]"
+ },
+ {
+  "name": "E3. 필수 스크린샷 4장 저장 (r14r_nb2_6chars_zoom · r14r_village_nb2 · r14r_player_armor_nb2 · r14r_dialogue_nb2)",
+  "ok": true,
+  "extra": ""
+ }
+]

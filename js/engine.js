@@ -2357,12 +2357,19 @@
     });
     rt.nearbyNpc = best;
   }
+  /* 2026-12-29 라운드 14r: NB2 6인 시트 캐릭터(43×57 · 반폭 21px) 키에 맞춘 클릭 히트박스 — 인물 전체(머리끝 GY-57 ~ 발밑 GY+6)가 클릭 영역. 시트에 없는 경호원(guard)은 기존 16×28 기준 유지 */
+  function npcHitBox(n) {
+    const N = (global.SL.Art && global.SL.Art.NB2) || null;
+    const isNb2 = !!(N && n && N.look[n.look]);
+    return isNb2 ? { half: 22, top: GY - 57, bottom: GY + 6 } : { half: 16, top: GY - 30, bottom: GY + 6 };
+  }
   function npcAtWorld(wx, wy) {
     const ids = mapNpcIds(state.player.map);
     for (let i = 0; i < ids.length; i++) {
       const n = W.NPCS[ids[i]];
       if (!n) continue;
-      if (Math.abs(n.x - wx) <= 16 && wy >= GY - 30 && wy <= GY + 6) return ids[i];
+      const hb = npcHitBox(n);
+      if (Math.abs(n.x - wx) <= hb.half && wy >= hb.top && wy <= hb.bottom) return ids[i];
     }
     return null;
   }
@@ -2687,7 +2694,7 @@
     update: update, updateCamera: updateCamera,
     attack: attack, skill: skill, usePotion: usePotion, useCapsule: useCapsule, useSpeedPotion: useSpeedPotion, useReturnScroll: useReturnScroll, useConsumable: useConsumable,
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
-    equippedArmor: equippedArmor, equippedArmors: equippedArmors, equipHidden: equipHiddenState, setEquipHidden: setEquipHidden, toggleEquipHidden: toggleEquipHidden, armorVisuals: armorVisuals, armorBonus: armorBonus, weaponEffects: weaponEffects,
+    equippedArmor: equippedArmor, equippedArmors: equippedArmors, equipHidden: equipHiddenState, setEquipHidden: setEquipHidden, toggleEquipHidden: toggleEquipHidden, armorVisuals: armorVisuals, armorBonus: armorBonus, weaponEffects: weaponEffects, npcHitBox: npcHitBox,
     profits: null,
     buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, buyArmor: buyArmor, buyCapsule: buyCapsule, buySpeedPotion: buySpeedPotion, buyReturnScroll: buyReturnScroll,
     sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny, exchangeShinyStage: exchangeShinyStage, submitGate: submitGate,

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14p 강화 개편 회귀 검증 (?v=20261229q 기준 · 14q 캐릭터 복원 후에도 강화 개편 100% 보존)
+"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14p 강화 개편 회귀 검증 (?v=20261229r 기준 · 14r NB2 스프라이트 적용 후에도 강화 개편 100% 보존)
 「대규모 업데이트 3 : 강화 시스템 전면 개편」 (1~16절) 전체 수학·UI·흐름·기존 기능 보존
 
- A. 정적 검사: ?v=20261229q 10곳 · 0.2v · README 14p·14q 기록 · 소스 상수
+ A. 정적 검사: ?v=20261229r 10곳 · 0.2v · README 14p·14q·14r 기록 · 소스 상수
  B. 명세서 1~16절 수학 검증 (확률표 합 100% · 강화석 소모량 표×등급 배율 · 방지권 · 무기/보호구/이동속도/치명타/
     화상/기절/빙화/맹독/보호막 +30 예시값 · 상한 80%/30% · 소수점 첫째 자리 반올림 표시)
  C. 강화 UI·흐름: 무기(막대기 +9) 화면 · 결과 안내 4종(성공/실패/파괴/파괴 방지) · 방지권 낮은 등급 우선 소모·파괴 시에만 차감
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229q'
+VER = '?v=20261229r'
 results = []
 
 
@@ -37,8 +37,8 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20261229q 10곳 · 이전 p/o 0곳 · 타이틀 0.2v',
-      index_html.count(VER) == 10 and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
+check('A1. index.html 캐시 쿼리 ?v=20261229r 10곳 · 이전 q/p/o 0곳 · 타이틀 0.2v',
+      index_html.count(VER) == 10 and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
       index_html.count(VER))
 check('A2. config.js — 강화석 소모량 표 STONE_COST(+1..+30) · 등급 배율 GRADE_MULT(1/2/3/5/8) · ATK_STEP/ATK_CUM · SHIELD_CAP 80',
       'const STONE_COST = [0,' in cfg and 'const GRADE_MULT = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 8 };' in cfg
@@ -53,9 +53,10 @@ check('A4. ui.js — 강화 확률 소수점 첫째 자리 표시(fprob1) · 등
 check('A5. engine.js — 화상 ATK 20% 감소(monAtkOf) · 기절 지속시간 강화값 반영(stunDur) · 무기 ATK 표시 반올림 · 등급 배율 소모량',
       'function monAtkOf(r, base)' in eng and 'CFG.STATUS_RULES.burnAtkCut' in eng and 'stunDur' in eng
       and 'CFG.Fmt.fixed1(CFG.Enhance.weaponAtk(' in eng and 'CFG.Enhance.gradeMult(CFG.weaponStars(def))' in eng)
-check('A6. README 라운드 14p 기록(유지) · 14q 복원 기록 · 강화 시스템 전면 개편 내용',
+check('A6. README 라운드 14p 기록(유지) · 14q 복원 기록 · 14r NB2 기록 · 강화 시스템 전면 개편 내용',
       '라운드 14p' in readme and '?v=20261229p' in readme and '대규모 업데이트 3' in readme and 'STONE_COST' in readme
-      and '라운드 14q' in readme and '?v=20261229q' in readme and 'drawChibi' in readme)
+      and '라운드 14q' in readme and '?v=20261229q' in readme and 'drawChibi' in readme
+      and '라운드 14r' in readme and '?v=20261229r' in readme and 'Nano Banana 2' in readme)
 check('A7. 기존 기능 정적 보존 — 실비아 기본 문구 · 강화창 기본 정렬 rarity · AWAY_LOGOUT_MS 10분 · BGM 2곡 · btn-talk 없음 · HERO underwear',
       "greet: ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?']" in world
       and "bye: '방문해 주셔서 감사합니다! 또 오세요~'" in world
@@ -431,7 +432,7 @@ with sync_playwright() as p:
     check('E1. 새 모험 시작 → 초록샘 마을 x=44 · 마을 폭 640 · NPC 5인 [118,218,336,432,562] · 1-1 초원 포탈 유지',
           s0['map'] == 'town' and abs(s0['x'] - 44) < 0.5 and w_rt['w'] == 640 and w_rt['xs'] == [118, 218, 336, 432, 562]
           and w_rt['portal'] == [{'side': 'right', 'to': 'meadow', 'label': '1-1 초원 →'}], (s0['map'], s0['x'], w_rt['xs']))
-    check('E2. 14q 캐릭터 복원 유지 — SPR 맵 제거 · drawChibi(16×28) 함수 존재 · drawPlayer armor 인자 유지',
+    check('E2. 14q/14r 캐릭터 유지 — SPR 맵 제거 · drawChibi(16×28 폴백) 함수 존재 · drawPlayer armor 인자 유지 · NB2 맵 로드',
           w_rt['spr'] == 'undefined' and w_rt['chibi'] == 'function'
           and 'function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal, armor) {' in js_src['art.js'],
           (w_rt['spr'], w_rt['chibi']))

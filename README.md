@@ -8,7 +8,7 @@
 - 화면: 480×270 오프스크린 픽셀 버퍼(`fillRect` 전용 · `imageSmoothingEnabled=false` · `image-rendering:pixelated`) + 한글 텍스트 고해상도 레이어. PC 1280×720 / 모바일 390×844 대응.
 - 저장: `localStorage` 자동 저장(4초마다 + 주요 행동) · 기존 세이브가 있으면 「새 모험 시작」 시 확인창 · 타이틀의 「세이브 초기화」(2회 클릭 확인).
 - 사운드: Web Audio 칩튠 SFX + MP3 BGM 2곡(`assets/audio/` — 초록샘 마을·사냥터 / 킹 슬라임 보스전, 지역 전환 크로스페이드 · 음소거 토글 · 첫 클릭/키 입력 시 재생).
-- 아트(0.2v · 8비트): `js/art.js` 의 `fillRect` 절차적 픽셀 그래픽 100% — 플레이어·NPC 6인·슬라임 4종·킹 슬라임·무기·건물·배경·초상화가 모두 같은 코드 픽셀 격자에서 그려집니다(외부 이미지 파일 0). (0.3v 에서 시도한 AI 생성·슬라이스 PNG 아트는 라운드 14k에서 전부 내렸습니다 — BGM 2곡만 유지.)
+- 아트(0.2v · 8비트): `js/art.js` 의 `fillRect` 절차적 픽셀 그래픽 + **라운드 14r: 제미나이 Nano Banana 2 6인 8비트 시트에서 정픽셀로 추출한 `assets/sprites/nb2/*.png`(43×57 · 플레이어·NPC 5인 + 보호구 오버레이 4장)** — 슬라임 4종·킹 슬라임·무기·건물·배경은 코드 픽셀 격자에서 그립니다. `imageSmoothingEnabled=false` · `image-rendering:pixelated`. (0.3v 에서 시도한 AI 생성·슬라이스 PNG 아트는 라운드 14k에서 내렸고, 14r에서 NB2 6인 시트만 정픽셀 추출로 다시 적용했습니다.)
 
 ## 조작
 
@@ -204,7 +204,9 @@ index.html            화면 골격 (타이틀 · HUD · 모달 · 터치 버튼
 css/style.css         플랫 픽셀 UI (나무+양피지 · PC/모바일 레이아웃)
 js/config.js          모든 수치·공식·PROVISIONAL(미정 항목) 블록
 js/world.js           지역 5곳 · NPC 6명 · 고정 스폰 · 포탈 (발판 없음 — 바닥 평지)
-js/art.js             0.2v 8비트 절차적 픽셀 아트 (fillRect 전용 — 캐릭터·NPC·몬스터·건물·배경·초상화)
+js/art.js             0.2v 8비트 절차적 픽셀 아트 + NB2 6인 스프라이트 렌더(플레이어·NPC 5인·보호구 오버레이)
+assets/sprites/nb2/   라운드 14r 정픽셀 PNG (player·marcus·bron·alderic·sylvia·snooze · armor_head/body/legs/feet · 43×57)
+tools/build_nb2_sprites.py  Nano Banana 2 시트 → 정픽셀 PNG 추출 스크립트 (격자 피치 2.95px 측정·샘플링 · halo 제거 · k-means 팔레트)
 js/audio.js           Web Audio 칩튠 SFX + MP3 BGM 2곡 (크로스페이드 · 자동재생 잠금 해제)
 assets/audio/         BGM 2곡 (bgm_green_spring_village.mp3 · bgm_king_slime_boss.mp3)
 js/engine.js          상태·물리·전투·몬스터 AI·퀘스트·상점·강화·세이브
@@ -565,3 +567,28 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 2. **기존 기능 100% 보존**: `?v=20261229p` 대규모 업데이트 3(강화 시스템 전면 개편 1~16절 — `STONE_COST`·`GRADE_MULT`·`ATK_STEP/ATK_CUM`·방지권·`monAtkOf`·`stunDur`·표시 반올림) 그대로 · 640px 초록샘 마을과 NPC 비균일 배치(118·218·336·432·562, 스폰 44) 유지 · 10분 이탈 자동 로그아웃(`awayGuard`) · 전리품 정렬(일반 → 빛나는) · 실비아 기본 대사 · 스누즈 1-1 포탈 앞 · 강화창 기본 정렬 등급순 · 장비 눈 토글 · 정원형 보호막 · HP=0 사망 5중 방어 · BGM 2곡. `drawTownDecor` 의 바닥 꽃·풀숲은 16px `drawChibi` NPC 발밑과 겹치지 않게 그 자리를 비웁니다.
 3. **캐시 쿼리**: `?v=20261229p` → **`?v=20261229q`** (`index.html` 10곳 — css 1 + js 9). 버전 표기 0.2v.
 4. **검증**: `tests/test_round14q_restore_20261229.py` ALL PASS · `tests/test_round14p_enhance_v3_20261229.py` ALL PASS(강화 개편 회귀 0) · `tests/verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔·페이지 에러 0, 실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14q_village_restored.png`(640px 초록샘 마을 전체 — drawChibi NPC 5인 + 정면 내복 플레이어) · `r14q_player_armor_restored.png`(민몸 1 + 보호구 4종 풀장착 5컷 10배).
+
+## 2026-12-29 라운드 14r — 제미나이 Nano Banana 2 6인 8비트 시트를 정픽셀 스프라이트로 적용 (`?v=20261229r`)
+
+사용자 지시: 제미나이 **Nano Banana 2** 가 생성한 6인 8비트 시트(`browser/nano_banana_2_6chars_8bit-2026-12-29-194827.png`, 708×395)로 플레이어·NPC 5인을 교체. **수제 ASCII 맵 재작성·단순 리사이즈 뭉개기 금지** — 원본 픽셀에서 실제 도트 격자 피치를 측정·샘플링해 1:1 정픽셀 PNG 로 추출합니다.
+
+1. **격자 측정 → 정픽셀 추출 (`tools/build_nb2_sprites.py` → `assets/sprites/nb2/*.png`)**:
+   - 시트의 가장자리 경사 피크를 분석해 **논리 격자 피치 2.95px · 원점 (0.02, 1.35)** 를 측정(708/240 = 2.95 — 논리 240×134 격자가 스케일된 이미지). 각 셀 중심 3×3 픽셀의 중앙값을 샘플링합니다.
+   - **배경 제거**: 세이지그린 `#c1d3bd` 계열과의 거리(>16) + 바깥 연결 요소(캐릭터 6명 성분만)로 분리 — 흰 란닝구·회색 갑옷·파란 로브·초록 앞치마·파란 물약은 그대로 보존. 실루엣 경계의 반투명/초록 번짐(halo)은 [배경 + 안쪽 셀]의 선형 혼합(잔차 <18)으로 판정해 제거하고, 상단 `수정`/`...` 버튼과 우하단 제미나이 워터마크 영역(행 36~99·열 10~237 바깥)은 애초에 후보에서 제외했습니다.
+   - **색 정리**: 6인 공용 k-means 팔레트(k=32)에 스냅 → 같은 그림체·깨끗한 8비트 색면. 알파는 0/255 이진값(반투명 없음).
+   - **공통 규격**: 6인 모두 **43×57 RGBA** · 가로 기준 열 **AX=19(머리 중심)** · 발밑 기준선 **FOOT_ROW=56(마지막 행)** — 6명의 마지막 불투명 행이 모두 56으로 같은 기준선에 섭니다. 그림 순서: player(갈색머리·흰 란닝구·파란줄무늬 반바지·부츠) · marcus(은빛 갑옷·검) · bron(올리브 티·가죽 앞치마·어깨 망치) · alderic(안경·조끼·돈주머니·장부) · sylvia(땋은머리·잎핀·앞치마·파란 물약) · snooze(파란 후드·긴 회색 수염·나무 지팡이).
+2. **인게임 렌더링 (`js/art.js`)**:
+   - `NB2` 모듈이 `assets/sprites/nb2/{player,marcus,bron,alderic,sylvia,snooze}.png?v=20261229r` 와 보호구 오버레이 4장(`armor_head/body/legs/feet.png`)을 프리로드. 그리기는 `imageSmoothingEnabled=false` · `pixelScale = NB2.SCALE = 1` · 좌상단 `(round(cx) - 19, round(footY) - 57 + bob)`.
+   - `drawPlayer`: NB2 `player.png` 정픽셀 그대로 표시(로드 전에는 기존 `drawChibi` 폴백). **걷기**는 `animT*11` 4프레임 사이클의 1px 보빙(walk 2프레임 −1px) + **발끝 오프셋**(앞발 프레임 +1px·뒷발 프레임 −1px, 진행 방향 기준) · **점프**는 보빙 0 · **좌우 반전**은 기준 열 AX=19 를 축으로 `scale(-1,1)`(반전해도 머리·발 중심이 cx 에 그대로). 무기(막대기)는 스프라이트 손 위치(+12, −14)에 들고, 공격·스킬 스윙 때만 16×28 키프레임을 ×2 스케일한 동적 앞팔(3px + `#3b2a1e` 외곽선)을 그립니다.
+   - **보호구 4종 외형 (`#3b2a1e` 외곽선 · 같은 43×57 좌표에 1:1 밀착)**: `armor_head.png` 안전모(`#f4c63c/#ffe27a/#e2b132` — 머리 실루엣 2~10행 + 챙 11~12행), `armor_body.png` 안전제일 조끼(`#f08a2c/#ffb45a/#c9661a` + 반사띠 `#fff6cc/#ffe066` — 26~39행), `armor_legs.png` 작업복 바지(`#46618e/#5c7fb0/#3f5680` — 40~50행), `armor_feet.png` 낡은 운동화(`#f2f0e8` + 빨간 줄 `#d9534a` + 밑창 `#8a8880` — 51~56행). `armorVisuals()` 가 숨김(눈 토글)·미장착 슬롯을 null 로 주므로 그 슬롯은 그리지 않고, **전부 숨기면 원본 `player.png` 와 픽셀 단위로 동일**합니다.
+   - `drawNpc`: look→NB2 키 매핑(`weapon→marcus` · `smith→bron` · `loot→alderic` · `potion→sylvia` · `snooze→snooze`). 스누즈는 잠자는 동안(stand=false) 느린 호흡 보빙 1px + 머리 위 Zzz(`drawSnoozeZzz`). 시트에 없는 `guard`(경호원)는 기존 `drawChibi` 폴백. `drawNpcProps` 소품은 NB2 반폭만큼 +12px 밀어 겹치지 않게 했습니다.
+   - `drawTownDecor`: 바닥 꽃·풀숲 제외 반경을 NB2 반폭에 맞춰 24px 로 넓히고 스폰 자리(44)도 비웁니다.
+3. **HUD·보호막·히트박스 정렬 (`js/render.js` · `js/engine.js` · `js/ui.js`)**:
+   - NPC 이름표 `GY-66`/`GY-61.5` · 퀘스트 `!`/`?` `GY-73` · 내/다른 플레이어 이름표 `-61.5` · 말풍선 `-67` · 대화 힌트 `P.y-72` · 보호막 `cyOff -29 · rBase 30` · 사망 섬광 `44×57` · 참격/스킬 이펙트 중심 `y-28`(반지름 확대).
+   - 클릭 히트박스 `npcHitBox()`: NB2 NPC 는 반폭 22px · `GY-57 ~ GY+6`(머리끝~발밑 전체), 경호원은 기존 16×28 기준.
+   - 대화 초상화(`js/ui.js`): NB2 PNG 를 머리 중심(AX=19) 기준 **28×40 크롭 → 56×80 으로 2배 정픽셀 확대**(`image-rendering: pixelated`). `portraitURL` 도 NB2 PNG URL 반환.
+4. **메인 퀘스트 보상 조정 (`#34475`)**: 「반짝반짝 눈이부셔」(`m6`, 강화석 교환) 보상 **일반 강화석 ★ ×1 → ×2**, 「강해져버린 몽둥이」(`m7`, 무기 1회 강화) 보상 **일반 강화석 ★ ×2 → ×3** — `js/config.js` MAIN_QUESTS 의 `reward.stones.common` 과 `rewardLabel` 을 함께 고치고, 대장간 마감 대사(`js/ui.js`)도 `일반 강화석★ 2개를 획득했다!` 로 맞췄습니다. 토스트·퀘스트 창은 `questRewardLabel(q)` 를 읽으므로 자동 반영됩니다.
+5. **기존 `?v=20261229q` 기능 100% 유지**: 14p 강화 시스템 전면 개편(확률표 +30 · 강화석 표×등급 배율 · 방지권 5등급 · ATK 누적표 · 보호구 곡선 · 표시 반올림) · 640px 초록샘 마을 배치(스폰 44, 118·218·336·432·562, 포탈 621) · 10분 이탈 자동 로그아웃 · 전리품 정렬 · 실비아 기본 대사 · HP=0 사망 5중 방어 · BGM 2곡.
+6. **캐시 쿼리**: `?v=20261229q` → **`?v=20261229r`** (`index.html` 10곳 — css 1 + js 9, 스프라이트 URL 도 `?v=20261229r`). 버전 표기 0.2v.
+7. **검증**: `tests/test_round14r_nb2_20261229.py` ALL PASS · `tests/test_round14p_enhance_v3_20261229.py` ALL PASS(강화 개편 회귀 0) · `tests/verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔·페이지 에러 0, 실패 요청 0, NB2 이미지 10장 200 OK). 대표 스크린샷 `work/slime-rpg-shots/r14r_nb2_6chars_zoom.png`(추출 6인 정픽셀 확대 비교) · `r14r_village_nb2.png`(640px 초록샘 마을 전체 — 6명 전부) · `r14r_player_armor_nb2.png`(민몸 vs 보호구 4종 확대) · `r14r_dialogue_nb2.png`(NPC 대화창 NB2 초상화).
+8. **남은 제한**: 걷기 전용 프레임은 없습니다(같은 스프라이트 + 1px 보빙·발끝 오프셋·좌우 반전으로만 표현). 스누즈의 앉기/서기 포즈는 시트에 한 장뿐이라 호흡 보빙과 Zzz 로 구분합니다. `guard`(보스방 경호원)는 6인 시트에 없어 기존 `drawChibi` 폴백을 유지합니다.

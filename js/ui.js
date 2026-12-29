@@ -1893,8 +1893,12 @@
    *  · 타이핑 효과 → 클릭/Space/Enter로 스킵 → 다음 대사
    *  · 대화창 우측 상단 [대화 로그] (진행 상태 유지 · 이벤트 전파 차단)
    * ============================================================ */
+  /* 2026-12-29 라운드 14r: 대화 초상화도 NB2 PNG(43×57) 를 머리 중심(AX=19) 기준 28×40 크롭 → 2배(56×80) 정픽셀 확대 */
+  const NB2_PORTRAIT = { cropX: 5, cropY: 0, cropW: 28, cropH: 40 };   // cropX = AX(19) - 14
   function portraitURL(look) {
     if (portraitCache[look]) return portraitCache[look];
+    const N = global.SL.Art.NB2, nbKey = N && N.look[look];
+    if (nbKey && N.ready(nbKey)) { portraitCache[look] = N.url(nbKey); return portraitCache[look]; }
     /* 2026-12-29 라운드 14q: 초상화 오프스크린을 16×28 drawChibi 비율(28×40 · 중심 14열 · 발 36행)로 원복 */
     const c = document.createElement('canvas'); c.width = 28; c.height = 40;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -1906,6 +1910,11 @@
     const c = el.dlgPortrait; if (!c) return;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, c.width, c.height);
+    const N = global.SL.Art.NB2, nbKey = N && N.look[look];
+    if (nbKey && N.ready(nbKey)) {
+      x.drawImage(N.img[nbKey], NB2_PORTRAIT.cropX, NB2_PORTRAIT.cropY, NB2_PORTRAIT.cropW, NB2_PORTRAIT.cropH, 0, 0, c.width, c.height);
+      return;
+    }
     const off = document.createElement('canvas'); off.width = 28; off.height = 40;
     const ox = off.getContext('2d'); ox.imageSmoothingEnabled = false;
     global.SL.Art.drawNpc(ox, look, 14, 36, 0);
@@ -2161,7 +2170,7 @@
       return true;
     }
     if (npcId === 'blacksmith' && beforeMain === 5 && st.quests.main >= 6) {
-      startDialogue('blacksmith', ['일반 강화석★을 획득했다!'], function () { endDialogue(); });
+      startDialogue('blacksmith', ['일반 강화석★ 2개를 획득했다!'], function () { endDialogue(); });
       return true;
     }
     if (npcId === 'blacksmith' && beforeMain === 6 && st.quests.main >= 7) {

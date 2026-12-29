@@ -775,6 +775,75 @@
     }
   }
 
+  /* ============================================================
+   * 2026-12-29 라운드 14r: Nano Banana 2 6인 8비트 시트 → 정픽셀 스프라이트 (assets/sprites/nb2/*.png)
+   *  · 원본 browser/nano_banana_2_6chars_8bit-2026-12-29-194827.png (708×395) 의 실제 도트 격자
+   *    피치 2.95px 를 측정해 셀 중심을 샘플링(tools/build_nb2_sprites.py) → 43×57 RGBA PNG
+   *  · 6인 모두 같은 43×57 캔버스 · 같은 pixelScale(SCALE=1) · 같은 발밑 기준선(FOOT_ROW=56) · 가로 기준 열 AX=19
+   *  · 그리기: 좌상단 = (round(cx) - AX*SCALE, round(footY) - H*SCALE + bob) · imageSmoothingEnabled = false
+   *  · 좌우 반전은 기준 열 AX 를 축으로 scale(-1,1) — 반전해도 머리·발 중심이 cx 에 그대로 선다
+   *  · 보호구 4종은 armor_head/body/legs/feet.png (같은 43×57 · 외곽선 #3b2a1e) 를 같은 좌표에 밀착 오버레이
+   * ============================================================ */
+  const NB2 = {
+    W: 43, H: 57, AX: 19, FOOT_ROW: 56, SCALE: 1,
+    keys: ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze'],
+    armorKeys: ['head', 'body', 'legs', 'feet'],
+    look: { weapon: 'marcus', smith: 'bron', loot: 'alderic', potion: 'sylvia', snooze: 'snooze' },
+    img: {}, layerImg: {}, loaded: {}, failed: {},
+    url: function (name) { return 'assets/sprites/nb2/' + name + '.png?v=20261229r'; },
+    ready: function (key) { const im = NB2.img[key]; return !!(im && im.complete && im.naturalWidth > 0); },
+    layerReady: function (slot) { const im = NB2.layerImg[slot]; return !!(im && im.complete && im.naturalWidth > 0); },
+    allReady: function () { return NB2.keys.every(function (k) { return NB2.ready(k); }); },
+    preload: function () {
+      NB2.keys.forEach(function (k) {
+        if (NB2.img[k]) return;
+        const im = new Image();
+        im.onload = function () { NB2.loaded[k] = true; };
+        im.onerror = function () { NB2.failed[k] = true; };
+        im.src = NB2.url(k);
+        NB2.img[k] = im;
+      });
+      NB2.armorKeys.forEach(function (s) {
+        if (NB2.layerImg[s]) return;
+        const im = new Image();
+        im.onload = function () { NB2.loaded['armor_' + s] = true; };
+        im.onerror = function () { NB2.failed['armor_' + s] = true; };
+        im.src = NB2.url('armor_' + s);
+        NB2.layerImg[s] = im;
+      });
+    },
+  };
+  NB2.preload();
+
+  /* NB2 PNG 1장을 정픽셀 그대로 그린다 (SCALE 배율 · 좌우 반전은 AX 축)
+     2026-12-29 라운드 14r: 반전 시 translate(dx + (AX+1)*S) — 셀 c 가 dst 열 2*AX - c 에 정확히 거울 대칭된다 */
+  function nb2Blit(ctx, im, cx, footY, f, bob) {
+    const S = NB2.SCALE;
+    const dx = Math.round(cx) - NB2.AX * S, dy = Math.round(footY) - NB2.H * S + (bob || 0);
+    ctx.imageSmoothingEnabled = false;
+    if (f < 0) {
+      ctx.save();
+      ctx.translate(dx + (NB2.AX + 1) * S, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(im, 0, 0, NB2.W, NB2.H, -NB2.AX * S, 0, NB2.W * S, NB2.H * S);
+      ctx.restore();
+    } else {
+      ctx.drawImage(im, 0, 0, NB2.W, NB2.H, dx, dy, NB2.W * S, NB2.H * S);
+    }
+  }
+  /* NB2 캐릭터 1장 — 아직 로드되지 않았으면 false (호출부가 기존 drawChibi/drawSnooze 로 폴백) */
+  function drawNb2(ctx, key, cx, footY, f, o) {
+    if (!NB2.ready(key)) return false;
+    nb2Blit(ctx, NB2.img[key], cx, footY, f, o && o.bob);
+    return true;
+  }
+  /* NB2 보호구 4종 오버레이 — 플레이어 PNG 와 같은 43×57 · 같은 기준 열 · 같은 발밑 기준선 */
+  function drawNb2Armor(ctx, slot, cx, footY, f, o) {
+    if (!NB2.layerReady(slot)) return false;
+    nb2Blit(ctx, NB2.layerImg[slot], cx, footY, f, o && o.bob);
+    return true;
+  }
+
   /* 16×28 그리드 도트 인체 (facing right 기준 → f<0 이면 좌우 반전) */
   function drawChibi(ctx, cx, footY, f, c, o) {
     o = o || {};
@@ -988,6 +1057,27 @@
 
   const ATT_ANIM = 0.22, SKL_ANIM = 0.42;
 
+  /* 2026-12-29 라운드 14r: NB2 플레이어(43×57) 좌표 — 스프라이트 손(31열·42행) → 기준 열 19 기준 (+12, -14)
+     앞팔은 공격·스킬 스윙 때만 shoulder(8.5, -25) → 손 으로 3px 두께(+1px #3b2a1e 외곽선) 동적 팔을 그린다 */
+  const NB2_HERO = { handX: 12, handY: -14, shoulderX: 8.5, shoulderY: -25, skin: '#eab994', skinDk: '#c89c7a', out: '#3b2a1e' };
+  function drawNb2FrontArm(ctx, sx, footY, f, bob, hdx, hdy) {
+    const x1 = sx + f * NB2_HERO.shoulderX, y1 = footY + (bob || 0) + NB2_HERO.shoulderY;
+    const x2 = sx + f * hdx, y2 = footY + (bob || 0) + hdy;
+    const steps = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.7));
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const px = Math.round(x1 + (x2 - x1) * k), py = Math.round(y1 + (y2 - y1) * k);
+      ctx.fillStyle = NB2_HERO.out; ctx.fillRect(px - 2, py - 2, 5, 5);
+    }
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const px = Math.round(x1 + (x2 - x1) * k), py = Math.round(y1 + (y2 - y1) * k);
+      ctx.fillStyle = k < 0.34 ? NB2_HERO.skinDk : NB2_HERO.skin;
+      ctx.fillRect(px - 1, py - 1, 3, 3);
+    }
+    return { hx: x2, hy: y2 };
+  }
+
   function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal, armor) {
     const c = pal ? Object.assign({}, HERO, pal) : HERO;
     const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
@@ -999,15 +1089,30 @@
     const bob = P.onGround ? (moving ? (walk === 2 ? -1 : 0) : idleBob) : 0;
     const Y0 = footY - GH + bob;
     const f = P.facing >= 0 ? 1 : -1;
+    // 2026-12-29 라운드 14r: 걷기 발끝 오프셋 — 앞발 프레임(step 1)은 진행 방향으로 1px, 뒷발 프레임(step 2)은 반대로 1px
+    const footX = moving ? f * (step === 1 ? 1 : step === 2 ? -1 : 0) : 0;
+    const px = sx + footX;
 
-    // 바닥 그림자
+    // 바닥 그림자 (NB2 43px 폭 기준)
     const shY = P.onGround ? footY : GY;
-    const shW = P.onGround ? 14 : Math.max(7, Math.round(14 - (GY - footY) * 0.18));
+    const shW = P.onGround ? 24 : Math.max(10, Math.round(24 - (GY - footY) * 0.28));
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(sx - Math.floor(shW / 2), shY, shW, 2);
+    ctx.fillRect(px - Math.floor(shW / 2), shY, shW, 2);
 
-    // 몸체 (+ 보호구 4종 오버레이 — armor 슬롯이 null 인 항목은 그리지 않는다 · 14o armorVisuals 호환)
-    drawChibi(ctx, sx, footY, f, c, { t: t, step: step, air: !P.onGround, moving: moving, bob: bob, armor: armor || null });
+    // 몸체 — NB2 정픽셀 PNG(43×57) · 로드 전이면 기존 drawChibi 폴백
+    const nb2 = drawNb2(ctx, 'player', px, footY, f, { bob: bob });
+    if (nb2) {
+      // 보호구 4종 오버레이 — armor 슬롯이 null 인 항목은 그리지 않는다 (equipHidden 눈 토글 반영 · 14o armorVisuals 호환)
+      const ar = armor || null;
+      if (ar) {
+        if (ar.legs) drawNb2Armor(ctx, 'legs', px, footY, f, { bob: bob });
+        if (ar.feet) drawNb2Armor(ctx, 'feet', px, footY, f, { bob: bob });
+        if (ar.body) drawNb2Armor(ctx, 'body', px, footY, f, { bob: bob });
+        if (ar.head) drawNb2Armor(ctx, 'head', px, footY, f, { bob: bob });
+      }
+    } else {
+      drawChibi(ctx, px, footY, f, c, { t: t, step: step, air: !P.onGround, moving: moving, bob: bob, armor: armor || null });
+    }
 
     // 앞팔 + 무기 포즈
     let hc = c.underwear ? 13.0 : 12.5, hr = (c.underwear ? 21.0 : 19.5) + bob, ang = -0.85 + Math.sin(t * 2) * 0.04, wlen = 13, swing = false, glow = false;
@@ -1032,7 +1137,17 @@
       ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); wlen = 13;
     }
 
-    const hand = drawFrontArm(ctx, sx, Y0, f, c, hc, hr);
+    let hand;
+    if (nb2) {
+      /* NB2 43×57: 16×28 격자 키프레임(hc,hr)을 ×2 스케일로 변환 — 스윙 때만 동적 앞팔을 그린다 */
+      const hdx = (hc - 7.5) * 2, hdy = -(28 - hr) * 2;
+      hand = swing
+        ? drawNb2FrontArm(ctx, px, footY, f, 0, hdx, hdy)
+        : { hx: px + f * NB2_HERO.handX, hy: footY + bob + NB2_HERO.handY };
+      wlen = Math.round(wlen * 1.8);
+    } else {
+      hand = drawFrontArm(ctx, sx, Y0, f, c, hc, hr);
+    }
     let tip = null;
     if (hasWeapon) {
       tip = drawWeapon(ctx, hand.hx, hand.hy, ang, wlen, f, swing, glow);
@@ -1045,22 +1160,22 @@
       }
     }
 
-    // 피격 연출 (붉은 기운 + 작은 충격선)
+    // 피격 연출 (붉은 기운 + 작은 충격선 — NB2 43×57 기준)
     if (hurtAnim > 0) {
       ctx.fillStyle = 'rgba(255,80,80,0.20)';
-      ctx.fillRect(sx - 8, footY - 27, 16, 25);
+      ctx.fillRect(px - 20, footY - 56, 40, 54);
       ctx.fillStyle = '#ff8a70';
-      ctx.fillRect(sx - 11, footY - 22, 2, 2); ctx.fillRect(sx + 10, footY - 17, 2, 2);
+      ctx.fillRect(px - 24, footY - 46, 2, 2); ctx.fillRect(px + 22, footY - 36, 2, 2);
     }
     // 무적 반짝임 (캐릭터는 항상 선명하게 유지 — 사라지지 않음)
     if (invulnBlink) {
       const ph = Math.floor(t * 14) % 4;
       ctx.fillStyle = '#bfe6ff';
-      ctx.fillRect(sx - 11 + ph * 2, footY - 26, 2, 2);
-      ctx.fillRect(sx + 9 - ph * 2, footY - 8, 2, 2);
+      ctx.fillRect(px - 24 + ph * 2, footY - 52, 2, 2);
+      ctx.fillRect(px + 22 - ph * 2, footY - 12, 2, 2);
       ctx.fillStyle = '#fff2a8';
-      ctx.fillRect(sx - 12 + ph, footY - 14, 2, 2);
-      ctx.fillRect(sx + 10 - ph, footY - 20, 2, 2);
+      ctx.fillRect(px - 25 + ph, footY - 28, 2, 2);
+      ctx.fillRect(px + 22 - ph, footY - 40, 2, 2);
     }
   }
 
@@ -1208,14 +1323,33 @@
     }
   }
 
+  /* 2026-12-29 라운드 14r: 스누즈가 잠자는 동안(stand=false) 머리 위로 Zzz — NB2 스프라이트에는 잠/깸 포즈가 따로 없어 호흡 보빙+Zzz 로 구분한다 */
+  function drawSnoozeZzz(ctx, x, footY, t) {
+    const zt = Math.floor(t * 1.4) % 3, zt2 = (zt + 1) % 3;
+    const bx = Math.round(x) + 10, by = footY - 61 - zt;
+    R(ctx, bx, by, 4, 1, '#fff2a8'); R(ctx, bx + 2, by + 1, 1, 1, '#fff2a8'); R(ctx, bx + 1, by + 2, 1, 1, '#fff2a8'); R(ctx, bx, by + 3, 4, 1, '#fff2a8');
+    R(ctx, bx + 6, by - 9 + zt2 * 2, 3, 1, '#ffd94a'); R(ctx, bx + 7, by - 8 + zt2 * 2, 1, 1, '#ffd94a'); R(ctx, bx + 6, by - 7 + zt2 * 2, 3, 1, '#ffd94a');
+  }
   function drawNpc(ctx, look, x, footY, t, opt) {
-    if (look === 'snooze') { drawSnooze(ctx, x, footY, t, !!(opt && opt.stand)); return; }
+    const key = NB2.look[look];
+    if (key === 'snooze') {
+      const stand = !!(opt && opt.stand);
+      const bob = stand ? 0 : (Math.floor(t * 1.4) % 2 === 0 ? 0 : 1);   // 잠자는 동안 느린 호흡 보빙
+      if (drawNb2(ctx, 'snooze', x, footY, 1, { bob: bob })) {
+        if (!stand) drawSnoozeZzz(ctx, x, footY, t);
+        return;
+      }
+      drawSnooze(ctx, x, footY, t, stand); return;
+    }
+    if (key && drawNb2(ctx, key, x, footY, 1, {})) return;
     const c = NPC_LOOKS[look] || NPC_LOOKS.villager;
     drawChibi(ctx, x, footY, 1, c, { t: t, step: 0, air: false, moving: false, bob: 0, hat: c.hat, beard: c.beard, apron: c.apron, cape: c.cape });
   }
 
-  /* NPC 소품/건물 일부 */
+  /* NPC 소품/건물 일부 — 2026-12-29 라운드 14r: NB2 NPC(반폭 19~23px) 옆으로 밀어 겹치지 않게 +12px 이동 */
+  const NB2_PROP_DX = 12;
   function drawNpcProps(ctx, look, x, footY, t) {
+    if (NB2.look[look]) x += NB2_PROP_DX;
     if (look === 'weapon') {
       // 무기 거치대
       R(ctx, x + 12, footY - 22, 2, 22, '#2a1a10'); R(ctx, x + 12, footY - 22, 2, 22, '#6b4226');
@@ -1382,9 +1516,9 @@
     R(ctx, 10, GY - 16, 2, 16, '#3a2a1e'); R(ctx, 10, GY - 16, 1, 14, '#a8763f');
     R(ctx, 3, GY - 24, 16, 9, '#1c1a24'); R(ctx, 4, GY - 23, 14, 7, '#c9961a'); R(ctx, 4, GY - 23, 14, 1, '#ffe08a');
     R(ctx, 6, GY - 20, 10, 1, '#5c3b1a'); R(ctx, 6, GY - 17, 6, 1, '#5c3b1a');
-    // 바닥 꽃 (작게, NPC 뒤 레이어) — 640px 전체에 띄엄띄엄 · 14q: 16×28 drawChibi NPC(반폭 8px)의 발밑과 겹치지 않게 그 자리는 비운다
-    const npcXs = [118, 218, 336, 432, 562];
-    const nearNpc = function (px) { return npcXs.some(function (nx) { return Math.abs(px - nx) <= 11; }); };
+    // 바닥 꽃 (작게, NPC 뒤 레이어) — 640px 전체에 띄엄띄엄 · 14r: NB2 43px 스프라이트(반폭 21px)의 발밑·스폰 자리와 겹치지 않게 그 자리는 비운다
+    const npcXs = [44, 118, 218, 336, 432, 562];
+    const nearNpc = function (px) { return npcXs.some(function (nx) { return Math.abs(px - nx) <= 24; }); };
     const fcols = ['#ff8ab0', '#ffd94a', '#8ab0ff', '#ffffff'];
     for (let i = 0; i < 17; i++) {
       const fx = 32 + i * 36 + (i % 3) * 5 + 1;
@@ -1676,5 +1810,6 @@
     drawSky, drawHills, drawGround, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon, STICK_ART, drawStickLine,
+    NB2, drawNb2, drawNb2Armor, drawSnoozeZzz,
   };
 })(window);
