@@ -1,4 +1,4 @@
-# 모험의 숲 RPG 0.3v — 2D 횡스크롤 판타지 성장 RPG (지역 1)
+# 모험의 숲 RPG 0.2v — 2D 횡스크롤 판타지 성장 RPG (지역 1)
 
 하율 님이 보내 주신 **『2D 횡스크롤 RPG 게임 개요서 (기획안 v0.1)』** 그대로 만든 지역 1 게임입니다.
 기존에 이 저장소에 있던 게임은 완전히 삭제하고, 이 기획안만으로 처음부터 새로 제작해 교체했습니다.
@@ -8,7 +8,7 @@
 - 화면: 480×270 오프스크린 픽셀 버퍼(`fillRect` 전용 · `imageSmoothingEnabled=false` · `image-rendering:pixelated`) + 한글 텍스트 고해상도 레이어. PC 1280×720 / 모바일 390×844 대응.
 - 저장: `localStorage` 자동 저장(4초마다 + 주요 행동) · 기존 세이브가 있으면 「새 모험 시작」 시 확인창 · 타이틀의 「세이브 초기화」(2회 클릭 확인).
 - 사운드: Web Audio 칩튠 SFX + MP3 BGM 2곡(`assets/audio/` — 초록샘 마을·사냥터 / 킹 슬라임 보스전, 지역 전환 크로스페이드 · 음소거 토글 · 첫 클릭/키 입력 시 재생).
-- 아트(0.3v): 저도트 스프라이트(`assets/sprites/` — 커마 플레이어·NPC 5인·스누즈 3포즈·경호원·슬라임 4종×4프레임·킹 슬라임) + 중도트 배경 3종(`assets/bg/`)·대화 초상화 6인(`assets/portraits/`). 에셋 빌드 스크립트 `tools/build_assets_r14.py` → 메타 `js/r14_data.js`.
+- 아트(0.2v · 8비트): `js/art.js` 의 `fillRect` 절차적 픽셀 그래픽 100% — 플레이어·NPC 6인·슬라임 4종·킹 슬라임·무기·건물·배경·초상화가 모두 같은 코드 픽셀 격자에서 그려집니다(외부 이미지 파일 0). (0.3v 에서 시도한 AI 생성·슬라이스 PNG 아트는 라운드 14k에서 전부 내렸습니다 — BGM 2곡만 유지.)
 
 ## 조작
 
@@ -164,7 +164,7 @@
 
 | 항목 | 임시 값 | 위치 |
 | --- | --- | --- |
-| 게임 이름 | **모험의 숲 RPG 0.3v** (부제: 초록샘의 왕) | `PROVISIONAL.GAME_TITLE`, `GAME_VERSION`, `GAME_FULL` |
+| 게임 이름 | **모험의 숲 RPG 0.2v** (부제: 초록샘의 왕) | `PROVISIONAL.GAME_TITLE`, `GAME_VERSION`, `GAME_FULL` |
 | 마을 이름 | **초록샘 마을** (기획서에서 부르던 이름 그대로) | `PROVISIONAL.TOWN_NAME` |
 | 막대기 강화석 | **일반 강화석(★1), 계수 1** | `PROVISIONAL.STICK_ENHANCE_STONE`, `STICK_ENHANCE_COEFF` |
 | ★ 방지권 가격 | **500 G** · 재고 무제한 (`protect_1`만 판매, ★★~★★★★★는 비매품) | `PROVISIONAL.PROTECT_PRICE` (`CFG.PROTECT`) |
@@ -204,15 +204,9 @@ index.html            화면 골격 (타이틀 · HUD · 모달 · 터치 버튼
 css/style.css         플랫 픽셀 UI (나무+양피지 · PC/모바일 레이아웃)
 js/config.js          모든 수치·공식·PROVISIONAL(미정 항목) 블록
 js/world.js           지역 5곳 · NPC 6명 · 고정 스폰 · 포탈 (발판 없음 — 바닥 평지)
-js/art.js             fillRect 전용 클린 도트 아트 (스프라이트·타일·건물·배경) — 이미지 미로드 시 폴백
-js/art_r14.js         0.3v 아트 오버레이 (커마 합성 · NPC/슬라임/킹 스프라이트 · 배경 패럴랙스 · 에셋 로더)
-js/r14_data.js        (자동 생성) 0.3v 에셋 메타데이터 — 스프라이트 앵커 · 커마 파츠/팔레트 경로
+js/art.js             0.2v 8비트 절차적 픽셀 아트 (fillRect 전용 — 캐릭터·NPC·몬스터·건물·배경·초상화)
 js/audio.js           Web Audio 칩튠 SFX + MP3 BGM 2곡 (크로스페이드 · 자동재생 잠금 해제)
-assets/sprites/       저도트 스프라이트 (player/ 커마 파츠 · NPC · 슬라임 4종×4프레임)
-assets/portraits/     중도트 대화 초상화 6인 (256×341)
-assets/bg/            중도트 배경 3종 (672×378 — village · meadow · cave)
 assets/audio/         BGM 2곡 (bgm_green_spring_village.mp3 · bgm_king_slime_boss.mp3)
-tools/build_assets_r14.py  에셋 빌드 스크립트 (art_concepts → assets + r14_data.js)
 js/engine.js          상태·물리·전투·몬스터 AI·퀘스트·상점·강화·세이브
 js/render.js          480×270 버퍼 렌더 + 고해상도 한글 텍스트 레이어
 js/ui.js              타이틀·HUD·패널(무기/인벤/퀘스트/강화/상점)·NPC 대화·터치
@@ -451,3 +445,12 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 5. **캐시 쿼리**: `?v=20261229i` → `?v=20261229j` (`index.html` 12곳). 0.3v 표기 · 커스터마이징 비활성 · 스누즈 위치 · 강화창 등급순 · 대화 초상화 반전 · 우하단 대화 버튼 없음 · 원형 보호막 66×66 유지.
 
 - **검증**: `tests/test_round14j_20261229.py` 34/34 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14j_village_full.png`(마을 전체 2패널) · `r14j_npc_5_and_player_compare.png`(NPC 5인+풀장착 4모션 8배 비교) · `r14j_player_4motions_zoom.png`(실제 캔버스 4배) · `r14j_shops_with_npcs_zoom.png`(상점 3채×NPC 3배).
+
+## 2026-12-29 라운드 14k — 0.2v 8비트 그래픽 전면 복원 + HP=0 사망 버그 수정 (`?v=20261229k`)
+
+1. **0.3v PNG 아트 전면 철거 → 0.2v 8비트 복원**: `js/art_r14.js` · `js/r14_data.js` · `assets/sprites/` · `assets/bg/` · `assets/portraits/` · `tools/`(에셋 빌드 스크립트)를 저장소에서 제거하고, `index.html`·`js/render.js`·`js/ui.js`·`js/world.js`·`css/style.css` 를 0.2v(커밋 `a8873fc`) 기준으로 되돌렸습니다. 플레이어·NPC 6인·슬라임 4종·킹 슬라임·건물·배경·대화 초상화가 다시 전부 `js/art.js` 의 8비트 절차적 픽셀로 통일됩니다. 0.3v 전용이던 캐릭터 커마(look) · 대화 초상화 PNG(`<img>`) · 상점 건물 3채 · 배경 패럴랙스도 함께 내렸습니다. **BGM 2곡(`assets/audio/*.mp3`)은 그대로 유지.**
+2. **HP=0 사망 버그 근본 원인 수정**: `js/engine.js` `updateProjectiles()` 가 투사체 배열을 도는 중 치명타 피격 → `hurtPlayer()` → `onPlayerDeath()` 가 `rt.projectiles.length = 0` 으로 배열을 비워 다음 반복에서 `pr` 이 `undefined` → `pr.x` TypeError → `js/main.js` `frame()` 의 `requestAnimationFrame` 사슬이 끊겨 게임 루프가 영구 정지했습니다. 그 결과 HP는 0 인데 `rt.death` 타이머가 멈춰 사망 연출·부활이 진행되지 않았습니다(특히 옐로우 슬라임 투사체가 2개 이상 날아올 때 재현). 수정: ① `updateProjectiles` 는 사망으로 배열이 비워지면 즉시 루프 종료 + `indexOf` 기반 안전 삭제, ② `update()` 최상단에 `HP <= 0 && !rt.death → onPlayerDeath()` 안전장치, ③ `main.js` `frame()` 을 `try/catch` 로 감싸 예외가 나도 루프가 끊기지 않게, ④ `loadGame()` 에서 사망 중 저장된 `hp 0` 세이브를 최소 1 로 보정, ⑤ `resetRuntime()` 에서 `rt.death`/`rt.reviveT` 초기화.
+3. **오늘의 기능 수정 유지**: ① 포탈지기 스누즈 `초록샘 마을` `1-1 초원 →` 포탈 앞(x=912) + 최초 구매(`scrollBoughtOnce`) 후 자동 대화 해제, ② 우하단 `~와 대화하기` 버튼 제거 + `E`/`F` 키 대화, ③ 강화창 무기 정렬 기본값 `등급순`, ④ 장비 창 보호구 4종 눈 모양(`👁`) 보이기/숨기기 토글(스탯 불변·세이브 호환), ⑤ 몸 전체를 감싸는 정원형 보호막 버블(0.2v 8비트 키 28px 기준 — 중심 `footY-14`, 반지름 17~18), ⑥ 커스터마이징 UI 없음 — `[새 모험 시작]` → 곧바로 `초록샘 마을`.
+4. **캐시 쿼리**: `?v=20261229b` → `?v=20261229k` (`index.html` 10곳 — css 1 + js 9). 버전 표기 **0.2v**.
+
+- **검증**: `tests/test_round14k_revert_8bit_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14k_8bit_village.png` · `r14k_8bit_meadow_combat.png` · `r14k_8bit_death_fixed.png` · `r14k_8bit_armor_shield.png`.

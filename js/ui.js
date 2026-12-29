@@ -75,8 +75,6 @@
 
     $('btn-new').onclick = function () { Audio.unlock(); startNewGame(); };
     $('btn-continue').onclick = function () { Audio.unlock(); continueGame(); };
-    const czTitleBtn = $('btn-customize');
-    if (czTitleBtn) czTitleBtn.onclick = function () { Audio.unlock(); openCustomize('title'); };
     $('btn-mute-title').onclick = toggleMute;
     $('btn-reset').onclick = onResetClick;
     $('btn-mute').onclick = toggleMute;
@@ -128,8 +126,6 @@
     initChat();
     initSkillSlots();
     initAuth();
-    initCustomize();
-    if (Engine.loadLookForProfile) Engine.loadLookForProfile();
 
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
@@ -157,10 +153,6 @@
   function clearMoveInput() { Engine.rt.input.left = false; Engine.rt.input.right = false; attackHeld = false; }
 
   function onKeyDown(e) {
-    if (czOpen) {
-      if (e.key === 'Escape') { e.preventDefault(); onCzCancel(); }
-      return;
-    }
     const typing = isTypingTarget(e.target);
     // 12.28: 대화 중에는 Space/Enter = 진행(타이핑 스킵 → 다음 대사), 그 밖의 게임 조작키는 모두 차단
     if (dlg) {
@@ -403,7 +395,6 @@
   }
   function startNewGame() {
     if (Engine.hasSave()) { confirmNewGame(); return; }
-    // 14i: 커스터마이징 비활성 — 외형 설정 창 없이 곧바로 초록샘 마을 플레이로 진입
     doNewGame();
   }
   function confirmNewGame() {
@@ -417,7 +408,7 @@
       '<button class="pix-btn primary" data-act="new-yes" id="confirm-new-yes">새로 시작</button></div></div></div>';
     const cancel = $('confirm-new-cancel'), yes = $('confirm-new-yes');
     if (cancel) cancel.onclick = function () { closeModal(); toast('기존 세이브를 그대로 두었어요.'); };
-    if (yes) yes.onclick = function () { closeModal(); doNewGame(); };
+    if (yes) yes.onclick = function () { doNewGame(); };
   }
   function doNewGame() {
     closeModal();
@@ -563,209 +554,6 @@
     Engine.resetSave();
     $('btn-continue').disabled = true;
     toast('세이브를 초기화했어요.');
-  }
-
-  /* ============================================================
-   * 캐릭터 외형 설정 (라운드 14 · 0.3v · 14g 48px 정픽셀)
-   *  · 14i: 사용자 지시(#33761)로 커스터마이징 기능 전체 비활성화 — UI/버튼/모달 제거
-   *  · 확정 플레이어(base_0~3) 하나로 고정. 아래 함수들은 호환용 no-op(모달 DOM 없음).
-   * ============================================================ */
-  let czOpen = false, czMode = 'title', czDraft = null, czRaf = 0, czT0 = 0;
-  const CZ_KINDS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
-  const CZ_LABEL = { eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리카락', eyeColor: '눈동자 색', browColor: '눈썹 색', lipColor: '입술 색', hairColor: '머리 색' };
-  const CZ_THUMB = { eyes: [56, 28], brows: [56, 16], nose: [40, 24], mouth: [44, 24], hair: [52, 52], eyeColor: [26, 26], browColor: [26, 26], lipColor: [26, 26], hairColor: [26, 26] };
-  const czThumbCanvases = {};   // kind -> [canvas...]
-  function czLookDefaults() { return (global.SL.R14 && global.SL.R14.look.defaults) || { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 }; }
-  function czCount(kind) {
-    if (kind === 'hair') return 16;
-    if (kind === 'eyes' || kind === 'brows' || kind === 'nose' || kind === 'mouth' || kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') return 8;
-    return (Engine.LOOK_COUNTS && Engine.LOOK_COUNTS[kind]) || 8;
-  }
-  function initCustomize() {
-    const scr = $('customize-screen'); if (!scr) return;
-    $('cz-save').onclick = onCzSave;
-    $('cz-cancel').onclick = onCzCancel;
-    $('cz-random').onclick = function () { czDraft = randomLook(); refreshCz(); };
-    $('cz-default').onclick = function () { czDraft = Engine.sanitizeLook(czLookDefaults()); refreshCz(); };
-    buildCzOptions();
-  }
-  function randomLook() {
-    const rnd = function (n) { return 1 + Math.floor(Math.random() * n); };
-    return { eyes: rnd(8), brows: rnd(8), nose: rnd(8), mouth: rnd(8), hair: rnd(16), eyeColor: rnd(8), browColor: rnd(8), lipColor: rnd(8), hairColor: rnd(8) };
-  }
-  function buildCzOptions() {
-    CZ_KINDS.forEach(function (kind) {
-      const box = $('cz-' + kind); if (!box) return;
-      const n = czCount(kind);
-      box.innerHTML = '';
-      czThumbCanvases[kind] = [];
-      // 14h: 머리카락은 0(민머리) + 1..16 (기존 저장값 1..16 호환)
-      const vals = (kind === 'hair') ? [0] : [];
-      for (let v = 1; v <= n; v++) vals.push(v);
-      vals.forEach(function (v) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'cz-opt cz-opt-' + kind + (kind === 'hair' && v === 0 ? ' cz-opt-hair-none' : '');
-        b.dataset.kind = kind; b.dataset.value = String(v);
-        b.setAttribute('aria-label', (kind === 'hair' && v === 0) ? '민머리' : (CZ_LABEL[kind] + ' ' + v + '번'));
-        b.setAttribute('aria-pressed', 'false');
-        if (kind === 'eyeColor' || kind === 'browColor' || kind === 'lipColor' || kind === 'hairColor') {
-          const sw = document.createElement('span');
-          sw.className = 'cz-swatch';
-          b.appendChild(sw);
-          const num = document.createElement('span'); num.className = 'cz-num'; num.textContent = String(v);
-          b.appendChild(num);
-        } else {
-          const c = document.createElement('canvas');
-          c.className = 'cz-thumb'; c.width = CZ_THUMB[kind][0]; c.height = CZ_THUMB[kind][1];
-          b.appendChild(c);
-          czThumbCanvases[kind].push(c);
-        }
-        box.appendChild(b);
-      });
-      box.onclick = function (ev) {
-        const btn = ev.target && ev.target.closest ? ev.target.closest('.cz-opt') : null;
-        if (!btn) return;
-        const pv = parseInt(btn.dataset.value, 10);
-        czDraft[btn.dataset.kind] = isFinite(pv) ? pv : 1;
-        Audio.play('equip');
-        refreshCz();
-      };
-    });
-  }
-  const CZ_COLOR_KEY = { eyeColor: 'eye', browColor: 'brow', lipColor: 'lip', hairColor: 'hair' };
-  function colorOfLook(colors, kind, val) {
-    const key = CZ_COLOR_KEY[kind] || kind;
-    const arr = colors && colors[key]; if (!arr) return '#888';
-    const c = arr[val - 1];
-    if (Array.isArray(c)) return c[2] || c[1] || c[0];   // 머리색 4단계 중 기본색
-    if (c && typeof c === 'object' && c.base) return c.base;
-    return c || '#888';
-  }
-  function drawCzThumbs() {
-    const Art = global.SL.Art; if (!Art || !Art.getPartCanvas) return;
-    ['brows', 'eyes', 'nose', 'mouth', 'hair'].forEach(function (kind) {
-      const list = czThumbCanvases[kind] || [];
-      list.forEach(function (c, i) {
-        const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
-        ctx.clearRect(0, 0, c.width, c.height);
-        // 칸 배경
-        ctx.fillStyle = '#f4e6c8'; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = '#e2cfa8'; ctx.fillRect(0, c.height - 2, c.width, 2);
-        // 14h: 머리 0번(민머리) 칸 — 둥근 두상만 크롭해 보여준다
-        if (kind === 'hair' && i === 0) {
-          const comp = Art.getLookCanvas ? Art.getLookCanvas(0, Object.assign({}, czDraft, { hair: 0 }), { hideHair: true }) : null;
-          if (comp) {
-            const sw = 20, sh = 21, sx = Math.round(comp.pad), sy = Math.round(comp.pad - 1);
-            const sc = Math.min((c.width - 4) / sw, (c.height - 4) / sh);
-            ctx.drawImage(comp.canvas, sx, sy, sw, sh, Math.round((c.width - sw * sc) / 2), Math.round((c.height - sh * sc) / 2), Math.round(sw * sc), Math.round(sh * sc));
-          }
-          return;
-        }
-        const part = Art.getPartCanvas(kind, kind === 'hair' ? i - 1 : i, czDraft);
-        if (!part) return;
-        const sc = Math.max(1, Math.min(Math.floor((c.width - 4) / part.width), Math.floor((c.height - 4) / part.height)) || ((c.width - 4) / part.width));
-        const dw = Math.max(1, Math.round(part.width * sc)), dh = Math.max(1, Math.round(part.height * sc));
-        ctx.drawImage(part, 0, 0, part.width, part.height, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
-      });
-    });
-    ['eyeColor', 'browColor', 'lipColor', 'hairColor'].forEach(function (kind) {
-      const box = $('cz-' + kind); if (!box) return;
-      const colors = global.SL.R14 && global.SL.R14.look.colors;
-      box.querySelectorAll('.cz-opt').forEach(function (b) {
-        const v = parseInt(b.dataset.value, 10);
-        const sw = b.querySelector('.cz-swatch');
-        if (sw) sw.style.background = colorOfLook(colors, kind, v);
-      });
-    });
-  }
-  function refreshCz() {
-    if (!czDraft) czDraft = Engine.sanitizeLook(Engine.getLook());
-    CZ_KINDS.forEach(function (kind) {
-      const box = $('cz-' + kind); if (!box) return;
-      box.querySelectorAll('.cz-opt').forEach(function (b) {
-        const on = parseInt(b.dataset.value, 10) === czDraft[kind];
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-    });
-    drawCzThumbs();
-    drawCzPreview();
-  }
-  function drawCzPreview() {
-    const c = $('cz-preview'); if (!c) return;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    const W = c.width, H = c.height;
-    // 하늘 · 구름 · 잔디 배경
-    x.fillStyle = '#9fd6ef'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#c6ebf8'; x.fillRect(0, H * 0.42, W, H * 0.58);
-    x.fillStyle = '#ffffff'; x.fillRect(W - 74, 22, 46, 12); x.fillRect(W - 62, 14, 28, 10);
-    x.fillStyle = '#6fc85a'; x.fillRect(0, H - 46, W, 46);
-    x.fillStyle = '#95e878'; x.fillRect(0, H - 46, W, 4);
-    x.fillStyle = '#3fa23a'; x.fillRect(0, H - 14, W, 14);
-    x.fillStyle = '#e8d8b8'; x.fillRect(0, H - 4, W, 4);
-    const Art = global.SL.Art;
-    const comp = (Art && Art.getLookCanvas) ? Art.getLookCanvas(0, czDraft) : null;
-    if (!comp) {
-      x.fillStyle = '#2a2030'; x.font = 'bold 15px sans-serif'; x.textAlign = 'center';
-      x.fillText('불러오는 중…', W / 2, H / 2);
-      return;
-    }
-    const S = 4;   // 14g: 48px 정픽셀 컴포지트(여백 18 포함 57×66) → 228×264 칸에 정확히 4배 픽셀
-    const pad = comp.pad || 18;
-    const bob = Math.floor((performance.now() - czT0) / 480) % 2 === 0 ? 0 : 1;
-    x.fillStyle = 'rgba(0,0,0,0.22)';
-    x.fillRect(Math.round(W / 2 - 32), H - 46, 64, 5);
-    const dx = Math.round(W / 2 - (pad + comp.ax) * S);
-    const dy = Math.round((H - 46) - (pad + comp.ay - bob) * S);
-    x.drawImage(comp.canvas, dx, dy, comp.w * S, comp.h * S);
-  }
-  function czPreviewLoop() {
-    if (!czOpen) return;
-    drawCzPreview();
-    czRaf = requestAnimationFrame(czPreviewLoop);
-  }
-  function openCustomize(mode) {
-    const scr = $('customize-screen'); if (!scr) return;
-    czMode = mode || 'title';
-    if (czMode === 'new') czDraft = Engine.sanitizeLook(czLookDefaults());
-    else czDraft = Engine.sanitizeLook((Engine.getLook ? Engine.getLook() : null) || czLookDefaults());
-    czOpen = true; czT0 = performance.now();
-    const sv = $('cz-save'); if (sv) sv.textContent = czMode === 'new' ? '저장하고 모험 시작' : '저장';
-    if (el.title) el.title.classList.add('hidden');
-    scr.classList.remove('hidden');
-    refreshCz();
-    cancelAnimationFrame(czRaf); czPreviewLoop();
-  }
-  function closeCustomize(showTitle) {
-    const scr = $('customize-screen');
-    czOpen = false; cancelAnimationFrame(czRaf);
-    if (scr) scr.classList.add('hidden');
-    if (czMode === 'new' && screen === 'title') { if (el.title && showTitle !== false) el.title.classList.remove('hidden'); }
-    else if (czMode === 'title') { if (el.title && showTitle !== false) el.title.classList.remove('hidden'); }
-    if (czMode === 'game' && modalOpen && activePanel === 'status') buildStatus();
-  }
-  function onCzSave() {
-    if (!czOpen) return;
-    const mode = czMode;
-    const look = Engine.setLook(czDraft, { save: mode === 'game' });
-    Audio.play('equip');
-    if (mode === 'new') {
-      closeCustomize(false);
-      doNewGame();
-      toast('외형을 저장했어요! 모험을 시작합니다.');
-      return;
-    }
-    if (mode === 'title') { closeCustomize(); toast('외형을 저장했어요!'); return; }
-    Engine.save();
-    closeCustomize();
-    toast('외형을 변경했어요!');
-  }
-  function onCzCancel() {
-    if (!czOpen) return;
-    const mode = czMode;
-    closeCustomize();
-    if (mode === 'new') toast('외형 설정을 닫았어요.');
   }
 
   /* ============================================================
@@ -2057,10 +1845,7 @@
    *  · 타이핑 효과 → 클릭/Space/Enter로 스킵 → 다음 대사
    *  · 대화창 우측 상단 [대화 로그] (진행 상태 유지 · 이벤트 전파 차단)
    * ============================================================ */
-  /* 0.3v: 중도트 초상화 PNG (assets/portraits/*.png) — NPC 대화창 왼쪽 img[src] */
   function portraitURL(look) {
-    const src = (global.SL.Art && global.SL.Art.portraitSrc) ? global.SL.Art.portraitSrc(look) : null;
-    if (src) return src;
     if (portraitCache[look]) return portraitCache[look];
     const c = document.createElement('canvas'); c.width = 28; c.height = 40;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -2070,12 +1855,6 @@
   }
   function drawDialoguePortrait(look) {
     const c = el.dlgPortrait; if (!c) return;
-    const src = (global.SL.Art && global.SL.Art.portraitSrc) ? global.SL.Art.portraitSrc(look) : null;
-    if (c.tagName === 'IMG') {
-      if (src) { c.src = src; c.alt = ''; c.dataset.look = look || ''; }
-      return;
-    }
-    // 레거시 canvas 폴백
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, c.width, c.height);
     const off = document.createElement('canvas'); off.width = 28; off.height = 40;
@@ -2996,8 +2775,5 @@
     chatNotice: chatNotice,
     applyUser: applyUser,
     refreshAuthUI: refreshAuthUI,
-    openCustomize: openCustomize, closeCustomize: closeCustomize, onCzSave: onCzSave, onCzCancel: onCzCancel,
-    isCustomizeOpen: function () { return czOpen; }, getCzDraft: function () { return Object.assign({}, czDraft); },
-    getCzMode: function () { return czMode; },
   };
 })(window);

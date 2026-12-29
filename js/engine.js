@@ -14,59 +14,11 @@
   const profile = { uid: null, name: '게스트', saveKey: CFG.SAVE_KEY };
   function setProfile(p) {
     if (!p) return;
-    const prevUid = profile.uid;
     if ('uid' in p) profile.uid = p.uid || null;
     if ('name' in p) profile.name = (p.name && String(p.name).trim()) || '게스트';
     if ('saveKey' in p) profile.saveKey = p.saveKey || CFG.SAVE_KEY;
-    if (('uid' in p) && (p.uid || null) !== prevUid) {
-      // 계정 전환: 그 계정의 외형(localStorage) 불러오기 — 없으면 기본값 (이전 계정의 state.look 을 쓰지 않는다)
-      look = sanitizeLook(readLookStorage() || null);
-      writeLookStorage(look);
-      applyLookToArt(look);
-    }
   }
   function playerName() { return profile.name || '게스트'; }
-
-  /* ---------- 2026-12-29 라운드 14 (0.3v): 캐릭터 외형(커마) — 게스트/구글 계정별 localStorage + 세이브 저장 ---------- */
-  // 14i: 커스터마이징 비활성 — 외형은 확정 플레이어 하나로 고정. 예전 세이브의 hair 1..16 은 무시하고 0(민머리) 고정
-  const LOOK_COUNTS = { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 0, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 0 };
-  const LOOK_MIN = { hair: 0 };
-  const LOOK_DEFAULT = { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
-  const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
-  let look = Object.assign({}, LOOK_DEFAULT);
-  function sanitizeLook(l) {
-    const o = {};
-    LOOK_KEYS.forEach(function (k) {
-      let v = parseInt(l && l[k], 10);
-      if (!isFinite(v)) v = LOOK_DEFAULT[k];
-      const maxV = LOOK_COUNTS[k] || 8;
-      o[k] = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(maxV, v | 0));
-    });
-    o.hair = 0;          // 14i: 머리카락 없음 고정 (기존 세이브 호환 — 오류 없이 무시)
-    return o;
-  }
-  function lookStorageKey() { return 'slime_rpg_look_' + (profile.uid || 'guest'); }
-  function readLookStorage() { try { const raw = localStorage.getItem(lookStorageKey()); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
-  function writeLookStorage(v) { try { localStorage.setItem(lookStorageKey(), JSON.stringify(v)); } catch (e) {} }
-  function applyLookToArt(l) { if (global.SL.Art && global.SL.Art.setHeroLook) global.SL.Art.setHeroLook(l); }
-  function getLook() { return Object.assign({}, look); }
-  function setLook(l, opts) {
-    look = sanitizeLook(l);
-    if (state) state.look = Object.assign({}, look);
-    writeLookStorage(look);
-    applyLookToArt(look);
-    if (!opts || opts.save !== false) { if (state) save(); }
-    return Object.assign({}, look);
-  }
-  function loadLookForProfile() {
-    const fromState = state && state.look ? state.look : null;
-    const fromStore = readLookStorage();
-    look = sanitizeLook(fromState || fromStore || null);
-    if (state) state.look = Object.assign({}, look);
-    writeLookStorage(look);
-    applyLookToArt(look);
-    return Object.assign({}, look);
-  }
 
   /* 플레이어 런타임 (물리) */
   const P = {
@@ -326,9 +278,7 @@
       },
       stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 },
       settings: { mute: false },
-      look: Object.assign({}, look),
     };
-    if (state) writeLookStorage(look); applyLookToArt(look);
     Object.keys(CFG.ITEMS).forEach(function (k) { state.items[k] = 0; });
     // 2026-12-29 라운드 13: 막대기 ★ 는 메인 퀘스트 1 「마커스에게 말을 걸어보자!」 보상으로 지급된다 (기본 지급 없음)
     resetRuntime();
@@ -348,6 +298,7 @@
     rt.hitstop = 0; rt.bubble = null; rt.townHealAcc = 0;
     rt.occ = {}; rt.occInit = false; rt.bossDispawnAt = 0;
     rt.cutscene = null;
+    rt.death = null; rt.reviveT = 0;
     rt.snoozeEvent = false; rt.snoozeArmed = true; rt.snoozeStand = false;
   }
 
@@ -483,7 +434,6 @@
   }
   function save() {
     if (!state) return;
-    state.look = Object.assign({}, look);
     syncRuntimeToState();
     migrateProtectItems(state);
     migrateShardItems(state);
@@ -549,7 +499,8 @@
     state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 }, state.stats || {});
     state.stats.killed = Object.assign({ green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, state.stats.killed || {});
     state.settings = Object.assign({ mute: false }, state.settings || {});
-    loadLookForProfile();
+    // 0.2v 수정(HP=0 사망 버그): 사망 연출 중 저장된 세이브(hp 0)로 다시 불러와도 HP 0 인 생존 상태가 되지 않도록 최소 1 로 보정
+    if (!(state.player.hp > 0)) state.player.hp = Math.min(CFG.statsAt(state.player.lv).hp, 1);
     resetRuntime();
     buildRuntimes();
     const mapId = CFG.MAPS[state.player.map] ? state.player.map : 'town';
@@ -2444,12 +2395,20 @@
     const mw = mapWidth(state.player.map);
     for (let i = rt.projectiles.length - 1; i >= 0; i--) {
       const pr = rt.projectiles[i];
+      if (!pr) continue;
       pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
       const box = { x: pr.x - pr.w / 2, y: pr.y - pr.h / 2, w: pr.w, h: pr.h };
       let remove = false;
       if (overlap(box, playerRect())) { hurtPlayer(pr.dmg, pr.x); remove = true; }
+      // 0.2v 수정(HP=0 사망 버그): 치명타 피격으로 onPlayerDeath() 가 rt.projectiles 를 통째로 비웠다.
+      //  이 루프를 계속 돌면 다음 원소가 undefined 라 pr.x 에서 TypeError → frame() 의 rAF 가 끊겨 게임이 영구 정지
+      //  (HP 0 · 사망 연출 없음) 했다. 배열이 비워졌으면 즉시 루프를 종료한다.
+      if (rt.death || i >= rt.projectiles.length) return;
       if (pr.life <= 0 || pr.x < 0 || pr.x > mw) remove = true;
-      if (remove) rt.projectiles.splice(i, 1);
+      if (remove) {
+        const idx = rt.projectiles.indexOf(pr);
+        if (idx >= 0) rt.projectiles.splice(idx, 1);
+      }
     }
   }
 
@@ -2476,6 +2435,8 @@
     // 가벼운 히트스톱 (타격 순간 짧게 정지)
     if (rt.hitstop > 0) { rt.hitstop = Math.max(0, rt.hitstop - dt); updateCamera(dt); return; }
     const now = Date.now();
+    // 0.2v 수정(HP=0 사망 버그): HP가 0 이하인데 사망 처리가 걸리지 않은 상태가 있으면 즉시 사망 처리한다
+    if (!rt.death && state.player.hp <= 0) onPlayerDeath();
     // 사망 연출(죽는 모션 1.5초 → 흑백 카운트다운 5.0초 → 부활 모션) 중에는 조작·전투를 잠그고 타이머만 흐음린다
     if (rt.death) {
       syncOccupancy(now);
@@ -2581,7 +2542,6 @@
         kingHit: (function () { const r = kingRect(); return { x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, w: r.w, h: r.h }; })(),
         projectiles: rt.projectiles.length,
         nearbyNpc: rt.nearbyNpc,
-        look: getLook(),
         killed: Object.assign({}, state.stats.killed),
       };
     },
@@ -2707,8 +2667,6 @@
     P: P, rt: rt,
     getState: function () { return state; },
     setProfile: setProfile, playerName: playerName, getProfile: function () { return Object.assign({}, profile); },
-    getLook: getLook, setLook: setLook, sanitizeLook: sanitizeLook, loadLookForProfile: loadLookForProfile,
-    LOOK_COUNTS: LOOK_COUNTS, LOOK_DEFAULT: LOOK_DEFAULT, LOOK_MIN: LOOK_MIN,
     displayName: displayName, titleOf: titleOf, titlePrefix: titlePrefix,
     newGame: newGame, loadGame: loadGame, save: save, hasSave: hasSave, resetSave: resetSave,
     enterMap: enterMap,
