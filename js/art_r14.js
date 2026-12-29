@@ -59,9 +59,9 @@
    * ------------------------------------------------------------ */
   const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
   let heroLook = R14 ? Object.assign({}, R14.look.defaults) : { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
-  function lookCounts() { return (R14 && R14.look.counts) || { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 }; }
+  function lookCounts() { return (R14 && R14.look.counts) || { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 0, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 0 }; }
   function lookDefaults() { return Object.assign({}, (R14 && R14.look.defaults) || heroLook); }
-  // 14h: hair 0 = 민머리(머리카락 없음) — 기존 저장값 1..16 은 그대로 호환
+  // 14i: 커스터마이징 비활성 — 외형은 확정 플레이어(base_0~3) 하나로 고정. 예전 세이브의 hair 값은 무시하고 0(민머리) 고정
   const LOOK_MIN = { hair: 0 };
   function sanitizeLook(l) {
     const c = lookCounts(); const o = {}; const d = lookDefaults();
@@ -71,18 +71,15 @@
       v = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(c[k] || 8, v | 0));
       o[k] = v;
     });
+    o.hair = 0;          // 14i: 머리카락 레이어 없음 (기존 저장값 1..16 무시)
     return o;
   }
   function setHeroLook(l) { heroLook = sanitizeLook(l); }
   function getHeroLook() { return Object.assign({}, heroLook); }
   function lookKey(l) { return LOOK_KEYS.map(function (k) { return l[k]; }).join(','); }
   function lookForUid(uid) {
-    const l = lookDefaults();
-    if (!uid) return l;
-    let h = 0; const s = String(uid);
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    l.hair = (h % 16) + 1; l.hairColor = (h % 8) + 1; l.eyes = ((h >> 3) % 8) + 1; l.mouth = ((h >> 6) % 8) + 1;
-    return sanitizeLook(l);
+    // 14i: 원격 플레이어도 확정 외형 그대로(민머리 고정) — uid 별 랜덤 머리카락/얼굴 없음
+    return lookDefaults();
   }
 
   function parseHex(h) {
@@ -158,18 +155,9 @@
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     // 원본 true_base 픽셀을 1:1 그대로 — 리사이즈·보간 없음
+    // 14i: 커스터마이징 비활성 — 확정 시안 그대로의 base_N(그려진 점 눈·따뜻한 음영·외곽선)만 사용하고,
+    //      eyes/brows/nose/mouth/hair 파츠 레이어는 절대 덧그리지 않는다.
     x.drawImage(base, PAD, PAD);
-    const fx = PAD + pose.face[0], fy = PAD + pose.face[1];
-    // 14g: 모자(헬멧)가 보이는 중이면 머리카락 레이어를 아예 그리지 않는다 (머리카락은 모자 아래·밖으로 삐지지 않음)
-    //      얼굴 순서: 눈썹 → 눈 → 코 → 입 (눈썹 별도 8종)
-    // 14h: 민머리(look.hair === 0)면 머리카락 레이어를 그리지 않는다 (모자 숨김과 무관)
-    const kinds = (hideHair || !(look.hair > 0)) ? ['brows', 'eyes', 'nose', 'mouth'] : ['hair', 'brows', 'eyes', 'nose', 'mouth'];
-    kinds.forEach(function (kind) {
-      const idx = look[kind] - 1;
-      const p = R14.look[kind][idx]; if (!p || !p.src) return;
-      const im = recolorPart(kind, idx, look); if (!im) return;
-      x.drawImage(im, Math.round(fx + p.dx), Math.round(fy + p.dy));
-    });
     // 보호구 4종도 같은 원본 격자 좌표(px, py)로 합성 캔버스에 직접 얹는다
     if (armor) drawArmorOverlay(x, PAD, PAD, poseIdx, armor);
     const out = { canvas: c, w: W, h: H, ax: pose.ax, ay: pose.ay, poseIdx: poseIdx, pad: PAD };

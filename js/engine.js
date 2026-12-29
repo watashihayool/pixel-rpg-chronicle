@@ -28,8 +28,8 @@
   function playerName() { return profile.name || '게스트'; }
 
   /* ---------- 2026-12-29 라운드 14 (0.3v): 캐릭터 외형(커마) — 게스트/구글 계정별 localStorage + 세이브 저장 ---------- */
-  const LOOK_COUNTS = { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 16, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 8 };
-  // 14h: 기본 외형 = 민머리(hair 0) · 점 눈(eyes 1) — 기존 저장값 hair 1..16 은 그대로 유효
+  // 14i: 커스터마이징 비활성 — 외형은 확정 플레이어 하나로 고정. 예전 세이브의 hair 1..16 은 무시하고 0(민머리) 고정
+  const LOOK_COUNTS = { eyes: 8, brows: 8, nose: 8, mouth: 8, hair: 0, eyeColor: 8, browColor: 8, lipColor: 8, hairColor: 0 };
   const LOOK_MIN = { hair: 0 };
   const LOOK_DEFAULT = { eyes: 1, brows: 1, nose: 1, mouth: 2, hair: 0, eyeColor: 2, browColor: 2, lipColor: 1, hairColor: 3 };
   const LOOK_KEYS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
@@ -39,8 +39,10 @@
     LOOK_KEYS.forEach(function (k) {
       let v = parseInt(l && l[k], 10);
       if (!isFinite(v)) v = LOOK_DEFAULT[k];
-      o[k] = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(LOOK_COUNTS[k], v | 0));
+      const maxV = LOOK_COUNTS[k] || 8;
+      o[k] = Math.max(LOOK_MIN[k] != null ? LOOK_MIN[k] : 1, Math.min(maxV, v | 0));
     });
+    o.hair = 0;          // 14i: 머리카락 없음 고정 (기존 세이브 호환 — 오류 없이 무시)
     return o;
   }
   function lookStorageKey() { return 'slime_rpg_look_' + (profile.uid || 'guest'); }

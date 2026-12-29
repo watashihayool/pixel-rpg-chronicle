@@ -431,3 +431,13 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 7. **캐시 쿼리**: `?v=20261229g` → `?v=20261229h` (`index.html` 12곳).
 
 - **검증**: `tests/test_round14h_20261229.py` 41/41 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14h_npc_size_compare.png`(NPC 5인 옆 플레이어 4포즈·안전모·4종 착용 8배) · `r14h_npc_in_game.png`(초록샘 마을 브론·알데릭 사이) · `r14h_face_clean_zoom.png` · `r14h_helmet_fit_zoom.png` · `r14h_customize_modal.png`.
+
+## 2026-12-29 라운드 14i — 확정 NPC 동일 그림체 민머리·점 눈 플레이어 직접 슬라이스 · 커스터마이징 비활성 (`?v=20261229i`)
+
+1. **확정 시안 4번째 캐릭터 직접 슬라이스**: 사용자가 `"좋다"`(`#33743`)로 확정한 `art_concepts/npc_lineup_with_bald_player_preview.png`의 **4번째 캐릭터(실비아와 스누즈 사이 — 민머리·원본 점 눈 두 개·흰 메리아스·파란 줄무늬 반바지)**를 NPC(`bron`·`alderic`·`sylvia`)와 **동일한 파이프라인**(`remove_bg tol=40 fringe=72` → `_slice_char H=48 ncolors=56`)으로 그대로 추출해 `assets/sprites/player/base_0.png`(19×48)로 저장 — 손으로 다시 그리지 않아 따뜻한 피부·볼·어깨·옷 픽셀 명암과 다채로운 갈색 외곽선 톤을 100% 보존한다.
+2. **4포즈 48px (`base_0~3` = 19/26/26/35×48)**: `images --edit`로 확정 캐릭터를 직접 참조해 `player_approved_3poses_v2.png`(walk1 · attack)를 생성하고, `base_2(walk2)`는 walk1 원본의 다리 픽셀 클러스터를 고해상도에서 교차 배치(뒷다리 +20px·앞다리 −25px)해 **반대 발 앞 교차**를 보장한 뒤 같은 48px 파이프라인으로 슬라이스했다. walk1↔walk2 앵커(`ax 14.02`)를 동일하게 맞춰 걷기 전환 시 몸통 1px 튐을 없앴다. `tools/rebuild_player_r14i.py` · 원본 크롭/교차 소스 `tools/r14i_src/`.
+3. **커스터마이징 UI/기능 전면 비활성 (`#33761` — "그냥 커마 기능을 일단 만들지 마")**: 타이틀 `외형 변경` 버튼 · `#customize-screen` 모달 · 상태 창 `🎨 외형 변경` 버튼과 머리/머리색 행을 제거했다. `[새 모험 시작]`은 외형 설정 창 없이 **곧바로 초록샘 마을 플레이로 진입**하며 `UI.openCustomize()`는 no-op. `Art.getHeroCanvas()`는 `base_N`에 그려진 점 눈·얼굴을 그대로 쓰고 **eyes/brows/nose/mouth/hair 파츠 레이어를 절대 덧그리지 않는다**(look 값 변경 시 합성 픽셀 diff 0). `Engine/Art.sanitizeLook`은 예전 세이브의 `hair 1..16`을 오류 없이 무시하고 `hair 0`으로 고정, `lookForUid()`(원격 플레이어)도 민머리 고정.
+4. **보호구 4종 · 안전모 밀착 · 손 소켓 · 원형 보호막 유지**: 새 48px 실루엣에서 `R14.look.armor`(helmet rows 0~7 · vest 22~32 · pants 33~43 · shoes 44~47)와 `hand`를 재산출 — 안전모는 옆면 띠 없이 위쪽 돔+이마 챙만으로 민머리 위에 밀착(눈은 챙 아래 그대로 보임). 장비 창 보호구 탭의 눈 모양 토글 4종(숨김 시 헬멧 0px·민머리 복원·스탯 불변) 유지. `POSE_HAND` = `[[7.91,-15.5],[8.98,-16.5],[8.98,-16.5],[20.7,-24.5]]`, 막대기 기본 렌더러·원형 보호막(`cyOff -26`, 지름 64~66px) 유지.
+5. **캐시 쿼리**: `?v=20261229h` → `?v=20261229i` (`index.html` 12곳). 0.3v · 스누즈 위치 · 강화창 등급순 · 대화 초상화 반전 · 우하단 대화 버튼 없음 모두 유지.
+
+- **검증**: `tests/test_round14i_20261229.py` 34/34 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14i_npc_size_compare.png`(NPC 5인 옆 플레이어 idle/walk1/walk2/attack/helmet/armor4 8배) · `r14i_npc_in_game.png` · `r14i_face_clean_zoom.png` · `r14i_helmet_fit_zoom.png` · `r14i_direct_start_village.png`.

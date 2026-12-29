@@ -403,7 +403,8 @@
   }
   function startNewGame() {
     if (Engine.hasSave()) { confirmNewGame(); return; }
-    openCustomize('new');   // 0.3v: 첫 캐릭터 생성 → 외형 설정 화면
+    // 14i: 커스터마이징 비활성 — 외형 설정 창 없이 곧바로 초록샘 마을 플레이로 진입
+    doNewGame();
   }
   function confirmNewGame() {
     openModal('새 모험 시작');
@@ -416,7 +417,7 @@
       '<button class="pix-btn primary" data-act="new-yes" id="confirm-new-yes">새로 시작</button></div></div></div>';
     const cancel = $('confirm-new-cancel'), yes = $('confirm-new-yes');
     if (cancel) cancel.onclick = function () { closeModal(); toast('기존 세이브를 그대로 두었어요.'); };
-    if (yes) yes.onclick = function () { closeModal(); openCustomize('new'); };
+    if (yes) yes.onclick = function () { closeModal(); doNewGame(); };
   }
   function doNewGame() {
     closeModal();
@@ -566,8 +567,8 @@
 
   /* ============================================================
    * 캐릭터 외형 설정 (라운드 14 · 0.3v · 14g 48px 정픽셀)
-   *  · 눈 8 · 눈썹 8 · 코 8 · 입 8 · 머리카락 16 · 눈알/눈썹/입술/머리색 각 8색
-   *  · 첫 캐릭터 생성(새 모험 시작) · 타이틀 [외형 변경] · 상태 창 [🎨 외형 변경]
+   *  · 14i: 사용자 지시(#33761)로 커스터마이징 기능 전체 비활성화 — UI/버튼/모달 제거
+   *  · 확정 플레이어(base_0~3) 하나로 고정. 아래 함수들은 호환용 no-op(모달 DOM 없음).
    * ============================================================ */
   let czOpen = false, czMode = 'title', czDraft = null, czRaf = 0, czT0 = 0;
   const CZ_KINDS = ['eyes', 'brows', 'nose', 'mouth', 'hair', 'eyeColor', 'browColor', 'lipColor', 'hairColor'];
@@ -1106,7 +1107,6 @@
           '<div class="status-lv" id="status-lv">Lv.' + s.lv + ' · ' + esc(CFG.MAPS[st.player.map].name) + '</div>' +
           '<div class="status-bar hp" id="status-hp"><i style="width:' + hpPct + '%"></i><span>HP ' + f2(hp) + ' / ' + f2(hpMax) + '</span></div>' +
           '<div class="status-bar exp" id="status-exp"><i style="width:' + expPct + '%"></i><span>' + expTxt + '</span></div>' +
-          '<button type="button" class="pix-btn small status-cz-btn" id="status-customize-btn" data-open-customize>🎨 외형 변경</button>' +
         '</div>' +
       '</div>' +
       '<div class="m-sec"><div class="m-h">칭호</div>' + titleHTML + '</div>' +
@@ -1130,8 +1130,6 @@
       };
     });
     el.modalBody.querySelectorAll('[data-foot-close]').forEach(function (b) { b.onclick = function () { onModalCloseRequest(); }; });
-    const czBtn = $('status-customize-btn');
-    if (czBtn) czBtn.onclick = function (e) { e.stopPropagation(); openCustomize('game'); };
   }
 
   /* ============================================================
