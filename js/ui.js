@@ -696,11 +696,14 @@
       x.fillText('불러오는 중…', W / 2, H / 2);
       return;
     }
-    const S = 4;   // 57×66 → 228×264 칸에 정확히 4배 픽셀
+    const S = 3;   // 14f: 33×72 원본 격자 컴포지트(여백 32 포함)를 3배 픽셀 — 발이 잔디 라인에 닿게
+    const pad = comp.pad || 18;
     const bob = Math.floor((performance.now() - czT0) / 480) % 2 === 0 ? 0 : 1;
     x.fillStyle = 'rgba(0,0,0,0.22)';
-    x.fillRect(Math.round(W / 2 - 30), H - 46, 60, 5);
-    x.drawImage(comp.canvas, 0, 0, comp.w, comp.h, 0, H - comp.h * S + bob * S, comp.w * S, comp.h * S);
+    x.fillRect(Math.round(W / 2 - 32), H - 46, 64, 5);
+    const dx = Math.round(W / 2 - (pad + comp.ax) * S);
+    const dy = Math.round((H - 46) - (pad + comp.ay - bob) * S);
+    x.drawImage(comp.canvas, dx, dy, comp.w * S, comp.h * S);
   }
   function czPreviewLoop() {
     if (!czOpen) return;
@@ -860,7 +863,16 @@
         return '<button type="button" class="fs-btn' + (equipSort === x[0] ? ' on' : '') + '" data-eq-sort="' + x[0] + '" aria-pressed="' + (equipSort === x[0] ? 'true' : 'false') + '">' + x[1] + '</button>';
       }).join('') + '</div>';
   }
+  const EYE_ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.3 8.5 1 12c1.3 3.5 5.5 7 11 7s9.7-3.5 11-7c-1.3-3.5-5.5-7-11-7zm0 11.4a4.4 4.4 0 1 1 0-8.8 4.4 4.4 0 0 1 0 8.8zm0-6.6a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" fill="currentColor"/></svg>';
+  const EYE_ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 4.5 4.5 3.1l16.4 16.4-1.4 1.4-3.3-3.3C15 18.4 13.6 19 12 19c-5.5 0-9.7-3.5-11-7 .6-1.5 1.7-3.1 3.2-4.4L3.1 4.5zm6.2 6.2a4.4 4.4 0 0 0 5 5l-5-5zM12 5c5.5 0 9.7 3.5 11 7-.6 1.4-1.5 2.8-2.9 4l-2.4-2.4c.2-.5.3-1 .3-1.6a6 6 0 0 0-6-6c-.6 0-1.1.1-1.6.3L8.9 4.8C9.9 4.6 10.9 5 12 5z" fill="currentColor"/></svg>';
+  // 14f: 장비 창 보호구 4종 슬롯 위 작은 눈 모양 버튼 (보이기/숨기기) — 슬롯 ↔ state.equipHidden 키
+  const ARMOR_EYE_KEY = { head: 'helmet', body: 'armor', legs: 'pants', feet: 'shoes' };
+  function armorEyeLabel(slot) {
+    const id = CFG.ARMOR_ORDER.find(function (k) { return CFG.ARMORS[k] && CFG.ARMORS[k].slot === slot; });
+    return (id && CFG.ARMORS[id].name) || CFG.ARMOR_SLOTS[slot];
+  }
   function armorSilhouetteHTML(eqs) {
+    const hid = Engine.equipHidden ? Engine.equipHidden() : { helmet: false, armor: false, pants: false, shoes: false };
     let h = '<div class="armor-sil">' +
       '<svg class="armor-person" viewBox="0 0 24 44" shape-rendering="crispEdges" aria-hidden="true">' +
       '<rect x="9" y="1" width="6" height="2"/><rect x="7" y="3" width="10" height="8"/><rect x="8" y="11" width="8" height="1"/>' +
@@ -871,9 +883,15 @@
       '<div class="armor-slots">';
     CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
       const a = eqs[sl];
-      h += '<button type="button" class="armor-slot' + (equipArmorSlot === sl ? ' on' : '') + (a ? ' filled' : '') + '" data-armor-slot="' + sl + '" aria-label="' + CFG.ARMOR_SLOTS[sl] + ' 보호구">' +
+      const key = ARMOR_EYE_KEY[sl];
+      const hidden = !!hid[key];
+      const label = armorEyeLabel(sl);
+      h += '<div class="armor-slot-wrap' + (hidden ? ' is-hidden' : '') + '">' +
+        '<button type="button" class="armor-slot' + (equipArmorSlot === sl ? ' on' : '') + (a ? ' filled' : '') + '" data-armor-slot="' + sl + '" aria-label="' + CFG.ARMOR_SLOTS[sl] + ' 보호구">' +
         '<small>' + CFG.ARMOR_SLOTS[sl] + '</small>' +
-        (a ? '<img src="' + Render.iconURL(a.defId) + '" alt=""><b>' + esc(CFG.armorDisplayName(a)) + '</b>' : '<span>비어 있음</span>') + '</button>';
+        (a ? '<img src="' + Render.iconURL(a.defId) + '" alt=""><b>' + esc(CFG.armorDisplayName(a)) + '</b>' : '<span>비어 있음</span>') + '</button>' +
+        '<button type="button" class="equip-eye' + (hidden ? ' off' : '') + '" data-equip-eye="' + key + '" data-eye-slot="' + sl + '" aria-pressed="' + (hidden ? 'false' : 'true') + '" aria-label="' + esc(label) + ' 외형 ' + (hidden ? '보이기' : '숨기기') + '" title="' + esc(label) + ' 외형 ' + (hidden ? '보이기' : '숨기기') + '">' + (hidden ? EYE_ICON_OFF : EYE_ICON_OPEN) + '</button>' +
+        '</div>';
     });
     h += '</div></div>';
     return h;
@@ -935,6 +953,14 @@
     });
     el.modalBody.querySelectorAll('[data-armor-slot]').forEach(function (b) {
       b.onclick = function () { equipArmorSlot = b.dataset.armorSlot; buildEquipment(); };
+    });
+    el.modalBody.querySelectorAll('[data-equip-eye]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        Engine.toggleEquipHidden(b.dataset.equipEye);
+        updateHud();
+        buildEquipment();
+      };
     });
     const ab = $('eq-armor-back');
     if (ab) ab.onclick = function () { equipArmorSlot = null; buildEquipment(); };

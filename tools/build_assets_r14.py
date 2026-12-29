@@ -359,6 +359,25 @@ def extract_hair_parts():
                     keep |= (lab == cc['lab'])
                 hair = keep
             rb = bbox_of(reg) if reg is not None else None
+            # 14f: 얼굴 타원 좌우 바깥의 작은 피부 덩어리(귀) 둘레 3px 제거 — 귀의 어두운 외곽선이 머리카락으로 섞여
+            #      얼굴 옆에 고리 모양으로 남던 것 정리 (긴 머리 스타일의 두꺼운 머리결은 그대로 유지)
+            if rb is not None:
+                brow_e = rb[1] + (rb[3] - rb[1]) * 0.42
+                ccomps, clab = components(skin, minarea=40)
+                ear = np.zeros_like(hair)
+                for cc in ccomps:
+                    if cc['area'] > 600 or cc['y0'] < brow_e: continue
+                    if cc['x1'] <= rb[0] + 4 or cc['x0'] >= rb[2] - 4:
+                        ear |= (clab == cc['lab'])
+                if ear.any(): hair &= ~dil(ear, 3)
+                comps2, lab2 = components(hair, minarea=1)
+                if comps2:
+                    main2 = max(comps2, key=lambda cc: cc['area'])
+                    keep2 = np.zeros_like(hair)
+                    for cc in comps2:
+                        if cc['area'] < max(30, main2['area'] * 0.02): continue
+                        keep2 |= (lab2 == cc['lab'])
+                    hair = keep2
             parts.append({'rgb': cell, 'mask': hair,
                           'reg_cx': (rb[0] + rb[2]) / 2.0 if rb else 0, 'reg_bot': float(rb[3]) if rb else 0,
                           'reg_w': float(rb[2] - rb[0]) if rb else 1})

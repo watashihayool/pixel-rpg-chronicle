@@ -310,6 +310,7 @@
       },
       items: {}, stones: { common: 0, uncommon: 0, rare: 0, epic: 0, legend: 0 },
       weapons: [], armors: [], nextUid: 1,
+      equipHidden: equipHiddenDefaults(),
       titles: [],
       quickSlots: [null, null, null],
       monsters: freshMonsters(),
@@ -518,6 +519,9 @@
       const uid = state.player.armor[sl];
       if (uid != null && !state.armors.some(function (a) { return a.uid === uid && CFG.ARMORS[a.defId] && CFG.ARMORS[a.defId].slot === sl; })) state.player.armor[sl] = null;
     });
+    // 14f: 보호구 4종 외형 보이기/숨기기 토글 (기본 모두 false = 보임 · 예전 세이브 호환)
+    state.equipHidden = Object.assign(equipHiddenDefaults(), state.equipHidden || {});
+    EQUIP_HIDDEN_KEYS.forEach(function (k) { state.equipHidden[k] = !!state.equipHidden[k]; });
     state.titles = Array.isArray(state.titles) ? state.titles.filter(function (t) { return !!CFG.TITLES[t]; }) : [];
     if (state.player.title && state.titles.indexOf(state.player.title) < 0) state.player.title = state.titles[0] || null;
     if (!state.monsters) state.monsters = freshMonsters();
@@ -569,6 +573,36 @@
   function equippedArmors() {
     const out = {};
     CFG.ARMOR_SLOT_ORDER.forEach(function (sl) { out[sl] = equippedArmor(sl); });
+    return out;
+  }
+  /* 14f: 장비 창 눈 모양 토글 — 보호구 4종 외형만 숨긴다 (스탯·방어·이동속도·보호막은 equippedArmor/armorBonus 그대로) */
+  const EQUIP_HIDDEN_KEYS = ['helmet', 'armor', 'pants', 'shoes'];
+  const EQUIP_HIDDEN_SLOT = { head: 'helmet', body: 'armor', legs: 'pants', feet: 'shoes' };
+  function equipHiddenDefaults() { return { helmet: false, armor: false, pants: false, shoes: false }; }
+  function equipHiddenState() {
+    const o = equipHiddenDefaults();
+    if (state && state.equipHidden) EQUIP_HIDDEN_KEYS.forEach(function (k) { o[k] = !!state.equipHidden[k]; });
+    return o;
+  }
+  function setEquipHidden(key, hidden) {
+    if (!state || EQUIP_HIDDEN_KEYS.indexOf(key) < 0) return null;
+    state.equipHidden = equipHiddenState();
+    state.equipHidden[key] = !!hidden;
+    save();
+    return state.equipHidden[key];
+  }
+  function toggleEquipHidden(key) {
+    const o = equipHiddenState();
+    if (EQUIP_HIDDEN_KEYS.indexOf(key) < 0) return null;
+    return setEquipHidden(key, !o[key]);
+  }
+  // 렌더 전용: 숨김(true) 슬롯은 null — 장착 상태·스탯은 그대로
+  function armorVisuals() {
+    const out = {}; const hid = equipHiddenState();
+    CFG.ARMOR_SLOT_ORDER.forEach(function (sl) {
+      const a = equippedArmor(sl);
+      out[sl] = (a && !hid[EQUIP_HIDDEN_SLOT[sl]]) ? a : null;
+    });
     return out;
   }
   function titleOf() { return (state && state.player.title && CFG.TITLES[state.player.title]) || null; }
@@ -2520,6 +2554,7 @@
         lv: state.player.lv, exp: state.player.exp, hp: state.player.hp, gold: state.player.gold, potions: state.player.potions,
         equipped: state.player.equippedUid, weapons: JSON.parse(JSON.stringify(state.weapons)),
         armors: JSON.parse(JSON.stringify(state.armors)), equippedArmor: Object.assign({}, state.player.armor),
+        equipHidden: equipHiddenState(), armorVisuals: (function () { const v = armorVisuals(); return Object.keys(v).filter(function (sl) { return !!v[sl]; }); })(),
         titles: state.titles.slice(), title: state.player.title, displayName: displayName(),
         shield: { active: shieldActive(), away: !!P.away, until: P.shieldUntil || 0 },
         snooze: { event: !!rt.snoozeEvent, armed: !!rt.snoozeArmed, stand: !!rt.snoozeStand },
@@ -2649,6 +2684,8 @@
     setTitle: function (id) { return setTitle(id); },
     setEquipArmor: function (uid) { return setEquipArmor(uid); },
     unequipArmor: function (slot) { return unequipArmor(slot); },
+    setEquipHidden: function (key, hidden) { return setEquipHidden(key, hidden); },
+    toggleEquipHidden: function (key) { return toggleEquipHidden(key); },
     grantArmor: function (defId) { const a = { uid: state.nextUid++, defId: defId, enh: 0 }; state.armors.push(a); save(); return a; },
     setEnhArmor: function (uid, n) { const a = state.armors.find(function (x) { return x.uid === uid; }); if (a) { a.enh = n; save(); } },
     // 퀘스트 진행을 직접 조작 (테스트·검증용)
@@ -2674,7 +2711,7 @@
     update: update, updateCamera: updateCamera,
     attack: attack, skill: skill, usePotion: usePotion, useCapsule: useCapsule, useSpeedPotion: useSpeedPotion, useReturnScroll: useReturnScroll, useConsumable: useConsumable,
     playerStats: playerStats, equippedWeapon: equippedWeapon, weaponDisplay: weaponDisplay, weaponAtkDisplay: weaponAtkDisplay,
-    equippedArmor: equippedArmor, equippedArmors: equippedArmors, armorBonus: armorBonus, weaponEffects: weaponEffects,
+    equippedArmor: equippedArmor, equippedArmors: equippedArmors, equipHidden: equipHiddenState, setEquipHidden: setEquipHidden, toggleEquipHidden: toggleEquipHidden, armorVisuals: armorVisuals, armorBonus: armorBonus, weaponEffects: weaponEffects,
     profits: null,
     buyStick: buyStick, buyPotion: buyPotion, buyProtect: buyProtect, buyArmor: buyArmor, buyCapsule: buyCapsule, buySpeedPotion: buySpeedPotion, buyReturnScroll: buyReturnScroll,
     sellItem: sellItem, itemSellable: itemSellable, exchangeShiny: exchangeShiny, exchangeShinyStage: exchangeShinyStage, submitGate: submitGate,

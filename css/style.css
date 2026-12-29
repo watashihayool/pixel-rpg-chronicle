@@ -1018,6 +1018,16 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 .armor-slot span { font-size: 0.74em; font-weight: 800; color: #9a8a7a; }
 .armor-slot.filled { border-style: solid; border-color: #c9961a; background: #fff6d8; }
 .armor-slot.on { box-shadow: inset 0 0 0 0.14em #ffd94a; border-color: #c9961a; }
+/* 14f: 보호구 슬롯 눈 모양 보이기/숨기기 토글 */
+.armor-slot-wrap { position: relative; display: flex; }
+.armor-slot-wrap .armor-slot { flex: 1; min-width: 0; }
+.equip-eye { position: absolute; top: 0.2em; right: 0.2em; width: 1.55em; height: 1.55em; display: flex; align-items: center; justify-content: center; padding: 0; background: #f2e2c0; border: 0.1em solid #b89a6a; color: #5c3b22; cursor: pointer; border-radius: 999px; line-height: 0; z-index: 2; }
+.equip-eye:hover { background: #fff6d8; border-color: #c9961a; }
+.equip-eye svg { width: 1.05em; height: 1.05em; display: block; }
+.equip-eye.off { background: #4a3a22; border-color: #2a1c10; color: #ffd94a; }
+.armor-slot-wrap.is-hidden .armor-slot { background: #ece0c8; }
+.armor-slot-wrap.is-hidden .armor-slot img, .armor-slot-wrap.is-hidden .armor-slot b, .armor-slot-wrap.is-hidden .armor-slot span { opacity: 0.38; filter: grayscale(0.7); }
+.armor-slot-wrap.is-hidden .armor-slot small { opacity: 0.6; }
 
 /* ---------- 상태 창 (칭호/장착무기/장착보호구/통계) ---------- */
 .title-list { display: flex; flex-direction: column; gap: 0.28em; margin-bottom: 0.25em; }

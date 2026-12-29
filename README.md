@@ -397,3 +397,13 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 7. **원형 보호막 버블**: `js/render.js` — 중심을 스프라이트 몸통 정중앙(`footY - 26`, 머리카락 끝 -52 ~ 발 끝 0)에, 반지름 32~33(캐릭터 높이 반 26 + 여유 6~7)인 정원 버블(그라데이션 채움 · 테두리 · 하이라이트 호 · 도는 반짝임 4개). `Render.shieldBubbleGeom(P, t)` 공개.
 
 - **검증**: `tests/test_round14e_20261229.py` 69/69 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14e_no_npc_talk_btn.png` · `r14e_enhance_sort_rarity.png` · `r14e_armor_equipped.png`(+`_zoom`) · `r14e_shield_circle.png`(+`_zoom`) · `r14e_portrait_flip_dialogue.png` · `r14e_portrait_flip_modal.png`.
+
+## 2026-12-29 라운드 14f — 원본 격자(33×72) 베이스 복원 · 모자는 머리카락 대신 · 장비 눈 모양 토글 (`?v=20261229f`)
+
+1. **원본 격자 베이스 복원**: `assets/sprites/player/base_0~3.png` 를 `true_base_0~3.png`(33×72 · 39×75 · 41×75 · 49×72)와 **바이트 동일(SHA-256 일치)** 로 교체 — 리사이즈·재양자화 없이 원본 픽셀 그대로(파란 줄무늬 반바지·1px 갈색 외곽선 보존). `js/r14_data.js` 의 포즈 메타(`w·h·ax·ay·face·earW·ovalW`)를 새 격자 기준으로 다시 계산하고, 커마 파츠(눈 8·코 8·입 8·머리카락 16)를 새 얼굴 폭(`faceW 31.67`, 이전 20.35) 기준으로 재추출(`tools/rebuild_player_r14f.py` — `tools/build_assets_r14.py` 추출 함수 재사용). 머리카락 파츠에서 얼굴 옆 귀 외곽선이 고리처럼 섞이던 것도 제거(귀 피부 옆 3px · 긴 머리결은 유지).
+2. **플레이어 렌더 재정렬 (`js/art_r14.js`·`js/render.js`)**: 합성 캔버스 여백 `PAD 32`, 베이스 픽셀 1:1 그리기. 보호구 4종(안전모·안전제일 조끼·안전 바지·운동화) 테이블을 새 33×72 소스 좌표로 다시 작성해 합성 캔버스에 함께 얹음(좌우 반전 자동 동반). `handSocket` 손 좌표 `[[10.7,-23.0],[15.8,-25.0],[17.0,-26.5],[29.2,-37.5]]` · 무기 길이 20/21·26·22 등으로 확대, 원형 보호막 중심 `footY-36`·반지름 `43~44`(머리 끝 -72 ~ 발 끝 0), 이름표·말풍선·NPC 안내 위치, 슬래시/스킬 이펙트 기준점, 그림자 폭, 외형 설정 4배 프리뷰(3배·발높이 앵커)도 함께 조정.
+3. **모자는 머리카락 대신**: 안전모가 **표시 상태**일 때는 머리카락 레이어를 아예 그리지 않고 모자만 렌더(합성 캐시 키에 `hideHair` 포함). 안전모를 벗기거나 눈 토글로 숨기면 커스터마이징 머리카락이 즉시 원대로 복원.
+4. **장비 창 눈 모양 토글 (`js/ui.js`·`css/style.css`)**: 보호구 탭 4슬롯(머리·몸통·다리·발)마다 작은 눈 아이콘 버튼(`data-equip-eye` = helmet·armor·pants·shoes) 추가 — 숨김 시 사선 눈 아이콘 + 슬롯 흐리게. 상태는 `state.equipHidden = { helmet:false, armor:false, pants:false, shoes:false }`(새 게임 기본값 · 예전 세이브 호환 · 저장/로드 유지). 숨김은 **외형만** — `Engine.armorVisuals()` 가 숨김 슬롯을 `null` 로 내려 렌더에서만 빠지고, 스탯·방어력·이동속도·보호막 계산은 `equippedArmor`/`armorBonus` 그대로 100% 적용. 슬롯이 비어 있어도 토글 상태 유지.
+5. **캐시 쿼리**: `?v=20261229e` → `?v=20261229f` (`index.html` 12곳). 0.3v 표기·기존 스탯/강화/보호막 수치·스누즈 자동 대화 해제·강화창 등급순 기본 정렬·초상화 반전·`handSocket` 구조 유지.
+
+- **검증**: `tests/test_round14f_20261229.py` 45/45 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14f_true_base_player_zoom.png` · `r14f_helmet_replaces_hair_zoom.png` · `r14f_equip_eye_toggles.png` · `r14f_helmet_hidden_hair_shown_zoom.png`.

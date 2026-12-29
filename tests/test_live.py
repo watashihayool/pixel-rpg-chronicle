@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14e 「모험의 숲 RPG 0.3v」 (?v=20261229e)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14f 「모험의 숲 RPG 0.3v」 (?v=20261229f)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229e'
+VER = '?v=20261229f'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     check('타이틀 로그인/게스트 UI · [외형 변경] 버튼', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.is_visible('#btn-customize'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229e · CSS+JS 12개 전부 · 옛 d/c/b/a 0개)', html.count(VER) == 12 and '?v=20261229d' not in html and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229f · CSS+JS 12개 전부 · 옛 e/d/c/b/a 0개)', html.count(VER) == 12 and '?v=20261229e' not in html and '?v=20261229d' not in html and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
     check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
