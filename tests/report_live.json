@@ -15,7 +15,7 @@
   "extra": ""
  },
  {
-  "name": "캐시 무효화 쿼리 갱신 (?v=20261229i · CSS+JS 12개 전부 · 옛 h/g/f/e/d 0개)",
+  "name": "캐시 무효화 쿼리 갱신 (?v=20261229j · CSS+JS 12개 전부 · 옛 i/h/g/f/e/d 0개)",
   "ok": true,
   "extra": "12"
  },
@@ -30,9 +30,14 @@
   "extra": ""
  },
  {
-  "name": "라이브 0.3v 에셋 로드 (스프라이트 71개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)",
+  "name": "라이브 0.3v 에셋 로드 (스프라이트 86개 ready · failed 0 · 커마 파츠 · 배경 3 · 초상화 6)",
   "ok": true,
-  "extra": "(79, 79)"
+  "extra": "(86, 86)"
+ },
+ {
+  "name": "라이브 14j 에셋: 풀장착 4모션 24/26/31/35×48 · 상점 건물 3채 131×102/124×94/128×92 · 정면 NPC 5인(bron 28) · town.buildings→브론/알데릭/실비아 · drawBuildings",
+  "ok": true,
+  "extra": "{'eq': ['idle', 'walk', 'run', 'attack'], 'eqw': ['24x48', '26x48', '31x48', '35x48'], 'bld': ['shop_forge', 'shop_potion', 'shop_loot'], 'bldw': ['131x102', '124x94', '128x92'], 'bronW': 28, 'townB': ['shop_forge:blacksmith', 'shop_loot:loot_merchant', 'shop_potion:potion_merchant'], 'drawB': 'function'}"
  },
  {
   "name": "새 모험 시작 → 외형 설정 창 없이 곧바로 초록샘 마을 플레이 · 민머리(hair 0) 고정 · 커마 UI 0개",
@@ -107,7 +112,7 @@
  {
   "name": "소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:",
   "ok": true,
-  "extra": "{'time': '15:23', 'ok': True, 'name': '[모험가] 게스트: '}"
+  "extra": "{'time': '16:15', 'ok': True, 'name': '[모험가] 게스트: '}"
  },
  {
   "name": "라이브 스누즈: 마을 1-1 포탈 앞 배치 (town.npcs에 포함 · meadow.npcs 없음 · x=912)",
@@ -152,17 +157,22 @@
  {
   "name": "킹 2→3 컷신 3초 · 3P HP 500 · 구르기 시작(속도 205)",
   "ok": true,
-  "extra": "({'cut': {'kind': 'p2to3', 't': 0.11669999999999892, 'total': 3}, 'phase': 3}, 'roll')"
+  "extra": "({'cut': {'kind': 'p2to3', 't': 0.09989999999999964, 'total': 3}, 'phase': 3}, 'roll')"
  },
  {
   "name": "화면 이탈 무적 보호막 → 복귀 후 3초 유지",
   "ok": true,
-  "extra": "({'active': True, 'away': True, 'until': 1798611849318}, 2875)"
+  "extra": "({'active': True, 'away': True, 'until': 1798614926638}, 2876)"
  },
  {
   "name": "강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장",
   "ok": true,
   "extra": "{'sums': True, 's10': 50, 's30': 5, 'd30': 35, 'w30': 7.925, 'v30': 41.025, 'm30': 16.7, 'need21': 4}"
+ },
+ {
+  "name": "라이브 14j 풀장착: 보호구 4종+막대기 → equip_idle(weaponTrace null) · 안전모 숨김 → 기존 경로(equip null · STICK 라인)",
+  "ok": true,
+  "extra": "({'eq': {'pose': 'idle', 'src': 'assets/sprites/player/equip_idle.png', 'w': 24, 'h': 48, 'ax': 12, 'ay': 48, 'sx': 240, 'footY': 208, 'bob': 1, 'facing': 1, 't': 19.66666666666683}, 'wt': None}, {'eq': None, 'wt': 'STICK'})"
  },
  {
   "name": "콘솔 에러 0",
