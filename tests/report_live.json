@@ -15,7 +15,7 @@
   "extra": ""
  },
  {
-  "name": "캐시 무효화 쿼리 갱신 (?v=20261229d · CSS+JS 12개 전부 · 옛 c/b/a 0개)",
+  "name": "캐시 무효화 쿼리 갱신 (?v=20261229e · CSS+JS 12개 전부 · 옛 d/c/b/a 0개)",
   "ok": true,
   "extra": "12"
  },
@@ -60,9 +60,9 @@
   "extra": "{\"t\":\"village\",\"p\":true}"
  },
  {
-  "name": "라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain",
+  "name": "라이브 대화 초상화: <img> 중도트 PNG(marcus.png) 로드 · object-fit contain · 좌우 반전 scaleX(-1)",
   "ok": true,
-  "extra": "{'tag': 'IMG', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'fit': 'contain'}"
+  "extra": "{'tag': 'IMG', 'src': 'assets/portraits/marcus.png', 'nw': 256, 'fit': 'contain', 'tf': 'matrix(-1, 0, 0, 1, 0, 0)'}"
  },
  {
   "name": "마커스 첫 대사 5줄",
@@ -107,7 +107,7 @@
  {
   "name": "소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:",
   "ok": true,
-  "extra": "{'time': '09:57', 'ok': True, 'name': '[모험가] 게스트: '}"
+  "extra": "{'time': '10:41', 'ok': True, 'name': '[모험가] 게스트: '}"
  },
  {
   "name": "라이브 스누즈: 마을 1-1 포탈 앞 배치 (town.npcs에 포함 · meadow.npcs 없음 · x=912)",
@@ -147,17 +147,17 @@
  {
   "name": "킹 1→2 컷신 3초: 플레이어 이동·물약 재정비 가능 · 킹 무적 · 끝나면 블랙 3종+분열체(HP 1)",
   "ok": true,
-  "extra": "({'cut': {'kind': 'p1to2', 't': 0.1, 'total': 3}, 'phase': 2}, 25.6, True, True, {'cut': None, 'bg': [200, 300, 500], 'sh': [1, 1, 1, 1]})"
+  "extra": "({'cut': {'kind': 'p1to2', 't': 0.11679999999999928, 'total': 3}, 'phase': 2}, 25.6, True, True, {'cut': None, 'bg': [200, 300, 500], 'sh': [1, 1, 1, 1]})"
  },
  {
   "name": "킹 2→3 컷신 3초 · 3P HP 500 · 구르기 시작(속도 205)",
   "ok": true,
-  "extra": "({'cut': {'kind': 'p2to3', 't': 0.11670000000000073, 'total': 3}, 'phase': 3}, 'roll')"
+  "extra": "({'cut': {'kind': 'p2to3', 't': 0.1, 'total': 3}, 'phase': 3}, 'roll')"
  },
  {
   "name": "화면 이탈 무적 보호막 → 복귀 후 3초 유지",
   "ok": true,
-  "extra": "({'active': True, 'away': True, 'until': 1798592289248}, 2874)"
+  "extra": "({'active': True, 'away': True, 'until': 1798594890975}, 2878)"
  },
  {
   "name": "강화 +30: 확률 합 100% · +10 50/45/5 · +30 5/60/35 · 막대기+30 7.925 · 조끼+30 41.025 · 운동화+30 16.7 · +21 방지권 4장",
