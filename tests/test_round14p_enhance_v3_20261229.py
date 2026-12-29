@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14p 강화 개편 회귀 검증 (?v=20261229r 기준 · 14r NB2 스프라이트 적용 후에도 강화 개편 100% 보존)
+"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14p 강화 개편 회귀 검증 (?v=20261229s 기준 · 14s 추가 HP 곡선 통일 — 추가 공격력과 같은 ATK_CUM — 후에도 강화 개편 100% 보존)
 「대규모 업데이트 3 : 강화 시스템 전면 개편」 (1~16절) 전체 수학·UI·흐름·기존 기능 보존
 
- A. 정적 검사: ?v=20261229r 10곳 · 0.2v · README 14p·14q·14r 기록 · 소스 상수
+ A. 정적 검사: ?v=20261229s 10곳 · 0.2v · README 14p·14q·14r·14s 기록 · 소스 상수
  B. 명세서 1~16절 수학 검증 (확률표 합 100% · 강화석 소모량 표×등급 배율 · 방지권 · 무기/보호구/이동속도/치명타/
     화상/기절/빙화/맹독/보호막 +30 예시값 · 상한 80%/30% · 소수점 첫째 자리 반올림 표시)
  C. 강화 UI·흐름: 무기(막대기 +9) 화면 · 결과 안내 4종(성공/실패/파괴/파괴 방지) · 방지권 낮은 등급 우선 소모·파괴 시에만 차감
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229r'
+VER = '?v=20261229s'
 results = []
 
 
@@ -37,8 +37,8 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20261229r 10곳 · 이전 q/p/o 0곳 · 타이틀 0.2v',
-      index_html.count(VER) == 10 and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
+check('A1. index.html 캐시 쿼리 ?v=20261229s 10곳 · 이전 r/q/p/o 0곳 · 타이틀 0.2v',
+      index_html.count(VER) == 10 and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
       index_html.count(VER))
 check('A2. config.js — 강화석 소모량 표 STONE_COST(+1..+30) · 등급 배율 GRADE_MULT(1/2/3/5/8) · ATK_STEP/ATK_CUM · SHIELD_CAP 80',
       'const STONE_COST = [0,' in cfg and 'const GRADE_MULT = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 8 };' in cfg
@@ -56,7 +56,8 @@ check('A5. engine.js — 화상 ATK 20% 감소(monAtkOf) · 기절 지속시간 
 check('A6. README 라운드 14p 기록(유지) · 14q 복원 기록 · 14r NB2 기록 · 강화 시스템 전면 개편 내용',
       '라운드 14p' in readme and '?v=20261229p' in readme and '대규모 업데이트 3' in readme and 'STONE_COST' in readme
       and '라운드 14q' in readme and '?v=20261229q' in readme and 'drawChibi' in readme
-      and '라운드 14r' in readme and '?v=20261229r' in readme and 'Nano Banana 2' in readme)
+      and '라운드 14r' in readme and '?v=20261229r' in readme and 'Nano Banana 2' in readme
+      and '라운드 14s' in readme and '?v=20261229s' in readme and '추가 HP 증가율' in readme)
 check('A7. 기존 기능 정적 보존 — 실비아 기본 문구 · 강화창 기본 정렬 rarity · AWAY_LOGOUT_MS 10분 · BGM 2곡 · btn-talk 없음 · HERO underwear',
       "greet: ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?']" in world
       and "bye: '방문해 주셔서 감사합니다! 또 오세요~'" in world
@@ -186,12 +187,13 @@ with sync_playwright() as p:
     check('B9. 막대기(기본 추가 공격력 +5) 예시 — +0 5.0 · +5 7.5 · +10 11.25 · +15 17.75 · +20 30.0 · +25 50.0 · +30 80.25 · 표시 5.0/7.5/11.3/17.8/30.0/50.0/80.3',
           all(abs(a - e) < 1e-9 for a, e in zip(M['stick'], [5.0, 7.5, 11.25, 17.75, 30.0, 50.0, 80.25]))
           and M['stickDisp'] == ['5.0', '7.5', '11.3', '17.8', '30.0', '50.0', '80.3'], (M['stick'], M['stickDisp']))
-    check('B10. 추가 HP 증가율 +1 0.5 · +5 3.0 · +10 7.25 · +15 12.75 · +20 19.5 · +25 27.5 · +30 36.75 · 표시 7.3/12.8/36.8',
-          all(abs(a - e) < 1e-9 for a, e in zip(M['hpG'], [0.5, 3.0, 7.25, 12.75, 19.5, 27.5, 36.75]))
-          and M['hpDisp'] == ['0.5', '3.0', '7.3', '12.8', '19.5', '27.5', '36.8'], M['hpDisp'])
-    check('B11. 보호구 +30 예시 — 안전모 13.675(13.7) · 안전제일 조끼 41.025(41.0) · 작업복 바지 27.35(27.4)',
-          abs(M['helm30'] - 13.675) < 1e-9 and abs(M['vest30'] - 41.025) < 1e-9 and abs(M['pants30'] - 27.35) < 1e-9
-          and M['hpEx'] == ['13.7', '41.0', '27.4'], M['hpEx'])
+    check('B10. (14s) 추가 HP 증가율 = 추가 공격력 증가율과 같은 곡선 — +1 8 · +5 50 · +10 125 · +15 255 · +20 500 · +25 900 · +30 1505 · 표시 8.0/50.0/125.0/255.0/500.0/900.0/1505.0',
+          all(abs(a - e) < 1e-9 for a, e in zip(M['hpG'], [8, 50, 125, 255, 500, 900, 1505]))
+          and M['hpDisp'] == ['8.0', '50.0', '125.0', '255.0', '500.0', '900.0', '1505.0']
+          and M['hpG'] == [M['atk'][i - 1] for i in [1, 5, 10, 15, 20, 25, 30]], M['hpDisp'])
+    check('B11. (14s) 보호구 +30 — 안전모 160.5 · 안전제일 조끼 481.5 · 작업복 바지 321.0 (기본 추가 HP × (1 + 1505/100))',
+          abs(M['helm30'] - 160.5) < 1e-9 and abs(M['vest30'] - 481.5) < 1e-9 and abs(M['pants30'] - 321.0) < 1e-9
+          and M['hpEx'] == ['160.5', '481.5', '321.0'], M['hpEx'])
     check('B12. 추가 이동속도 +1 0.1 ~ +30 11.7 · 치명타 확률 동일 곡선 · 낡은 운동화 +30 16.7%',
           all(abs(a - e) < 1e-9 for a, e in zip(M['moveG'], [0.1, 0.7, 1.9, 3.6, 5.8, 8.5, 11.7]))
           and M['moveG'] == M['critG'] and abs(M['sneak30'] - 16.7) < 1e-9 and M['sneakDisp'] == '16.7', (M['sneak30'],))
@@ -365,9 +367,10 @@ with sync_playwright() as p:
     amats = page.locator('#enh2-stone').text_content()
     aprot = page.inner_text('#enh2-protect-box')
     akeys = json.loads(ev("JSON.stringify([...document.querySelectorAll('#enh-compare .enh-cmp-line')].map(e => e.dataset.stat))"))
-    check('C16. 보호구(안전제일 조끼 +29) 강화창 — 「안전제일 조끼 ★」 · 「현재 강화 : +29」 · 현재 「추가 HP +40.4 (증가율 +34.8%)」 → 다음(+30) 「추가 HP +41.0 (증가율 +36.8%)」',
+    check('C16. (14s) 보호구(안전제일 조끼 +29) 강화창 — 「안전제일 조끼 ★」 · 「현재 강화 : +29」 · 현재 「추가 HP 증가율 +1366.0%」 → 다음(+30) 「추가 HP 증가율 +1505.0%」 (추가 공격력 강화와 같은 형식)',
           picks_a >= 1 and page.inner_text('#enh-title') == '안전제일 조끼 ★' and page.inner_text('#enh-cur') == '현재 강화 : +29'
-          and '추가 HP +40.4 (증가율 +34.8%)' in acomp and '추가 HP +41.0 (증가율 +36.8%)' in acomp, acomp.replace('\n', ' / '))
+          and '추가 HP 증가율 +1366.0%' in acomp and '추가 HP 증가율 +1505.0%' in acomp
+          and '추가 ATK' not in acomp and acomp.count('추가 HP 증가율') == 2, acomp.replace('\n', ' / '))
     check('C17. 보호구 강화창 — 보유 능력치만(hp 2줄) · 이동속도/치명타/화상 등 미보유 미표시 · 확률 5.0% / 60.0% / 35.0% · 필요 117개 · 보유 120개 · 방지권 보유 5장 · 필요 5장',
           akeys == ['hp', 'hp'] and '이동속도' not in acomp and '치명타' not in acomp
           and all(k in aprob for k in ['5.0%', '60.0%', '35.0%'])
@@ -386,9 +389,9 @@ with sync_playwright() as p:
       const st30 = C.equipStatLines('weapon', C.WEAPONS.STICK, 30).map(l => [l.key, l.curText]);
       const st1 = C.equipStatLines('weapon', C.WEAPONS.STICK, 1).map(l => l.curText);
       return { sn, sn30, he, pa, st30, st1 }; })())"""))
-    check('C18. 장비별 보유 능력치만 — 낡은 운동화 「추가 이동속도 +16.0% → +16.7%」(move 1종) · 안전모 +30 「추가 HP +13.7 (증가율 +36.8%)」 · 작업복 바지 +30 「추가 HP +27.4 (증가율 +36.8%)」',
+    check('C18. (14s) 장비별 보유 능력치만 — 낡은 운동화 「추가 이동속도 +16.0% → +16.7%」(move 1종) · 안전모 +30 「추가 HP 증가율 +1505.0%」 · 작업복 바지 +30 「추가 HP 증가율 +1505.0%」 (추가 공격력 강화와 같은 형식)',
           L['sn'] == [['move', '추가 이동속도 +16.0%', '추가 이동속도 +16.7%']] and L['sn30'] == ['추가 이동속도 +16.7%']
-          and L['he'] == [['hp', '추가 HP +13.7 (증가율 +36.8%)']] and L['pa'] == [['hp', '추가 HP +27.4 (증가율 +36.8%)']], (L['sn'], L['he'], L['pa']))
+          and L['he'] == [['hp', '추가 HP 증가율 +1505.0%']] and L['pa'] == [['hp', '추가 HP 증가율 +1505.0%']], (L['sn'], L['he'], L['pa']))
     check('C19. 무기 표시 — 막대기 +1 「추가 공격력 증가율 +8.0%」 · +30 「+1505.0%」 · 무기 능력치 1종만',
           L['st1'] == ['추가 공격력 증가율 +8.0%'] and L['st30'] == [['atk', '추가 공격력 증가율 +1505.0%']], (L['st1'], L['st30']))
 
@@ -419,8 +422,8 @@ with sync_playwright() as p:
     check('D2. +30 최대 강화에서 강화 시도 불가(reason max)', R['r1']['ok'] is False and R['r1']['reason'] == 'max', R['r1'])
     check('D3. 치명타 — 기본 25% + 강화 11.7%p → 최종 상한 30% · 강화 0이면 25% · 치명타 피해 500%(×5) 고정',
           R['p2'][1] == 30 and R['p2'][2] == 5 and R['p3'] == 25, (R['p2'], R['p3']))
-    exp_add = 10 * 1.0725 + 30 * 1.3675 + 20 * 1.3675
-    check('D4. 보호구 반영 — 추가 HP 10.725(안전모 +10) + 41.025(조끼 +30) + 27.35(바지 +30) = 79.1 · 최대 HP 179.1 · 이동속도 5 + 11.7 = 16.7%',
+    exp_add = 10 * 2.25 + 30 * 16.05 + 20 * 16.05
+    check('D4. (14s) 보호구 반영 — 추가 HP 22.5(안전모 +10) + 481.5(조끼 +30) + 321.0(바지 +30) = 825.0 · 최대 HP 925.0 · 이동속도 5 + 11.7 = 16.7%',
           abs(R['p4']['addHp'] - exp_add) < 1e-9 and abs(R['p4']['hpMax'] - (100 + exp_add)) < 1e-9 and abs(R['p4']['movePct'] - 16.7) < 1e-9, R['p4'])
 
     # ============================================================

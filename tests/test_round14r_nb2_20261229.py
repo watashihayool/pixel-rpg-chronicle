@@ -24,7 +24,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229r'
+VER = '?v=20261229s'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 SRC_SHEET = os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'browser', 'nano_banana_2_6chars_8bit-2026-12-29-194827.png')
 KEYS = ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze']
@@ -88,8 +88,8 @@ art = js_src['art.js']; rnd = js_src['render.js']; eng = js_src['engine.js']; ui
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 tool_src = open(os.path.join(ROOT, 'tools', 'build_nb2_sprites.py'), encoding='utf-8').read() if os.path.isfile(os.path.join(ROOT, 'tools', 'build_nb2_sprites.py')) else ''
 
-check('A1. index.html 캐시 쿼리 ?v=20261229r 10곳 · 이전 q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80',
-      index_html.count(VER) == 10 and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
+check('A1. index.html 캐시 쿼리 ?v=20261229s 10곳 · 이전 r/q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80',
+      index_html.count(VER) == 10 and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and '<canvas id="dialogue-portrait" width="56" height="80"></canvas>' in index_html,
       index_html.count(VER))
 nb2_files = sorted(os.listdir(NB2_DIR)) if os.path.isdir(NB2_DIR) else []

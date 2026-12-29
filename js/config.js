@@ -171,7 +171,8 @@
    *  · 강화석 소모량: 기본 수량표 STONE_COST × 장비 등급 배율(★×1 ★★×2 ★★★×3 ★★★★×5 ★★★★★×8)
    *  · 성장 곡선
    *    - 추가 공격력 증가율: 단계별 증가폭 ATK_STEP(+1 8 · +2 9 … +10 17 · +11 20 … +30 139) 누적 ATK_CUM → +30 1505%
-   *    - 추가 HP            : first 0.5%,  step 0.05%p  → +1 0.5 · +5 3.0 · +10 7.25 · +20 19.5 · +30 36.75
+   *    - 추가 HP            : 라운드 14s — 추가 공격력 증가율과 완전히 같은 곡선(ATK_STEP·ATK_CUM)을 그대로 쓴다
+   *                          → +1 8 · +5 50 · +10 125 · +15 255 · +20 500 · +25 900 · +30 1505 (보호구 기본 추가 HP × (1 + 누적 증가율/100))
    *    - 추가 이동속도/치명  : first 0.1%p, step 0.02%p  → +1 0.1 · +5 0.7 · +10 1.9 · +30 11.7 (치명 최종 상한 30%)
    *    - 화상/맹독 발동확률  : first 0.1%p, step 0.01%p  → +1 0.1 · +10 1.45 · +20 3.9 · +30 7.35
    *    - 기절 발동확률       : first 0.05%p, step 0.005%p / 지속시간 first 0.02초, step 0.001초
@@ -212,7 +213,7 @@
   for (let ai = 1; ai <= ENH_MAX; ai++) ATK_CUM.push(ATK_CUM[ai - 1] + ATK_STEP[ai]);
   const GROWTH_DEF = {
     atk:    { table: 'atk', label: '추가 공격력 증가율', unit: '%' },
-    hp:     { first: 0.5, step: 0.05,  label: '추가 HP 증가율', unit: '%' },
+    hp:     { table: 'atk', label: '추가 HP 증가율', unit: '%' },   // 라운드 14s: 추가 공격력 증가율과 같은 표(ATK_CUM)
     move:   { first: 0.1, step: 0.02,  label: '추가 이동속도', unit: '%p' },
     crit:   { first: 0.1, step: 0.02,  label: '추가 치명타 확률', unit: '%p' },
     burn:   { first: 0.1, step: 0.01,  label: '화상 발동 확률', unit: '%p' },
@@ -224,8 +225,9 @@
   const SHIELD_CAP = 80;   // 보호막 최종 대미지 감소율 상한 80%
   function growthAt(key, n) {
     if (!GROWTH_DEF[key] || !(n > 0)) return 0;
-    if (key === 'atk') return ATK_CUM[Math.min(ENH_MAX, Math.floor(n))];
     const g = GROWTH_DEF[key];
+    // 라운드 14s: 추가 공격력 증가율(atk)과 추가 HP 증가율(hp)은 같은 누적표 ATK_CUM 을 쓴다
+    if (g.table === 'atk') return ATK_CUM[Math.min(ENH_MAX, Math.floor(n))];
     return n * g.first + g.step * n * (n - 1) / 2;
   }
 
@@ -267,7 +269,7 @@
     },
     // 무기 추가 공격력 = 기본 추가 공격력 × (1 + 누적 증가율/100) — 캐릭터 기본 ATK 제외
     weaponAtk(baseAddAtk, n) { return baseAddAtk * (1 + Enhance.atkGrowth(n) / 100); },
-    // 보호구 추가 HP = 기본 추가 HP × (1 + 증가율/100)
+    // 보호구 추가 HP = 기본 추가 HP × (1 + 누적 증가율/100) — 추가 공격력과 같은 곡선·공식, 캐릭터 기본 HP 제외
     addHp(baseHp, n) { return baseHp * (1 + Enhance.hpGrowth(n) / 100); },
     // 추가 이동속도(%) = 기본 + 누적 증가
     moveSpeedPct(basePct, n) { return (basePct || 0) + Enhance.moveGrowth(n); },
@@ -422,12 +424,14 @@
     const out = [];
     const f1 = function (v) { return Fmt.fixed1(v); };
     function pushHp(base) {
+      // 라운드 14s: 추가 공격력 증가율(atk)과 똑같은 형식 — 「추가 HP 증가율 +X%」로 비교하고 실제 추가 HP 는 curVal/nextVal
       out.push({
-        key: 'hp', name: '추가 HP', unit: '', growthKey: 'hp', base: base,
+        key: 'hp', name: '추가 HP 증가율', unit: '%', growthKey: 'hp', base: base,
         curPct: Enhance.hpGrowth(n), nextPct: Enhance.hpGrowth(n + 1),
         curVal: Enhance.addHp(base, n), nextVal: Enhance.addHp(base, n + 1),
-        curText: '추가 HP +' + f1(Enhance.addHp(base, n)) + ' (증가율 +' + f1(Enhance.hpGrowth(n)) + '%)',
-        nextText: '추가 HP +' + f1(Enhance.addHp(base, n + 1)) + ' (증가율 +' + f1(Enhance.hpGrowth(n + 1)) + '%)',
+        curValText: f1(Enhance.addHp(base, n)), nextValText: f1(Enhance.addHp(base, n + 1)),
+        curText: '추가 HP 증가율 +' + f1(Enhance.hpGrowth(n)) + '%',
+        nextText: '추가 HP 증가율 +' + f1(Enhance.hpGrowth(n + 1)) + '%',
       });
     }
     function pushMove(base) {

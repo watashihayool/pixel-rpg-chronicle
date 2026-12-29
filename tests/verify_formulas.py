@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-모험의 숲 RPG 0.2v — 수치/공식 단위 검증 (라운드 14p · 2026-12-29 「대규모 업데이트 3 : 강화 시스템 전면 개편」)
-js/config.js 의 공식을 같은 식으로 재현해 명세서(1~16절) 표와 대조한다.
+모험의 숲 RPG 0.2v — 수치/공식 단위 검증 (라운드 14s · 2026-12-29 「추가 HP 강화 = 추가 공격력 강화와 같은 곡선·공식」)
+js/config.js 의 공식을 같은 식으로 재현해 명세서(1~16절 + 14s 추가 HP) 표와 대조한다.
 실행: python3 tests/verify_formulas.py
 """
 import math, sys
@@ -71,18 +71,25 @@ for n, w in stick.items():
 for n, w in {0: '5.0', 5: '7.5', 10: '11.3', 15: '17.8', 20: '30.0', 25: '50.0', 30: '80.3'}.items():
     check(f'막대기 +{n} 표시(소수점 첫째 자리 반올림)', fixed1(weapon_atk(5, n)), w)
 
-# 5) 추가 HP (5절) — first 0.5%, step 0.05%p
+# 5) 추가 HP (5절 → 라운드 14s) — 추가 공격력 증가율과 완전히 같은 곡선(ATK_STEP·ATK_CUM) · 기본 추가 HP × (1 + 누적 증가율/100)
 growth = lambda n, first, step: n * first + step * n * (n - 1) / 2
-hp_g = lambda n: growth(n, 0.5, 0.05)
-want_hp = {1: 0.5, 5: 3.0, 10: 7.25, 15: 12.75, 20: 19.5, 25: 27.5, 30: 36.75}
+hp_g = lambda n: ATK_CUM[n]
+want_hp = {1: 8, 5: 50, 10: 125, 15: 255, 20: 500, 25: 900, 30: 1505}
 for n, w in want_hp.items():
-    check(f'추가 HP 증가율 +{n} = {w}%', close(hp_g(n), w), True)
-for n, w in {1: '0.5', 5: '3.0', 10: '7.3', 15: '12.8', 20: '19.5', 25: '27.5', 30: '36.8'}.items():
+    check(f'추가 HP 증가율 +{n} = {w}% (공격력 증가율과 동일)', hp_g(n), w)
+for n, w in {1: '8.0', 5: '50.0', 10: '125.0', 15: '255.0', 20: '500.0', 25: '900.0', 30: '1505.0'}.items():
     check(f'추가 HP 증가율 표시 +{n} = {w}%', fixed1(hp_g(n)), w)
+check('추가 HP 증가율 +1~+30 전 구간이 추가 공격력 증가율(ATK_CUM)과 일치', [hp_g(n) for n in range(1, 31)], ATK_CUM[1:])
 add_hp = lambda base, n: base * (1 + hp_g(n) / 100)
-check('안전모(HP +10) +30 → 13.675 (표시 13.7)', (close(add_hp(10, 30), 13.675), fixed1(add_hp(10, 30))), (True, '13.7'))
-check('안전제일 조끼(HP +30) +30 → 41.025 (표시 41.0)', (close(add_hp(30, 30), 41.025), fixed1(add_hp(30, 30))), (True, '41.0'))
-check('작업복 바지(HP +20) +30 → 27.35 (표시 27.4)', (close(add_hp(20, 30), 27.35), fixed1(add_hp(20, 30))), (True, '27.4'))
+check('안전모(HP +10) +30 → 160.5 (표시 160.5)', (close(add_hp(10, 30), 160.5), fixed1(add_hp(10, 30))), (True, '160.5'))
+check('안전제일 조끼(HP +30) +30 → 481.5 (표시 481.5)', (close(add_hp(30, 30), 481.5), fixed1(add_hp(30, 30))), (True, '481.5'))
+check('작업복 바지(HP +20) +30 → 321.0 (표시 321.0)', (close(add_hp(20, 30), 321.0), fixed1(add_hp(20, 30))), (True, '321.0'))
+for n, w in {1: 10.8, 5: 15.0, 10: 22.5, 15: 35.5, 20: 60.0, 25: 100.0, 30: 160.5}.items():
+    check(f'안전모(HP +10) +{n} 추가 HP = {w}', close(add_hp(10, n), w), True)
+for n, w in {1: 32.4, 5: 45.0, 10: 67.5, 15: 106.5, 20: 180.0, 25: 300.0, 30: 481.5}.items():
+    check(f'안전제일 조끼(HP +30) +{n} 추가 HP = {w}', close(add_hp(30, n), w), True)
+for n, w in {1: 21.6, 5: 30.0, 10: 45.0, 15: 71.0, 20: 120.0, 25: 200.0, 30: 321.0}.items():
+    check(f'작업복 바지(HP +20) +{n} 추가 HP = {w}', close(add_hp(20, n), w), True)
 
 # 6) 추가 이동속도 · 치명타 확률 (6·7절) — first 0.1%p, step 0.02%p
 move_g = lambda n: growth(n, 0.1, 0.02)

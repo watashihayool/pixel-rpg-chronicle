@@ -651,13 +651,18 @@
     });
     return arr;
   }
+  // 능력치 한 줄의 값 표시 — 추가 공격력·추가 HP 는 같은 형식 「실제 값 (증가율 +X%)」 (라운드 14s)
+  function statValueText(l) {
+    if (l.key === 'atk') return '추가 ATK +' + CFG.Fmt.fixed1(l.curVal) + ' (' + l.curText.replace('추가 공격력 증가율 ', '') + ')';
+    if (l.key === 'hp') return '추가 HP +' + CFG.Fmt.fixed1(l.curVal) + ' (' + l.curText.replace('추가 HP 증가율 ', '') + ')';
+    return l.curText;
+  }
   function equippedEffectHTML(kind, item) {
     const def = equipKindDef(kind, item);
     const lines = CFG.equipStatLines(kind, def, item.enh);
     const rows = [];
     lines.forEach(function (l) {
-      let t = l.curText;
-      if (l.key === 'atk') t = '추가 ATK +' + CFG.Fmt.fixed1(l.curVal) + ' (' + l.curText.replace('추가 공격력 증가율 ', '') + ')';
+      const t = statValueText(l);
       rows.push('<div class="eq-stat" data-stat="' + l.key + '">' + esc(t) + '</div>');
     });
     if (kind === 'weapon') {
@@ -1317,7 +1322,7 @@
     const st = Engine.getState();
     const eq = kind === 'armor' ? (st.player.armor[def.slot] === item.uid) : (st.player.equippedUid === item.uid);
     const sub = kind === 'armor'
-      ? (def.slotName + ' · 강화 +' + (item.enh | 0) + ' · ' + CFG.equipStatLines(kind, def, item.enh).map(function (l) { return l.curText; }).join(' · '))
+      ? (def.slotName + ' · 강화 +' + (item.enh | 0) + ' · ' + CFG.equipStatLines(kind, def, item.enh).map(function (l) { return statValueText(l); }).join(' · '))
       : ('강화 +' + (item.enh | 0) + ' · 추가 ATK +' + Engine.weaponAtkDisplay(item));
     return '<button type="button" class="enh-pick' + (on ? ' on' : '') + '" data-pick-uid="' + item.uid + '" data-pick-kind="' + kind + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
       '<img class="enh-pick-ico" src="' + Render.iconURL(kind === 'armor' ? item.defId : 'stick') + '" alt="">' +
