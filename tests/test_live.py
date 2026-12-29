@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14 「모험의 숲 RPG 0.3v」 (?v=20261229c)"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14d 「모험의 숲 RPG 0.3v」 (?v=20261229d)"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
 from playwright.sync_api import sync_playwright
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229c'
+VER = '?v=20261229d'
 res = []
 def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     check('타이틀 로그인/게스트 UI · [외형 변경] 버튼', page.is_visible('#btn-login') and page.is_visible('#nick-input') and '게스트' in page.inner_text('#auth-chip') and page.is_visible('#btn-customize'))
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     html = page.evaluate("document.documentElement.outerHTML")
-    check('캐시 무효화 쿼리 갱신 (?v=20261229c · CSS+JS 12개 전부 · 옛 b/a 0개)', html.count(VER) == 12 and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
+    check('캐시 무효화 쿼리 갱신 (?v=20261229d · CSS+JS 12개 전부 · 옛 c/b/a 0개)', html.count(VER) == 12 and '?v=20261229c' not in html and '?v=20261229b' not in html and '?v=20261229a' not in html, html.count(VER))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/r14_data.js','js/world.js','js/audio.js','js/art.js','js/art_r14.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 「슬라임 연대기」 0건 · 옛 명칭(모험왕국·초록마을·버섯숲) 0건', '슬라임 연대기' not in src and all(n not in src for n in ['모험왕국', '초록마을', '버섯숲', '바람언덕', '고목의 둥지']))
     check('라이브 소스: 0.3v · 모험의 숲 RPG · MYTHIC 0건 · COMMON 등급 표시 제거', '모험의 숲 RPG' in src and '0.3v' in src and '0.12v' not in src and 'MYTHIC' not in src)
@@ -120,15 +120,16 @@ with sync_playwright() as p:
     page.fill('#chat-input', '라이브 테스트 소통창 줄바꿈이 길어져도 오른쪽 시간 열을 침범하지 않아야 한다 정말 길게 길게 길게 적어본다'); page.press('#chat-input', 'Enter'); page.wait_for_timeout(200)
     c = json.loads(ev("""JSON.stringify((() => { const l = document.querySelector('#chat-log .chat-line'); const m = l.querySelector('.chat-main').getBoundingClientRect(), t = l.querySelector('.chat-time').getBoundingClientRect(); return { time: l.querySelector('.chat-time').textContent, ok: getComputedStyle(l).gridTemplateColumns.split(' ').length === 2 && m.right <= t.left + 1, name: l.querySelector('.chat-name').textContent }; })())"""))
     check('소통창: HH:MM 고정 시간 열(2열 그리드) · 작성자 [모험가] 게스트:', re.match(r'^\d\d:\d\d$', c['time']) is not None and c['ok'] and c['name'].strip() == '[모험가] 게스트:', c)
-    # 스누즈
-    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.addGold(50); __SLIME__.Engine.debug.warp('meadow', 110); __SLIME__.Engine.rt.snoozeArmed = true"); page.wait_for_timeout(200)
-    page.keyboard.down('a')
-    for _ in range(25):
+    # 스누즈 (라운드 14d: 초록샘 마을 1-1 초원 포탈 앞 · x=912)
+    check('라이브 스누즈: 마을 1-1 포탈 앞 배치 (town.npcs에 포함 · meadow.npcs 없음 · x=912)', ev("SL.World.NPCS.snooze.map") == 'town' and ev("SL.World.NPCS.snooze.x") == 912 and 'snooze' in json.loads(ev("JSON.stringify(SL.World.MAP_DATA.town.npcs)")) and not (json.loads(ev("JSON.stringify(SL.World.MAP_DATA.meadow.npcs || [])"))), ev("JSON.stringify({m: SL.World.NPCS.snooze.map, x: SL.World.NPCS.snooze.x})"))
+    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.addGold(50); __SLIME__.Engine.debug.warp('town', 800); __SLIME__.Engine.rt.snoozeArmed = true"); page.wait_for_timeout(200)
+    page.keyboard.down('d')
+    for _ in range(40):
         page.wait_for_timeout(80)
         if ev("!!__SLIME__.UI.getDialogue()"): break
-    page.keyboard.up('a')
+    page.keyboard.up('d')
     lines = dlg()
-    check('스누즈(첫 사망 후): 일어서서 막고 첫 대사 4줄 → 구매창(초록샘 마을 귀환서 10G)', ev("__SLIME__.Engine.rt.snoozeStand") is True and lines and lines[0] == '이봐, 젊은 모험가.' and lines[-1] == '구매하겠어?', lines)
+    check('스누즈(첫 사망 후 · 마을 1-1 포탈 앞): 일어서서 막고 첫 대사 4줄 → 구매창(초록샘 마을 귀환서 10G)', ev("__SLIME__.Engine.rt.snoozeStand") is True and st()['map'] == 'town' and ev("__SLIME__.Engine.P.x") <= 912 - 10 + 0.5 and lines and lines[0] == '이봐, 젊은 모험가.' and lines[-1] == '구매하겠어?', (round(ev("__SLIME__.Engine.P.x"), 1), lines))
     page.wait_for_timeout(600)
     page.screenshot(path=f'{SHOTS}/live_05_snooze.png')
     adv(); page.wait_for_timeout(150)

@@ -806,8 +806,8 @@
     rt.hitstop = 0;
     rt.cutscene = null;
     rt.portalLock = Date.now() + 700;
-    if (mapId === 'meadow') { rt.snoozeArmed = true; rt.snoozeEvent = false; }
-    if (mapId !== 'meadow') rt.snoozeStand = false;
+    if (mapId === 'town') { rt.snoozeArmed = true; rt.snoozeEvent = false; }
+    if (mapId !== 'town') rt.snoozeStand = false;
     resetMapMonsters(mapId);
     state.flags.visited[mapId] = true;
     autoAdvanceMain();
@@ -1794,7 +1794,7 @@
   function onPlayerDeath() {
     if (rt.death) return;
     state.stats.deaths = (state.stats.deaths || 0) + 1;
-    state.flags.diedOnce = true;   // 라운드 13: 첫 사망 → 1-1 포탈지기 스누즈가 포탈을 막고 마을 귀환서를 판매
+    state.flags.diedOnce = true;   // 라운드 13: 첫 사망 → 초록샘 마을 1-1 포탈지기 스누즈가 포탈을 막고 마을 귀환서를 판매
     state.player.hp = 0;
     rt.input.left = false; rt.input.right = false;
     rt.projectiles.length = 0;
@@ -1835,8 +1835,8 @@
   }
 
   /* ---------- 포탈 · 봉인된 길 ---------- */
-  /* 2026-12-29 라운드 13: 포탈지기 스누즈 (1-1 초원 왼쪽 포탈 옆)
-   *  · 플레이어가 처음으로 죽은 뒤(flags.diedOnce) 포탈 쪽으로 다가오면 일어서서 막고 대화를 시작한다.
+  /* 2026-12-29 라운드 14d: 포탈지기 스누즈 (초록샘 마을 1-1 초원 포탈 앞 · x=912)
+   *  · 플레이어가 처음으로 죽은 뒤(flags.diedOnce) 마을의 1-1 포탈 쪽으로 다가오면 일어서서 막고 대화를 시작한다.
    *  · 대화가 끝나면(endSnoozeEvent) 비켜 주고, 스누즈 곁을 벗어나면 다시 막을 준비를 한다.
    */
   function updateSnooze(now) {
@@ -1868,7 +1868,7 @@
     const mapId = state.player.map;
     const mw = mapWidth(mapId);
     const portals = mapData(mapId).portals || [];
-    if (mapId === 'meadow') updateSnooze(now);
+    if (mapId === 'town') updateSnooze(now);
     if (now < rt.portalLock) return;
     for (let i = 0; i < portals.length; i++) {
       const pt = portals[i];

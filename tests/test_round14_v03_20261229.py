@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.3v — 2026-12-29 라운드 14 (?v=20261229c) 검증
+"""모험의 숲 RPG 0.3v — 2026-12-29 라운드 14 (?v=20261229c → 라운드 14d ?v=20261229d) 검증
 
- 1. 버전 0.3v · 캐시 쿼리 ?v=20261229c(12곳) · README
+ 1. 버전 0.3v · 캐시 쿼리 ?v=20261229d(12곳) · README
  2. 커마 UI: 눈 8 · 코 8 · 입 8 · 머리 16 · 눈알/눈썹/입술/머리색 각 8색 · 실시간 미리보기 · 저장/재진입(타이틀·상태 창)
  3. 커마 저장: localStorage(게스트/구글 uid 분리) + state.look + 이어하기 복원 + 기본값 폴백 + 인게임 캔버스 반영
  4. 마을 배경 + NPC 5인(브론·마커스·실비아·알데릭·스누즈) + 스누즈 앉기/일어나는 중/서기 모션 + 포탈 경호원
@@ -36,7 +36,7 @@ httpd = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, direct
 port = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{port}/index.html'
-VER = '?v=20261229c'
+VER = '?v=20261229d'
 
 # ---------------------------------------------------------------- 0) 공식 검증
 vf = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'verify_formulas.py')], capture_output=True, text=True)
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     # A. 버전 · 캐시 쿼리 · 에셋 로드
     # ============================================================
     html = ev("(async () => await (await fetch('index.html')).text())()")
-    check('A1. index.html 캐시 버전 ?v=20261229c 12곳 · 이전 b 0개', html.count(VER) == 12 and '?v=20261229b' not in html, html.count(VER))
+    check('A1. index.html 캐시 버전 ?v=20261229d 12곳 · 이전 c 0개', html.count(VER) == 12 and '?v=20261229c' not in html, html.count(VER))
     check('A2. <title> · 부제 = 「모험의 숲 RPG 0.3v」 / 0.3v — 초록샘의 왕 —',
           '<title>모험의 숲 RPG 0.3v</title>' in html and '>0.3v — 초록샘의 왕 —<' in html and '0.2v —' not in html,
           (page.inner_text('.logo'), page.inner_text('.logo-sub')))
@@ -202,20 +202,20 @@ with sync_playwright() as p:
     check('D3. 마을 배경 = 중도트 village(672×378) · 초원/1-2/1-3 = meadow · 보스 = cave · drawBackdrop 활성',
           ev("SL.R14.bg.village.w") == 672 and ev("SL.R14.bg.village.h") == 378 and ev("SL.Art.hasBackdrop('town')") and ev("SL.Art.hasBackdrop('meadow')") and ev("SL.Art.hasBackdrop('swamp')") and ev("SL.Art.hasBackdrop('nest')") and ev("SL.Art.hasBackdrop('boss')")
           and ev("SL.R14.bg.village.floorY") > 300 and ev("SL.R14.bg.cave.floorY") > 250)
-    # 마을 화면: 배경+플레이어+NPC 4인 (마을에는 4인, 스누즈는 1-1)
+    # 마을 화면: 배경+플레이어+NPC 4인 (마을 NPC 5인 중 실비아 너머까지 보이는 화면 — 스누즈는 라운드 14d부터 마을 1-1 포탈 앞)
     ev("__SLIME__.Engine.debug.warp('town', 320)"); page.wait_for_timeout(350)
     town_hash = canvas_hash('#game')
     check('D4. 마을 = 중도트 배경 + 저도트 플레이어·NPC 스프라이트 렌더 (캔버스 해시 존재)', town_hash != 0)
     shot('r14_village_npcs')   # 대표 스크린샷 2 — 중도트 마을 배경 + 저도트 플레이어·NPC
-    # 스누즈 3포즈 (앉기/일어나는 중/서기)
-    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.warp('meadow', 120); __SLIME__.Engine.rt.snoozeArmed = false; __SLIME__.Engine.rt.snoozeEvent = false;"); page.wait_for_timeout(350)
+    # 스누즈 3포즈 (앉기/일어나는 중/서기) — 라운드 14d: 마을 1-1 포탈 앞 (x=912)에서 확인
+    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.warp('town', 850); __SLIME__.Engine.rt.snoozeArmed = false; __SLIME__.Engine.rt.snoozeEvent = false;"); page.wait_for_timeout(350)
     sit_hash = canvas_hash('#game')
     ev("__SLIME__.Engine.rt.snoozeStand = true;"); page.wait_for_timeout(70)
     mid_hash = canvas_hash('#game')
     mid_key = ev("SL.Art.spriteInfo().snoozeAnim.stand === true ? 'stand' : 'no'")
     page.wait_for_timeout(500)
     stand_hash = canvas_hash('#game')
-    check('D5. 스누즈 모션: 앉기 → (일어나는 중) → 서기 3포즈 전환 (캔버스 픽셀 변화 · 1-1 초원 배치)',
+    check('D5. 스누즈 모션: 앉기 → (일어나는 중) → 서기 3포즈 전환 (캔버스 픽셀 변화 · 마을 1-1 포탈 앞 배치)',
           ev("!!SL.R14.npcs.snooze_sit && !!SL.R14.npcs.snooze_mid && !!SL.R14.npcs.snooze_stand") and sit_hash != mid_hash and mid_hash != stand_hash and ev("__SLIME__.Engine.rt.snoozeStand") is True and mid_key == 'stand', (sit_hash, mid_hash, stand_hash))
     ev("__SLIME__.Engine.rt.snoozeStand = false; SL.UI.endDialogue(); SL.UI.closeModal()"); page.wait_for_timeout(150)
     check('D6. 포탈 경호원 스프라이트(guard) · 보스 맵 배치', ev("SL.R14.npcs.guard.w") > 0 and ev("SL.World.NPCS.guard.map") == 'boss')
@@ -229,7 +229,7 @@ with sync_playwright() as p:
           and ev("getComputedStyle(document.getElementById('dialogue-portrait')).imageRendering") in ('pixelated', 'crisp-edges'))
     portraits_ok = []
     targets = [('weapon_merchant', 'town', 112, 'marcus'), ('blacksmith', 'town', 240, 'bron'), ('loot_merchant', 'town', 376, 'alderic'),
-               ('potion_merchant', 'town', 510, 'sylvia'), ('snooze', 'meadow', 40, 'snooze'), ('guard', 'boss', 600, 'guard')]
+               ('potion_merchant', 'town', 510, 'sylvia'), ('snooze', 'town', 885, 'snooze'), ('guard', 'boss', 600, 'guard')]
     for npc_id, map_id, x, pkey in targets:
         if npc_id == 'blacksmith':
             # 나머지 NPC 대화는 퀘스트 해금 상태에서 확인 (마커스 대화 스크린샷은 새 게임 상태 그대로)

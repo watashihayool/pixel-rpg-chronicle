@@ -1,7 +1,7 @@
 /* ============================================================
  * js/world.js : 지역(맵) 정의 — 바닥/포탈/NPC/몬스터 고정 스폰
  *  2026-12-29 라운드 13~14 (모험의 숲 RPG 0.3v):
- *   · 1-1 초원 포탈 앞에 포탈지기 스누즈(앉아 있음 → 첫 사망 후 포탈을 막고 마을 귀환서 판매)
+ *   · 초록샘 마을의 1-1 초원 포탈 앞에 포탈지기 스누즈(앉아 있음 → 첫 사망 후 포탈을 막고 마을 귀환서 판매) — 라운드 14d에서 1-1 초원 → 마을 포탈 앞으로 이동
  *   · 퀘스트 전면 교체로 마을 주민·여행자 제거, 마커스·알데릭·실비아·브론·경호원·스누즈만 유지
  * ============================================================ */
 (function (global) {
@@ -39,9 +39,9 @@
       greet: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
       lines: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
     },
-    /* 2026-12-29 라운드 13: 1-1 초원 포탈 앞 포탈지기 스누즈 (앉아 있다가 첫 사망 후 포탈을 막고 마을 귀환서 판매) */
+    /* 2026-12-29 라운드 14d: 초록샘 마을 1-1 초원 포탈(오른쪽 끝, 포탈 아치 x 940~960) 바로 앞 x=912 (앉아 있다가 첫 사망 후 포탈을 막고 마을 귀환서 판매) */
     snooze: {
-      id: 'snooze', name: '포탈지기 스누즈', role: 'snooze', x: 46, look: 'snooze', map: 'meadow',
+      id: 'snooze', name: '포탈지기 스누즈', role: 'snooze', x: 912, look: 'snooze', map: 'town',
       greet: ['쿨쿨… (자는 것 같다)'],
       bye: '당신의 모험에 행운이 있기를!',
       lines: ['쿨쿨… (자는 것 같다)'],
@@ -53,7 +53,7 @@
     town: {
       id: 'town',
       w: CFG.MAPS.town.w,
-      npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant'],
+      npcs: ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'],
       portals: [
         { side: 'right', to: 'meadow', label: '1-1 초원 →' },
       ],
@@ -68,7 +68,6 @@
     meadow: {
       id: 'meadow',
       w: CFG.MAPS.meadow.w,
-      npcs: ['snooze'],
       portals: [
         { side: 'left', to: 'town', label: '← 초록샘 마을' },
         { side: 'right', to: 'swamp', label: '1-2 습지 →' },

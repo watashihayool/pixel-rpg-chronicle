@@ -778,29 +778,29 @@ with sync_playwright() as p:
     check('K10. 보호막 해제 후에는 몬스터 공격이 정상 피해', hp_hit < hp_ret, (hp_ret, hp_hit))
 
     # ============================================================
-    # L. 포탈지기 스누즈 + 마을 귀환서 (스크린샷)
+    # L. 포탈지기 스누즈 + 마을 귀환서 (스크린샷) — 라운드 14d: 초록샘 마을 1-1 포탈 앞 (x=912)
     # ============================================================
     fresh()
     ev("__SLIME__.Engine.debug.finishMain(2)"); page.wait_for_timeout(250); advance_until_dialogue_done(); page.wait_for_timeout(60)
-    ev("__SLIME__.Engine.debug.warp('meadow', 110)")
+    ev("__SLIME__.Engine.debug.warp('town', 800)")
     page.wait_for_timeout(250)
-    page.keyboard.down('a')
-    for _ in range(25):
+    page.keyboard.down('d')
+    for _ in range(40):
         page.wait_for_timeout(80)
-        if ev("!!__SLIME__.UI.getDialogue()") or ev("__SLIME__.Engine.getState().player.map") != 'meadow': break
-    page.keyboard.up('a')
-    check('L1. 첫 사망 전에는 스누즈가 막지 않음 (포탈로 마을 이동)', ev("__SLIME__.Engine.getState().player.map") == 'town', ev("__SLIME__.Engine.getState().player.map"))
-    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.addGold(100); __SLIME__.Engine.debug.warp('meadow', 110); __SLIME__.Engine.rt.snoozeArmed = true")
+        if ev("!!__SLIME__.UI.getDialogue()") or ev("__SLIME__.Engine.getState().player.map") != 'town': break
+    page.keyboard.up('d')
+    check('L1. 첫 사망 전에는 스누즈가 막지 않음 (마을 1-1 포탈로 초원 이동)', ev("__SLIME__.Engine.getState().player.map") == 'meadow', ev("__SLIME__.Engine.getState().player.map"))
+    ev("__SLIME__.Engine.getState().flags.diedOnce = true; __SLIME__.Engine.debug.addGold(100); __SLIME__.Engine.debug.warp('town', 800); __SLIME__.Engine.rt.snoozeArmed = true")
     page.wait_for_timeout(200)
-    page.keyboard.down('a')
-    for _ in range(25):
+    page.keyboard.down('d')
+    for _ in range(40):
         page.wait_for_timeout(80)
         if ev("!!__SLIME__.UI.getDialogue()"): break
-    page.keyboard.up('a')
+    page.keyboard.up('d')
     lines = dlg_lines()
-    check('L2. 첫 사망 후 포탈로 향하면 스누즈가 일어서며 막음 (snoozeStand true) — 첫 대사 4줄',
+    check('L2. 첫 사망 후 1-1 포탈로 향하면 스누즈가 일어서며 막음 (snoozeStand true) — 첫 대사 4줄',
           ev("__SLIME__.Engine.rt.snoozeStand") is True and lines == ['이봐, 젊은 모험가.', '위험한 상황이거나 빨리 이동해야 할 때, 있지 않아?', '내가 그 때 유용한 물건이 있거든. 사용하자마자 이 마을로 이동이 된다고. 게으름뱅이인 나에게 안성맞춤이지.', '구매하겠어?'], lines)
-    check('L3. 대화 중에는 포탈로 지나가지 못하게 막힘 (P.x가 스누즈 앞에서 멈춤)', ev("__SLIME__.Engine.P.x") >= 46 + 10 - 0.5 and ev("__SLIME__.Engine.getState().player.map") == 'meadow', round(ev("__SLIME__.Engine.P.x"), 1))
+    check('L3. 대화 중에는 포탈로 지나가지 못하게 막힘 (P.x가 스누즈 앞에서 멈춤)', ev("__SLIME__.Engine.P.x") <= 912 - 10 + 0.5 and ev("__SLIME__.Engine.getState().player.map") == 'town', round(ev("__SLIME__.Engine.P.x"), 1))
     page.wait_for_timeout(900)
     shot('r13_snooze_dialogue')
     advance_until_dialogue_done(); page.wait_for_timeout(150)
@@ -813,8 +813,8 @@ with sync_playwright() as p:
     check('L6. 첫 구매 후 스누즈 대사: 「필요할 때 언제나 와.」 → 「당신의 모험에 행운이 있기를!」', dlg_lines() == ['필요할 때 언제나 와.', '당신의 모험에 행운이 있기를!'], dlg_lines())
     advance_until_dialogue_done(); page.wait_for_timeout(100)
     check('L7. 대화 종료 후 길이 열림 (snoozeEvent 해제)', ev("__SLIME__.Engine.rt.snoozeEvent") is False)
-    # 두 번째: 다시 마을 → 1-1 진입(포탈 도착 지점 x=30)
-    ev("__SLIME__.Engine.debug.warp('town', 900); __SLIME__.Engine.debug.warp('meadow', 30)")
+    # 두 번째: 초원에서 마을로 들어오면 포탈 도착 지점 x=930 (스누즈 x=912에서 18 거리)
+    ev("__SLIME__.Engine.debug.warp('meadow', 50); __SLIME__.Engine.debug.warp('town', 930)")
     page.wait_for_timeout(1100)
     lines2 = dlg_lines()
     check('L8. 두 번째부터는 짧은 대사: 「마을 귀환서가 필요한거지?」', lines2 == ['마을 귀환서가 필요한거지?'], lines2)

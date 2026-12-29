@@ -375,3 +375,12 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 9. **0.2v 유지**: 9열 컴팩트 인벤토리 · 강화 컷신 4종 · `drawStickLine` 막대기 · `+30` 강화 · 보호구 4종 · 상태/장비/퀘스트 창 · 창 열어도 시간 진행 · 스누즈 · 킹 슬라임 3페이즈 · `verify_formulas.py` ALL PASS 그대로.
 
 - **검증**: `tests/test_round14_v03_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14_customize_ui.png` · `r14_village_npcs.png` · `r14_dialogue_portrait.png` · `r14_boss_battle.png`.
+
+## 2026-12-29 라운드 14d — 포탈지기 스누즈를 초록샘 마을 1-1 포탈 앞으로 이동 (`?v=20261229d`)
+
+1. **스누즈 위치 이동**: `js/world.js` — `NPCS.snooze` `map: 'meadow', x: 46` → `map: 'town', x: 912` (초록샘 마을 오른쪽 끝 1-1 초원 포탈 아치 x 940~960 바로 앞). `MAP_DATA.town.npcs`에 `snooze` 추가(마을 NPC 5인: 마커스·브론·알데릭·실비아·스누즈), `MAP_DATA.meadow.npcs` 제거. 기존 4인과 최소 간격 396px(실비아 516 → 스누즈 912) · 이름표·상호작용 반경(42px)·포탈 아치와 겹침 없음.
+2. **포탈 차단·대화 기준을 마을 1-1 포탈로**: `js/engine.js` — `updateSnooze` 실행 맵 `meadow` → `town`, `enterMap` 리셋도 town 기준(마을 입장 시 `snoozeArmed=true`·`snoozeEvent=false`, 마을을 떠나면 `snoozeStand=false`). 첫 사망(`flags.diedOnce`) 전에는 앉아 자며 막지 않음(「쿨쿨… (자는 것 같다)」·초상화 `snooze.png`). 첫 사망 후 마을에서 1-1 포탈 쪽으로 다가가면(±22px) 일어서서(앉기 → 일어나는 중 0.34초 → 서기) 막고 첫 대사 4줄 → 구매창(초록샘 마을 귀환서 10G) → 작별 대사 → 길 열림. 대화 중에는 스누즈 앞(x=902)에서 막힘. 초원에서 마을로 돌아오면 포탈 도착 지점(x=930, 스누즈 912에서 18px)에서 짧은 재방문 대사(`마을 귀환서가 필요한거지?` → 구매창 → `…행운이 있기를!`). Zzz 연출 · 3포즈 모션 · 귀환서(보스룸 사용 불가) 등 기존 기능 그대로.
+3. **캐시 쿼리**: `?v=20261229c` → `?v=20261229d` (`index.html` 12곳). 0.3v 표기·다른 기능·아트·수치·커스터마이징 변경 없음.
+4. **테스트 갱신**: `tests/test_round14d_snooze_village_20261229.py` 신규 · `tests/test_round14_v03_20261229.py` · `tests/test_live.py` · `tests/test_round13_v012_20261229.py` L 절을 마을 1-1 포탈 앞 기준으로 갱신.
+
+- **검증**: `tests/test_round14d_snooze_village_20261229.py` 30/30 · `tests/test_round14_v03_20261229.py` 51/51 · `verify_formulas.py` ALL PASS · 라이브 `test_live.py` PASS. 대표 스크린샷 `work/slime-rpg-shots/r14d_snooze_village_portal.png` (+ `r14d_snooze_dialogue.png` · `r14d_village_npcs_left.png` · `r14d_snooze_village_overview.png`).
