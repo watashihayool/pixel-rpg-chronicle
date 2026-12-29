@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pm = pspr['bare']; am = pspr['full']
     check('라이브 플레이어 정면 16×28(14q drawChibi 복원): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 부츠(#8f5f36) · 옛 셔츠·스카프 0 · 보호구 4종 풀장착 시 안전모 #f4c63c·조끼 #f08a2c·바지 #46618e·운동화 #f2f0e8 표시(민몸 0)',
           pm.get('#f7f6f2', 0) >= 12 and pm.get('#d8d5cc', 0) >= 6 and pm.get('#5b9be8', 0) >= 4 and pm.get('#f0f6ff', 0) >= 4 and pm.get('#8f5f36', 0) >= 4
-          and not any(pm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#2a2438'])
+          and not any(pm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#f4f2ec', '#5d9be8'])
           and am.get('#f4c63c', 0) >= 15 and am.get('#f08a2c', 0) >= 20 and am.get('#46618e', 0) >= 6 and am.get('#f2f0e8', 0) >= 5
           and pm.get('#f4c63c', 0) == 0 and pm.get('#f08a2c', 0) == 0 and pm.get('#46618e', 0) == 0 and pm.get('#f2f0e8', 0) == 0,
           (pm.get('#f7f6f2', 0), pm.get('#5b9be8', 0), am.get('#f4c63c', 0), am.get('#f08a2c', 0)))
