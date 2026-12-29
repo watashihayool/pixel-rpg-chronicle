@@ -468,7 +468,7 @@ with sync_playwright() as p:
     ev("__SLIME__.UI.endDialogue(); __SLIME__.UI.closeModal();"); page.wait_for_timeout(120)
     check('C13. 대화 초상화 — 56×80 캔버스 == NB2 PNG 크롭(5,0,28,40) 2배 정픽셀 확대와 픽셀 동일(마커스·실비아) · image-rendering pixelated · 실비아 기본 문구 · r14r_dialogue_nb2.png 저장',
           port_cmp['w'] == 56 and port_cmp['h'] == 80 and port_cmp['diff'] == 0 and port_cmp['n'] >= 700
-          and ('pixelated' in (port_cmp['ir'] or '') or 'crisp-edges' in (port_cmp['ir'] or '')) and port_cmp['mc'] == '마커스'
+          and port_cmp['ir'] == 'pixelated' and port_cmp['mc'] == '마커스'
           and port_sv['diff'] == 0 and port_sv['n'] >= 700 and port_sv['name'] == '실비아'
           and port_sv['first'] == '안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'
           and os.path.isfile(f'{SHOTS}/r14r_dialogue_nb2.png') and os.path.getsize(f'{SHOTS}/r14r_dialogue_nb2.png') > 6000,

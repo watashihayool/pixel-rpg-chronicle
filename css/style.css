@@ -778,7 +778,8 @@ button { font-family: inherit; cursor: pointer; }
   display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: 2;
 }
 #dialogue-portrait {
-  width: 9.4em; height: 13.4em; image-rendering: pixelated; image-rendering: crisp-edges;
+  /* 2026-12-29 라운드 14r: 대화 초상화 = NB2 PNG 28×40 크롭 → 56×80 2배 확대 · 선명한 pixelated (crisp-edges 덮어쓰기 제거) */
+  width: 9.4em; height: 13.4em; image-rendering: pixelated;
   background: linear-gradient(#3a2e22, #221913); border: 0.16em solid #c9961a;
   box-shadow: 0 0 0 0.16em #1c1a24, inset 0 0 0 0.1em #1c1a24;
   filter: drop-shadow(0 0.3em 0.35em rgba(0, 0, 0, 0.55));
