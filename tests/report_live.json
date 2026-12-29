@@ -5,14 +5,14 @@
   "extra": "200"
  },
  {
-  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229r 10곳(js 9+css 1) · 이전 q/p 0곳",
+  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229s 10곳(js 9+css 1) · 이전 r/q/p 0곳",
   "ok": true,
   "extra": "('모험의 숲 RPG 0.2v', 10)"
  },
  {
   "name": "라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)",
   "ok": true,
-  "extra": "(572548, True)"
+  "extra": "(573167, True)"
  },
  {
   "name": "타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음",
@@ -63,6 +63,16 @@
   "name": "라이브 정원형 보호막(NB2 키 57px) — 중심 footY-29 · 반지름 30~31 · 활성",
   "ok": true,
   "extra": "{'g': {'cx': 240, 'cy': 179, 'r': 31, 'pulse': 0.9987474933020273}, 'footY': 208, 'active': True}"
+ },
+ {
+  "name": "라이브 14s 보호구 강화창 — 안전제일 조끼 +29 「추가 HP 증가율 +1366.0%」 → 다음(+30) 「추가 HP 증가율 +1505.0%」 · hp 2줄 · 강화 목록 「몸통 · 강화 +29 · 추가 HP +439.8 (+1366.0%)」 · hpGrowth(30)=1505 · addHp(30,30)=481.5",
+  "ok": true,
+  "extra": "('현재 효과 / 추가 HP 증가율 +1366.0% / 다음 강화 효과 (+30) / 추가 HP 증가율 +1505.0%', ['hp', 'hp'], ['몸통 · 강화 +29 · 추가 HP +439.8 (+1366.0%)', '다리 · 강화 +19 · 추가 HP +108.2 (+441.0%)', '머리 · 강화 +9 · 추가 HP +20.8 (+108.0%)'], {'g29': 1366, 'g30': 1505, 'add': 481.5})"
+ },
+ {
+  "name": "라이브 14s 최대 HP — 안전모 +10 · 조끼 +30 · 바지 +30 → 추가 HP 22.5 + 481.5 + 321.0 = 825.0 · 최대 HP = 레벨 기본 HP + 825.0 (기본 HP 에 곱하지 않음)",
+  "ok": true,
+  "extra": "{'hpMax': 925, 'baseHp': 100, 'addHp': 825}"
  },
  {
   "name": "BGM 2곡 유지 — 마을 village 재생 · boss 등록",

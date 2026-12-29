@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14r 「모험의 숲 RPG 0.2v」 (?v=20261229r)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14s 「모험의 숲 RPG 0.2v」 (?v=20261229s)
+  · 14s: 추가 HP 강화 = 추가 공격력 강화와 같은 곡선(ATK_CUM +1 8% ~ +30 1505%)·공식(보호구 기본 추가 HP × (1 + 누적 증가율/100))
+         강화창 「추가 HP 증가율 +X%」 → 다음, 장비창/상태 창 「추가 HP +값 (+X%)」 · 안전모·조끼·바지 강화창 라이브 확인
   · 14r: 제미나이 Nano Banana 2 6인 8비트 시트 → 정픽셀 PNG 43×57 (플레이어·NPC 5인 + 보호구 오버레이 4장)
          imageSmoothingEnabled=false · AX=19 · FOOT_ROW=56 · SCALE=1 · 좌우 반전 AX 축 · 걷기 보빙/발끝 오프셋
   · 메인 퀘스트 보상 조정(#34475): 「강화석 교환」 ×2 · 「무기 강화하기」 ×3
@@ -14,7 +16,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229r'
+VER = '?v=20261229s'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
@@ -82,9 +84,9 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1800)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229r 10곳(js 9+css 1) · 이전 q/p 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20261229s 10곳(js 9+css 1) · 이전 r/q/p 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and html.count(VER) == 10 and '?v=20261229q' not in html and '?v=20261229p' not in html,
+          and html.count(VER) == 10 and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js', 'js/world.js', 'js/audio.js', 'js/art.js', 'js/engine.js', 'js/render.js', 'js/net.js', 'js/ui.js', 'js/main.js', 'css/style.css']) s += await (await fetch(f + '?live=' + Date.now())).text(); return s; })()""")
     check('라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)',
@@ -92,7 +94,9 @@ with sync_playwright() as p:
           and "assets/sprites/nb2/" in src and 'const STONE_COST = [0,' in src and 'const ATK_STEP = [0,' in src and 'gradeMult(stars)' in src
           and 'function monAtkOf(r, base)' in src and 'AWAY_LOGOUT_MS = 10 * 60 * 1000' in src and 'LOOT_NORMAL_ORDER' in src and 'function armorVisuals()' in src
           and "reward: { stones: { common: 2 } }, rewardLabel: '일반 강화석 ★ ×2'" in src and "reward: { stones: { common: 3 } }, rewardLabel: '일반 강화석 ★ ×3'" in src
-          and "['일반 강화석★ 2개를 획득했다!']" in src and 'const NB2_PORTRAIT = { cropX: 5, cropY: 0, cropW: 28, cropH: 40 };' in src,
+          and "['일반 강화석★ 2개를 획득했다!']" in src and 'const NB2_PORTRAIT = { cropX: 5, cropY: 0, cropW: 28, cropH: 40 };' in src
+          and "hp:     { table: 'atk', label: '추가 HP 증가율', unit: '%' }" in src and "if (g.table === 'atk') return ATK_CUM[" in src
+          and "curText: '추가 HP 증가율 +' + f1(Enhance.hpGrowth(n)) + '%'" in src and 'function statValueText(l)' in src,
           (len(src), "W: 43" in src))
     check('타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음',
           page.is_visible('#btn-login') and page.is_visible('#nick-input') and page.locator('#btn-talk').count() == 0
@@ -235,6 +239,38 @@ with sync_playwright() as p:
     g = bub['g']
     check('라이브 정원형 보호막(NB2 키 57px) — 중심 footY-29 · 반지름 30~31 · 활성', bub['active'] is True and abs(g['cy'] - (bub['footY'] - 29)) <= 1 and 30 <= g['r'] <= 31, bub)
     ev("SL.Engine.P.shieldUntil = 0; SL.Engine.rt.shieldUntil = 0;")
+
+    # ---- 라운드 14s: 보호구 강화창 라이브 확인 — 추가 HP 증가율이 추가 공격력 증가율과 같은 곡선·형식 ----
+    ev("""(() => { const E = __SLIME__.Engine; const s = E.getState();
+      const h = E.debug.grantArmor('helmet'); E.debug.setEnhArmor(h.uid, 9);
+      const v = E.debug.grantArmor('vest'); E.debug.setEnhArmor(v.uid, 29);
+      const p = E.debug.grantArmor('pants'); E.debug.setEnhArmor(p.uid, 19);
+      s.stones.common = 500; s.items.protect_1 = 5; E.save(); E.debug.warp('town', 218);
+      window.__av14 = v.uid; window.__ah14 = h.uid; window.__ap14 = p.uid; })()""")
+    page.wait_for_timeout(250)
+    ev("__SLIME__.UI.openForge({ near: true })"); page.wait_for_timeout(220)
+    page.click('#forge-type-armor'); page.wait_for_timeout(220)
+    live_pick = page.locator('#forge-armor-list .enh-pick-sub').all_inner_texts()
+    page.locator('#forge-armor-list .enh-pick[data-pick-uid="' + str(ev("window.__av14")) + '"]').click(); page.wait_for_timeout(160)
+    page.click('#btn-pick-go'); page.wait_for_timeout(240)
+    vcomp = page.inner_text('#enh-compare')
+    vkeys = json.loads(ev("JSON.stringify([...document.querySelectorAll('#enh-compare .enh-cmp-line')].map(e => e.dataset.stat))"))
+    page.screenshot(path=f'{SHOTS}/live_06_enhance_armor_hp.png')
+    vhp = json.loads(ev("JSON.stringify({ g29: SL.CFG.Enhance.hpGrowth(29), g30: SL.CFG.Enhance.hpGrowth(30), add: SL.CFG.Enhance.addHp(30, 30) })"))
+    ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(150)
+    check('라이브 14s 보호구 강화창 — 안전제일 조끼 +29 「추가 HP 증가율 +1366.0%」 → 다음(+30) 「추가 HP 증가율 +1505.0%」 · hp 2줄 · 강화 목록 「몸통 · 강화 +29 · 추가 HP +439.8 (+1366.0%)」 · hpGrowth(30)=1505 · addHp(30,30)=481.5',
+          '추가 HP 증가율 +1366.0%' in vcomp and '추가 HP 증가율 +1505.0%' in vcomp and vkeys == ['hp', 'hp']
+          and any('몸통 · 강화 +29 · 추가 HP +439.8 (+1366.0%)' in t for t in live_pick)
+          and vhp['g29'] == 1366 and vhp['g30'] == 1505 and abs(vhp['add'] - 481.5) < 1e-9,
+          (vcomp.replace('\n', ' / '), vkeys, live_pick[:3], vhp))
+    ev("""(() => { const E = __SLIME__.Engine; const s = E.getState();
+      const hm = s.armors.find(a => a.uid === window.__ah14), v = s.armors.find(a => a.uid === window.__av14), pt = s.armors.find(a => a.uid === window.__ap14);
+      E.debug.setEnhArmor(hm.uid, 10); E.debug.setEnhArmor(v.uid, 30); E.debug.setEnhArmor(pt.uid, 30);
+      E.setEquipArmor(hm.uid); E.setEquipArmor(v.uid); E.setEquipArmor(pt.uid); E.save(); })()""")
+    page.wait_for_timeout(160)
+    hpall = json.loads(ev("JSON.stringify((() => { const E = __SLIME__.Engine; const st = E.playerStats(); return { hpMax: st.hpMax, baseHp: st.baseHp, addHp: st.armorAddHp }; })())"))
+    check('라이브 14s 최대 HP — 안전모 +10 · 조끼 +30 · 바지 +30 → 추가 HP 22.5 + 481.5 + 321.0 = 825.0 · 최대 HP = 레벨 기본 HP + 825.0 (기본 HP 에 곱하지 않음)',
+          abs(hpall['addHp'] - 825.0) < 1e-9 and abs(hpall['hpMax'] - (hpall['baseHp'] + 825.0)) < 1e-9 and hpall['baseHp'] >= 100, hpall)
 
     bgm = json.loads(ev("JSON.stringify(SL.Audio.getBgmState())"))
     check('BGM 2곡 유지 — 마을 village 재생 · boss 등록', bgm['track'] == 'village' and bgm['playing'] is True
