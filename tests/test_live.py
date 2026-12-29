@@ -56,9 +56,9 @@ with sync_playwright() as p:
       const x = c.getContext('2d'); x.imageSmoothingEnabled = false; A.drawChibi(x, 8, 28, 1, A.heroPalette(), { t: 0.3, step: 0 });
       const d = x.getImageData(0, 0, 16, 28).data; const m = {}; const at = (xx, yy) => { const i = (yy * 16 + xx) * 4; return '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; }
-      return JSON.stringify({ m: m, eye: at(10, 6), rightSide: at(13, 5), nose: at(6, 12), noseOut: at(6, 13) }); })()"""))
+      return JSON.stringify({ m: m, eye: at(10, 6), rightSide: at(11, 5), nose: at(12, 6), noseOut: at(13, 6) }); })()"""))
     hm = hspr['m']
-    check('라이브 플레이어 스프라이트(14n 측면): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 측면 눈 1개 (6,10)=#2a2438 · 코 돌출 (6,12) 피부/(6,13) 외곽선 · 옛 셔츠·스카프·구 팔레트 0px',
+    check('라이브 플레이어 스프라이트(14n 측면): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 측면 눈 1개 (6행 10열)=#2a2438 · 그 오른쪽 (5행 11열)=피부(두 눈 아님) · 코 돌출 (6행 12열) 피부/(6행 13열) 외곽선 · 옛 셔츠·스카프·구 팔레트 0px',
           hm.get('#f7f6f2', 0) >= 12 and hm.get('#d8d5cc', 0) >= 4 and hm.get('#5b9be8', 0) >= 4 and hm.get('#f0f6ff', 0) >= 2 and hm.get('#3f78c8', 0) >= 2
           and hspr['eye'] == '#2a2438' and hspr['rightSide'] == '#ffd9b0' and hspr['nose'] == '#ffd9b0' and hspr['noseOut'] == '#2a2030'
           and not any(hm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#f4f2ec', '#5d9be8', '#e8f2fc']),
@@ -97,7 +97,7 @@ with sync_playwright() as p:
           and ev("document.getElementById('dialogue-portrait').tagName") == 'CANVAS' and not any(re.search(r'assets/(sprites|bg|portraits)/', u) for u in reqs))
     bgm = json.loads(ev("JSON.stringify(SL.Audio.getBgmState())"))
     check('BGM 2곡 유지: 마을 village MP3 재생 · boss MP3 등록', bgm['track'] == 'village' and bgm['playing'] is True and bgm['files']['village'].endswith('assets/audio/bgm_green_spring_village.mp3') and bgm['files']['boss'].endswith('assets/audio/bgm_king_slime_boss.mp3'), (bgm['track'], bgm['playing']))
-    ev("__SLIME__.Engine.debug.warp('town', 560)"); page.wait_for_timeout(700)
+    ev("__SLIME__.Engine.debug.warp('town', 500)"); page.wait_for_timeout(700)
     page.screenshot(path=f'{SHOTS}/live_02_town.png')
     # 14n: 640px 마을 오른쪽(카메라 160) — 옛 건물 색 0px · 브론/알데릭/실비아/스누즈 새 정면 포즈 + 포탈
     townpx = json.loads(ev("""(() => { const c = document.getElementById('game'), x = c.getContext('2d'); const d = x.getImageData(0, 140, 480, 100).data; const m = {};
