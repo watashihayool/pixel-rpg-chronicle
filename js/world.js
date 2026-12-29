@@ -11,25 +11,25 @@
 
   const NPCS = {
     weapon_merchant: {
-      id: 'weapon_merchant', name: '마커스', role: 'shop', x: 124, look: 'weapon', shopTitle: '마커스의 무기 상점',
+      id: 'weapon_merchant', name: '마커스', role: 'shop', x: 118, look: 'weapon', shopTitle: '마커스의 무기 상점',
       greet: ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?'],
       bye: '방문해 줘서 고맙네!',
       lines: ['마커스의 호화로운 무기 상점! 어떤 게 필요한가?'],
     },
     blacksmith: {
-      id: 'blacksmith', name: '브론', role: 'smith', x: 196, look: 'smith', shopTitle: '브론의 대장간',
+      id: 'blacksmith', name: '브론', role: 'smith', x: 218, look: 'smith', shopTitle: '브론의 대장간',
       greet: ['나는 초록샘 마을의 최고 대장간 브론일세!'],
       bye: '다음에 또 오라고! 크하하!',
       lines: ['나는 초록샘 마을의 최고 대장간 브론일세!'],
     },
     loot_merchant: {
-      id: 'loot_merchant', name: '알데릭', role: 'loot', x: 268, look: 'loot', shopTitle: '알데릭의 전리품 상점',
+      id: 'loot_merchant', name: '알데릭', role: 'loot', x: 336, look: 'loot', shopTitle: '알데릭의 전리품 상점',
       greet: ['슬라임의 전리품… 나한테 팔아!'],
       bye: '헤헤… 또 얻게 되면 나한테 줘…',
       lines: ['슬라임의 전리품… 나한테 팔아!'],
     },
     potion_merchant: {
-      id: 'potion_merchant', name: '실비아', role: 'potion', x: 340, look: 'potion', shopTitle: '실비아의 물약 상점',
+      id: 'potion_merchant', name: '실비아', role: 'potion', x: 432, look: 'potion', shopTitle: '실비아의 물약 상점',
       /* 2026-12-29 라운드 14l: 실비아의 원래 기본 문구(인사/상점/작별) 복원 — 라운드 13에서 메인퀘스트 「양손에 포션!」 문구로 덮여 있던 것을 되돌림 */
       greet: ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'],
       bye: '방문해 주셔서 감사합니다! 또 오세요~',
@@ -40,17 +40,17 @@
       greet: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
       lines: ['잠깐. 이 앞은 아무나 들어갈 수 없네.', '모험가의 증표를 가진 자만 통과할 수 있어.'],
     },
-    /* 2026-12-29 라운드 14m: 컴팩트 마을(폭 480px) — 1-1 초원 포탈(오른쪽 끝 460~478) 바로 앞 x=412 (같은 남색 마법사 외형: 스누즈) */
+    /* 2026-12-29 라운드 14n: 마을(폭 640px) — 1-1 초원 포탈(오른쪽 끝 621~637) 앞 x=562 · 초원에서 돌아오면 dest.w-60=580 도착 */
     snooze: {
-      id: 'snooze', name: '포탈지기 스누즈', role: 'snooze', x: 412, look: 'snooze', map: 'town',
+      id: 'snooze', name: '포탈지기 스누즈', role: 'snooze', x: 562, look: 'snooze', map: 'town',
       greet: ['쿨쿨… (자는 것 같다)'],
       bye: '당신의 모험에 행운이 있기를!',
       lines: ['쿨쿨… (자는 것 같다)'],
     },
   };
 
-  /* 맵 데이터 — 2026-12-29 라운드 14m: 초록샘 마을 폭 480px(한 화면) 컴팩트 배치
-   *  마커스 124 · 브론 196 · 알데릭 268 · 실비아 340 · 스누즈 412 (NPC 간 72px, 이름표 겹침 없음) · 1-1 포탈 460~478 */
+  /* 맵 데이터 — 2026-12-29 라운드 14n: 초록샘 마을 폭 640px(40×16) · 고정 72px 간격 없이 역할·동선 흐름대로 비균일 배치
+   *  스폰 44 · 마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562 · 1-1 포탈 621~637 (간격 74·100·118·96·130) */
   const MAP_DATA = {
     town: {
       id: 'town',

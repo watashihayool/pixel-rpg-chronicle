@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14m 「모험의 숲 RPG 0.2v」 (?v=20261229m)
-  · 0.2v 8비트 절차적 그래픽 복원(0.3v PNG 아트 0) · HP=0 사망 버그 수정 · 기능 유지
-  · 플레이어 기본 복장 = 흰 란닝구 + 파란 줄무늬 내복 바지 · 실비아 원래 기본 문구 복원"""
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14n 「모험의 숲 RPG 0.2v」 (?v=20261229n)
+  · 0.2v 8비트 절차적 그래픽(0.3v PNG 아트 0) · HP=0 사망 버그 수정 · 기능 유지
+  · 측면(옆모습) 플레이어 8비트 · 정면 각자 포즈 NPC 5인 · 마을 폭 640 비균일 배치"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229m'
+VER = '?v=20261229n'
 res = []
 
 
@@ -41,9 +41,9 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1500)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229m 10곳(js 9+css 1) · r14 스크립트 0개 · 이전 k 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229n 10곳(js 9+css 1) · r14 스크립트 0개 · 이전 m·k 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229k' not in html and 'art_r14' not in html and 'r14_data' not in html,
+          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229m' not in html and '?v=20261229k' not in html and 'art_r14' not in html and 'r14_data' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0', '모험의 숲 RPG' in src and '0.3v' not in src and 'R14' not in src and 'art_r14' not in src and 'btn-talk' not in src and '0.12v' not in src)
@@ -54,12 +54,28 @@ with sync_playwright() as p:
     # 라운드 14l: 플레이어 스프라이트 = 흰 란닝구 + 파란 줄무늬 내복 바지 (옛 파란 셔츠·빨간 스카프 0)
     hspr = json.loads(ev("""(() => { const A = SL.Art; const c = document.createElement('canvas'); c.width = 16; c.height = 28;
       const x = c.getContext('2d'); x.imageSmoothingEnabled = false; A.drawChibi(x, 8, 28, 1, A.heroPalette(), { t: 0.3, step: 0 });
-      const d = x.getImageData(0, 0, 16, 28).data; const m = {};
+      const d = x.getImageData(0, 0, 16, 28).data; const m = {}; const at = (xx, yy) => { const i = (yy * 16 + xx) * 4; return '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; }
-      return JSON.stringify(m); })()"""))
-    check('라이브 플레이어 스프라이트(14m 재디자인): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 옛 셔츠(#4f8fd8/#3567a8)·스카프(#e2503c)·구 팔레트(#f4f2ec/#5d9be8) 0px',
-          hspr.get('#f7f6f2', 0) >= 12 and hspr.get('#d8d5cc', 0) >= 6 and hspr.get('#5b9be8', 0) >= 4 and hspr.get('#f0f6ff', 0) >= 4 and hspr.get('#3f78c8', 0) >= 2
-          and not any(hspr.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#f4f2ec', '#5d9be8', '#e8f2fc']), hspr.get('#f7f6f2', 0))
+      return JSON.stringify({ m: m, eye: at(10, 6), rightSide: at(13, 5), nose: at(6, 12), noseOut: at(6, 13) }); })()"""))
+    hm = hspr['m']
+    check('라이브 플레이어 스프라이트(14n 측면): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 측면 눈 1개 (6,10)=#2a2438 · 코 돌출 (6,12) 피부/(6,13) 외곽선 · 옛 셔츠·스카프·구 팔레트 0px',
+          hm.get('#f7f6f2', 0) >= 12 and hm.get('#d8d5cc', 0) >= 4 and hm.get('#5b9be8', 0) >= 4 and hm.get('#f0f6ff', 0) >= 2 and hm.get('#3f78c8', 0) >= 2
+          and hspr['eye'] == '#2a2438' and hspr['rightSide'] == '#ffd9b0' and hspr['nose'] == '#ffd9b0' and hspr['noseOut'] == '#2a2030'
+          and not any(hm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#f4f2ec', '#5d9be8', '#e8f2fc']),
+          (hm.get('#f7f6f2', 0), hspr['eye'], hspr['nose'], hspr['noseOut']))
+    npcchk = json.loads(ev("""(() => {
+      const out = { pose: typeof SL.Art.drawNpcPose };
+      function cnt(look) { const c = document.createElement('canvas'); c.width = 24; c.height = 28; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; SL.Art.drawNpc(x, look, 12, 28, 0.4, { stand: true });
+        const d = x.getImageData(0, 0, 24, 28).data; const m = {}; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; n++; const k = '#' + [d[i], d[i+1], d[i+2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; } return { n: n, m: m }; }
+      out.weapon = cnt('weapon'); out.smith = cnt('smith'); out.loot = cnt('loot'); out.potion = cnt('potion'); out.snooze = cnt('snooze');
+      return JSON.stringify(out); })()"""))
+    check('라이브 NPC 5인 정면 각자 포즈(14n): 마커스 강철 검 #d8e4ee·붉은 튜닉 #c94f3d · 브론 망치 #8a8f9a·앞치마 #8a6a4a·수염 #2b2b2b · 알데릭 초록 두건 #356e3d·돈주머니 #8a5a2a · 실비아 플라스크 #4f9fe8·분홍 약병 #ff6fb0 · 스누즈 남색 로브 #2f568a 유지',
+          npcchk['pose'] == 'function' and npcchk['weapon']['m'].get('#d8e4ee', 0) >= 12 and npcchk['weapon']['m'].get('#c94f3d', 0) >= 25
+          and npcchk['smith']['m'].get('#8a8f9a', 0) >= 5 and npcchk['smith']['m'].get('#8a6a4a', 0) >= 12 and npcchk['smith']['m'].get('#2b2b2b', 0) >= 15
+          and npcchk['loot']['m'].get('#356e3d', 0) >= 8 and npcchk['loot']['m'].get('#8a5a2a', 0) >= 6
+          and npcchk['potion']['m'].get('#4f9fe8', 0) >= 12 and npcchk['potion']['m'].get('#ff6fb0', 0) >= 3
+          and npcchk['snooze']['m'].get('#2f568a', 0) >= 40,
+          (npcchk['pose'], npcchk['weapon']['n'], npcchk['potion']['n'], npcchk['snooze']['m'].get('#2f568a', 0)))
 
     # 새 모험 시작 → 초록샘 마을
     page.click('#btn-new'); page.wait_for_timeout(800)
@@ -71,28 +87,32 @@ with sync_playwright() as p:
           ev("__SLIME__.UI.screen()") == 'game' and s0['map'] == 'town' and s0['hp'] == 100 and 'look' not in s0
           and s0['equipHidden'] == {'helmet': False, 'armor': False, 'pants': False, 'shoes': False}, (s0['map'], s0['equipHidden']))
     world = json.loads(ev("JSON.stringify({ town: SL.World.MAP_DATA.town.npcs, meadow: (SL.World.MAP_DATA.meadow.npcs || []), townB: SL.World.MAP_DATA.town.buildings || null, snooze: { x: SL.World.NPCS.snooze.x, map: SL.World.NPCS.snooze.map }, tw: SL.CFG.MAPS.town.w, xs: SL.World.MAP_DATA.town.npcs.map(id => SL.World.NPCS[id].x) })"))
-    check('14m 컴팩트 마을: 폭 480 · NPC 5인(마커스 124 · 브론 196 · 알데릭 268 · 실비아 340 · 스누즈 412) 간격 72 · 초원 NPC 0 · 0.3v buildings 없음',
+    wgaps = [world['xs'][i + 1] - world['xs'][i] for i in range(4)] if len(world['xs']) == 5 else []
+    check('14n 여유 마을: 폭 640 · NPC 5인(마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562) 비균일 간격 100·118·96·130 · 초원 NPC 0 · 0.3v buildings 없음',
           world['town'] == ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'] and world['meadow'] == []
-          and world['snooze'] == {'x': 412, 'map': 'town'} and world['townB'] is None and world['tw'] == 480
-          and world['xs'] == [124, 196, 268, 340, 412], world)
+          and world['snooze'] == {'x': 562, 'map': 'town'} and world['townB'] is None and world['tw'] == 640
+          and world['xs'] == [118, 218, 336, 432, 562] and wgaps == [100, 118, 96, 130] and len(set(wgaps)) == 4, (world, wgaps))
     check('라이브 8비트 렌더: 게임 캔버스에 픽셀 렌더 · 대화 초상화 canvas · 외부 스프라이트/배경/초상화 요청 0',
           ev("(() => { const d = document.getElementById('game').getContext('2d').getImageData(150, 120, 180, 150).data; const s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; })()") > 20
           and ev("document.getElementById('dialogue-portrait').tagName") == 'CANVAS' and not any(re.search(r'assets/(sprites|bg|portraits)/', u) for u in reqs))
     bgm = json.loads(ev("JSON.stringify(SL.Audio.getBgmState())"))
     check('BGM 2곡 유지: 마을 village MP3 재생 · boss MP3 등록', bgm['track'] == 'village' and bgm['playing'] is True and bgm['files']['village'].endswith('assets/audio/bgm_green_spring_village.mp3') and bgm['files']['boss'].endswith('assets/audio/bgm_king_slime_boss.mp3'), (bgm['track'], bgm['playing']))
-    ev("__SLIME__.Engine.debug.warp('town', 250)"); page.wait_for_timeout(700)
+    ev("__SLIME__.Engine.debug.warp('town', 560)"); page.wait_for_timeout(700)
     page.screenshot(path=f'{SHOTS}/live_02_town.png')
-    # 14m: 집·텐트 제거 확인 (옛 건물 벽·지붕·천막 색이 마을 캔버스에 0px) + 새 스누즈 남색 로브(#2f568a) 존재
+    # 14n: 640px 마을 오른쪽(카메라 160) — 옛 건물 색 0px · 브론/알데릭/실비아/스누즈 새 정면 포즈 + 포탈
     townpx = json.loads(ev("""(() => { const c = document.getElementById('game'), x = c.getContext('2d'); const d = x.getImageData(0, 140, 480, 100).data; const m = {};
       for (let i = 0; i < d.length; i += 4) { const k = '#' + [d[i], d[i+1], d[i+2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; }
-      return JSON.stringify(m); })()"""))
+      return JSON.stringify({ m: m, cam: Math.round(SL.Engine.rt.cam.x) }); })()"""))
+    tm = townpx['m']
     oldb = ['#e8d8b8', '#cbb894', '#4a6a9a', '#6a8aba', '#9a9aa2', '#7a7a82', '#efe0f0', '#cdb8d0', '#a87ae8', '#d97a3a', '#f2d0a0']
-    check('라이브 컴팩트 마을: 옛 집·대장간·가판대·텐트 색 0px · 새 스누즈 남색 로브(#2f568a) 표시 · 한 화면(480)에 전부',
-          not any(townpx.get(k, 0) for k in oldb) and townpx.get('#2f568a', 0) >= 8 and st()['map'] == 'town', ([(k, townpx.get(k, 0)) for k in oldb if townpx.get(k, 0)], townpx.get('#2f568a', 0)))
+    check('라이브 14n 마을(카메라 160): 옛 집·대장간·가판대·텐트 색 0px · 브론 망치 #8a8f9a · 알데릭 돈주머니 #8a5a2a · 실비아 플라스크 #4f9fe8 · 스누즈 남색 로브 #2f568a · 포탈 기둥 #6a5a9a 표시',
+          townpx['cam'] == 160 and not any(tm.get(k, 0) for k in oldb)
+          and tm.get('#8a8f9a', 0) >= 3 and tm.get('#8a5a2a', 0) >= 3 and tm.get('#4f9fe8', 0) >= 8 and tm.get('#2f568a', 0) >= 8 and tm.get('#6a5a9a', 0) >= 5 and st()['map'] == 'town',
+          (townpx['cam'], [(k, tm.get(k, 0)) for k in oldb if tm.get(k, 0)], {k: tm.get(k, 0) for k in ['#8a8f9a', '#8a5a2a', '#4f9fe8', '#2f568a', '#6a5a9a']}))
 
     # 대화 버튼 없음 + E/F
     ev("(() => { const E = __SLIME__.Engine, s = E.getState(); s.quests.mainDone[0] = true; s.quests.main = 7; E.save(); })()")
-    ev("__SLIME__.Engine.debug.warp('town', 124)"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.warp('town', 118)"); page.wait_for_timeout(250)
     page.keyboard.press('e'); page.wait_for_timeout(200)
     de = dlg()
     ev("__SLIME__.UI.endDialogue()"); page.wait_for_timeout(60)
@@ -102,7 +122,7 @@ with sync_playwright() as p:
 
     # 라운드 14l: 실비아 대사 — 평상시/퀘스트 이후엔 원래 기본 문구 · 메인 5 진행 중에만 퀘스트 문구 1회
     ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue()"); page.wait_for_timeout(80)
-    ev("__SLIME__.Engine.debug.warp('town', 340)"); page.wait_for_timeout(250)
+    ev("__SLIME__.Engine.debug.warp('town', 432)"); page.wait_for_timeout(250)
     ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(120)
     sv_default = dlg()
     adv(); page.wait_for_timeout(150)
@@ -113,7 +133,7 @@ with sync_playwright() as p:
     check('라이브 실비아(메인 8 단계 · 평상시): 원래 기본 문구 「안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?」 → 물약 상점 · 닫으면 「방문해 주셔서 감사합니다! 또 오세요~」',
           sv_default and sv_default['lines'] == ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'] and sv_shop == '실비아의 물약 상점'
           and sv_bye and sv_bye['lines'] == ['방문해 주셔서 감사합니다! 또 오세요~'], (sv_default, sv_shop, sv_bye))
-    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.quests.main = 4; s.quests.mainDone = s.quests.mainDone.map((v, i) => i < 4 ? true : v); s.flags.sylviaM5Intro = false; s.player.lv = 1; s.flags.sylviaGiftShown = false; E.save(); E.debug.warp('town', 340); })()"""); page.wait_for_timeout(250)
+    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.quests.main = 4; s.quests.mainDone = s.quests.mainDone.map((v, i) => i < 4 ? true : v); s.flags.sylviaM5Intro = false; s.player.lv = 1; s.flags.sylviaGiftShown = false; E.save(); E.debug.warp('town', 432); })()"""); page.wait_for_timeout(250)
     ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(120)
     sv_q1 = dlg()
     adv(); page.wait_for_timeout(150)
@@ -129,14 +149,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
 
     # 스누즈: 마을 1-1 포탈 앞 · 첫 사망 후 차단 · 첫 구매 후 자동 해제
-    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.flags.diedOnce = true; s.flags.scrollBoughtOnce = false; s.player.gold = 50; E.debug.warp('town', 350); E.rt.snoozeArmed = true; })()"""); page.wait_for_timeout(250)
+    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.flags.diedOnce = true; s.flags.scrollBoughtOnce = false; s.player.gold = 50; E.debug.warp('town', 470); E.rt.snoozeArmed = true; })()"""); page.wait_for_timeout(250)
     page.keyboard.down('d')
     for _ in range(50):
         page.wait_for_timeout(80)
         if ev("!!__SLIME__.UI.getDialogue()"): break
     page.keyboard.up('d')
     d0 = dlg(); sA = st()
-    check('스누즈(첫 사망 후 · 마을 1-1 포탈 앞 x=412): 일어서서 막고 첫 대사 4줄 (x ≤ 402)', ev("__SLIME__.Engine.rt.snoozeStand") is True and sA['map'] == 'town' and sA['x'] <= 402.6 and d0 and d0['lines'][0] == '이봐, 젊은 모험가.' and d0['lines'][-1] == '구매하겠어?' and len(d0['lines']) == 4, (round(sA['x'], 1), d0 and len(d0['lines'])))
+    check('스누즈(첫 사망 후 · 마을 1-1 포탈 앞 x=562): 일어서서 막고 첫 대사 4줄 (x ≤ 552.6)', ev("__SLIME__.Engine.rt.snoozeStand") is True and sA['map'] == 'town' and 539 <= sA['x'] <= 552.6 and d0 and d0['lines'][0] == '이봐, 젊은 모험가.' and d0['lines'][-1] == '구매하겠어?' and len(d0['lines']) == 4, (round(sA['x'], 1), d0 and len(d0['lines'])))
     adv(); page.wait_for_timeout(180)
     ok_shop = ev("document.getElementById('modal-title').textContent") == '포탈지기 스누즈' and '초록샘 마을 귀환서' in page.inner_text('#modal-body') and '가격 10G' in page.inner_text('#modal-body')
     page.click('[data-buy="scroll"]'); page.wait_for_timeout(180)
@@ -150,7 +170,7 @@ with sync_playwright() as p:
     check('스누즈 구매창(10G) → 구매 후 자동 대화 해제 · 마을 포탈을 그대로 지나 초원 이동', ok_shop and sB['flags']['scrollBoughtOnce'] is True and st()['map'] == 'meadow' and not ev("!!__SLIME__.UI.getDialogue()"), (ok_shop, sB['flags'].get('scrollBoughtOnce'), st()['map']))
 
     # 강화창 기본 정렬 등급순
-    ev("(() => { const E = __SLIME__.Engine; E.debug.giveStick(); E.debug.warp('town', 190); })()"); page.wait_for_timeout(250)
+    ev("(() => { const E = __SLIME__.Engine; E.debug.giveStick(); E.debug.warp('town', 218); })()"); page.wait_for_timeout(250)
     ev("__SLIME__.UI.openForge({ near: true })"); page.wait_for_timeout(200)
     page.click('#forge-type-weapon'); page.wait_for_timeout(220)
     sorts = page.locator('#forge-sorts [data-sort]').all_inner_texts()
@@ -223,7 +243,7 @@ with sync_playwright() as p:
     sR = st()
     check('HP=0 사망 버그 수정(라이브): 투사체 2개 치명타 → 사망 진입 · 콘솔 에러 0 · 흑백 카운트다운 오버레이 · 부활(초록샘 마을 HP 100)',
           sD['hp'] == 0 and sD['death'] is not None and len(errs) == errn and countdown is not None and re.match(r'^\d\.\d 초$', countdown['txt']) is not None
-          and sR['map'] == 'town' and sR['death'] is None and sR['hp'] == 100 and abs(sR['x'] - 46) < 1, (sR['x'], sD['death'] and sD['death']['phase'], countdown, sR['map'], sR['hp'], errs[errn:]))
+          and sR['map'] == 'town' and sR['death'] is None and sR['hp'] == 100 and abs(sR['x'] - 44) < 1, (sR['x'], sD['death'] and sD['death']['phase'], countdown, sR['map'], sR['hp'], errs[errn:]))
 
     bad = [s for s in statuses if s[0] >= 400]
     check('콘솔 에러 0', len(errs) == 0, errs[:4])

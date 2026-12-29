@@ -655,11 +655,12 @@
   }
 
   /* ============================================================
-   * 2026-12-29 라운드 14m: 플레이어(흰 란닝구 + 파란 줄무늬 반바지) 전용 8비트 렌더러 — 전면 재디자인
-   *  · 머리(0~10행)는 기존 8비트 두상 그대로, 아래(11~27행)만 다시 그린다.
-   *  · 목: 4px(12~13행) → 2px(14행)로 좁아지며 둥근 U넥으로 이어진다 (가로 검은 줄 없음)
-   *  · 양팔: 좌우 대칭 2px 두께 + 1px 외곽선 (뒷팔은 이 함수, 앞팔은 drawFrontArm 이 같은 격자로)
-   *  · 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 맨다리 · 부츠
+   * 2026-12-29 라운드 14n: 플레이어 측면(옆모습) 8비트 렌더러 — 오른쪽을 바라보는 측면, f < 0 이면 자동 좌우 반전
+   *  · 옷차림 유지: 흰 U넥 민소매 란닝구(#f7f6f2/#ffffff/#d8d5cc) + 파란·흰 세로 줄무늬 반바지(#5b9be8/#f0f6ff) + 갈색 부츠
+   *  · 측면 두상: 머리카락이 뒤통수(왼쪽)를 덮고 얼굴·눈 1개(2×3 흰자 + 2×2 눈동자)가 앞(오른쪽), 코는 12~13열로 살짝 튀어나온다
+   *  · 목(11행) → 어깨(12행) → 가슴으로 검은 가로 끊김 없이 이어진다 (양옆 외곽선만)
+   *  · 앞팔 1개(drawFrontArm 이 같은 격자로) + 뒷팔은 등 뒤 1px 살짝 — 걷기 시 양발이 앞뒤로 또렷하게 교차
+   *    (step 1: 앞발이 앞 / step 2: 뒷발이 앞 — 반바지 밑단·맨다리·부츠가 프레임마다 반대 위치)
    * ============================================================ */
   function drawUnderwearHero(ctx, cx, footY, f, c, o) {
     o = o || {};
@@ -674,64 +675,75 @@
     const move = !!o.moving;
     const U = UNDERWEAR;
 
-    /* 1) 뒷팔 — 2px 두께(그늘 피부) + 1px 외곽선, 몸 옆에 자연스럽게 떨어짐 */
-    const ba = move ? (step === 1 ? 1 : step === 2 ? -1 : 0) : 0;
-    P(0, 14 + ba, 4, 9, OUT);
-    P(1, 15 + ba, 2, 5, c.skinDk);
-    P(1, 20 + ba, 2, 2, c.skin);
+    /* 1) 뒷팔 — 등 뒤로 1px 살짝 보이는 먼 쪽 팔 (걷기 때 앞뒤로 살짝 흔들림) */
+    const ba = air ? -1 : (move ? (step === 1 ? -1 : step === 2 ? 1 : 0) : 0);
+    P(2, 15 + ba, 3, 7, OUT);
+    P(3, 16 + ba, 1, 4, c.skinDk);
+    P(3, 20 + ba, 1, 1, c.skin);
 
-    /* 2) 몸통 바깥선(3·12열) + 흰 민소매 란닝구 + 둥근 U넥 */
-    P(3, 11, 10, 10, OUT);
-    // 11행: 어깨끈 + 목
-    P(4, 11, 2, 1, U.tankHi); P(6, 11, 4, 1, c.skin); P(10, 11, 2, 1, U.tank);
-    // 12~13행: 목(4px) + 양쪽 어깨끈
-    P(4, 12, 2, 2, U.tankHi); P(6, 12, 3, 2, c.skin); P(9, 12, 1, 2, c.skinDk); P(10, 12, 2, 2, U.tank);
-    // 14행: U넥이 2px로 좁아지는 행
-    P(4, 14, 2, 1, U.tankHi); P(6, 14, 1, 1, U.tank); P(7, 14, 1, 1, c.skin); P(8, 14, 1, 1, c.skinDk); P(9, 14, 2, 1, U.tank); P(11, 14, 1, 1, U.tankDk);
-    // 15~16행: 란닝구 몸판
-    P(4, 15, 1, 2, U.tankHi); P(5, 15, 5, 2, U.tank); P(10, 15, 1, 2, U.tank); P(11, 15, 1, 2, U.tankDk);
-    // 17~18행: 옆구리 그늘
-    P(4, 17, 1, 1, U.tankHi); P(5, 17, 5, 1, U.tank); P(10, 17, 2, 1, U.tankDk);
-    P(4, 18, 1, 1, U.tank); P(5, 18, 5, 1, U.tank); P(10, 18, 2, 1, U.tankDk);
-    // 19행: 란닝구 밑단
-    P(4, 19, 8, 1, U.tankDk);
-    // 20행: 반바지 허리 밴드
-    P(4, 20, 6, 1, U.bandHi); P(10, 20, 2, 1, U.band);
+    /* 2) 목 → 어깨 → 흰 란닝구 (검은 가로 끊김 없음) */
+    P(6, 11, 1, 1, OUT); P(7, 11, 2, 1, c.skin); P(9, 11, 1, 1, c.skinDk); P(10, 11, 1, 1, OUT);
+    P(4, 12, 1, 1, OUT); P(11, 12, 1, 1, OUT);
+    P(5, 12, 1, 1, U.tankHi); P(6, 12, 2, 1, c.skin); P(8, 12, 1, 1, c.skinDk); P(9, 12, 1, 1, c.skin); P(10, 12, 1, 1, U.tank);
+    P(4, 13, 1, 1, OUT); P(11, 13, 1, 1, OUT);
+    P(5, 13, 1, 1, U.tankHi); P(6, 13, 2, 1, U.tank); P(8, 13, 1, 1, c.skin); P(9, 13, 1, 1, c.skinDk); P(10, 13, 1, 1, U.tank);
+    P(4, 14, 1, 1, OUT); P(11, 14, 1, 1, OUT);
+    P(5, 14, 1, 1, U.tankHi); P(6, 14, 3, 1, U.tank); P(9, 14, 1, 1, c.skinDk); P(10, 14, 1, 1, U.tank);
+    for (let r = 15; r <= 18; r++) {
+      P(4, r, 1, 1, OUT); P(11, r, 1, 1, OUT);
+      P(5, r, 1, 1, U.tankHi); P(6, r, 4, 1, U.tank); P(10, r, 1, 1, U.tankDk);
+    }
+    P(4, 19, 1, 1, OUT); P(11, 19, 1, 1, OUT); P(5, 19, 6, 1, U.tankDk);
+    P(4, 20, 1, 1, OUT); P(11, 20, 1, 1, OUT); P(5, 20, 3, 1, U.bandHi); P(8, 20, 3, 1, U.band);
 
-    /* 3) 파란 줄무늬 반바지(21~22행) + 맨다리(23~24행) + 부츠(25~27행) */
+    /* 3) 파란·흰 세로 줄무늬 반바지(21~22행) + 맨다리(23~24행) + 부츠(25~27행) */
     const stripe = function (col, shade) {
-      // 21행 윗단과 같은 절대 열 기준(4열부터 흰↔파랑 1px 교대) — 윗단·밑단 줄무늬가 세로로 이어진다
       const i = col - 4;
       if (i % 2 === 0) return shade ? U.stripeWhiteDk : U.stripeWhite;
       return shade ? U.stripeBlueDk : U.stripeBlue;
     };
-    // 21행: 반바지 윗단 — 1px 흰/파랑 세로 줄무늬 4쌍
-    P(3, 21, 10, 1, OUT);
-    for (let i = 0; i < 8; i++) P(4 + i, 21, 1, 1, i % 2 === 0 ? U.stripeWhite : U.stripeBlue);
-    let backCol = 5, frontCol = 9, backLift = 0;
-    if (air) backLift = 1;
-    else if (step === 1) { backCol = 4; frontCol = 10; }
-    else if (step === 2) { backCol = 6; frontCol = 8; }
-    // 22행: 반바지 밑단 — 다리마다 두 칸씩 (줄무늬 청은 21행과 같은 절대 열 기준이라 세로로 이어진다)
-    P(backCol - 1, 22, 4, 1, OUT); P(backCol, 22, 1, 1, stripe(backCol, true)); P(backCol + 1, 22, 1, 1, stripe(backCol + 1, true));
-    P(frontCol - 1, 22, 4, 1, OUT); P(frontCol, 22, 1, 1, stripe(frontCol, false)); P(frontCol + 1, 22, 1, 1, stripe(frontCol + 1, false));
-    // 23~24행: 반바지 아래 맨다리 (뒷다리 그늘)
-    P(backCol - 1, 23 - backLift, 4, 2, OUT); P(backCol, 23 - backLift, 2, 2, c.skinDk);
-    P(frontCol - 1, 23, 4, 2, OUT); P(frontCol, 23, 2, 2, c.skin);
-    // 25~27행: 부츠 (앞발은 발끝이 1px 더 길다)
-    P(backCol - 1, 25 - backLift, 4, 3, OUT); P(backCol, 26 - backLift, 2, 2, c.boots); P(backCol, 26 - backLift, 2, 1, c.bootsHi); P(backCol, 27 - backLift, 2, 1, c.sole);
-    P(frontCol - 1, 25, 5, 3, OUT); P(frontCol, 26, 3, 2, c.boots); P(frontCol, 26, 3, 1, c.bootsHi); P(frontCol, 27, 3, 1, c.sole);
+    P(4, 21, 8, 1, OUT);
+    for (let i = 0; i < 6; i++) {
+      const cc = 5 + i;
+      P(cc, 21, 1, 1, (cc - 4) % 2 === 0 ? U.stripeWhite : U.stripeBlue);
+    }
+    /* 다리 위치: idle 뒷 5·앞 8 / step1 뒷발 뒤로(4)·앞발 앞으로(9) / step2 뒷발 앞으로(9)·앞발 뒤로(4) */
+    let farCol = 5, nearCol = 8, farLift = 0;
+    if (air) { farLift = 1; farCol = 4; }
+    else if (step === 1) { farCol = 4; nearCol = 9; }
+    else if (step === 2) { farCol = 9; nearCol = 4; }
+    P(farCol - 1, 22, 4, 1, OUT); P(farCol, 22, 1, 1, stripe(farCol, true)); P(farCol + 1, 22, 1, 1, stripe(farCol + 1, true));
+    P(nearCol - 1, 22, 4, 1, OUT); P(nearCol, 22, 1, 1, stripe(nearCol, false)); P(nearCol + 1, 22, 1, 1, stripe(nearCol + 1, false));
+    // 두 밑단 사이의 가랑이 외곽선 (투명 구멍 없음)
+    const lo = Math.min(farCol + 2, nearCol + 2), hi = Math.max(farCol - 1, nearCol - 1);
+    for (let cc = lo + 1; cc < hi; cc++) P(cc, 22, 1, 1, OUT);
+    // 먼 쪽 다리(그늘) + 먼 쪽 부츠
+    P(farCol - 1, 23 - farLift, 4, 2, OUT); P(farCol, 23 - farLift, 2, 2, c.skinDk);
+    P(farCol - 1, 25 - farLift, 4, 3, OUT);
+    P(farCol, 26 - farLift, 1, 1, c.bootsHi); P(farCol + 1, 26 - farLift, 1, 1, c.boots); P(farCol, 27 - farLift, 2, 1, c.sole);
+    // 가까운 쪽 다리 + 앞으로 뻗은 부츠(발끝 1px 더 김)
+    P(nearCol - 1, 23, 4, 2, OUT); P(nearCol, 23, 2, 2, c.skin);
+    P(nearCol - 1, 25, 5, 3, OUT);
+    P(nearCol, 26, 1, 1, c.bootsHi); P(nearCol + 1, 26, 2, 1, c.boots); P(nearCol, 27, 3, 1, c.sole);
 
-    /* 4) 머리 (0~10행, 기존 8비트 두상 그대로) */
-    P(5, 0, 6, 1, OUT); P(4, 1, 8, 1, OUT); P(3, 2, 10, 8, OUT); P(4, 10, 8, 1, OUT);
-    P(5, 1, 6, 1, c.skin); P(4, 2, 8, 7, c.skin); P(5, 9, 6, 1, c.skin); P(11, 6, 1, 2, c.skinDk);
-    P(5, 1, 6, 1, c.hair); P(4, 2, 8, 1, c.hair); P(4, 3, 8, 1, c.hair);
-    P(4, 4, 1, 4, c.hair); P(11, 4, 1, 2, c.hair); P(10, 4, 1, 1, c.hair); P(7, 4, 2, 1, c.hair);
-    P(6, 1, 2, 1, c.hairHi); P(6, 2, 3, 1, c.hairHi); P(5, 3, 1, 1, c.hairHi);
-    P(5, 5, 2, 3, '#ffffff'); P(9, 5, 2, 3, '#ffffff');
-    P(5, 6, 2, 2, c.eye); P(9, 6, 2, 2, c.eye);
-    P(5, 6, 1, 1, '#ffffff'); P(9, 6, 1, 1, '#ffffff');
-    P(4, 8, 2, 1, c.blush); P(10, 8, 2, 1, c.blush); P(7, 8, 2, 1, c.mouth);
+    /* 4) 측면 두상 (0~10행) — 얼굴은 오른쪽, 코는 6~7행 12~13열로 튀어나온다 */
+    P(5, 0, 6, 1, OUT);
+    P(4, 1, 8, 1, OUT);
+    P(3, 2, 10, 1, OUT); P(3, 3, 10, 1, OUT); P(3, 4, 10, 1, OUT); P(3, 5, 10, 1, OUT);
+    P(3, 6, 1, 2, OUT); P(13, 6, 1, 2, OUT);          // 코 돌출부 양옆 외곽선
+    P(3, 8, 10, 1, OUT); P(4, 9, 8, 1, OUT); P(5, 10, 6, 1, OUT);
+    // 머리카락(뒤통수·정수리) + 이마·얼굴
+    P(5, 1, 6, 1, c.hair);
+    P(4, 2, 8, 1, c.hair);
+    P(4, 3, 6, 1, c.hair); P(10, 3, 2, 1, c.skin);
+    P(4, 4, 4, 1, c.hair); P(8, 4, 4, 1, c.skin);
+    P(4, 5, 2, 1, c.hair); P(6, 5, 2, 1, c.skin); P(8, 5, 2, 1, '#ffffff'); P(10, 5, 2, 1, c.skin);
+    P(4, 6, 1, 1, c.hairDk); P(5, 6, 3, 1, c.skin); P(8, 6, 2, 1, '#ffffff'); P(10, 6, 1, 1, c.eye); P(11, 6, 2, 1, c.skin);
+    P(4, 7, 1, 1, c.hairDk); P(5, 7, 3, 1, c.skin); P(8, 7, 1, 1, '#ffffff'); P(9, 7, 2, 1, c.eye); P(11, 7, 2, 1, c.skin);
+    P(4, 8, 1, 1, c.hair); P(5, 8, 3, 1, c.skin); P(8, 8, 1, 1, c.blush); P(9, 8, 1, 1, c.skin); P(10, 8, 1, 1, c.mouth); P(11, 8, 1, 1, c.skin);
+    P(5, 9, 5, 1, c.skin); P(10, 9, 1, 1, c.skinDk);
+    P(6, 1, 3, 1, c.hairHi); P(5, 2, 2, 1, c.hairHi); P(6, 3, 1, 1, c.hairHi); P(7, 4, 1, 1, c.hairDk);
+    P(9, 6, 1, 1, '#ffffff');                          // 눈동자 반짝임(1px)
   }
 
   /* 16×28 그리드 도트 인체 (facing right 기준 → f<0 이면 좌우 반전) */
@@ -906,14 +918,14 @@
   function drawFrontArm(ctx, sx, Y0, f, c, hc, hr) {
     const x2 = sx + f * (hc - 7.5), y2 = Y0 + hr;
     if (c.underwear) {
-      /* 2026-12-29 라운드 14m: 플레이어 앞팔 — 2px 두께 + 1px 외곽선의 얇고 균형 잡힌 팔.
-         어깨(13열 15행)에서 손(round(hc), round(hr))까지 격자 단위로 내려온다 (뒷팔과 좌우 대칭). */
+      /* 2026-12-29 라운드 14n: 측면 플레이어의 앞(=화면 가까운 쪽)팔 — 2px 두께 + 1px 외곽선.
+         어깨(10열 15행)에서 손(round(hc), round(hr))까지 격자 단위로 내려온다. 걷기 때 hc 10±1 로 앞뒤로 흔들린다. */
       const X0 = Math.round(sx) - 8;
       const P = function (c0, r, w, h, color) {
         ctx.fillStyle = color;
         ctx.fillRect(f > 0 ? X0 + c0 : X0 + GW - c0 - w, Y0 + r, w, h);
       };
-      const c0 = 13, r0 = 15;
+      const c0 = 10, r0 = 15;
       const c1 = Math.round(hc), r1 = Math.round(hr);
       const steps = Math.max(2, Math.abs(r1 - r0));
       const pts = [];
@@ -927,6 +939,7 @@
       for (let i = 0; i < pts.length; i++) P(pts[i][0] - 1, pts[i][1], 4, 1, OUT);
       for (let i = 0; i < pts.length; i++) P(pts[i][0], pts[i][1], 2, 1, c.skin);
       P(e[0], e[1], 2, 1, c.skin);                 // 맨손
+      P(e[0], e[1], 1, 1, c.skinDk);
       return { hx: x2, hy: y2 };
     }
     const x1 = sx + f * (11.5 - 7.5), y1 = Y0 + 15.5;
@@ -969,7 +982,7 @@
     drawChibi(ctx, sx, footY, f, c, { t: t, step: step, air: !P.onGround, moving: moving, bob: bob });
 
     // 앞팔 + 무기 포즈
-    let hc = c.underwear ? 13.0 : 12.5, hr = (c.underwear ? 21.0 : 19.5) + bob, ang = -0.85 + Math.sin(t * 2) * 0.04, wlen = 13, swing = false, glow = false;
+    let hc = c.underwear ? 10.0 : 12.5, hr = (c.underwear ? 20.0 : 19.5) + bob, ang = -0.85 + Math.sin(t * 2) * 0.04, wlen = 13, swing = false, glow = false;
     if (skillAnim > 0) {
       const pr = 1 - Math.min(1, skillAnim / SKL_ANIM);
       swing = true;
@@ -983,10 +996,10 @@
       else if (pr < 0.68) { const q = (pr - 0.22) / 0.46; hc = 11.5 + q * 4.5; hr = 14.5 + q * 2.5; ang = -2.2 + q * 2.85; wlen = 17; }
       else { const q = (pr - 0.68) / 0.32; hc = 16 - q * 1.5; hr = 17 + q * 1.5; ang = 0.65 - q * 0.25; wlen = 16; }
     } else if (!P.onGround) {
-      if (c.underwear) { hc = 13.0; hr = 18.0; } else { hc = 12; hr = 15; }
+      if (c.underwear) { hc = 12.0; hr = 17.0; } else { hc = 12; hr = 15; }
       ang = -1.2; wlen = 13;
     } else if (moving) {
-      if (c.underwear) { hc = 13.0; hr = 21.0 + bob + (step === 1 ? -1 : step === 2 ? 1 : 0); }
+      if (c.underwear) { hc = 10.0 + (step === 1 ? 1 : step === 2 ? -1 : 0); hr = 20.0 + bob; }
       else { hc = 12.5 + (step === 1 ? 1 : step === 2 ? -1 : 0); hr = 19.5 + bob; }
       ang = -0.85 + (step === 1 ? -0.14 : step === 2 ? 0.12 : 0); wlen = 13;
     }
@@ -1167,8 +1180,371 @@
     }
   }
 
+  /* ============================================================
+   * 2026-12-29 라운드 14n: 마을 NPC 4인 정면 각자 포즈 (24×28 그리드 · 중심 col 11.5)
+   *  · 마커스(weapon): 정면 기사 대장 — 한 손으로 칼자루를 잡고 칼을 몸 옆(왼쪽)에 세워 든 늠름한 자세
+   *      은회색 어깨 견갑 + 붉은 튜닉 + 금색 다이아 문장 · 흰 두건(오른쪽 관자에 매듭·꼬리)
+   *  · 브론(smith): 정면 대장장이 — 대장간 망치를 오른쪽 어깨 위로 걸치고 왼손에 장갑, 가죽 앞치마
+   *      민머리 + 검은 눈썹 + 빽빽한 검은 수염
+   *  · 알데릭(loot): 정면 전리품 상인 — 초록 두건(꼬리 달린 뾰족 모자) · 양손으로 갈색 돈주머니(금화·금끈)를 가슴 앞에 움켜쥠
+   *  · 실비아(potion): 정면 물약 상인 — 마녀 모자 + 긴 보라 머리 · 오른손에 파란 물약 플라스크, 왼손에 분홍 물약병 · 반짝임
+   *  · 스누즈(snooze)는 위 drawSnooze 그대로. 경호원(guard) 등 나머지는 기존 drawChibi 그대로.
+   *  · 24열 그리드라 좌우 소품까지 한 장에 그려지고, 대화 초상화(28×40)에도 그대로 들어간다.
+   * ============================================================ */
+  function npcLimb(r, pts, fill, shade) {
+    for (let i = 0; i < pts.length; i++) r(pts[i][0] - 1, pts[i][1] - 1, 4, 4, OUT);
+    for (let i = 0; i < pts.length; i++) { r(pts[i][0], pts[i][1], 2, 2, fill); if (shade) r(pts[i][0] + 1, pts[i][1] + 1, 1, 1, shade); }
+  }
+
+  function drawNpcPose(ctx, look, x, footY, t) {
+    const BX = Math.round(x) - 12, Y0 = Math.round(footY) - GH;
+    const r = function (c0, row, w, h, col) { R(ctx, BX + c0, Y0 + row, w, h, col); };
+    const O = OUT;
+
+    if (look === 'weapon') {
+      /* ---- 마커스: 정면 기사 대장, 한 손으로 칼자루를 잡고 칼을 몸 옆에 세운 포즈 ---- */
+      const hair = '#3a2a1c', hairHi = '#5a4030', hairDk = '#2a1c10';
+      const skin = '#ffd9b0', skinDk = '#e8b48a', eye = '#1c1a24', blush = '#ff9aa0', mouth = '#a0564a';
+      const R_t = '#c94f3d', R_hi = '#e8715c', R_dk = '#943426';
+      const Y = '#ffd23f', y = '#c9961a', G = '#fff2a8';
+      const P = '#4a3b2a', p = '#33281c', B = '#3a2a1c', B_hi = '#5a4430', sole = '#241a10';
+      const K = '#ffffff', k = '#e2e2e2';               // 두건
+      const T = '#d8e4ee', t2 = '#f4f9ff', X = '#9aa8bc';   // 강철(검·견갑)
+      const N = '#7a4a24', n = '#a06a34';               // 손잡이 나무
+
+      // 칼 — 왼쪽(화면) 몸 옆에 칼끝을 아래로 세워 든다 (자루 7~15행, 칼날 16~27행)
+      r(3, 7, 2, 1, O);
+      r(2, 8, 1, 2, O); r(3, 8, 1, 1, G); r(4, 8, 1, 1, Y); r(5, 8, 1, 2, O);
+      r(3, 9, 1, 1, Y); r(4, 9, 1, 1, y);
+      for (let rr = 10; rr < 14; rr++) { r(2, rr, 1, 1, O); r(3, rr, 1, 1, N); r(4, rr, 1, 1, n); r(5, rr, 1, 1, O); }
+      r(0, 14, 7, 1, O);
+      r(1, 14, 1, 1, y); r(2, 14, 1, 1, G); r(3, 14, 1, 1, G); r(4, 14, 1, 1, Y); r(5, 14, 1, 1, y);
+      r(0, 15, 7, 1, O);
+      r(1, 15, 1, 1, Y); r(2, 15, 1, 1, Y); r(3, 15, 1, 1, y); r(4, 15, 1, 1, y); r(5, 15, 1, 1, y);
+      for (let rr = 16; rr < 25; rr++) {
+        r(1, rr, 1, 1, O); r(2, rr, 1, 1, X); r(3, rr, 1, 1, t2); r(4, rr, 1, 1, T); r(5, rr, 1, 1, X); r(6, rr, 1, 1, O);
+      }
+      r(1, 25, 1, 1, O); r(2, 25, 1, 1, O); r(3, 25, 1, 1, T); r(4, 25, 1, 1, t2); r(5, 25, 1, 1, O); r(6, 25, 1, 1, O);
+      r(2, 26, 1, 1, O); r(3, 26, 1, 1, T); r(4, 26, 1, 1, X); r(5, 26, 1, 1, O);
+      r(3, 27, 2, 1, O);
+
+      // 왼팔(화면 오른쪽): 소매 + 맨팔 내려뜨림
+      r(17, 14, 4, 8, O);
+      r(18, 15, 2, 2, R_t); r(18, 15, 1, 2, R_hi);
+      r(18, 17, 2, 4, skin); r(19, 17, 1, 4, skinDk);
+      r(18, 21, 2, 1, skin);
+
+      // 몸통 12~21행 (붉은 튜닉 + 금색 다이아 문장 + 벨트)
+      r(7, 12, 10, 10, O);
+      r(9, 11, 1, 1, O); r(10, 11, 3, 1, skin); r(13, 11, 1, 1, skinDk); r(14, 11, 1, 1, O);
+      r(8, 12, 1, 1, T); r(9, 12, 1, 1, t2); r(10, 12, 3, 1, skin); r(13, 12, 1, 1, skinDk); r(14, 12, 1, 1, T); r(15, 12, 1, 1, X);
+      r(6, 13, 1, 1, O); r(7, 13, 1, 1, T); r(8, 13, 2, 1, T); r(8, 13, 1, 1, t2);
+      r(10, 13, 4, 1, R_t); r(11, 13, 2, 1, R_hi);
+      r(14, 13, 2, 1, T); r(15, 13, 2, 1, X); r(16, 13, 1, 1, X); r(17, 13, 1, 1, O);
+      for (let rr = 14; rr < 19; rr++) {
+        r(8, rr, 1, 1, rr < 17 ? R_hi : R_t);
+        r(9, rr, 5, 1, R_t);
+        r(14, rr, 1, 1, R_t);
+        r(15, rr, 1, 1, R_dk);
+      }
+      r(11, 14, 2, 1, R_hi);
+      r(11, 15, 1, 1, Y); r(12, 15, 1, 1, G);
+      r(11, 16, 1, 1, G); r(12, 16, 1, 1, Y);
+      r(8, 19, 8, 1, Y); r(11, 19, 2, 2, G); r(13, 19, 3, 1, y);
+      r(8, 20, 8, 1, y); r(10, 20, 1, 1, G); r(13, 20, 3, 1, '#8a6010');
+      r(8, 21, 8, 1, R_dk);
+
+      // 다리 22~27행
+      r(8, 22, 4, 3, O); r(9, 22, 2, 3, p);
+      r(8, 24, 4, 4, O); r(9, 25, 2, 3, B); r(9, 25, 2, 1, B_hi); r(9, 27, 2, 1, sole);
+      r(12, 22, 4, 3, O); r(13, 22, 2, 3, P);
+      r(12, 24, 5, 4, O); r(13, 25, 3, 3, B); r(13, 25, 3, 1, B_hi); r(13, 27, 3, 1, sole);
+      r(16, 26, 1, 1, B);
+
+      // 머리 0~10행: 갈색 머리 + 흰 두건(3~4행) + 오른쪽 관자 매듭·꼬리
+      r(9, 0, 6, 1, O);
+      r(8, 1, 8, 1, O); r(9, 1, 6, 1, hair); r(10, 1, 2, 1, hairHi);
+      r(7, 2, 10, 8, O); r(8, 2, 8, 7, skin); r(9, 2, 6, 1, hair); r(10, 2, 3, 1, hairHi); r(8, 2, 1, 1, hair); r(15, 2, 1, 1, hair);
+      r(9, 9, 6, 1, skin); r(8, 10, 8, 1, O);
+      r(15, 6, 1, 2, skinDk);
+      r(8, 3, 8, 1, K); r(8, 3, 1, 1, k); r(15, 3, 1, 1, k);
+      r(8, 4, 8, 1, K); r(9, 4, 6, 1, k); r(8, 4, 1, 1, K); r(15, 4, 1, 1, k);
+      r(16, 3, 2, 2, K); r(16, 4, 1, 1, k);
+      r(16, 5, 1, 1, O); r(17, 5, 1, 1, K); r(18, 5, 1, 1, O);
+      r(17, 6, 1, 1, K); r(18, 6, 1, 1, k); r(19, 6, 1, 1, O); r(16, 6, 1, 1, O);
+      r(18, 7, 1, 1, k); r(19, 7, 1, 1, O); r(17, 7, 1, 1, O);
+      r(9, 5, 2, 3, '#ffffff'); r(13, 5, 2, 3, '#ffffff');
+      r(9, 6, 2, 2, eye); r(13, 6, 2, 2, eye);
+      r(9, 6, 1, 1, '#ffffff'); r(13, 6, 1, 1, '#ffffff');
+      r(8, 8, 2, 1, blush); r(14, 8, 2, 1, blush);
+      r(11, 8, 2, 1, mouth);
+
+      // 오른팔(화면 왼쪽): 어깨 → 팔꿈치 → 칼자루를 잡은 손
+      r(5, 13, 1, 1, O); r(6, 13, 2, 1, R_hi);
+      r(5, 14, 3, 3, O);
+      r(6, 14, 2, 1, skin); r(6, 15, 2, 1, skin); r(7, 14, 1, 1, skinDk);
+      r(3, 11, 3, 3, O);
+      r(4, 12, 2, 1, skin); r(4, 13, 2, 1, skinDk); r(3, 12, 1, 1, skin);
+      return;
+    }
+
+    if (look === 'smith') {
+      /* ---- 브론: 정면 대장장이, 망치를 어깨 위로 걸친 든든한 자세 + 가죽 앞치마 ---- */
+      const skin = '#e8b48a', skinDk = '#c9946a', eye = '#1c1a24', mouth = '#8a5a3a';
+      const G_t = '#6a6a72', G_hi = '#8a8a94', G_dk = '#47474f';
+      const A = '#8a6a4a', A_hi = '#a8886a', A_dk = '#6a4e34';
+      const P = '#3b3b42', p = '#2a2a30', B = '#2a2a2e', B_hi = '#44444a', sole = '#1a1a1e';
+      const belt = '#3a2a1c', beltDk = '#2a1c10', buckle = '#c9961a';
+      const beard = '#2b2b2b', beardHi = '#4a4a4a';
+      const H_s = '#8a8f9a', H_hi = '#c8cdd8', H_dk = '#4a4d56';
+      const W = '#8a5a2a', W_hi = '#b07a42';
+
+      // 망치 머리(화면 왼쪽 어깨 위 1..7열 2..7행)
+      r(1, 2, 6, 1, O);
+      r(0, 3, 1, 5, O); r(7, 3, 1, 5, O);
+      r(1, 3, 6, 1, H_hi); r(1, 3, 3, 1, '#e4e8f0');
+      r(1, 4, 6, 2, H_s); r(1, 4, 2, 1, H_hi); r(5, 4, 2, 2, H_dk);
+      r(1, 6, 6, 1, H_dk);
+      r(1, 7, 6, 1, O);
+      // 망치 자루: 어깨 위 머리에서 오른손 쪽으로 대각선 계단
+      const hsteps = [[3, 8], [4, 9], [5, 10], [5, 11], [6, 12], [6, 13], [7, 14], [7, 15]];
+      for (let i = 0; i < hsteps.length; i++) r(hsteps[i][0] - 1, hsteps[i][1], 4, 1, O);
+      for (let i = 0; i < hsteps.length; i++) { r(hsteps[i][0], hsteps[i][1], 1, 1, W_hi); r(hsteps[i][0] + 1, hsteps[i][1], 1, 1, W); }
+
+      // 왼팔(화면 오른쪽): 회색 소매 + 굵은 팔 + 장갑
+      r(17, 13, 4, 9, O);
+      r(18, 14, 2, 3, G_t); r(18, 14, 1, 3, G_hi); r(19, 14, 1, 3, G_dk);
+      r(18, 17, 2, 3, skin); r(19, 17, 1, 3, skinDk);
+      r(18, 20, 2, 2, '#e0b890'); r(19, 20, 1, 2, skinDk);
+
+      // 몸통 12~21행: 회색 튜닉 + 갈색 가죽 앞치마(멜빵·주머니) + 벨트
+      r(7, 12, 10, 10, O);
+      r(9, 11, 1, 1, O); r(10, 11, 4, 1, skin); r(13, 11, 1, 1, skinDk); r(14, 11, 1, 1, O);
+      r(8, 12, 1, 1, G_hi); r(9, 12, 1, 1, G_t); r(10, 12, 3, 1, skin); r(13, 12, 1, 1, skinDk); r(14, 12, 2, 1, G_t); r(15, 12, 1, 1, G_dk);
+      r(8, 13, 1, 1, G_hi); r(9, 13, 1, 1, A_hi); r(10, 13, 4, 1, G_t); r(14, 13, 1, 1, A); r(15, 13, 1, 1, G_dk);
+      for (let rr = 14; rr < 19; rr++) {
+        r(8, rr, 1, 1, rr < 17 ? G_hi : G_t);
+        r(9, rr, 6, 1, rr < 17 ? A : A_hi);
+        r(9, rr, 1, 1, A_hi);
+        r(14, rr, 1, 1, A_dk);
+        r(15, rr, 1, 1, G_dk);
+      }
+      r(10, 15, 4, 3, A); r(10, 15, 2, 1, A_hi);
+      r(8, 19, 8, 1, belt); r(10, 19, 4, 1, A_hi);
+      r(8, 20, 8, 1, beltDk); r(11, 20, 2, 1, buckle);
+      r(8, 21, 8, 1, G_dk);
+
+      // 다리 22~27행
+      r(8, 22, 4, 3, O); r(9, 22, 2, 3, p);
+      r(8, 24, 4, 4, O); r(9, 25, 2, 3, B); r(9, 25, 2, 1, B_hi); r(9, 27, 2, 1, sole);
+      r(12, 22, 4, 3, O); r(13, 22, 2, 3, P);
+      r(12, 24, 5, 4, O); r(13, 25, 3, 3, B); r(13, 25, 3, 1, B_hi); r(13, 27, 3, 1, sole);
+      r(16, 26, 1, 1, B);
+
+      // 머리 0~10행: 민머리 + 굵은 눈썹 + 빽빽한 검은 수염
+      r(9, 0, 6, 1, O);
+      r(8, 1, 8, 1, O); r(9, 1, 6, 1, skin); r(10, 1, 3, 1, '#f7d2a8');
+      r(7, 2, 10, 8, O); r(8, 2, 8, 7, skin);
+      r(9, 9, 6, 1, skin); r(8, 10, 8, 1, O);
+      r(15, 6, 1, 2, skinDk);
+      r(9, 4, 2, 1, beard); r(13, 4, 2, 1, beard); r(10, 4, 1, 1, beardHi);
+      r(9, 5, 2, 3, '#ffffff'); r(13, 5, 2, 3, '#ffffff');
+      r(9, 6, 2, 2, eye); r(13, 6, 2, 2, eye);
+      r(9, 6, 1, 1, '#ffffff'); r(13, 6, 1, 1, '#ffffff');
+      r(8, 8, 2, 1, beard); r(14, 8, 2, 1, beard);
+      r(10, 8, 2, 1, skin); r(12, 8, 2, 1, mouth);
+      r(8, 9, 8, 1, beard); r(9, 9, 3, 1, beardHi);
+      r(9, 10, 6, 1, beard); r(10, 10, 1, 1, beardHi); r(13, 10, 1, 1, '#1a1a1a');
+      r(10, 11, 4, 1, beard); r(10, 11, 1, 1, beardHi);
+      r(11, 12, 2, 1, beard); r(11, 12, 1, 1, beardHi);
+      r(8, 10, 1, 1, O); r(15, 10, 1, 1, O); r(9, 11, 1, 1, O); r(14, 11, 1, 1, O); r(10, 12, 1, 1, O); r(13, 12, 1, 1, O);
+
+      // 오른팔(화면 왼쪽): 굽혀서 망치 자루를 장갑으로 움켜쥔 자세
+      r(5, 13, 5, 6, O);
+      r(6, 14, 3, 3, G_t); r(6, 14, 2, 1, G_hi); r(8, 14, 1, 3, G_dk);
+      r(6, 17, 3, 1, G_dk);
+      r(7, 15, 2, 2, skin); r(8, 15, 1, 2, skinDk);
+      r(7, 14, 2, 2, '#e0b890'); r(9, 14, 1, 2, '#c9946a');
+      r(7, 16, 2, 1, '#e0b890'); r(8, 16, 1, 1, '#c9946a');
+      return;
+    }
+
+    if (look === 'loot') {
+      /* ---- 알데릭: 정면 전리품 상인, 초록 두건 + 갈색 돈주머니를 양손으로 가슴 앞에 ---- */
+      const skin = '#ffd9b0', skinDk = '#e8b48a', eye = '#1c1a24', blush = '#ff9aa0', mouth = '#a0564a';
+      const hair = '#5a4a2a', hairHi = '#7a6a3a';
+      const G_t = '#4f9a5a', G_hi = '#78c482', G_dk = '#356e3d';
+      const hood = '#356e3d', hoodHi = '#4f9a5a', hoodDk = '#254d2a';
+      const P = '#4a3b2a', p = '#33281c', B = '#3a2a1c', B_hi = '#5a4430', sole = '#241a10';
+      const belt = '#c9961a', beltDk = '#8a6010', buckle = '#ffe58a';
+      const bag = '#8a5a2a', bagHi = '#b07a42', bagDk = '#5c3a1a';
+      const coin = '#ffd23f', coinHi = '#fff2a8';
+
+      // 몸통 12~21행: 초록 튜닉 + 가슴 대각선 가죽 멜빵 + 벨트
+      r(7, 12, 10, 10, O);
+      r(9, 11, 1, 1, O); r(10, 11, 4, 1, skin); r(13, 11, 1, 1, skinDk); r(14, 11, 1, 1, O);
+      r(8, 12, 1, 1, G_hi); r(9, 12, 1, 1, G_t); r(10, 12, 3, 1, skin); r(13, 12, 1, 1, skinDk); r(14, 12, 2, 1, G_t); r(15, 12, 1, 1, G_dk);
+      for (let rr = 13; rr < 19; rr++) {
+        r(8, rr, 1, 1, G_hi); r(9, rr, 5, 1, G_t); r(14, rr, 1, 1, G_t); r(15, rr, 1, 1, G_dk);
+      }
+      for (let rr = 13; rr < 20; rr++) {
+        const cc = 14 - (rr - 13);
+        if (cc >= 8 && cc <= 14) { r(cc, rr, 1, 1, '#6a4e34'); r(cc + 1, rr, 1, 1, '#8a6a4a'); }
+      }
+      r(8, 19, 8, 1, belt); r(11, 19, 2, 2, buckle); r(13, 19, 3, 1, beltDk);
+      r(8, 20, 8, 1, beltDk); r(13, 20, 3, 1, '#6a4a10');
+      r(8, 21, 8, 1, G_dk);
+
+      // 다리 22~27행
+      r(8, 22, 4, 3, O); r(9, 22, 2, 3, p);
+      r(8, 24, 4, 4, O); r(9, 25, 2, 3, B); r(9, 25, 2, 1, B_hi); r(9, 27, 2, 1, sole);
+      r(12, 22, 4, 3, O); r(13, 22, 2, 3, P);
+      r(12, 24, 5, 4, O); r(13, 25, 3, 3, B); r(13, 25, 3, 1, B_hi); r(13, 27, 3, 1, sole);
+      r(16, 26, 1, 1, B);
+
+      // 머리 0~10행: 뾰족 초록 두건(오른쪽으로 꼬리) + 반쯤 감은 눈 + 히죽 웃음
+      r(10, 0, 3, 1, O); r(11, 0, 1, 1, hoodHi);
+      r(9, 1, 6, 1, O); r(10, 1, 4, 1, hood); r(10, 1, 2, 1, hoodHi);
+      r(8, 2, 8, 1, O); r(9, 2, 6, 1, hood); r(9, 2, 2, 1, hoodHi); r(14, 2, 1, 1, hoodDk);
+      r(7, 3, 10, 6, O); r(8, 3, 8, 1, hood); r(8, 3, 2, 1, hoodHi); r(15, 3, 1, 1, hoodDk);
+      r(13, 0, 2, 1, O); r(14, 0, 1, 1, hoodDk);
+      r(14, 1, 1, 1, hoodDk); r(15, 1, 1, 1, O);
+      r(16, 2, 1, 1, hoodDk); r(17, 2, 1, 1, O);
+      r(17, 3, 1, 1, O);
+      r(8, 4, 1, 6, hoodDk); r(15, 4, 1, 6, hoodDk);
+      r(9, 4, 6, 1, hoodDk);
+      r(9, 5, 6, 1, hair); r(10, 5, 3, 1, hairHi);
+      r(9, 6, 6, 1, skin); r(9, 7, 6, 1, skin); r(9, 8, 6, 1, skin); r(9, 9, 6, 1, skin);
+      r(14, 6, 1, 2, skinDk);
+      r(9, 6, 2, 3, '#ffffff'); r(13, 6, 2, 3, '#ffffff');
+      r(13, 6, 2, 1, hoodDk);                       // 오른쪽 눈 반쯤 감은 눈꺼풀
+      r(9, 7, 2, 2, eye); r(13, 7, 2, 2, eye);
+      r(9, 7, 1, 1, '#ffffff'); r(13, 7, 1, 1, '#ffffff');
+      r(8, 8, 1, 1, hoodDk); r(15, 8, 1, 1, hoodDk);
+      r(9, 8, 1, 1, blush); r(14, 8, 1, 1, blush);
+      r(11, 8, 1, 1, skin); r(12, 8, 2, 1, mouth);
+      r(8, 9, 1, 1, hoodDk); r(15, 9, 1, 1, hoodDk);
+      r(8, 10, 8, 1, O);
+
+      // 양팔: 어깨에서 바깥 팔꿈치를 거쳐 돈주머니 양옆을 움켜쥐는 구부린 팔
+      npcLimb(r, [[8, 15], [7, 16], [6, 17]], G_t, G_dk);
+      npcLimb(r, [[7, 18], [8, 19]], skin, skinDk);
+      npcLimb(r, [[14, 15], [15, 16], [16, 17]], G_t, G_dk);
+      npcLimb(r, [[15, 18], [14, 19]], skin, skinDk);
+
+      // 갈색 돈주머니 (금화가 입구에 반짝, 금끈으로 묶음) 14~21행
+      r(10, 14, 4, 1, O); r(11, 14, 2, 1, bagHi);
+      r(9, 15, 6, 1, O); r(10, 15, 4, 1, bag); r(10, 15, 2, 1, bagHi);
+      r(9, 16, 6, 1, O); r(10, 16, 1, 1, coin); r(11, 16, 2, 1, coinHi); r(13, 16, 1, 1, coin);
+      r(9, 17, 6, 1, O); r(10, 17, 4, 1, belt); r(12, 17, 1, 1, coinHi);
+      r(8, 18, 8, 1, O); r(9, 18, 6, 1, bag); r(9, 18, 2, 1, bagHi); r(13, 18, 2, 1, bagDk);
+      r(8, 19, 8, 1, O); r(9, 19, 6, 1, bag); r(9, 19, 2, 1, bagHi); r(13, 19, 2, 1, bagDk);
+      r(8, 20, 8, 1, O); r(9, 20, 6, 1, bag); r(9, 20, 2, 1, bagHi); r(13, 20, 1, 1, bagDk);
+      r(9, 21, 6, 1, O); r(10, 21, 4, 1, bagDk);
+      // 금화 반짝임 (2프레임)
+      r(12, 16, 1, 1, Math.floor(t * 2.5) % 2 === 0 ? '#ffffff' : coinHi);
+      // 주머니 양옆을 잡은 손
+      r(8, 18, 2, 2, skin); r(9, 19, 1, 1, skinDk);
+      r(14, 18, 2, 2, skin); r(14, 19, 1, 1, skinDk);
+      return;
+    }
+
+    /* ---- 실비아(potion): 정면 마녀 물약 상인 — 파란 플라스크를 앞으로 들고 분홍 물약병도 든 포즈 ---- */
+    const skin = '#ffe0c0', skinDk = '#e8b890', eye = '#1c1a24', blush = '#ff9aa0', mouth = '#a0564a';
+    const hat = '#8a5ad0', hatHi = '#b98ae8', hatDk = '#623a9c';
+    const hair = '#9a6ad0', hairHi = '#b98ae8', hairDk = '#6a469c';
+    const T_t = '#8a5ad0', T_hi = '#b08ae8', T_dk = '#623a9c';
+    const P = '#4a3a6a', p = '#33284a', B = '#3a2a4a', B_hi = '#5a4470', sole = '#241a30';
+    const Y = '#ffd23f', y = '#c9961a', G = '#fff2a8';
+    const Gl = '#bfe6f8', Gl_hi = '#ffffff', Gl_dk = '#7fb8d8';
+    const Bl = '#4f9fe8', Bl_hi = '#9fd4ff', Bl_dk = '#2f6fc0';
+    const cork = '#c9961a', corkHi = '#e8c060';
+    const Pk = '#ff6fb0', Pk_hi = '#ffb0d8', Pk_dk = '#c9437e';
+
+    // 몸통 13~21행: 보라 튜닉 + 연보라 앞치마 + 금색 벨트
+    r(7, 13, 10, 9, O);
+    r(9, 12, 1, 1, O); r(10, 12, 4, 1, skin); r(13, 12, 1, 1, skinDk); r(14, 12, 1, 1, O);
+    r(8, 13, 1, 1, T_hi); r(9, 13, 1, 1, T_t); r(10, 13, 3, 1, skin); r(13, 13, 1, 1, skinDk); r(14, 13, 2, 1, T_t); r(15, 13, 1, 1, T_dk);
+    for (let rr = 14; rr < 19; rr++) {
+      r(8, rr, 1, 1, T_hi); r(9, rr, 5, 1, T_t); r(14, rr, 1, 1, T_t); r(15, rr, 1, 1, T_dk);
+    }
+    r(10, 14, 4, 5, '#e8dcfa'); r(10, 14, 4, 1, '#ffffff'); r(13, 15, 1, 4, '#c8b4ea');
+    r(8, 19, 8, 1, Y); r(11, 19, 2, 2, G); r(13, 19, 3, 1, y);
+    r(8, 20, 8, 1, y); r(13, 20, 3, 1, '#8a6010');
+    r(8, 21, 8, 1, T_dk);
+
+    // 다리 22~27행
+    r(8, 22, 4, 3, O); r(9, 22, 2, 3, p);
+    r(8, 24, 4, 4, O); r(9, 25, 2, 3, B); r(9, 25, 2, 1, B_hi); r(9, 27, 2, 1, sole);
+    r(12, 22, 4, 3, O); r(13, 22, 2, 3, P);
+    r(12, 24, 5, 4, O); r(13, 25, 3, 3, B); r(13, 25, 3, 1, B_hi); r(13, 27, 3, 1, sole);
+    r(16, 26, 1, 1, B);
+
+    // 머리 6~12행: 얼굴 + 앞머리 + 양옆으로 어깨까지 내려오는 긴 보라 머리
+    r(7, 6, 10, 6, O);
+    r(8, 6, 8, 6, skin);
+    r(15, 8, 1, 2, skinDk);
+    r(9, 6, 6, 1, hair); r(10, 6, 3, 1, hairHi);
+    r(6, 6, 1, 8, O); r(7, 7, 2, 7, hair); r(7, 7, 1, 6, hairHi); r(7, 13, 2, 1, hairDk);
+    r(6, 14, 4, 1, O); r(7, 14, 2, 1, hairDk);
+    r(17, 6, 1, 8, O); r(15, 7, 2, 7, hair); r(16, 7, 1, 6, hairDk); r(15, 13, 2, 1, hairDk);
+    r(14, 14, 4, 1, O); r(15, 14, 2, 1, hairDk);
+    r(9, 7, 2, 3, '#ffffff'); r(13, 7, 2, 3, '#ffffff');
+    r(9, 8, 2, 2, eye); r(13, 8, 2, 2, eye);
+    r(9, 8, 1, 1, '#ffffff'); r(13, 8, 1, 1, '#ffffff');
+    r(9, 10, 1, 1, blush); r(14, 10, 1, 1, blush);
+    r(11, 10, 2, 1, mouth);
+    r(10, 10, 1, 1, skin); r(13, 10, 1, 1, skin);
+    r(9, 12, 6, 1, O);
+
+    // 마녀 모자: 끝이 오른쪽으로 휜 뾰족 모자(0~3행) + 넓은 챙(4~5행, 3~20열) + 금띠
+    r(13, 0, 2, 1, O); r(13, 0, 1, 1, hatHi);
+    r(11, 1, 2, 1, O); r(12, 1, 1, 1, O); r(13, 1, 2, 1, hat); r(14, 1, 2, 1, O); r(15, 1, 1, 1, hatDk);
+    r(10, 2, 1, 1, O); r(11, 2, 4, 1, hat); r(11, 2, 2, 1, hatHi); r(15, 2, 1, 1, O);
+    r(9, 3, 1, 1, O); r(10, 3, 5, 1, hat); r(10, 3, 2, 1, hatHi); r(15, 3, 1, 1, O);
+    r(4, 4, 1, 1, O); r(5, 4, 14, 1, hatHi); r(19, 4, 1, 1, O);
+    r(3, 5, 1, 1, O); r(4, 5, 16, 1, hat); r(20, 5, 1, 1, O);
+    r(4, 5, 4, 1, hatHi); r(11, 5, 4, 1, Y); r(15, 5, 5, 1, hatDk);
+
+    // 오른팔(화면 오른쪽): 소매 → 손을 위로 올려 파란 플라스크 목을 잡는다
+    npcLimb(r, [[15, 14], [16, 15], [17, 15]], T_t, T_dk);
+    npcLimb(r, [[18, 14], [18, 13], [19, 12]], skin, skinDk);
+    // 파란 기포 물약 플라스크: 코르크 8~9행, 유리 목 10~11행, 둥근 몸통 12~19행(16~23열)
+    r(19, 8, 2, 1, O); r(19, 8, 1, 1, corkHi); r(20, 8, 1, 1, cork);
+    r(18, 9, 4, 1, O); r(19, 9, 2, 1, cork);
+    r(18, 10, 4, 1, O); r(19, 10, 2, 1, Gl);
+    r(18, 11, 4, 1, O); r(19, 11, 2, 1, Gl);
+    r(17, 12, 7, 1, O);
+    r(16, 13, 1, 6, O); r(23, 13, 1, 6, O);
+    r(17, 13, 6, 1, Gl); r(17, 13, 2, 1, Gl_hi); r(21, 13, 2, 1, Gl_dk);
+    r(17, 14, 6, 3, Gl); r(17, 14, 2, 1, Gl_hi); r(21, 14, 2, 3, Gl_dk);
+    r(17, 15, 6, 2, Bl); r(17, 15, 2, 1, Bl_hi); r(21, 15, 2, 1, Bl_dk); r(18, 15, 1, 1, Gl_hi);
+    r(17, 17, 6, 2, Bl); r(18, 17, 2, 1, Bl_hi); r(21, 17, 2, 1, Bl_dk); r(19, 17, 1, 1, Gl_hi);
+    r(16, 19, 8, 1, O);
+    r(18, 11, 2, 1, skin); r(17, 12, 2, 2, skin); r(18, 12, 1, 1, skinDk);
+    // 플라스크 주변 반짝임 (2프레임)
+    const sp = Math.floor(t * 3) % 2 === 0;
+    r(23, 9, 1, 1, '#fff2a8'); r(22, 8, 1, 1, '#ffffff'); r(15, 10, 1, 1, '#fff2a8'); r(23, 16, 1, 1, '#fff2a8'); r(15, 18, 1, 1, '#ffffff');
+    if (sp) { r(22, 11, 1, 1, '#ffffff'); r(17, 20, 1, 1, '#fff2a8'); r(22, 6, 1, 1, '#fff2a8'); }
+    else { r(22, 6, 1, 1, '#ffffff'); r(17, 20, 1, 1, '#ffffff'); }
+
+    // 왼팔(화면 왼쪽): 작은 분홍 물약병을 든 손
+    npcLimb(r, [[8, 14], [7, 15], [6, 16]], T_t, T_dk);
+    npcLimb(r, [[5, 15], [4, 14]], skin, skinDk);
+    r(3, 10, 3, 1, O); r(4, 10, 1, 1, corkHi);
+    r(3, 11, 3, 1, O); r(4, 11, 1, 1, cork);
+    r(2, 12, 5, 1, O); r(3, 12, 3, 1, Gl);
+    r(1, 13, 1, 4, O); r(6, 13, 1, 4, O);
+    r(2, 13, 4, 1, Pk); r(2, 13, 2, 1, Pk_hi); r(5, 13, 1, 1, Pk_dk);
+    r(2, 14, 4, 2, Pk); r(2, 14, 2, 1, Pk_hi); r(5, 14, 1, 2, Pk_dk); r(3, 14, 1, 1, '#ffffff');
+    r(2, 16, 4, 1, Pk_dk);
+    r(1, 17, 1, 1, O); r(2, 17, 4, 1, O); r(6, 17, 1, 1, O);
+    r(4, 12, 2, 2, skin); r(5, 13, 1, 1, skinDk);
+  }
+
   function drawNpc(ctx, look, x, footY, t, opt) {
     if (look === 'snooze') { drawSnooze(ctx, x, footY, t, !!(opt && opt.stand)); return; }
+    if (look === 'weapon' || look === 'smith' || look === 'loot' || look === 'potion') { drawNpcPose(ctx, look, x, footY, t); return; }
     const c = NPC_LOOKS[look] || NPC_LOOKS.villager;
     drawChibi(ctx, x, footY, 1, c, { t: t, step: 0, air: false, moving: false, bob: 0, hat: c.hat, beard: c.beard, apron: c.apron, cape: c.cape });
   }
@@ -1191,12 +1567,12 @@
       R(ctx, x + 10, footY - 12, 14, 12, '#1c1a24'); R(ctx, x + 11, footY - 11, 12, 10, '#c9961a');
       R(ctx, x + 12, footY - 13, 10, 3, '#a87a1a'); R(ctx, x + 14, footY - 9, 4, 4, '#6fd45a');
     } else if (look === 'potion') {
-      // 약병 선반
-      R(ctx, x + 10, footY - 16, 16, 2, '#6b4226');
+      // 약병 선반 (라운드 14n: 실비아의 파란 플라스크와 겹치지 않게 +2px 오른쪽)
+      R(ctx, x + 12, footY - 16, 16, 2, '#6b4226');
       const cols = ['#e2503c', '#4f8fd8', '#7ee36b', '#d05ad0'];
       for (let i = 0; i < 4; i++) {
-        R(ctx, x + 12 + i * 3.5, footY - 22, 3, 5, '#ffffff'); R(ctx, x + 12.5 + i * 3.5, footY - 21, 2, 3, cols[i]);
-        R(ctx, x + 13 + i * 3.5, footY - 23, 1, 1, '#6b4226');
+        R(ctx, x + 14 + i * 3.5, footY - 22, 3, 5, '#ffffff'); R(ctx, x + 14.5 + i * 3.5, footY - 21, 2, 3, cols[i]);
+        R(ctx, x + 15 + i * 3.5, footY - 23, 1, 1, '#6b4226');
       }
     } else if (look === 'traveler') {
       // 이정표
@@ -1334,27 +1710,27 @@
   /* 2026-12-29 라운드 14m: 마을 집 그리기(drawHouse)는 컴팩트 마을 개편으로 사용하지 않는다. */
   function drawTownDecor(ctx, camX, t, state) {
     ctx.save(); ctx.translate(-Math.round(camX), 0);
-    /* 2026-12-29 라운드 14m: 초록샘 마을 컴팩트 개편(폭 480px = 한 화면)
+    /* 2026-12-29 라운드 14n: 초록샘 마을 폭 640px (40×16) — 여유 있는 비균일 배치
        — 집·대장간 건물·가판대·텐트·울타리·우물을 모두 제거하고, 동선을 막지 않는
          바닥 꽃·풀숲·작은 나무 표지판만 남긴다. 1-1 초원 포탈은 drawPortalGlow 가 그린다. */
     // 마을 입구 작은 나무 표지판 (왼쪽 끝)
     R(ctx, 10, GY - 16, 2, 16, '#3a2a1e'); R(ctx, 10, GY - 16, 1, 14, '#a8763f');
     R(ctx, 3, GY - 24, 16, 9, '#1c1a24'); R(ctx, 4, GY - 23, 14, 7, '#c9961a'); R(ctx, 4, GY - 23, 14, 1, '#ffe08a');
     R(ctx, 6, GY - 20, 10, 1, '#5c3b1a'); R(ctx, 6, GY - 17, 6, 1, '#5c3b1a');
-    // 바닥 꽃 (작게, NPC 뒤 레이어)
+    // 바닥 꽃 (작게, NPC 뒤 레이어) — 640px 전체에 띄엄띄엄
     const fcols = ['#ff8ab0', '#ffd94a', '#8ab0ff', '#ffffff'];
-    for (let i = 0; i < 12; i++) {
-      const fx = 32 + i * 37 + (i % 3) * 4;
+    for (let i = 0; i < 17; i++) {
+      const fx = 32 + i * 36 + (i % 3) * 5;
       drawFlower(ctx, fx, GY, fcols[i % 4]);
     }
     // 풀숲 포기
-    for (let i = 0; i < 10; i++) {
-      const gx = 22 + i * 46 + (i % 2) * 9;
+    for (let i = 0; i < 14; i++) {
+      const gx = 24 + i * 44 + (i % 2) * 11;
       R(ctx, gx, GY - 3, 2, 3, '#3fa23a'); R(ctx, gx + 3, GY - 2, 2, 2, '#62cc52'); R(ctx, gx + 5, GY - 1, 1, 1, '#95e878');
     }
-    // 포탈 옆 반짝임 (오른쪽 끝 1-1 초원 포탈)
+    // 포탈 옆 반짝임 (오른쪽 끝 1-1 초원 포탈 — 640px 맵 기준 601~607)
     const gl = Math.floor(t * 4) % 2;
-    R(ctx, 452, GY - 24, 3, 3, gl ? '#fff2a8' : '#ffd23f'); R(ctx, 456, GY - 13, 2, 2, gl ? '#ffd23f' : '#fff2a8');
+    R(ctx, 600, GY - 24, 3, 3, gl ? '#fff2a8' : '#ffd23f'); R(ctx, 604, GY - 13, 2, 2, gl ? '#ffd23f' : '#fff2a8');
     ctx.restore();
   }
 
@@ -1627,7 +2003,7 @@
   }
 
   global.SL.Art = {
-    R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawBossCutscene, drawPlayer, drawNpc, drawNpcProps, drawSnooze,
+    R, drawSlime, drawShard, drawKing, drawKingFinal, drawShockFx, drawShockMark, drawBossCutscene, drawPlayer, drawNpc, drawNpcPose, drawNpcProps, drawSnooze,
     drawSky, drawHills, drawGround, drawTownDecor, drawFieldDecor, drawPortalGlow,
     drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon, STICK_ART, drawStickLine,
