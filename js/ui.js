@@ -45,6 +45,8 @@
   // 2026-12-28 라운드 12: 숫자 표시 공통 규칙 — 일반 수치 1자리 내림(+k/m 축약), 강화 확률만 2자리 내림
   function f2(v) { return CFG.Fmt.num(v); }
   function fprob(v) { return CFG.Fmt.prob(v); }
+  // 2026-12-29 라운드 14p: 강화창 확률·수치 — 소수점 첫째 자리 반올림 표시 (50.0% · 45.0% · 18.5%)
+  function fprob1(v) { return CFG.Fmt.fixed1(v); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // 라운드 13: 인벤토리가 카드형 상세로 바뀌어 별도 아이템 툴팁은 쓰지 않는다 (기존 호출 호환용)
   let tipEl = null, tipAnchor = null;
@@ -655,7 +657,7 @@
     const rows = [];
     lines.forEach(function (l) {
       let t = l.curText;
-      if (l.key === 'atk') t = '추가 ATK +' + f2(l.curVal) + ' (' + l.curText.replace('추가 공격력 증가율 ', '') + ')';
+      if (l.key === 'atk') t = '추가 ATK +' + CFG.Fmt.fixed1(l.curVal) + ' (' + l.curText.replace('추가 공격력 증가율 ', '') + ')';
       rows.push('<div class="eq-stat" data-stat="' + l.key + '">' + esc(t) + '</div>');
     });
     if (kind === 'weapon') {
@@ -1368,7 +1370,7 @@
     const baseName = def.name + ' ' + CFG.starsOf(def.stars || 1);
     const m = CFG.weaponStars(def);
     const n = enhBefore + 1;
-    const coeff = def.coeff != null ? def.coeff : 1;
+    const coeff = CFG.Enhance.gradeMult(m) || (def.coeff != null ? def.coeff : 1);
     const cost = CFG.Enhance.stoneCost(n, coeff);
     const keys = Object.keys(CFG.STONES).filter(function (k) { return CFG.STONES[k].stars === m; });
     if (!enhSelStone || !CFG.STONES[enhSelStone] || CFG.STONES[enhSelStone].stars !== m) enhSelStone = keys[0] || null;
@@ -1376,8 +1378,8 @@
     const ownedRaw = selKey ? (st.stones[selKey] || 0) : 0;
     const owned = anim !== 'idle' ? ownedRaw + cost : ownedRaw;
     const ps = CFG.Enhance.successRate(n), pf = CFG.Enhance.failRate(n), pd = CFG.Enhance.destroyRate(n);
-    const canDestroy = pd > 0;
-    const protNeed = CFG.PROTECT.need(n);
+    const canDestroy = pd > 0 && enhBefore < CFG.Enhance.MAX;
+    const protNeed = n <= CFG.Enhance.MAX ? CFG.PROTECT.need(n) : 0;
     const resAdd = (anim !== 'idle' && enhAnim && enhAnim.res && enhAnim.res.protected) ? (enhAnim.res.protectUsed || protNeed) : 0;
     const protCount = CFG.PROTECT.countApplicable(st.items, m) + resAdd;
     const hasProtect = protCount >= protNeed;
@@ -1416,9 +1418,9 @@
       (enhBefore >= CFG.Enhance.MAX ? '<div class="m-note">최대 강화(+' + CFG.Enhance.MAX + ')입니다.</div>' : lines.map(function (l) { return '<div class="enh-cmp-line" data-stat="' + l.key + '">' + esc(l.nextText) + '</div>'; }).join('')) + '</div>';
     html += '</div>';
     html += '<div class="enh-prob-h">강화 확률' + (enhBefore >= CFG.Enhance.MAX ? ' — 최대 강화' : ' (+' + n + ' 목표)') + '</div>';
-    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 : </small><b id="enh-ps">' + fprob(ps) + '%</b></div>' +
-      '<div class="m-enhcell fail"><small>실패 : </small><b id="enh-pf">' + fprob(pf) + '%</b></div>' +
-      '<div class="m-enhcell dest"><small>파괴 : </small><b id="enh-pd">' + fprob(pd) + '%</b></div></div>';
+    html += '<div class="m-enhgrid"><div class="m-enhcell ok"><small>성공 : </small><b id="enh-ps">' + fprob1(ps) + '%</b></div>' +
+      '<div class="m-enhcell fail"><small>실패 : </small><b id="enh-pf">' + fprob1(pf) + '%</b></div>' +
+      '<div class="m-enhcell dest"><small>파괴 : </small><b id="enh-pd">' + fprob1(pd) + '%</b></div></div>';
     html += '<div class="enh2-mat-h">강화 재료</div>';
     html += '<div class="enh2-stones">';
     CFG.STONE_ORDER.forEach(function (k) {
@@ -1433,7 +1435,7 @@
     html += '<div class="enh2-line' + (owned >= cost ? '' : ' lack') + '" id="enh2-stone"><img class="enh-stone-ico" src="' + Render.iconURL(selKey || 'common') + '" alt="">' +
       '<span class="enh2-stone-name">' + (sel ? (esc(sel.name) + ' <span class="stars-inline">' + stoneStars(selKey) + '</span>') : '') + '</span>' +
       '<span class="enh2-stone-have">필요 강화석 : <b id="enh-need">' + cost + '개</b> · 보유 강화석 : <b id="enh-have">' + owned + '개</b></span></div>';
-    if (canDestroy || enhBefore >= CFG.Enhance.MAX) {
+    if (canDestroy) {
       const lackCheck = useProtect && !hasProtect;
       const protStatus = (useProtect && hasProtect) ? ('소모 예정 : ' + protNeed + '장') : ('보유 ' + protCount + '장 · 필요 ' + protNeed + '장');
       const lackMsg = protCount === 0 ? '사용할 수 있는 파괴 방지권이 없습니다.' : ('적용 가능한 방지권이 부족합니다. (보유 ' + protCount + '장 / 필요 ' + protNeed + '장)');

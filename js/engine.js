@@ -580,11 +580,14 @@
   function weaponEffects(w) {
     const def = CFG.WEAPONS[w.defId];
     const eff = (def && def.effects) || {};
-    const o = { burnRate: 0, poisonRate: 0, freezeRate: 0, stunRate: 0, lifestealPct: 0, shield: null };
+    const o = { burnRate: 0, poisonRate: 0, freezeRate: 0, stunRate: 0, stunDur: 0, lifestealPct: 0, shield: null };
     if (eff.burn) o.burnRate = CFG.Enhance.procPct('burn', eff.burn.chance || eff.burn.base || 0, w.enh);
     if (eff.poison) o.poisonRate = CFG.Enhance.procPct('poison', eff.poison.chance || eff.poison.base || 0, w.enh);
     if (eff.freeze) o.freezeRate = CFG.Enhance.procPct('freeze', eff.freeze.chance || eff.freeze.base || 0, w.enh);
-    if (eff.stun) o.stunRate = CFG.Enhance.procPct('stun', eff.stun.chance || eff.stun.base || 0, w.enh);
+    if (eff.stun) {
+      o.stunRate = CFG.Enhance.procPct('stun', eff.stun.chance || eff.stun.base || 0, w.enh);
+      o.stunDur = CFG.Enhance.stunDuration(eff.stun.duration || 1, w.enh);   // 라운드 14p: 기본 지속시간 + 강화 추가 지속시간
+    }
     if (eff.lifesteal) o.lifestealPct = eff.lifesteal.pct || 0;
     if (eff.shield) o.shield = { reduce: CFG.Enhance.shieldPct(eff.shield.base || 0, w.enh), duration: eff.shield.duration || 0 };
     return o;
@@ -594,7 +597,7 @@
     const base = CFG.statsAt(lv);
     const w = equippedWeapon();
     let wAtk = 0, atkSpeedBonus = 0, critRate = 0, armorPen = 0;
-    let burnRate = 0, poisonRate = 0, freezeRate = 0, stunRate = 0, lifestealPct = 0, shield = null;
+    let burnRate = 0, poisonRate = 0, freezeRate = 0, stunRate = 0, stunDur = 0, lifestealPct = 0, shield = null;
     if (w) {
       const def = CFG.WEAPONS[w.defId];
       const ws = Object.assign({}, def.stats || {}, w.stats || {});
@@ -604,7 +607,7 @@
       if (ws.critRate) critRate += CFG.Enhance.critPct(ws.critRate, w.enh);
       if (ws.burnRate) burnRate += CFG.Enhance.procPct('burn', ws.burnRate, w.enh);
       const we = weaponEffects(w);
-      burnRate += we.burnRate; poisonRate = we.poisonRate; freezeRate = we.freezeRate; stunRate = we.stunRate;
+      burnRate += we.burnRate; poisonRate = we.poisonRate; freezeRate = we.freezeRate; stunRate = we.stunRate; stunDur = we.stunDur;
       lifestealPct = we.lifestealPct; shield = we.shield;
     }
     const ab = armorBonus();
@@ -622,7 +625,7 @@
       lv: lv, hpMax: hpMax, baseHp: base.hp, armorAddHp: ab.addHp,
       atkBase: base.atk, weaponAtk: wAtk, finalAtk: finalAtk,
       atkSpeed: atkSpeed, critRate: crit, critRaw: critRaw, critCap: CFG.PLAYER.critCap, critMult: CFG.PLAYER.critMult,
-      burnRate: Math.min(100, burnRate), poisonRate: Math.min(100, poisonRate), freezeRate: Math.min(100, freezeRate), stunRate: Math.min(100, stunRate),
+      burnRate: Math.min(100, burnRate), poisonRate: Math.min(100, poisonRate), freezeRate: Math.min(100, freezeRate), stunRate: Math.min(100, stunRate), stunDur: stunDur,
       armorPen: armorPen, lifestealPct: lifestealPct, shield: shield,
       armorMovePct: ab.movePct, movePct: ab.movePct, moveSpeed: moveSpeed, speedBuff: speedBuff,
       slimeDmgMult: ttl ? ttl.slimeDmgMult : 1,
@@ -645,7 +648,8 @@
   }
   function weaponAtkDisplay(w) {
     const def = CFG.WEAPONS[w.defId];
-    return fmt2(CFG.Enhance.weaponAtk(def.addAtk != null ? def.addAtk : def.atk, w.enh));
+    // 라운드 14p: 최종 결과만 소수점 첫째 자리 반올림 (5×2.25=11.25 → 11.3 · 5×16.05=80.25 → 80.3)
+    return CFG.Fmt.fixed1(CFG.Enhance.weaponAtk(def.addAtk != null ? def.addAtk : def.atk, w.enh));
   }
 
   /* ---------- 맵 이동 ---------- */
@@ -1133,7 +1137,7 @@
       holder.slowUntil = holder.freezeUntil + 3000;
     }
     if (s.stunRate > 0 && holder.hp > 0 && Math.random() * 100 < s.stunRate) {
-      holder.stunUntil = nowT + 800;
+      holder.stunUntil = nowT + Math.round((s.stunDur > 0 ? s.stunDur : 0.8) * 1000);
     }
     if (holder.hp <= 0) {
       holder.hp = 0;
@@ -1519,6 +1523,12 @@
   }
 
   /* ---------- 몬스터 AI ---------- */
+  // 라운드 14p: 화상 상태인 대상은 ATK 20% 감소 (화상 기본 효과 — 강화해도 변하지 않음)
+  function monAtkOf(r, base) {
+    const b = base || 0;
+    if (r && r.burn && Date.now() < r.burn.until) return Math.round(b * (1 - CFG.STATUS_RULES.burnAtkCut) * 100) / 100;
+    return b;
+  }
   function updateMonsterAI(r, dt) {
     const def = r.def;
     const mw = mapWidth(r.map);
@@ -1546,7 +1556,7 @@
       } else if (r.state === 'attack') {
         r.t -= dt;
         const box = { x: r.x - 8, y: GY + r.jy - 16, w: 16, h: 16 };
-        if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(def.atk, r.x)) r.hitDone = true; else r.hitDone = false; }
+        if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(r, def.atk), r.x)) r.hitDone = true; else r.hitDone = false; }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.25; r.vx = 0; }
       } else if (r.state === 'recover') {
         r.t -= dt;
@@ -1562,7 +1572,7 @@
       } else if (r.state === 'windup') {
         r.t -= dt;
         if (r.t <= 0) {
-          rt.projectiles.push({ x: r.x + dir * 10, y: GY - 8, vx: dir * 175, vy: 0, w: 9, h: 5, dmg: def.atk, life: 2.4, kind: 'spike', black: !!def.black });
+          rt.projectiles.push({ x: r.x + dir * 10, y: GY - 8, vx: dir * 175, vy: 0, w: 9, h: 5, dmg: monAtkOf(r, def.atk), life: 2.4, kind: 'spike', black: !!def.black });
           r.state = 'recover'; r.t = 0.25; r.cd = def.interval;
           sfx('swing');
         }
@@ -1596,7 +1606,7 @@
       } else if (r.state === 'attack') {
         r.t -= dt;
         const box = { x: r.x - 10, y: GY - 15, w: 20, h: 15 };
-        if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(def.atk, r.x)) r.hitDone = true; }
+        if (!r.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(r, def.atk), r.x)) r.hitDone = true; }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.3; r.vx = 0; }
       } else if (r.state === 'jwindup') {
         r.t -= dt;
@@ -1628,7 +1638,7 @@
         r.shockR = shockR * Math.min(1, pr / 0.75);
         // 2026-12-28 라운드 12: 실제 판정 = 빨간 경고 돔과 같은 반타원(가로 r.shockR · 높이 0.55×r.shockR)
         if (!r.hitShock && shockHitPlayer(r.shockR, r.x)) {
-          if (hurtPlayer(def.shockDmg || def.atk, r.x)) r.hitShock = true;
+          if (hurtPlayer(monAtkOf(r, def.shockDmg != null ? def.shockDmg : def.atk), r.x)) r.hitShock = true;
         }
         if (r.t <= 0) { r.state = 'recover'; r.t = 0.35; r.vx = 0; r.pattern = 0; }
       } else if (r.state === 'recover') {
@@ -1713,7 +1723,7 @@
     } else if (sh.state === 'attack') {
       sh.t -= dt;
       const box = { x: sh.x - 5, y: GY + sh.jy - 10, w: 10, h: 10 };
-      if (!sh.hitDone && overlap(box, playerRect())) { if (hurtPlayer(def.atk, sh.x)) sh.hitDone = true; }
+      if (!sh.hitDone && overlap(box, playerRect())) { if (hurtPlayer(monAtkOf(sh, def.atk), sh.x)) sh.hitDone = true; }
       if (sh.t <= 0) { sh.state = 'recover'; sh.t = 0.2; sh.vx = 0; }
     } else if (sh.state === 'recover') {
       sh.t -= dt;
@@ -2144,8 +2154,9 @@
   function enhDefOf(kind, item) { return kind === 'armor' ? CFG.ARMORS[item.defId] : CFG.WEAPONS[item.defId]; }
   function enhanceCostFor(w) {
     const def = CFG.WEAPONS[w.defId] || CFG.ARMORS[w.defId];
-    const coeff = def && def.coeff != null ? def.coeff : CFG.PROVISIONAL.STICK_ENHANCE_COEFF;
-    return CFG.Enhance.stoneCost(w.enh + 1, coeff);
+    // 라운드 14p: 기본 수량표 × 등급 배율(★×1 ★★×2 ★★★×3 ★★★★×5 ★★★★★×8) — 장비 계수(coeff)는 ★1=1
+    const mult = CFG.Enhance.gradeMult(CFG.weaponStars(def)) || (def && def.coeff != null ? def.coeff : 1);
+    return CFG.Enhance.stoneCost(w.enh + 1, mult);
   }
   function defaultEnhanceStone(w) {
     if (!w) return null;

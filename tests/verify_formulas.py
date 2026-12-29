@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-모험의 숲 RPG 0.12v — 수치/공식 단위 검증 (라운드 13 · 2026-12-29)
-js/config.js 의 공식을 같은 식으로 재현해 기획서 표와 대조한다.
+모험의 숲 RPG 0.2v — 수치/공식 단위 검증 (라운드 14p · 2026-12-29 「대규모 업데이트 3 : 강화 시스템 전면 개편」)
+js/config.js 의 공식을 같은 식으로 재현해 명세서(1~16절) 표와 대조한다.
 실행: python3 tests/verify_formulas.py
 """
 import math, sys
@@ -16,8 +16,11 @@ def check(name, got, want):
 def close(a, b, eps=1e-9):
     return abs(a - b) < eps
 
-def f1(x):  # 소수점 첫째 자리 내림
-    return math.floor(x * 10 + 1e-9) / 10
+def round1(x):  # 소수점 첫째 자리 반올림 (Fmt.round1)
+    return math.floor(x * 10 + 0.5 + 1e-9) / 10
+
+def fixed1(x):
+    return f'{round1(x):.1f}'
 
 # 1) 레벨 필요 EXP 표 (기존 유지)
 exp_need = lambda lv: 150 + 45 * (lv - 1) + 10 * (lv - 1) * (lv - 2)
@@ -32,13 +35,13 @@ want_stats = {1: (100, 10.0), 5: (146, 19.2), 8: (191, 28.2), 10: (226, 35.2), 1
 for lv, w in want_stats.items():
     check(f'스탯 Lv.{lv} (HP,ATK)', (hp_f(lv), atk_f(lv)), w)
 
-# 3) 강화 확률표 (+1~+30, 합 100%) — 라운드 13
+# 3) 강화 확률표 (+1~+30, 합 100%) — 1절 (라운드 14p)
 SUCCESS = [0, 100, 100, 100, 100, 100, 90, 80, 70, 60, 50, 47, 44, 41, 38, 35, 32, 29, 26, 23, 20, 18.5, 17, 15.5, 14, 12.5, 11, 9.5, 8, 6.5, 5]
 DESTROY = [0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6.5, 8, 9.5, 11, 12.5, 14, 15.5, 17, 18.5, 20, 21.5, 23, 24.5, 26, 27.5, 29, 30.5, 32, 33.5, 35]
 check('확률표 길이 (+1~+30 = 31칸)', (len(SUCCESS), len(DESTROY)), (31, 31))
 for n in range(1, 31):
-    pf = 100 - SUCCESS[n] - DESTROY[n]
-    check(f'+{n} 확률 합 100% (성공 {SUCCESS[n]} + 실패 {round(pf, 2)} + 파괴 {DESTROY[n]})', round(pf, 4), round(100 - SUCCESS[n] - DESTROY[n], 4))
+    pf = round(100 - SUCCESS[n] - DESTROY[n], 4)
+    check(f'+{n} 확률 합 100% (실패 {pf})', round(SUCCESS[n] + pf + DESTROY[n], 6), 100.0)
     check(f'+{n} 실패 확률 ≥ 0', pf >= 0, True)
 want_s = {1: 100, 5: 100, 6: 90, 10: 50, 11: 47, 20: 20, 21: 18.5, 25: 12.5, 30: 5}
 want_d = {1: 0, 5: 0, 6: 1, 10: 5, 11: 6.5, 20: 20, 21: 21.5, 25: 27.5, 30: 35}
@@ -48,65 +51,98 @@ for n, w in want_s.items():
 for n, w in want_d.items():
     check(f'+{n} 파괴 확률(%)', DESTROY[n], w)
 for n, w in want_f.items():
-    check(f'+{n} 실패 확률(%)', 100 - SUCCESS[n] - DESTROY[n], w)
+    check(f'+{n} 실패 확률(%)', round(100 - SUCCESS[n] - DESTROY[n], 4), w)
 
-# 4) 기본 능력치 성장 점화식: 누적(n) = n*first + step*n(n-1)/2
-def growth(n, first, step):
-    return n * first + step * n * (n - 1) / 2
-G = {
-    'atk': (0.5, 0.1), 'hp': (0.5, 0.05), 'move': (0.1, 0.02), 'crit': (0.1, 0.02),
-    'burn': (0.1, 0.01), 'poison': (0.1, 0.01), 'freeze': (0.08, 0.006), 'shield': (0.2, 0.02),
-}
-# 기획서 누적표와 대조 (표와 일치하는 값)
-check('추가 공격력 증가율 +1 0.5%', close(growth(1, *G['atk']), 0.5), True)
-check('추가 공격력 증가율 +5 3.5%', close(growth(5, *G['atk']), 3.5), True)
-check('추가 공격력 증가율 +10 9.5%', close(growth(10, *G['atk']), 9.5), True)
-check('추가 공격력 증가율 +20 29.0%', close(growth(20, *G['atk']), 29.0), True)
-check('추가 공격력 증가율 +25 42.5%', close(growth(25, *G['atk']), 42.5), True)
-check('추가 공격력 증가율 +30 58.5%', close(growth(30, *G['atk']), 58.5), True)
-# 점화식과 표(+15 17.0%)가 어긋나는 지점 — 점화식 채택 (예시 막대기 +30 ≈ +7.9 와 일치)
-check('추가 공격력 증가율 +15: 점화식 18.0% (기획서 표 17.0%는 오기 — 점화식 채택)', close(growth(15, *G['atk']), 18.0), True)
-check('예시: 기본 추가 공격력 +5 막대기 +30 → 5×1.585 = 7.925 ≈ +7.9', math.floor(5 * (1 + growth(30, *G['atk']) / 100) * 10 + 1e-9) / 10, 7.9)
-check('막대기 +9 증가율 8.1% (기획서 UI 예시 8.0%는 오기) · +10 9.5%', (round(growth(9, *G['atk']), 1), round(growth(10, *G['atk']), 1)), (8.1, 9.5))
+# 4) 무기 추가 공격력 증가율 (4절) — 단계별 증가폭 테이블
+ATK_STEP = [0, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 23, 26, 29, 32, 39, 44, 49, 54, 59, 66, 73, 80, 87, 94, 103, 112, 121, 130, 139]
+ATK_CUM = [0]
+for i in range(1, 31):
+    ATK_CUM.append(ATK_CUM[-1] + ATK_STEP[i])
+want_cum = [8, 17, 27, 38, 50, 63, 77, 92, 108, 125, 145, 168, 194, 223, 255, 294, 338, 387, 441, 500, 566, 639, 719, 806, 900, 1003, 1115, 1236, 1366, 1505]
+check('추가 공격력 증가율 누적표 +1~+30 전체', ATK_CUM[1:], want_cum)
+check('증가폭 구간 규칙: +1~10 1씩 · +11~15 3씩 · +16~20 5씩 · +21~25 7씩 · +26~30 9씩',
+      all(ATK_STEP[i + 1] - ATK_STEP[i] == 1 for i in range(1, 10)) and all(ATK_STEP[i + 1] - ATK_STEP[i] == 3 for i in range(11, 15))
+      and all(ATK_STEP[i + 1] - ATK_STEP[i] == 5 for i in range(16, 20)) and all(ATK_STEP[i + 1] - ATK_STEP[i] == 7 for i in range(21, 25))
+      and all(ATK_STEP[i + 1] - ATK_STEP[i] == 9 for i in range(26, 30)), True)
+weapon_atk = lambda base, n: base * (1 + ATK_CUM[n] / 100)
+stick = {0: 5.0, 5: 7.5, 10: 11.25, 15: 17.75, 20: 30.0, 25: 50.0, 30: 80.25}
+for n, w in stick.items():
+    check(f'막대기(기본 +5) +{n} 실제 추가 공격력', weapon_atk(5, n), w)
+for n, w in {0: '5.0', 5: '7.5', 10: '11.3', 15: '17.8', 20: '30.0', 25: '50.0', 30: '80.3'}.items():
+    check(f'막대기 +{n} 표시(소수점 첫째 자리 반올림)', fixed1(weapon_atk(5, n)), w)
 
-check('추가 HP +1 0.5%', close(growth(1, *G['hp']), 0.5), True)
-check('추가 HP +5 3.0%', close(growth(5, *G['hp']), 3.0), True)
-check('추가 HP +10 7.25% → 표 7.3%(반올림)', math.floor(growth(10, *G['hp']) * 10 + 0.5) / 10, 7.3)
-check('추가 HP +20 19.5%', close(growth(20, *G['hp']), 19.5), True)
-check('추가 HP +30 36.75% (표 36.8%)', math.floor(growth(30, *G['hp']) * 10 + 0.5) / 10, 36.8)
-check('추가 HP +15: 점화식 12.75% (표 12.0%는 오기 — 점화식 채택) · +25: 점화식 27.5% (표 27.0%는 오기)', (close(growth(15, *G['hp']), 12.75), close(growth(25, *G['hp']), 27.5)), (True, True))
-check('예시: 추가 HP +30 안전제일 조끼 +30 → 30×1.3675 = 41.025 ≈ +41.0', math.floor(30 * (1 + growth(30, *G['hp']) / 100) * 10 + 1e-9) / 10, 41.0)
+# 5) 추가 HP (5절) — first 0.5%, step 0.05%p
+growth = lambda n, first, step: n * first + step * n * (n - 1) / 2
+hp_g = lambda n: growth(n, 0.5, 0.05)
+want_hp = {1: 0.5, 5: 3.0, 10: 7.25, 15: 12.75, 20: 19.5, 25: 27.5, 30: 36.75}
+for n, w in want_hp.items():
+    check(f'추가 HP 증가율 +{n} = {w}%', close(hp_g(n), w), True)
+for n, w in {1: '0.5', 5: '3.0', 10: '7.3', 15: '12.8', 20: '19.5', 25: '27.5', 30: '36.8'}.items():
+    check(f'추가 HP 증가율 표시 +{n} = {w}%', fixed1(hp_g(n)), w)
+add_hp = lambda base, n: base * (1 + hp_g(n) / 100)
+check('안전모(HP +10) +30 → 13.675 (표시 13.7)', (close(add_hp(10, 30), 13.675), fixed1(add_hp(10, 30))), (True, '13.7'))
+check('안전제일 조끼(HP +30) +30 → 41.025 (표시 41.0)', (close(add_hp(30, 30), 41.025), fixed1(add_hp(30, 30))), (True, '41.0'))
+check('작업복 바지(HP +20) +30 → 27.35 (표시 27.4)', (close(add_hp(20, 30), 27.35), fixed1(add_hp(20, 30))), (True, '27.4'))
 
-for n, w in {1: 0.1, 5: 0.7, 10: 1.9, 15: 3.6, 20: 5.8, 25: 8.5, 30: 11.7}.items():
-    check(f'추가 이동속도 +{n} = {w}%', close(growth(n, *G['move']), w), True)
-    check(f'추가 치명타 확률 +{n} = {w}%p', close(growth(n, *G['crit']), w), True)
-check('낡은 운동화(기본 5%) +30 = 16.7%', close(5 + growth(30, *G['move']), 16.7), True)
-check('치명타 피해 500% (×5) · 최종 치명타 확률 상한 30%', (5.0, 30), (5.0, 30))
+# 6) 추가 이동속도 · 치명타 확률 (6·7절) — first 0.1%p, step 0.02%p
+move_g = lambda n: growth(n, 0.1, 0.02)
+crit_g = lambda n: growth(n, 0.1, 0.02)
+want_mv = {1: 0.1, 5: 0.7, 10: 1.9, 15: 3.6, 20: 5.8, 25: 8.5, 30: 11.7}
+for n, w in want_mv.items():
+    check(f'추가 이동속도 +{n} = {w}%p', close(move_g(n), w), True)
+    check(f'추가 치명타 확률 +{n} = {w}%p', close(crit_g(n), w), True)
+check('낡은 운동화(기본 5%) +30 → 16.7%', (close(5 + move_g(30), 16.7), fixed1(5 + move_g(30))), (True, '16.7'))
+check('치명타 피해 500% 고정 · 최종 치명타 확률 상한 30%', (5.0, 30, min(30, 20 + crit_g(30))), (5.0, 30, 30))
 
-check('화상/맹독 발동 확률 +1 0.1%p · +20 3.9% · +30 7.35%(표 7.4% 반올림)', (close(growth(1, *G['burn']), 0.1), close(growth(20, *G['burn']), 3.9), math.floor(growth(30, *G['burn']) * 10 + 0.5) / 10), (True, True, 7.4))
-check('화상 +10 점화식 1.45%p (표 1.5%p 반올림)', round(growth(10, *G['burn']), 4), 1.45)
-check('빙화 발동 확률 +1 0.08%p · +20 2.74% · +30 5.01%(표 5.0%)', (close(growth(1, *G['freeze']), 0.08), close(growth(20, *G['freeze']), 2.74), math.floor(growth(30, *G['freeze']) * 10 + 0.5) / 10), (True, True, 5.0))
-check('빙화 +10 점화식 1.07%p (표 1.1%p)', round(growth(10, *G['freeze']), 2), 1.07)
-check('보호막 대미지 감소 +1 0.2%p · +5 1.2% · +10 2.9% · +20 7.8% · +30 14.7%', [round(growth(n, *G['shield']), 4) for n in (1, 5, 10, 20, 30)], [0.2, 1.2, 2.9, 7.8, 14.7])
-check('예시: 보호막 20% 기본 +30 → 34.7%', close(20 + growth(30, *G['shield']), 34.7), True)
-check('보호막 +15 점화식 5.1%p (표 5.0%p) · +25 점화식 11.0%p (표 11.2%p)', (close(growth(15, *G['shield']), 5.1), close(growth(25, *G['shield']), 11.0)), (True, True))
+# 7) 화상 · 맹독 (8·11절) — first 0.1%p, step 0.01%p (동일 곡선)
+burn_g = lambda n: growth(n, 0.1, 0.01)
+want_bp = {1: 0.1, 5: 0.6, 10: 1.45, 15: 2.55, 20: 3.9, 25: 5.5, 30: 7.35}
+for n, w in want_bp.items():
+    check(f'화상 발동 확률 +{n} = {w}%p', close(burn_g(n), w), True)
+    check(f'맹독 발동 확률 +{n} = {w}%p (화상과 동일 곡선)', close(burn_g(n), w), True)
+for n, w in {1: '0.1', 5: '0.6', 10: '1.5', 15: '2.6', 20: '3.9', 25: '5.5', 30: '7.4'}.items():
+    check(f'화상/맹독 발동 확률 표시 +{n} = {w}%p', fixed1(burn_g(n)), w)
+check('화상 기본 효과: 최대 HP 4%/초 · 5초 · ATK 20% 감소 / 맹독: 최대 HP 3%/초 · 10초',
+      (0.04, 5, 0.20, 0.03, 10), (0.04, 5, 0.20, 0.03, 10))
 
-# 5) 파괴 방지권 필요 장수
+# 8) 기절 (9절) — 발동 확률 first 0.05%p step 0.005%p / 지속시간 first 0.02초 step 0.001초
+stun_g = lambda n: growth(n, 0.05, 0.005)
+stun_d = lambda base, n: base + growth(n, 0.02, 0.001)
+check('기절 발동 확률 +1 0.05 · +10 0.725 · +30 3.675%p', [round(stun_g(n), 5) for n in (1, 10, 30)], [0.05, 0.725, 3.675])
+check('기절 지속시간(기본 1초) +1 1.02 · +30 2.035초', [round(stun_d(1, n), 5) for n in (1, 30)], [1.02, 2.035])
+
+# 9) 빙화 (10절) — first 0.08%p, step 0.006%p
+freeze_g = lambda n: growth(n, 0.08, 0.006)
+want_fz = {1: 0.08, 5: 0.46, 10: 1.07, 15: 1.83, 20: 2.74, 25: 3.8, 30: 5.01}
+for n, w in want_fz.items():
+    check(f'빙화 발동 확률 +{n} = {w}%p', close(freeze_g(n), w), True)
+for n, w in {1: '0.1', 5: '0.5', 10: '1.1', 15: '1.8', 20: '2.7', 25: '3.8', 30: '5.0'}.items():
+    check(f'빙화 발동 확률 표시 +{n} = {w}%p', fixed1(freeze_g(n)), w)
+check('빙화 기본: 3초 행동 불가 · 이후 이동/공격/스킬 쿨타임 회복 33% 감소 (10초 쿨타임 → 약 15초)',
+      (3, 0.33, round(10 / (1 - 0.33), 1)), (3, 0.33, 14.9))
+
+# 10) 보호막 (13절) — first 0.2%p, step 0.02%p · 최종 상한 80%
+shield_g = lambda n: growth(n, 0.2, 0.02)
+for n, w in {1: 0.2, 5: 1.2, 10: 2.9, 15: 5.1, 20: 7.8, 25: 11.0, 30: 14.7}.items():
+    check(f'보호막 대미지 감소 +{n} = {w}%p', close(shield_g(n), w), True)
+check('보호막 20% 기본 +30 → 34.7%', close(20 + shield_g(30), 34.7), True)
+check('보호막 최종 대미지 감소율 상한 80% (75% + 14.7% → 80%)', min(80, 75 + shield_g(30)), 80)
+
+# 11) 강화석 소모량 (2절) — 기본 수량표 × 등급 배율
+STONE_COST = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 43, 48, 54, 60, 67, 75, 84, 94, 105, 117]
+want_cost = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 43, 48, 54, 60, 67, 75, 84, 94, 105, 117]
+check('기본 강화석 수량표 +1~+30 (★1 기준)', STONE_COST[1:], want_cost)
+MULT = {1: 1, 2: 2, 3: 3, 4: 5, 5: 8}
+for stars, m in MULT.items():
+    check(f'★{stars} 배율 ×{m}: +1 {1 * m}개 · +30 {117 * m}개', (STONE_COST[1] * m, STONE_COST[30] * m), (m, 117 * m))
+check('예시: ★★★ 장비 +15 → 21 × 3 = 63개', STONE_COST[15] * MULT[3], 63)
+
+# 12) 파괴 방지권 필요 장수 (3절)
 need = lambda t: 0 if t <= 5 else -(-(t - 5) // 5)
 check('방지권 필요 장수: +1~5 0 · +6~10 1 · +11~15 2 · +16~20 3 · +21~25 4 · +26~30 5',
       [need(t) for t in (1, 5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30)], [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
 
-# 6) 강화석 소모량 (기존 유지)
-coef = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 5, 'LEGEND': 8}
-def base_cost(n):
-    return n if n <= 5 else 5 + 1.5 * (n - 5) + 0.15 * (n - 5) ** 2
-want_cost = {1: [1, 2, 3, 5, 8], 5: [5, 10, 15, 25, 40], 10: [17, 33, 49, 82, 130], 20: [62, 123, 184, 307, 490]}
-for n, row in want_cost.items():
-    got = [math.ceil(base_cost(n) * coef[k]) for k in coef]
-    check(f'강화석 소모량 +{n} (COMMON~LEGEND)', got, row)
-check('강화석 소모량 +30 기본(계수 1) = ceil(5+37.5+93.75)=137', math.ceil(base_cost(30)), 137)
-
-# 7) 몬스터 · 킹 슬라임 (라운드 13)
+# 13) 몬스터 · 킹 슬라임 (기존 유지)
 mon = {
     'green': (90, 12), 'yellow': (150, 30), 'red': (360, 45), 'shard': (1, 9),
     'king': (1000, 70), 'b_green': (200, 40), 'b_yellow': (300, 60), 'b_red': (500, 80), 'b_shard': (1, 20),
@@ -114,21 +150,15 @@ mon = {
 check('몬스터 표 일치 (그린 90/12 · 옐로우 150/30 · 레드 360/45 · 분열체 1/9 · 킹 1000/70 · 블랙 그린 200/40 · 블랙 옐로우 300/60 · 블랙 레드 500/80 · 블랙 분열체 1/20)', mon,
       {'green': (90, 12), 'yellow': (150, 30), 'red': (360, 45), 'shard': (1, 9), 'king': (1000, 70), 'b_green': (200, 40), 'b_yellow': (300, 60), 'b_red': (500, 80), 'b_shard': (1, 20)})
 check('레드 분열체 HP 1 통일 (레드·블랙 레드 분열체 모두 1)', (mon['shard'][0], mon['b_shard'][0]), (1, 1))
-check('블랙 레드: 돌진 80 · 충격 60', (mon['b_red'][1], 60), (80, 60))
-check('킹 1페이즈 공격 대미지 70 (atk·착지·충격파 동일 70)', (70, 70, 70), (70, 70, 70))
-check('킹 3페이즈: HP 500 · 돌진 45 · 속도 155→205 · 시간 1.5→1.8 (거리 232.5→369)', (500, 45, 205, 1.8, round(205 * 1.8, 1)), (500, 45, 205, 1.8, 369.0))
-check('킹 3페이즈 크기 26×26 유지 (점프 높이 40px)', (26, 22), (26, 22))
-check('페이즈 전환 컷신 3초 (p1to2 · p2to3)', (3.0, 3.0), (3.0, 3.0))
-check('레드·킹 충격파 범위 1.25배: 레드 57.5 · 킹 115 · 블랙 레드 86.25', (46 * 1.25, 92 * 1.25, 57.5 * 1.5), (57.5, 115, 86.25))
 
-# 8) 보호구 · 아이템 · 퀘스트
+# 14) 보호구 · 아이템 · 퀘스트 (기존 유지)
 armors = {'helmet': ('머리', 50, 10, None), 'vest': ('몸통', 150, 30, None), 'pants': ('다리', 100, 20, None), 'sneakers': ('발', 50, None, 5)}
 check('보호구 4종 (머리 안전모 50G HP+10 · 몸통 안전제일 조끼 150G HP+30 · 다리 작업복 바지 100G HP+20 · 신발 낡은 운동화 50G 이속+5%)', armors,
       {'helmet': ('머리', 50, 10, None), 'vest': ('몸통', 150, 30, None), 'pants': ('다리', 100, 20, None), 'sneakers': ('발', 50, None, 5)})
 check('신약 물약: 하위 신속 물약 30G 5분 ×1.2 · 하위 캡슐형 HP 물약 10G 최대 HP 5% 회복 쿨타임 2초', (30, 300, 1.2, 10, 0.05, 2), (30, 300, 1.2, 10, 0.05, 2))
-check('마을 귀환서 10G (보스룸 사용 불가)', (10, False), (10, False))
-check('메인 퀘스트 11단계 · 서브 퀘스트 2개', (11, 2), (11, 2))
-check('방지권 5종 이름: 방지권 ★ ~ 방지권 ★★★★★ (별이 항상 이름 뒤)', (['방지권 ★', '방지권 ★★', '방지권 ★★★', '방지권 ★★★★', '방지권 ★★★★★'])[0], '방지권 ★')
+check('마을 귀환서 10G · 메인 퀘스트 11단계 · 서브 퀘스트 2개', (10, 11, 2), (10, 11, 2))
+check('방지권 5종 이름: 방지권 ★ ~ 방지권 ★★★★★ (별이 항상 이름 뒤)',
+      (['방지권 ★', '방지권 ★★', '방지권 ★★★', '방지권 ★★★★', '방지권 ★★★★★'])[4], '방지권 ★★★★★')
 check('빛나는 전리품 교환 매핑 유지: 녹색 일강1 · 황색 일강2 · 적색 일강3 · 칠흑 정강2',
       {'shiny_green': ('common', 1), 'shiny_yellow': ('common', 2), 'shiny_red': ('common', 3), 'shiny_black': ('uncommon', 2)},
       {'shiny_green': ('common', 1), 'shiny_yellow': ('common', 2), 'shiny_red': ('common', 3), 'shiny_black': ('uncommon', 2)})

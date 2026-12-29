@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14o 「모험의 숲 RPG 0.2v」 (?v=20261229o)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14p 「모험의 숲 RPG 0.2v」 (?v=20261229p)
   · 0.2v 8비트 코드 픽셀(0.3v PNG 아트 0) · 0.3v 참고 NPC 5인(32×32)·측면 플레이어(20×32) · 점 눈
   · 보호구 4종 외형 오버레이 · 10분 자동 로그아웃 · 전리품 정렬(일반 → 빛나는) · HP=0 사망 버그 수정 · 기능 유지"""
 import os, json, re
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229o'
+VER = '?v=20261229p'
 res = []
 
 
@@ -55,14 +55,15 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1600)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229o 10곳(js 9+css 1) · 이전 n 0곳 · r14 스크립트 0개',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229p 10곳(js 9+css 1) · 이전 o 0곳 · r14 스크립트 0개',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229n' not in html and 'art_r14' not in html and 'r14_data' not in html,
+          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229o' not in html and 'art_r14' not in html and 'r14_data' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
-    check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0 · 라운드 14o 코드(SPR 맵·awayGuard·LOOT_NORMAL_ORDER) 포함',
+    check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0 · 라운드 14o 코드(SPR 맵·awayGuard·LOOT_NORMAL_ORDER) + 14p 강화 시스템(STONE_COST·ATK_STEP·gradeMult·round1) 포함',
           '모험의 숲 RPG' in src and '0.3v' not in src and 'R14' not in src and 'art_r14' not in src and 'btn-talk' not in src and '0.12v' not in src
-          and 'const SPR = {' in src and 'AWAY_LOGOUT_MS = 10 * 60 * 1000' in src and 'LOOT_NORMAL_ORDER' in src and "const OUT = '#3b2a1e';" in src)
+          and 'const SPR = {' in src and 'AWAY_LOGOUT_MS = 10 * 60 * 1000' in src and 'LOOT_NORMAL_ORDER' in src and "const OUT = '#3b2a1e';" in src
+          and 'const STONE_COST = [0,' in src and 'const ATK_STEP = [0,' in src and 'gradeMult(stars)' in src and 'fixed1(v)' in src and 'function monAtkOf(r, base)' in src)
     check('타이틀 UI: Google 로그인/게스트 · 외형 변경(커마) 없음 · #btn-talk 없음', page.is_visible('#btn-login') and page.is_visible('#nick-input') and page.locator('#btn-customize').count() == 0 and page.locator('#btn-talk').count() == 0)
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     artinfo = json.loads(ev("JSON.stringify({ r14: typeof SL.R14, bd: typeof SL.Art.drawBackdrop, as: typeof SL.Art.assetsStatus, chibi: typeof SL.Art.drawChibi, spr: Object.keys(SL.Art.SPR).length, npw: SL.Art.NPW, nph: SL.Art.NPH, pw: SL.Art.PW, ph: SL.Art.PH })"))
@@ -244,6 +245,37 @@ with sync_playwright() as p:
     on0 = ev("document.querySelector('#forge-sorts [data-sort=rarity]').classList.contains('on') && document.querySelector('#forge-sorts [data-sort=rarity]').getAttribute('aria-pressed') === 'true'")
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(100)
     check('강화창 무기 목록 기본 정렬 = 등급순(on · aria-pressed)', sorts == ['등급순', '강화순', '획득순'] and on0, (sorts, on0))
+
+    # 라운드 14p — 강화 시스템 전면 개편 (라이브 실측)
+    ev("""(() => { const E = __SLIME__.Engine; const s = E.getState(); const w = s.weapons[0]; E.debug.setEnh(w.uid, 9); s.stones.common = 15; s.items.protect_1 = 3; E.save(); E.debug.warp('town', 218); })()"""); page.wait_for_timeout(220)
+    ev("__SLIME__.UI.openForge({ near: true })"); page.wait_for_timeout(200)
+    page.click('#forge-type-weapon'); page.wait_for_timeout(200)
+    page.click('[data-pick-uid]'); page.wait_for_timeout(140)
+    page.click('#btn-pick-go'); page.wait_for_timeout(220)
+    lcomp = page.inner_text('#enh-compare'); lprob = page.inner_text('.m-enhgrid'); lmats = page.locator('#enh2-stone').text_content()
+    lprot = page.inner_text('#enh2-protect-box')
+    check('라이브 14p 무기 강화창 — 막대기 ★ · 현재 강화 : +9 · 추가 공격력 증가율 +108.0% → +125.0% · 성공 50.0%/실패 45.0%/파괴 5.0% · 필요 강화석 10개 · 보유 15개 · 보유 3장·필요 1장 + 파괴 방지권 사용 체크박스',
+          page.inner_text('#enh-title') == '막대기 ★' and page.inner_text('#enh-cur') == '현재 강화 : +9'
+          and '추가 공격력 증가율 +108.0%' in lcomp and '추가 공격력 증가율 +125.0%' in lcomp
+          and all(k in lprob for k in ['50.0%', '45.0%', '5.0%']) and '필요 강화석 : 10개' in lmats and '보유 강화석 : 15개' in lmats
+          and '보유 3장 · 필요 1장' in lprot and page.locator('#enh-protect').count() == 1,
+          (page.inner_text('#enh-title'), lcomp.replace('\n', ' / '), lprob.replace('\n', ' '), lmats))
+    ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(120)
+    mathp = json.loads(ev("""JSON.stringify((() => { const C = SL.CFG, E = C.Enhance; const r4 = x => Number(x.toFixed(4)); return {
+      max: E.MAX, s30: [E.successRate(30), E.failRate(30), E.destroyRate(30)], atk30: E.atkGrowth(30), atk1: E.atkGrowth(1),
+      stick: [E.weaponAtk(5, 5), E.weaponAtk(5, 10), E.weaponAtk(5, 30)], stickDisp: [C.Fmt.fixed1(E.weaponAtk(5, 10)), C.Fmt.fixed1(E.weaponAtk(5, 30))],
+      costRare15: E.stoneCost(15, E.gradeMult(3)), cost30: E.stoneCost(30, 1), mults: [1,2,3,4,5].map(k => E.gradeMult(k)),
+      hp30: C.Fmt.fixed1(E.addHp(30, 30)), helm30: C.Fmt.fixed1(E.addHp(10, 30)), pants30: C.Fmt.fixed1(E.addHp(20, 30)),
+      sneak30: C.Fmt.fixed1(E.moveSpeedPct(5, 30)), shield30: E.shieldPct(20, 30), shieldCap: E.shieldPct(75, 30),
+      burn30: r4(E.burnGrowth(30)), poison30: r4(E.poisonGrowth(30)), freeze30: r4(E.freezeGrowth(30)),
+      stun: [r4(E.stunGrowth(1)), r4(E.stunDuration(1, 30))], need: [C.PROTECT.need(6), C.PROTECT.need(11), C.PROTECT.need(21), C.PROTECT.need(30)],
+      takeLow: C.PROTECT.take({ protect_1: 1, protect_2: 2 }, 1, 2), critCap: [C.PLAYER.critCap, C.PLAYER.critMult] }; })())"""))
+    want_math = {'max': 30, 's30': [5, 60, 35], 'atk30': 1505, 'atk1': 8, 'stick': [7.5, 11.25, 80.25], 'stickDisp': ['11.3', '80.3'],
+                 'costRare15': 63, 'cost30': 117, 'mults': [1, 2, 3, 5, 8], 'hp30': '41.0', 'helm30': '13.7', 'pants30': '27.4',
+                 'sneak30': '16.7', 'shield30': 34.7, 'shieldCap': 80, 'burn30': 7.35, 'poison30': 7.35, 'freeze30': 5.01,
+                 'stun': [0.05, 2.035], 'need': [1, 2, 4, 5], 'takeLow': ['protect_1', 'protect_2'], 'critCap': [30, 5]}
+    check('라이브 14p 수학 — 최대 +30 · +30 5/60/35 · ATK +1 8%/+30 1505% · 막대기 +5 7.5/+10 11.25(11.3)/+30 80.25(80.3) · ★★★ +15 63개 · 배율 1/2/3/5/8 · 조끼 41.0/안전모 13.7/바지 27.4 · 운동화 16.7 · 보호막 34.7(상한 80) · 화상·맹독 7.35 · 빙화 5.01 · 기절 0.05%p/2.035초 · 방지권 1/2/4/5장·낮은 등급 우선 · 치명 30%/×5',
+          mathp == want_math, mathp)
 
     # 정원형 보호막 (키 32px — 중심 footY-16 · 반지름 19~20)
     ev("__SLIME__.Engine.debug.warp('town', 250)"); page.wait_for_timeout(900)

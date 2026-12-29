@@ -85,6 +85,19 @@
       if (typeof v !== 'number' || !isFinite(v)) return String(v);
       return String(Fmt.floorTo(v, 2));
     },
+    // 라운드 14p: 강화 수치·확률 표시 — 소수점 첫째 자리 반올림 (예: 5×2.25=11.25 → 11.3 · 27.35 → 27.4)
+    round1(v) {
+      if (typeof v !== 'number' || !isFinite(v)) return v;
+      return Math.round(v * 10 + (v >= 0 ? 1e-6 : -1e-6)) / 10;
+    },
+    fixed1(v) {
+      const r = Fmt.round1(v);
+      return (typeof r === 'number' && isFinite(r)) ? r.toFixed(1) : String(v);
+    },
+    fixed2(v) {
+      if (typeof v !== 'number' || !isFinite(v)) return String(v);
+      return (Math.round(v * 100 + (v >= 0 ? 1e-6 : -1e-6)) / 100).toFixed(2);
+    },
   };
 
   /* ---------- 점프 충격파 판정 영역 (라운드 12) ---------- */
@@ -153,19 +166,19 @@
   }
 
   /* ============================================================
-   * 강화 시스템 — 라운드 13 (2026-12-29) 전면 개편 · 최대 +30 · 무기/보호구 공통
+   * 강화 시스템 — 라운드 14p (2026-12-29) 「대규모 업데이트 3 : 강화 시스템 전면 개편」 · 최대 +30 · 무기/보호구 공통
    *  · 성공/실패/파괴 확률표: 목표 강화 단계(+1~+30) 기준, 합은 항상 100%
-   *  · 성장 점화식: 각 단계 증가폭 = 첫 증가폭 + (단계-1) × 증가폭 증가량
-   *      누적(n) = n × first + step × n(n-1)/2
-   *    - 추가 공격력 증가율 : first 0.5%p, step 0.1%p   → +1 0.5 · +5 3.5 · +10 9.5 · +15 18.0 · +20 29.0 · +25 42.5 · +30 58.5
-   *    - 추가 HP            : first 0.5%,  step 0.05%p  → +1 0.5 · +5 3.0 · +10 7.25 · +15 12.75 · +20 19.5 · +25 27.5 · +30 36.75
-   *    - 추가 이동속도/치명  : first 0.1%p, step 0.02%p  → +1 0.1 · +5 0.7 · +10 1.9 · +15 3.6 · +20 5.8 · +25 8.5 · +30 11.7
+   *  · 강화석 소모량: 기본 수량표 STONE_COST × 장비 등급 배율(★×1 ★★×2 ★★★×3 ★★★★×5 ★★★★★×8)
+   *  · 성장 곡선
+   *    - 추가 공격력 증가율: 단계별 증가폭 ATK_STEP(+1 8 · +2 9 … +10 17 · +11 20 … +30 139) 누적 ATK_CUM → +30 1505%
+   *    - 추가 HP            : first 0.5%,  step 0.05%p  → +1 0.5 · +5 3.0 · +10 7.25 · +20 19.5 · +30 36.75
+   *    - 추가 이동속도/치명  : first 0.1%p, step 0.02%p  → +1 0.1 · +5 0.7 · +10 1.9 · +30 11.7 (치명 최종 상한 30%)
    *    - 화상/맹독 발동확률  : first 0.1%p, step 0.01%p  → +1 0.1 · +10 1.45 · +20 3.9 · +30 7.35
+   *    - 기절 발동확률       : first 0.05%p, step 0.005%p / 지속시간 first 0.02초, step 0.001초
    *    - 빙화 발동확률       : first 0.08%p, step 0.006%p → +1 0.08 · +10 1.07 · +20 2.74 · +30 5.01
-   *    - 보호막 대미지 감소  : first 0.2%p, step 0.02%p  → +1 0.2 · +5 1.2 · +10 2.9 · +15 5.1 · +20 7.8 · +25 11.0 · +30 14.7
-   *  ※ 기획서 누적표 일부(+15 공격력 17.0%·HP 12.0%·HP +25 27.0%·보호막 +15 5.0%·+25 11.2%·화상 +10 1.5%)는
-   *    점화식과 소수점 한 자리 어긋난다. 예시(막대기 +30 ≈ +7.9 = 5×1.585 · 안전제일 조끼 +30 ≈ 41.0 = 30×1.3675 ·
-   *    운동화 +30 = 16.7% · 보호막 20%→34.7%)는 모두 점화식과 정확히 일치하므로 점화식을 기준으로 구현했다.
+   *    - 보호막 대미지 감소  : first 0.2%p, step 0.02%p → +30 14.7 (최종 대미지 감소율 상한 80%)
+   *  · 표시: 강화 수치·확률은 소수점 첫째 자리 반올림(Fmt.fixed1). 계산은 반올림 없이 진행하고 최종 표시만 반올림
+   *    (5×2.25=11.25 → 11.3 · 5×16.05=80.25 → 80.3 · 20×1.3675=27.35 → 27.4)
    * ============================================================ */
   const ENH_MAX = 30;
   // 목표 강화 단계(+1~+30)별 성공 / 파괴 확률(%) — 실패 = 100 − 성공 − 파괴
@@ -183,27 +196,49 @@
     14, 15.5, 17, 18.5, 20,
     21.5, 23, 24.5, 26, 27.5,
     29, 30.5, 32, 33.5, 35];
+  // 강화석 기본 소모량(+1~+30, ★1 기준) — 라운드 14p 표 그대로
+  const STONE_COST = [0,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    12, 14, 16, 18, 21, 24, 27, 30, 34, 38,
+    43, 48, 54, 60, 67, 75, 84, 94, 105, 117];
+  // 장비 등급별 강화석 소모 배율 (별 개수 기준)
+  const GRADE_MULT = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 8 };
+  // 무기 추가 공격력 증가율 — 단계별 증가폭(%p)과 누적 증가율(%)
+  const ATK_STEP = [0,
+    8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    20, 23, 26, 29, 32, 39, 44, 49, 54, 59,
+    66, 73, 80, 87, 94, 103, 112, 121, 130, 139];
+  const ATK_CUM = [0];
+  for (let ai = 1; ai <= ENH_MAX; ai++) ATK_CUM.push(ATK_CUM[ai - 1] + ATK_STEP[ai]);
   const GROWTH_DEF = {
-    atk:    { first: 0.5, step: 0.1,   label: '추가 공격력 증가율', unit: '%' },
+    atk:    { table: 'atk', label: '추가 공격력 증가율', unit: '%' },
     hp:     { first: 0.5, step: 0.05,  label: '추가 HP 증가율', unit: '%' },
     move:   { first: 0.1, step: 0.02,  label: '추가 이동속도', unit: '%p' },
     crit:   { first: 0.1, step: 0.02,  label: '추가 치명타 확률', unit: '%p' },
     burn:   { first: 0.1, step: 0.01,  label: '화상 발동 확률', unit: '%p' },
     poison: { first: 0.1, step: 0.01,  label: '맹독 발동 확률', unit: '%p' },
     freeze: { first: 0.08, step: 0.006, label: '빙화 발동 확률', unit: '%p' },
-    stun:   { first: 0.1, step: 0.01,  label: '기절 발동 확률', unit: '%p' },
+    stun:   { first: 0.05, step: 0.005, label: '기절 발동 확률', unit: '%p' },
     shield: { first: 0.2, step: 0.02,  label: '보호막 대미지 감소', unit: '%p' },
   };
+  const SHIELD_CAP = 80;   // 보호막 최종 대미지 감소율 상한 80%
   function growthAt(key, n) {
+    if (!GROWTH_DEF[key] || !(n > 0)) return 0;
+    if (key === 'atk') return ATK_CUM[Math.min(ENH_MAX, Math.floor(n))];
     const g = GROWTH_DEF[key];
-    if (!g || !(n > 0)) return 0;
     return n * g.first + g.step * n * (n - 1) / 2;
   }
 
   const Enhance = {
     MAX: ENH_MAX,
     GROWTH: GROWTH_DEF,
+    STONE_COST: STONE_COST,
+    GRADE_MULT: GRADE_MULT,
+    ATK_STEP: ATK_STEP,
+    ATK_CUM: ATK_CUM,
+    SHIELD_CAP: SHIELD_CAP,
     growth(key, n) { return growthAt(key, n); },
+    gradeMult(stars) { return GRADE_MULT[stars] || 1; },
     // 목표 강화 단계 n(+1~+30)의 확률(%)
     successRate(n) { return (n >= 1 && n <= ENH_MAX) ? ENH_SUCCESS[n] : 0; },
     destroyRate(n) { return (n >= 1 && n <= ENH_MAX) ? ENH_DESTROY[n] : 0; },
@@ -224,25 +259,26 @@
     shieldGrowth(n) { return growthAt('shield', n); },
     // 표시 규칙 (라운드 12 계승)
     fixed2(x) { return Fmt.floorTo(x, 2); },
-    // 강화석 소모량 (기존 시스템 유지): +1~+5 → 1..5개 · +6 이상 → ceil((5 + 1.5(n-5) + 0.15(n-5)²) × C)
-    stoneCost(n, C) {
-      const base = n <= 5 ? n : 5 + 1.5 * (n - 5) + 0.15 * Math.pow(n - 5, 2);
-      return Math.ceil(base * C);
+    // 강화석 소모량 — 기본 수량표(STONE_COST) × 배율(등급 배율 또는 장비 계수). ★★★ +15 → 21×3 = 63개
+    stoneCost(n, mult) {
+      if (!(n >= 1 && n <= ENH_MAX)) return 0;
+      const m = mult != null ? mult : 1;
+      return Math.round(STONE_COST[n] * m);
     },
-    // 무기 추가 공격력 = 기본 추가 공격력 × (1 + 증가율/100)
+    // 무기 추가 공격력 = 기본 추가 공격력 × (1 + 누적 증가율/100) — 캐릭터 기본 ATK 제외
     weaponAtk(baseAddAtk, n) { return baseAddAtk * (1 + Enhance.atkGrowth(n) / 100); },
     // 보호구 추가 HP = 기본 추가 HP × (1 + 증가율/100)
     addHp(baseHp, n) { return baseHp * (1 + Enhance.hpGrowth(n) / 100); },
     // 추가 이동속도(%) = 기본 + 누적 증가
     moveSpeedPct(basePct, n) { return (basePct || 0) + Enhance.moveGrowth(n); },
-    // 추가 치명타 확률(%) = 기본 + 누적 증가 (합산 상한 30%는 playerStats에서)
-    critPct(basePct, n) { return (basePct || 0) + Enhance.critGrowth(n); },
-    // 보호막 대미지 감소(%p) = 기본 + 누적 증가
-    shieldPct(basePct, n) { return (basePct || 0) + Enhance.shieldGrowth(n); },
+    // 추가 치명타 확률(%) = 기본 + 누적 증가 · 최종 상한 30%
+    critPct(basePct, n) { return Math.min(PLAYER.critCap, (basePct || 0) + Enhance.critGrowth(n)); },
+    // 보호막 대미지 감소(%p) = 기본 + 누적 증가 · 최종 상한 80%
+    shieldPct(basePct, n) { return Math.min(SHIELD_CAP, (basePct || 0) + Enhance.shieldGrowth(n)); },
     // 상태 이상 발동 확률(%) = 기본 + 누적 증가
     procPct(kind, basePct, n) { return (basePct || 0) + growthAt(kind, n); },
-    // 기절 지속시간(초) = 기본 + 소폭 증가 (first 0.01s, step 0.001s)
-    stunDuration(baseSec, n) { return (baseSec || 0) + (n > 0 ? n * 0.01 + 0.001 * n * (n - 1) / 2 : 0); },
+    // 기절 지속시간(초) = 기본 + 소폭 증가 (first 0.02s, step 0.001s)
+    stunDuration(baseSec, n) { return (baseSec || 0) + (n > 0 ? n * 0.02 + 0.001 * n * (n - 1) / 2 : 0); },
   };
 
   /* ============================================================
@@ -268,6 +304,8 @@
     burnPctPerSec: 0.04, burnSeconds: 5, burnAtkCut: 0.20,
     poisonPctPerSec: 0.03, poisonSeconds: 10,
     freezeLockSec: 3, freezeSlowPct: 0.33,
+    shieldCap: 80,      // 보호막 최종 대미지 감소율 상한 80%
+    critCap: 30,        // 최종 치명타 확률 상한 30% (치명타 피해 500% 고정)
     stack: false, // 같은 상태 이상은 중첩되지 않고 지속시간 갱신 · 서로 다른 상태 이상은 동시 적용
   };
 
@@ -285,11 +323,11 @@
   function starsOf(n) { return '★'.repeat(Math.max(0, n | 0)); }
   // 강화석 5종 — ★1~★5 (라운드 13: 설명 간결화 · 등급 영문명 제거)
   const STONES = {
-    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, price: 0, desc: '★ 무기 강화에 사용할 수 있다.' },
-    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, price: 0, desc: '★★ 무기 강화에 사용할 수 있다.' },
-    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, price: 0, desc: '★★★ 무기 강화에 사용할 수 있다.' },
-    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, price: 0, desc: '★★★★ 무기 강화에 사용할 수 있다.' },
-    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, price: 0, desc: '★★★★★ 무기 강화에 사용할 수 있다.' },
+    common:   { key: 'common',   name: '일반 강화석', kind: '강화석', stars: 1, price: 0, desc: '★ 무기·보호구 강화에 사용할 수 있다.' },
+    uncommon: { key: 'uncommon', name: '정제 강화석', kind: '강화석', stars: 2, price: 0, desc: '★★ 무기·보호구 강화에 사용할 수 있다.' },
+    rare:     { key: 'rare',     name: '희귀 강화석', kind: '강화석', stars: 3, price: 0, desc: '★★★ 무기·보호구 강화에 사용할 수 있다.' },
+    epic:     { key: 'epic',     name: '영웅 강화석', kind: '강화석', stars: 4, price: 0, desc: '★★★★ 무기·보호구 강화에 사용할 수 있다.' },
+    legend:   { key: 'legend',   name: '전설 강화석', kind: '강화석', stars: 5, price: 0, desc: '★★★★★ 무기·보호구 강화에 사용할 수 있다.' },
   };
   function weaponStars(def) { return def && def.stars ? def.stars : 0; }
   function canEnhanceWith(def, stoneKey) {
@@ -377,53 +415,64 @@
     const def = ARMORS[a.defId];
     return (a.enh > 0 ? '+' + a.enh + ' ' : '') + def.name + ' ' + starsOf(def.stars || 1);
   }
-  // 장비(무기/보호구) 강화 능력치 목록 — 장비가 보유한 능력치만 반환
+  // 장비(무기/보호구) 강화 능력치 목록 — 장비가 보유한 능력치만 반환 (라운드 14p: 수치는 소수점 첫째 자리 반올림 표시)
   //  각 항목: { key, name, unit, growthKey, base, curVal, nextVal, curPct, nextPct, curText, nextText }
   function equipStatLines(kind, def, enh) {
     const n = Math.max(0, enh | 0);
     const out = [];
-    function pctText(v) { return String(Fmt.floorTo(v, 1)); }
-    function valText(v) { return String(Fmt.floorTo(v, 1)); }
+    const f1 = function (v) { return Fmt.fixed1(v); };
+    function pushHp(base) {
+      out.push({
+        key: 'hp', name: '추가 HP', unit: '', growthKey: 'hp', base: base,
+        curPct: Enhance.hpGrowth(n), nextPct: Enhance.hpGrowth(n + 1),
+        curVal: Enhance.addHp(base, n), nextVal: Enhance.addHp(base, n + 1),
+        curText: '추가 HP +' + f1(Enhance.addHp(base, n)) + ' (증가율 +' + f1(Enhance.hpGrowth(n)) + '%)',
+        nextText: '추가 HP +' + f1(Enhance.addHp(base, n + 1)) + ' (증가율 +' + f1(Enhance.hpGrowth(n + 1)) + '%)',
+      });
+    }
+    function pushMove(base) {
+      out.push({
+        key: 'move', name: '추가 이동속도', unit: '%', growthKey: 'move', base: base,
+        curPct: Enhance.moveGrowth(n), nextPct: Enhance.moveGrowth(n + 1),
+        curVal: Enhance.moveSpeedPct(base, n), nextVal: Enhance.moveSpeedPct(base, n + 1),
+        curText: '추가 이동속도 +' + f1(Enhance.moveSpeedPct(base, n)) + '%',
+        nextText: '추가 이동속도 +' + f1(Enhance.moveSpeedPct(base, n + 1)) + '%',
+      });
+    }
+    function pushCrit(base) {
+      out.push({
+        key: 'crit', name: '추가 치명타 확률', unit: '%p', growthKey: 'crit', base: base,
+        curPct: Enhance.critGrowth(n), nextPct: Enhance.critGrowth(n + 1),
+        curVal: Enhance.critPct(base, n), nextVal: Enhance.critPct(base, n + 1),
+        curText: '추가 치명타 확률 +' + f1(Enhance.critPct(base, n)) + '%p',
+        nextText: '추가 치명타 확률 +' + f1(Enhance.critPct(base, n + 1)) + '%p',
+      });
+    }
     if (kind === 'weapon') {
       const baseAtk = def.addAtk != null ? def.addAtk : def.atk;
       out.push({
         key: 'atk', name: '추가 공격력 증가율', unit: '%', growthKey: 'atk',
         base: baseAtk, curPct: Enhance.atkGrowth(n), nextPct: Enhance.atkGrowth(n + 1),
         curVal: Enhance.weaponAtk(baseAtk, n), nextVal: Enhance.weaponAtk(baseAtk, n + 1),
-        curText: '추가 공격력 증가율 +' + pctText(Enhance.atkGrowth(n)) + '%',
-        nextText: '추가 공격력 증가율 +' + pctText(Enhance.atkGrowth(n + 1)) + '%',
+        curValText: f1(Enhance.weaponAtk(baseAtk, n)), nextValText: f1(Enhance.weaponAtk(baseAtk, n + 1)),
+        curText: '추가 공격력 증가율 +' + f1(Enhance.atkGrowth(n)) + '%',
+        nextText: '추가 공격력 증가율 +' + f1(Enhance.atkGrowth(n + 1)) + '%',
       });
+      const ws = def.stats || {};
+      if (ws.critRate) pushCrit(ws.critRate);
     } else {
-      if (def.addHp) out.push({
-        key: 'hp', name: '추가 HP', unit: '', growthKey: 'hp', base: def.addHp,
-        curPct: Enhance.hpGrowth(n), nextPct: Enhance.hpGrowth(n + 1),
-        curVal: Enhance.addHp(def.addHp, n), nextVal: Enhance.addHp(def.addHp, n + 1),
-        curText: '추가 HP +' + valText(Enhance.addHp(def.addHp, n)) + ' (증가율 +' + pctText(Enhance.hpGrowth(n)) + '%)',
-        nextText: '추가 HP +' + valText(Enhance.addHp(def.addHp, n + 1)) + ' (증가율 +' + pctText(Enhance.hpGrowth(n + 1)) + '%)',
-      });
-      if (def.moveSpeedPct) out.push({
-        key: 'move', name: '추가 이동속도', unit: '%', growthKey: 'move', base: def.moveSpeedPct,
-        curPct: Enhance.moveGrowth(n), nextPct: Enhance.moveGrowth(n + 1),
-        curVal: Enhance.moveSpeedPct(def.moveSpeedPct, n), nextVal: Enhance.moveSpeedPct(def.moveSpeedPct, n + 1),
-        curText: '추가 이동속도 +' + pctText(Enhance.moveSpeedPct(def.moveSpeedPct, n)) + '%',
-        nextText: '추가 이동속도 +' + pctText(Enhance.moveSpeedPct(def.moveSpeedPct, n + 1)) + '%',
-      });
-      if (def.critPct) out.push({
-        key: 'crit', name: '추가 치명타 확률', unit: '%p', growthKey: 'crit', base: def.critPct,
-        curPct: Enhance.critGrowth(n), nextPct: Enhance.critGrowth(n + 1),
-        curVal: Enhance.critPct(def.critPct, n), nextVal: Enhance.critPct(def.critPct, n + 1),
-        curText: '추가 치명타 확률 +' + pctText(Enhance.critPct(def.critPct, n)) + '%p',
-        nextText: '추가 치명타 확률 +' + pctText(Enhance.critPct(def.critPct, n + 1)) + '%p',
-      });
+      if (def.addHp) pushHp(def.addHp);
+      if (def.moveSpeedPct) pushMove(def.moveSpeedPct);
+      if (def.critPct) pushCrit(def.critPct);
       if (def.shieldPct) out.push({
         key: 'shield', name: '보호막 대미지 감소', unit: '%p', growthKey: 'shield', base: def.shieldPct,
         curPct: Enhance.shieldGrowth(n), nextPct: Enhance.shieldGrowth(n + 1),
         curVal: Enhance.shieldPct(def.shieldPct, n), nextVal: Enhance.shieldPct(def.shieldPct, n + 1),
-        curText: '보호막 대미지 감소 +' + pctText(Enhance.shieldPct(def.shieldPct, n)) + '%p',
-        nextText: '보호막 대미지 감소 +' + pctText(Enhance.shieldPct(def.shieldPct, n + 1)) + '%p',
+        curText: '보호막 대미지 감소 +' + f1(Enhance.shieldPct(def.shieldPct, n)) + '%p',
+        nextText: '보호막 대미지 감소 +' + f1(Enhance.shieldPct(def.shieldPct, n + 1)) + '%p',
       });
     }
-    // 상태 이상·흡혈·보호막 (무기 고유 능력)
+    // 상태 이상·흡혈·보호막 (장비 고유 능력 — 있는 것만)
     const eff = def.effects || {};
     Object.keys(eff).forEach(function (k) {
       const e = eff[k]; const info = STATUS_INFO[k];
@@ -439,22 +488,22 @@
         out.push({ key: 'shield', name: '보호막', unit: '%p', growthKey: 'shield', base: basePct,
           curPct: Enhance.shieldGrowth(n), nextPct: Enhance.shieldGrowth(n + 1),
           curVal: Enhance.shieldPct(basePct, n), nextVal: Enhance.shieldPct(basePct, n + 1),
-          curText: '보호막 대미지 감소 +' + pctText(Enhance.shieldPct(basePct, n)) + '%p (' + dur + '초)',
-          nextText: '보호막 대미지 감소 +' + pctText(Enhance.shieldPct(basePct, n + 1)) + '%p (' + dur + '초)' });
+          curText: '보호막 대미지 감소 +' + f1(Enhance.shieldPct(basePct, n)) + '%p (' + dur + '초)',
+          nextText: '보호막 대미지 감소 +' + f1(Enhance.shieldPct(basePct, n + 1)) + '%p (' + dur + '초)' });
       } else if (k === 'stun') {
         const dur = e.duration || 1;
         out.push({ key: 'stun', name: '기절', unit: '%', growthKey: 'stun', base: base,
           curPct: Enhance.stunGrowth(n), nextPct: Enhance.stunGrowth(n + 1),
           curVal: Enhance.procPct('stun', base, n), nextVal: Enhance.procPct('stun', base, n + 1),
-          curText: '기절 확률 +' + pctText(Enhance.procPct('stun', base, n)) + '% (' + pctText(Enhance.stunDuration(dur, n)) + '초)',
-          nextText: '기절 확률 +' + pctText(Enhance.procPct('stun', base, n + 1)) + '% (' + pctText(Enhance.stunDuration(dur, n + 1)) + '초)' });
+          curText: '기절 확률 +' + f1(Enhance.procPct('stun', base, n)) + '% (' + Fmt.fixed2(Enhance.stunDuration(dur, n)) + '초)',
+          nextText: '기절 확률 +' + f1(Enhance.procPct('stun', base, n + 1)) + '% (' + Fmt.fixed2(Enhance.stunDuration(dur, n + 1)) + '초)' });
       } else {
         const gk = info.growth;
         out.push({ key: k, name: info.name, unit: '%', growthKey: gk, base: base,
           curPct: Enhance.growth(gk, n), nextPct: Enhance.growth(gk, n + 1),
           curVal: Enhance.procPct(gk, base, n), nextVal: Enhance.procPct(gk, base, n + 1),
-          curText: info.name + ' 확률 +' + pctText(Enhance.procPct(gk, base, n)) + '%',
-          nextText: info.name + ' 확률 +' + pctText(Enhance.procPct(gk, base, n + 1)) + '%' });
+          curText: info.name + ' 확률 +' + f1(Enhance.procPct(gk, base, n)) + '%',
+          nextText: info.name + ' 확률 +' + f1(Enhance.procPct(gk, base, n + 1)) + '%' });
       }
     });
     return out;
