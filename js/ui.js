@@ -2105,8 +2105,9 @@
       startDialogue('loot_merchant', ['헤헤… 다음에 또 팔아줘~'], function () { endDialogue(); });
       return true;
     }
-    if (npcId === 'potion_merchant' && beforeMain === 4 && st.quests.main >= 5 && !st.flags.sylviaGiftShown) {
+    if (npcId === 'potion_merchant' && beforeMain === 4 && st.quests.main >= 5 && st.quests.mainDone[4] && !st.flags.sylviaGiftShown) {
       st.flags.sylviaGiftShown = true;
+      Engine.save();
       startDialogue('potion_merchant', ['처음 보는 분이신 것 같은데 선물로 빛나는 전리품을 하나 드릴게요!', '빛나는 녹색빛 점액을 획득했다!', '빛나는 전리품은 몬스터가 쓰러질 때 20번에 한번 꼴로 나오는 귀한 물건이에요!', '무기를 강화시켜주는 강화석으로 만들 수 있죠. 한번 브론에게 가보세요!', '그러면 다음에 또 오세요~ 이왕이면 안다치는게 좋지만!'], function () { endDialogue(); });
       return true;
     }
@@ -2180,8 +2181,12 @@
   function sylviaTalk() {
     const st = Engine.getState();
     const m = st.quests.main;
-    if (m === 4 && !st.flags.sylviaM5Intro) {
+    /* 2026-12-29 라운드 14l: 실비아 대사 분기 수정
+       - 메인퀘스트 「양손에 포션!」(main===4) 첫 대화 문구는 그 퀘스트가 실제로 진행 중이고(!mainDone[4]) 아직 안 보여준 경우에만 1회.
+       - 평상시/퀘스트 이후에는 실비아의 원래 기본 문구(인사 + 물약 상점)가 나온다. (라운드 13에서 기본 문구가 메인퀘 문구로 남아 있던 버그) */
+    if (m === 4 && !st.quests.mainDone[4] && !st.flags.sylviaM5Intro) {
       st.flags.sylviaM5Intro = true;
+      Engine.save();
       startDialogue('potion_merchant', ['안녕하세요~ 저는 실비아에요~', 'HP 물약을 팔고 있어요! 새로운 물약도 개발중이랍니다~', '물약, 필요하시죠? 한번 구매해보세요~'], function () {
         endDialogue(); openShop('potion_merchant');
       });
@@ -2214,7 +2219,9 @@
       });
       return;
     }
-    startDialogue('potion_merchant', ['안녕하세요~ 저는 실비아에요~'], function () { endDialogue(); openShop('potion_merchant'); });
+    // 실비아의 원래 기본 문구(인사/상점 문구) → 물약 상점
+    const greet = (W.NPCS.potion_merchant && W.NPCS.potion_merchant.greet && W.NPCS.potion_merchant.greet.length) ? W.NPCS.potion_merchant.greet.slice() : ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'];
+    startDialogue('potion_merchant', greet, function () { endDialogue(); openShop('potion_merchant'); });
   }
   function bronTalk() {
     const st = Engine.getState();

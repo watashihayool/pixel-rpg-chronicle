@@ -628,6 +628,14 @@
     belt: '#c9961a', beltDk: '#8a6010', buckle: '#ffe58a',
     scarf: '#e2503c', scarfHi: '#ff8a5a', scarfDk: '#a83a2c',
     glove: '#ffe9c8',
+    /* 2026-12-29 라운드 14l: 플레이어 기본 복장 = 흰색 민소매 란닝구 + 파란 줄무늬 내복 바지 (이 플래그가 있을 때만 drawChibi 가 이 복장으로 그린다 — NPC 는 없음) */
+    underwear: true,
+  };
+  /* 기본 복장(란닝구 + 내복 바지) 팔레트 — 흰색 메리아스(#f4f2ec/#ffffff/#d6d2c8) · 파란 줄무늬(#5d9be8/#e8f2fc, 그늘 #3f78c8/#c4d8f0) */
+  const UNDERWEAR = {
+    tank: '#f4f2ec', tankHi: '#ffffff', tankDk: '#d6d2c8',
+    stripeBlue: '#5d9be8', stripeWhite: '#e8f2fc', stripeBlueDk: '#3f78c8', stripeWhiteDk: '#c4d8f0',
+    band: '#3f78c8', bandHi: '#5d9be8',
   };
 
   /* 다른 플레이어(멀티)용 색상 변형 — uid 해시로 선택 */
@@ -660,19 +668,30 @@
     const move = !!o.moving;
     const t = o.t || 0;
     const tail = o.tail || 0;
+    /* 2026-12-29 라운드 14l: 플레이어 기본 복장(흰 란닝구 + 파란 줄무늬 내복 바지).
+       c.underwear 가 있는 팔레트(HERO·heroPalette 파생 = 플레이어 전용)일 때만 이 분기를 탄다 — NPC 팔레트에는 없어서 기존 그림 그대로. */
+    const uw = !!c.underwear;
+    // 내복 바지 세로 줄무늬 색 — 4번째 열부터 흰/파랑 1px 교대. shade=2 는 뒷다리(그늘)
+    const stripeCol = function (col, shade) {
+      const i = col - 4;
+      if (i % 2 === 0) return shade === 2 ? UNDERWEAR.stripeWhiteDk : (i >= 6 ? '#d8e6f8' : UNDERWEAR.stripeWhite);
+      return (shade === 2 || i >= 7) ? UNDERWEAR.stripeBlueDk : UNDERWEAR.stripeBlue;
+    };
 
-    /* 1) 스카프 꼬리 (몸 뒤쪽에서 펄럭) */
-    const len = air || move ? 4 : 2;
-    const segs = [];
-    for (let i = 0; i < len; i++) {
-      const wave = Math.round(Math.sin(t * (move || air ? 12 : 3.2) - i * 0.95) * (move || air ? 1.1 : 0.5));
-      const colX = 2 - i * 2;
-      const rowY = air ? 10 - i : 12 + Math.round(i * 0.7) + wave + tail;
-      segs.push([colX, rowY]);
+    /* 1) 스카프 꼬리 (몸 뒤쪽에서 펄럭) — 기본 복장은 스카프 없음 */
+    if (!uw) {
+      const len = air || move ? 4 : 2;
+      const segs = [];
+      for (let i = 0; i < len; i++) {
+        const wave = Math.round(Math.sin(t * (move || air ? 12 : 3.2) - i * 0.95) * (move || air ? 1.1 : 0.5));
+        const colX = 2 - i * 2;
+        const rowY = air ? 10 - i : 12 + Math.round(i * 0.7) + wave + tail;
+        segs.push([colX, rowY]);
+      }
+      segs.forEach(function (s) { rect(s[0] - 1, s[1] - 1, 4, 4, OUT); });
+      segs.forEach(function (s, i) { rect(s[0], s[1], 2, 2, i % 2 ? c.scarfDk : c.scarf); });
+      if (segs.length) rect(segs[0][0], segs[0][1], 1, 1, c.scarfHi);
     }
-    segs.forEach(function (s) { rect(s[0] - 1, s[1] - 1, 4, 4, OUT); });
-    segs.forEach(function (s, i) { rect(s[0], s[1], 2, 2, i % 2 ? c.scarfDk : c.scarf); });
-    if (segs.length) rect(segs[0][0], segs[0][1], 1, 1, c.scarfHi);
 
     /* 2) 망토(여행자) · 뒷팔 */
     if (o.cape) {
@@ -682,20 +701,38 @@
     const armSwing = step === 1 ? 1 : step === 2 ? -1 : 0;
     const ba = move ? armSwing : 0;
     rect(1, 14 + ba, 4, 7, OUT);
-    rect(2, 15 + ba, 2, 5, c.tunicDk);
-    rect(2, 20 + ba, 2, 2, c.skinDk);
+    if (uw) {
+      // 민소매 — 뒷팔은 맨살(그늘), 손은 피부색
+      rect(2, 15 + ba, 2, 5, c.skinDk);
+      rect(2, 20 + ba, 2, 2, c.skin);
+    } else {
+      rect(2, 15 + ba, 2, 5, c.tunicDk);
+      rect(2, 20 + ba, 2, 2, c.skinDk);
+    }
 
-    /* 3) 몸통(튜닉) + 앞치마 + 벨트 */
+    /* 3) 몸통(튜닉) + 앞치마 + 벨트 — 기본 복장은 흰 란닝구 + 내복 바지 허리 밴드 */
     rect(3, 14, 10, 8, OUT);
-    rect(4, 14, 8, 7, c.tunic);
-    rect(4, 14, 2, 3, c.tunicHi);
-    rect(7, 15, 1, 3, c.tunicHi);
-    rect(10, 15, 2, 6, c.tunicDk);
-    if (o.apron) { rect(5, 15, 6, 4, o.apron); rect(5, 15, 6, 1, '#d8c8a8'); }
-    rect(4, 19, 8, 2, c.belt);
-    rect(4, 20, 8, 1, c.beltDk);
-    rect(7, 19, 2, 2, c.buckle);
-    rect(4, 21, 8, 1, c.tunicDk);
+    if (uw) {
+      // 흰색 민소매 란닝구(메리아스): 어깨끈 2px + 넓은 목선(피부) + 흰 몸판
+      rect(4, 14, 2, 1, UNDERWEAR.tankHi); rect(10, 14, 2, 1, UNDERWEAR.tank);   // 어깨끈
+      rect(6, 14, 4, 1, c.skin); rect(9, 14, 1, 1, c.skinDk);                     // 목선(넓은 U자, 피부)
+      rect(4, 15, 8, 4, UNDERWEAR.tank);                                          // 몸판(15~18)
+      rect(4, 15, 2, 2, UNDERWEAR.tankHi); rect(7, 16, 1, 2, UNDERWEAR.tankHi);  // 하이라이트
+      rect(10, 15, 2, 4, UNDERWEAR.tankDk);                                       // 오른쪽 그늘
+      rect(4, 19, 8, 1, UNDERWEAR.tankDk);                                        // 란닝구 밑단(19)
+      rect(4, 20, 8, 1, UNDERWEAR.band); rect(4, 20, 2, 1, UNDERWEAR.bandHi);     // 내복 바지 허리 밴드(20)
+      for (let i = 0; i < 8; i++) rect(4 + i, 21, 1, 1, stripeCol(4 + i, 0));     // 세로 줄무늬(21)
+    } else {
+      rect(4, 14, 8, 7, c.tunic);
+      rect(4, 14, 2, 3, c.tunicHi);
+      rect(7, 15, 1, 3, c.tunicHi);
+      rect(10, 15, 2, 6, c.tunicDk);
+      if (o.apron) { rect(5, 15, 6, 4, o.apron); rect(5, 15, 6, 1, '#d8c8a8'); }
+      rect(4, 19, 8, 2, c.belt);
+      rect(4, 20, 8, 1, c.beltDk);
+      rect(7, 19, 2, 2, c.buckle);
+      rect(4, 21, 8, 1, c.tunicDk);
+    }
 
     /* 4) 다리 · 부츠 */
     let backCol = 5, frontCol = 9;
@@ -705,26 +742,34 @@
     else if (step === 2) { backCol = 6; frontCol = 8; }
     // 뒷다리
     rect(backCol - 1, 22 - backLift, 4, 3, OUT);
-    rect(backCol, 22 - backLift, 2, 3, c.pantsDk);
+    if (uw) { for (let i = 0; i < 2; i++) rect(backCol + i, 22 - backLift, 1, 3, stripeCol(backCol + i, 2)); }
+    else rect(backCol, 22 - backLift, 2, 3, c.pantsDk);
     rect(backCol - 1, 24 - backLift, 4, 4, OUT);
     rect(backCol, 25 - backLift, 2, 3, c.boots);
     rect(backCol, 25 - backLift, 2, 1, c.bootsHi);
     rect(backCol, 27 - backLift, 2, 1, c.sole);
     // 앞다리
     rect(frontCol - 1, 22 - frontLift, 4, 3, OUT);
-    rect(frontCol, 22 - frontLift, 2, 3, c.pants);
+    if (uw) { for (let i = 0; i < 2; i++) rect(frontCol + i, 22 - frontLift, 1, 3, stripeCol(frontCol + i, 0)); }
+    else rect(frontCol, 22 - frontLift, 2, 3, c.pants);
     rect(frontCol - 1, 24 - frontLift, 5, 4, OUT);
     rect(frontCol, 25 - frontLift, 3, 3, c.boots);
     rect(frontCol, 25 - frontLift, 3, 1, c.bootsHi);
     rect(frontCol, 27 - frontLift, 3, 1, c.sole);
     rect(frontCol + 3, 26 - frontLift, 1, 1, c.boots);
 
-    /* 5) 스카프 (목) */
+    /* 5) 스카프 (목) — 기본 복장은 스카프 없이 목·어깨 피부 */
     rect(3, 11, 10, 4, OUT);
-    rect(4, 11, 8, 3, c.scarf);
-    rect(4, 12, 5, 1, c.scarfHi);
-    rect(4, 13, 8, 1, c.scarfDk);
-    rect(2, 11, 2, 3, OUT); rect(3, 12, 1, 2, c.scarfDk);
+    if (uw) {
+      rect(4, 11, 8, 3, c.skin);
+      rect(4, 12, 5, 1, c.skinDk);        // 턱 아래 그늘
+      rect(10, 12, 2, 2, c.skinDk);       // 오른쪽 어깨 그늘
+    } else {
+      rect(4, 11, 8, 3, c.scarf);
+      rect(4, 12, 5, 1, c.scarfHi);
+      rect(4, 13, 8, 1, c.scarfDk);
+      rect(2, 11, 2, 3, OUT); rect(3, 12, 1, 2, c.scarfDk);
+    }
 
     /* 6) 머리 (둥근 계단형) */
     rect(5, 0, 6, 1, OUT);
@@ -824,7 +869,8 @@
     for (let i = 0; i <= steps; i++) {
       const k = i / steps;
       const px = Math.round(x1 + (x2 - x1) * k), py = Math.round(y1 + (y2 - y1) * k);
-      ctx.fillStyle = k > 0.74 ? c.glove : (k < 0.34 ? c.tunicHi : c.tunic);
+      // 기본 복장(란닝구)은 민소매 — 앞팔·손 모두 맨살(피부색)로 그린다
+      ctx.fillStyle = c.underwear ? c.skin : (k > 0.74 ? c.glove : (k < 0.34 ? c.tunicHi : c.tunic));
       ctx.fillRect(px - 1, py - 1, 3, 3);
     }
     return { hx: x2, hy: y2 };

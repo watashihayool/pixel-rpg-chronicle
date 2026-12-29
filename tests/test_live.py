@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14k 「모험의 숲 RPG 0.2v」 (?v=20261229k)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14l 「모험의 숲 RPG 0.2v」 (?v=20261229l)
   · 0.2v 8비트 절차적 그래픽 복원(0.3v PNG 아트 0) · HP=0 사망 버그 수정 · 기능 유지
-    (스누즈 마을 1-1 포탈 앞 · 대화 버튼 없음 + E/F · 강화창 등급순 · 보호구 눈 토글 · 정원형 보호막)"""
+  · 플레이어 기본 복장 = 흰 란닝구 + 파란 줄무늬 내복 바지 · 실비아 원래 기본 문구 복원"""
 import os, json, re
 os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/workspace/.pw')
 os.environ['LD_LIBRARY_PATH'] = '/workspace/.libs/usr/lib/x86_64-linux-gnu:' + os.environ.get('LD_LIBRARY_PATH', '')
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20261229k'
+VER = '?v=20261229l'
 res = []
 
 
@@ -41,9 +41,9 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1500)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229k 10곳(js 9+css 1) · r14 스크립트 0개',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229l 10곳(js 9+css 1) · r14 스크립트 0개 · 이전 k 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
-          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229j' not in html and 'art_r14' not in html and 'r14_data' not in html,
+          and '0.3v' not in page.inner_text('#title-screen') and html.count(VER) == 10 and '?v=20261229k' not in html and 'art_r14' not in html and 'r14_data' not in html,
           (page.title(), html.count(VER)))
     src = ev("""(async () => { let s = document.documentElement.outerHTML; for (const f of ['js/config.js','js/world.js','js/audio.js','js/art.js','js/engine.js','js/render.js','js/net.js','js/ui.js','js/main.js','css/style.css']) s += await (await fetch(f)).text(); return s; })()""")
     check('라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0', '모험의 숲 RPG' in src and '0.3v' not in src and 'R14' not in src and 'art_r14' not in src and 'btn-talk' not in src and '0.12v' not in src)
@@ -51,6 +51,15 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SHOTS}/live_01_title.png')
     artinfo = json.loads(ev("JSON.stringify({ r14: typeof SL.R14, bd: typeof SL.Art.drawBackdrop, as: typeof SL.Art.assetsStatus, chibi: typeof SL.Art.drawChibi })"))
     check('라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi 함수', artinfo == {'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function'}, artinfo)
+    # 라운드 14l: 플레이어 스프라이트 = 흰 란닝구 + 파란 줄무늬 내복 바지 (옛 파란 셔츠·빨간 스카프 0)
+    hspr = json.loads(ev("""(() => { const A = SL.Art; const c = document.createElement('canvas'); c.width = 16; c.height = 28;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; A.drawChibi(x, 8, 28, 1, A.heroPalette(), { t: 0.3, step: 0 });
+      const d = x.getImageData(0, 0, 16, 28).data; const m = {};
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); m[k] = (m[k] || 0) + 1; }
+      return JSON.stringify(m); })()"""))
+    check('라이브 플레이어 스프라이트: 흰 란닝구(#f4f2ec/#ffffff/#d6d2c8) · 파란 줄무늬(#5d9be8/#e8f2fc/#3f78c8) · 옛 셔츠(#4f8fd8/#3567a8)·스카프(#e2503c) 0px',
+          hspr.get('#f4f2ec', 0) >= 12 and hspr.get('#5d9be8', 0) >= 4 and hspr.get('#3f78c8', 0) >= 4 and hspr.get('#e8f2fc', 0) >= 3
+          and not any(hspr.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b']), hspr.get('#4f8fd8', 0))
 
     # 새 모험 시작 → 초록샘 마을
     page.click('#btn-new'); page.wait_for_timeout(800)
@@ -82,6 +91,34 @@ with sync_playwright() as p:
     page.keyboard.press('f'); page.wait_for_timeout(200)
     df = dlg(); adv(); page.wait_for_timeout(120); ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue()")
     check('우하단 대화 버튼 없음 · 가까운 마커스 E/F 키 대화 열림', de and de['npcId'] == 'weapon_merchant' and df and df['npcId'] == 'weapon_merchant', (bool(de), bool(df)))
+
+    # 라운드 14l: 실비아 대사 — 평상시/퀘스트 이후엔 원래 기본 문구 · 메인 5 진행 중에만 퀘스트 문구 1회
+    ev("__SLIME__.UI.closeModal(); __SLIME__.UI.endDialogue()"); page.wait_for_timeout(80)
+    ev("__SLIME__.Engine.debug.warp('town', 516)"); page.wait_for_timeout(250)
+    ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(120)
+    sv_default = dlg()
+    adv(); page.wait_for_timeout(150)
+    sv_shop = ev("document.getElementById('modal-title').textContent")
+    page.click('#shop-close-btn'); page.wait_for_timeout(180)
+    sv_bye = dlg()
+    adv(); page.wait_for_timeout(100)
+    check('라이브 실비아(메인 8 단계 · 평상시): 원래 기본 문구 「안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?」 → 물약 상점 · 닫으면 「방문해 주셔서 감사합니다! 또 오세요~」',
+          sv_default and sv_default['lines'] == ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'] and sv_shop == '실비아의 물약 상점'
+          and sv_bye and sv_bye['lines'] == ['방문해 주셔서 감사합니다! 또 오세요~'], (sv_default, sv_shop, sv_bye))
+    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.quests.main = 4; s.quests.mainDone = s.quests.mainDone.map((v, i) => i < 4 ? true : v); s.flags.sylviaM5Intro = false; s.player.lv = 1; s.flags.sylviaGiftShown = false; E.save(); E.debug.warp('town', 516); })()"""); page.wait_for_timeout(250)
+    ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(120)
+    sv_q1 = dlg()
+    adv(); page.wait_for_timeout(150)
+    ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(80)
+    ev("__SLIME__.UI.endDialogue()"); page.wait_for_timeout(60)
+    ev("__SLIME__.UI.openNpc('potion_merchant')"); page.wait_for_timeout(120)
+    sv_q2 = dlg()
+    adv(); page.wait_for_timeout(120); ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(80)
+    check('라이브 실비아(메인 5 「양손에 포션!」 진행 중): 첫 대화만 퀘스트 문구 3줄 → 다시 말 걸면 원래 기본 문구',
+          sv_q1 and sv_q1['lines'] == ['안녕하세요~ 저는 실비아에요~', 'HP 물약을 팔고 있어요! 새로운 물약도 개발중이랍니다~', '물약, 필요하시죠? 한번 구매해보세요~']
+          and sv_q2 and sv_q2['lines'] == ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?'], (sv_q1 and len(sv_q1['lines']), sv_q2))
+    ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.quests.mainDone[4] = true; s.quests.main = 7; s.player.lv = 1; E.save(); })()""")
+    page.wait_for_timeout(120)
 
     # 스누즈: 마을 1-1 포탈 앞 · 첫 사망 후 차단 · 첫 구매 후 자동 해제
     ev("""(() => { const E = __SLIME__.Engine, s = E.getState(); s.flags.diedOnce = true; s.flags.scrollBoughtOnce = false; s.player.gold = 50; E.debug.warp('town', 800); E.rt.snoozeArmed = true; })()"""); page.wait_for_timeout(250)

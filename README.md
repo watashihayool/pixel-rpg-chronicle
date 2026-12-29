@@ -454,3 +454,17 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 4. **캐시 쿼리**: `?v=20261229b` → `?v=20261229k` (`index.html` 10곳 — css 1 + js 9). 버전 표기 **0.2v**.
 
 - **검증**: `tests/test_round14k_revert_8bit_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14k_8bit_village.png` · `r14k_8bit_meadow_combat.png` · `r14k_8bit_death_fixed.png` · `r14k_8bit_armor_shield.png`.
+
+## 2026-12-29 라운드 14l — 8비트 플레이어 기본 복장(흰 란닝구 + 파란 줄무늬 내복 바지) · 실비아 원래 기본 문구 복원 (`?v=20261229l`)
+
+1. **플레이어 기본 옷만 「흰색 민소매 란닝구(메리아스) + 파란 줄무늬 내복 바지」로 변경 (`js/art.js`)**:
+   - `HERO` 팔레트에 `underwear: true` 플래그를 두고, `drawChibi()` 가 이 플래그가 있을 때만(플레이어 `HERO` · 원격 플레이어 `heroPalette(uid)` 파생) 새 복장으로 그립니다. NPC 팔레트(`NPC_LOOKS`)에는 플래그가 없어 NPC 그림은 100% 그대로입니다.
+   - **상의**: 파란 셔츠·빨간 스카프·벨트 대신 흰색 민소매 란닝구 — 어깨끈 2px(`#ffffff`/`#f4f2ec`) + 넓은 U자 목선(피부 `#ffd9b0`) + 몸판 `#f4f2ec` · 하이라이트 `#ffffff` · 그늘/밑단 `#d6d2c8`. 어깨·팔은 피부색 노출(뒷팔 `skinDk`/손 `skin`, 앞팔 `drawFrontArm` 도 `c.underwear` 일 때 `c.skin`), 스카프 꼬리 없음.
+   - **하의**: 갈색/어두운 바지 대신 파란 줄무늬 내복 바지 — 허리 밴드 `#3f78c8`/`#5d9be8`, 세로 줄무늬 `#e8f2fc`(흰줄) ↔ `#5d9be8`(파란줄) 1px 교대, 뒷다리 그늘 `#c4d8f0`/`#3f78c8`. 줄무늬가 다리 픽셀과 함께 움직여 걷기 양발 움직임이 또렷합니다. 부츠(`#6a4526`/`#8f5f36`/`#33241a`)는 그대로.
+   - 머리·얼굴·체형·28px(16×28) 픽셀 격자·외곽선·애니메이션(걷기 4프레임·점프·공격·사망 모션·부활 모션)·NPC·몬스터·건물·배경·UI·게임 로직은 변경 없음.
+2. **실비아 대사 분기 수정 — 메인퀘스트 「양손에 포션!」 문구가 기본 대사로 남아 있던 버그 (`js/world.js` · `js/ui.js` · `js/engine.js`)**:
+   - **근본 원인**: 라운드 13 퀘스트 개편 때 `world.js` 실비아의 `greet`/`lines`/`bye` 가 메인퀘스트 「양손에 포션!」 첫 대화 문구(`안녕하세요~ 저는 실비아에요~` · `그러면 다음에 또 오세요~ 이왕이면 안다치는게 좋지만!`)로 덮이고, `sylviaTalk()` 기본 분기(`안녕하세요~ 저는 실비아에요~`)도 그대로 메인퀘 문구를 쓰고 있어서, 퀘스트와 무관한 평상시 대화에도 원래 기본 문구(인사/상점 문구 `안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?` · 작별 인사 `방문해 주셔서 감사합니다! 또 오세요~`)가 나오지 않았습니다.
+   - **수정**: 실비아 `greet/lines/bye` 를 원래 기본 문구로 복원, `sylviaTalk()` 기본 분기는 `W.NPCS.potion_merchant.greet`(원래 인사/상점 문구) → 물약 상점. 메인퀘 문구 3줄은 `main === 4 && !mainDone[4] && !flags.sylviaM5Intro`(실제로 「양손에 포션!」 진행 중일 때) 1회만, 선물 대사 5줄은 `beforeMain === 4 && main >= 5 && mainDone[4] && !flags.sylviaGiftShown` 1회만. 서브 퀘스트(실비아의 신약 개발 1·2) 도입/보여주기 문구는 종전대로 1회 뒤 원래 기본 문구로 복귀.
+   - `sylviaM5Intro`/`sylviaGiftShown` 를 기본 `flags`(newGame·loadGame)에 포함하고, 플래그를 세우는 즉시 `Engine.save()` 로 저장합니다.
+3. **캐시 쿼리**: `?v=20261229k` → `?v=20261229l` (`index.html` 10곳 — css 1 + js 9). 버전 표기 **0.2v**.
+4. **검증**: `tests/test_round14l_underwear_sylvia_20261229.py` PASS · `verify_formulas.py` ALL PASS · 라이브 `tests/test_live.py` PASS(콘솔 에러 0·실패 요청 0). 대표 스크린샷 `work/slime-rpg-shots/r14l_underwear_zoom.png` · `r14l_underwear_meadow.png` · `r14l_sylvia_dialogue.png`.

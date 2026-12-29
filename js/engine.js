@@ -275,6 +275,7 @@
       flags: {
         visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false,
         diedOnce: false, scrollBoughtOnce: false, sylviaIntro1: false, sylviaIntro2: false, guardShown: false,
+        sylviaM5Intro: false, sylviaGiftShown: false,
       },
       stats: { killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 },
       settings: { mute: false },
@@ -493,7 +494,7 @@
       CFG.SUB_QUESTS.forEach(function (q) { if (old.subs && old.subs[q.id]) state.quests.subs[q.id] = old.subs[q.id]; });
       state.quests.main = 0; while (state.quests.main < CFG.MAIN_QUESTS.length && state.quests.mainDone[state.quests.main]) state.quests.main++;
     }
-    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, diedOnce: false, scrollBoughtOnce: false, sylviaIntro1: false, sylviaIntro2: false, guardShown: false }, state.flags || {});
+    state.flags = Object.assign({ visited: { town: true }, pathOpen: false, gateUnlocked: false, mainCleared: false, kingSlain: false, diedOnce: false, scrollBoughtOnce: false, sylviaIntro1: false, sylviaIntro2: false, guardShown: false, sylviaM5Intro: false, sylviaGiftShown: false }, state.flags || {});
     if (state.flags.pathOpen && !state.flags.gateUnlocked) state.flags.gateUnlocked = true;
     state.flags.visited = Object.assign({ town: true }, state.flags.visited || {});
     state.stats = Object.assign({ killed: { green: 0, yellow: 0, red: 0, king: 0, shard: 0 }, deaths: 0, playTime: 0, goldEarned: 0, hpHealed: 0, dmgDealt: 0 }, state.stats || {});
