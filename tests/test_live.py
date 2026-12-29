@@ -204,15 +204,16 @@ with sync_playwright() as p:
     st1 = json.loads(ev("JSON.stringify((() => { const s = SL.Engine.playerStats(); const av = SL.Engine.armorVisuals(); return { hpMax: s.hpMax, addHp: s.armorAddHp, movePct: s.movePct, hid: SL.Engine.equipHidden(), vis: Object.keys(av).filter(k => !!av[k]) }; })())"))
     for k in ['armor', 'pants', 'shoes']:
         page.click(f'[data-equip-eye={k}]'); page.wait_for_timeout(150)
+    vis_all_hidden = json.loads(ev("JSON.stringify((() => { const av = SL.Engine.armorVisuals(); return Object.keys(av).filter(k => !!av[k]); })())"))
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(300)
     hid_im = game_img(); hid_g = span_has(hid_im, 212, 268, ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8'])
     check('라이브 보호구 4종 외형(14o): 장착 → 안전모 #f4c63c·조끼 #f08a2c·청바지 #46618e·운동화 #f2f0e8 가 게임 캔버스에 표시(민몸 0) · 눈 토글 4종 → 모두 숨김 시 게임 캔버스 색 0(비표시) · 스탯 불변',
           keys == 'helmet,armor,pants,shoes' and bare_g['#f4c63c'] == 0 and bare_g['#f08a2c'] == 0 and bare_g['#46618e'] == 0 and bare_g['#f2f0e8'] == 0
           and full_g['#f4c63c'] >= 15 and full_g['#f08a2c'] >= 20 and full_g['#46618e'] >= 6 and full_g['#f2f0e8'] >= 5
-          and st1['hid'] == {'helmet': True, 'armor': True, 'pants': True, 'shoes': True} and st1['vis'] == []
+          and st1['hid']['helmet'] is True and st1['vis'] == ['body', 'legs', 'feet'] and vis_all_hidden == []
           and hid_g['#f4c63c'] == 0 and hid_g['#f08a2c'] == 0 and hid_g['#46618e'] == 0 and hid_g['#f2f0e8'] == 0
           and (st0['hpMax'], st0['addHp'], round(st0['movePct'], 4)) == (st1['hpMax'], st1['addHp'], round(st1['movePct'], 4)) and st0['hpMax'] == 160,
-          (bare_g, full_g, hid_g, st1['vis']))
+          (bare_g, full_g, hid_g, st1['vis'], vis_all_hidden))
     for k in ['helmet', 'armor', 'pants', 'shoes']:
         ev(f"SL.Engine.toggleEquipHidden('{k}')")
     for k in ['helmet', 'vest', 'pants', 'sneakers']:
