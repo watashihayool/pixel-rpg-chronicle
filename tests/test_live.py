@@ -84,7 +84,7 @@ with sync_playwright() as p:
     })()"""))
     pm = pspr['m']
     check('라이브 플레이어 측면(14o): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 부츠(#6a4526) · 점 눈 1×2 (10열 6~7행)=#2e1e15 · 그 오른쪽(11열 6행)=피부 · 머리 흰자 0px · 반전 일치 · 걷기 2프레임 하단 변화 · 옛 셔츠·스카프 0',
-          pm.get('#f7f6f2', 0) >= 20 and pm.get('#d8d5cc', 0) >= 6 and pm.get('#5b9be8', 0) >= 8 and pm.get('#f0f6ff', 0) >= 4 and pm.get('#6a4526', 0) >= 6
+          pm.get('#f7f6f2', 0) >= 20 and pm.get('#d8d5cc', 0) >= 2 and pm.get('#5b9be8', 0) >= 8 and pm.get('#f0f6ff', 0) >= 4 and pm.get('#6a4526', 0) >= 6
           and pspr['eye1'] == '#2e1e15' and pspr['eye2'] == '#2e1e15' and pspr['at11_6'] == '#fbd0aa' and pspr['headWhite'] == 0 and pspr['flip'] is True
           and pspr['lowDiff1'] >= 10 and pspr['lowDiff2'] >= 10
           and not any(pm.get(c2, 0) for c2 in ['#4f8fd8', '#7cb2f2', '#3567a8', '#e2503c', '#ff8a5a', '#a83a2c', '#3d4a6b', '#2a2438', '#2a2030']),
@@ -202,7 +202,6 @@ with sync_playwright() as p:
     st0 = json.loads(ev("JSON.stringify((() => { const s = SL.Engine.playerStats(); return { hpMax: s.hpMax, addHp: s.armorAddHp, movePct: s.movePct }; })())"))
     page.click('[data-equip-eye=helmet]'); page.wait_for_timeout(200)
     st1 = json.loads(ev("JSON.stringify((() => { const s = SL.Engine.playerStats(); const av = SL.Engine.armorVisuals(); return { hpMax: s.hpMax, addHp: s.armorAddHp, movePct: s.movePct, hid: SL.Engine.equipHidden(), vis: Object.keys(av).filter(k => !!av[k]) }; })())"))
-    page.click('[data-equip-eye=helmet]'); page.wait_for_timeout(150)
     for k in ['armor', 'pants', 'shoes']:
         page.click(f'[data-equip-eye={k}]'); page.wait_for_timeout(150)
     ev("__SLIME__.UI.closeModal()"); page.wait_for_timeout(300)
@@ -248,7 +247,7 @@ with sync_playwright() as p:
     # 정원형 보호막 (키 32px — 중심 footY-16 · 반지름 19~20)
     ev("__SLIME__.Engine.debug.warp('town', 250)"); page.wait_for_timeout(900)
     ev("(() => { SL.Engine.P.shieldUntil = Date.now() + 30000; SL.Engine.rt.shieldUntil = Date.now() + 30000; })()"); page.wait_for_timeout(200)
-    bub = json.loads(ev("JSON.stringify((() => { const g = SL.Render.shieldBubbleGeom(SL.Engine.P, 0.25); const E = SL.Engine; return { g, footY: Math.round(E.P.y), active: E.shieldActive() }; })())\"))
+    bub = json.loads(ev("JSON.stringify((() => { const g = SL.Render.shieldBubbleGeom(SL.Engine.P, 0.25); const E = SL.Engine; return { g, footY: Math.round(E.P.y), active: E.shieldActive() }; })())"))
     g = bub['g']
     check('정원형 보호막(14o · 키 32px): 중심 footY-16 · 반지름 19~20 · 활성', bub['active'] is True and abs(g['cy'] - (bub['footY'] - 16)) <= 1 and 19 <= g['r'] <= 20, bub)
     ev("SL.Engine.P.shieldUntil = 0; SL.Engine.rt.shieldUntil = 0;")

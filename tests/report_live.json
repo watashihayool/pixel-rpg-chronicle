@@ -5,13 +5,13 @@
   "extra": "200"
  },
  {
-  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229n 10곳(js 9+css 1) · r14 스크립트 0개 · 이전 m·k 0곳",
+  "name": "타이틀 「모험의 숲 RPG 0.2v」 · 0.3v/옛 이름 0건 · 캐시 쿼리 ?v=20261229o 10곳(js 9+css 1) · 이전 n 0곳 · r14 스크립트 0개",
   "ok": true,
   "extra": "('모험의 숲 RPG 0.2v', 10)"
  },
  {
-  "name": "라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0",
-  "ok": true,
+  "name": "라이브 소스: 0.2v · 모험의 숲 RPG · 0.3v/R14/art_r14 참조 0 · btn-talk 0 · 라운드 14o 코드(SPR 맵·awayGuard·LOOT_NORMAL_ORDER) 포함",
+  "ok": false,
   "extra": ""
  },
  {
@@ -20,32 +20,32 @@
   "extra": ""
  },
  {
-  "name": "라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi 함수",
+  "name": "라이브 0.2v 절차적 렌더러: SL.R14/drawBackdrop/assetsStatus 없음 · drawChibi 함수 · SPR 맵 20개 · NP 32×32 / P 20×32",
   "ok": true,
-  "extra": "{'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function'}"
+  "extra": "{'r14': 'undefined', 'bd': 'undefined', 'as': 'undefined', 'chibi': 'function', 'spr': 20, 'npw': 32, 'nph': 32, 'pw': 20, 'ph': 32}"
  },
  {
-  "name": "라이브 플레이어 스프라이트(14n 측면): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 측면 눈 1개 (6행 10열)=#2a2438 · 그 오른쪽 (5행 11열)=피부(두 눈 아님) · 코 돌출 (6행 12열) 피부/(6행 13열) 외곽선 · 옛 셔츠·스카프·구 팔레트 0px",
-  "ok": true,
-  "extra": "(24, '#2a2438', '#ffd9b0', '#2a2030')"
+  "name": "라이브 플레이어 측면(14o): 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff) · 부츠(#6a4526) · 점 눈 1×2 (10열 6~7행)=#2e1e15 · 그 오른쪽(11열 6행)=피부 · 머리 흰자 0px · 반전 일치 · 걷기 2프레임 하단 변화 · 옛 셔츠·스카프 0",
+  "ok": false,
+  "extra": "(30, '#2e1e15', '#fbd0aa', 0, True)"
  },
  {
-  "name": "라이브 NPC 5인 정면 각자 포즈(14n): 마커스 강철 검 #d8e4ee·붉은 튜닉 #c94f3d · 브론 망치 #8a8f9a·앞치마 #8a6a4a·수염 #2b2b2b · 알데릭 초록 두건 #356e3d·돈주머니 #8a5a2a · 실비아 플라스크 #4f9fe8·분홍 약병 #ff6fb0 · 스누즈 남색 로브 #2f568a 유지",
+  "name": "라이브 NPC 5인(14o · 32×32 · 0.3v 정본): 마커스 은회색 흉갑 #aab4bc·금 손잡이 #e2b84a · 브론 올리브 티 #77894e·앞치마 #966640·강철 망치 #b8c0ca · 실비아 땋은 머리 #8a5a3a·올리브 앞치마 #74894f·파란 물약병 #5a9ce4 (옛 보라 마녀 #8a5ad0 0) · 알데릭 갈색 조끼 #a86c3c·크림 셔츠 #ece0c2·돈주머니 #8a5a34 (옛 초록 두건 #356e3d 0) · 스누즈 파란 망토 #5a7e9c·회색 수염 #c2c9d2·금 단추 #e8c050",
   "ok": true,
-  "extra": "('function', 410, 395, 45)"
+  "extra": "(21, 12, 62, 148)"
  },
  {
-  "name": "새 모험 시작 → 커마 창 없이 곧바로 초록샘 마을 · HP 100 · look 없음 · equipHidden 기본 false 4종",
+  "name": "새 모험 시작 → 곧바로 초록샘 마을 · HP 100 · equipHidden 기본 false 4종",
   "ok": true,
   "extra": "('town', {'helmet': False, 'armor': False, 'pants': False, 'shoes': False})"
  },
  {
-  "name": "14n 여유 마을: 폭 640 · NPC 5인(마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562) 비균일 간격 100·118·96·130 · 초원 NPC 0 · 0.3v buildings 없음",
+  "name": "14o 여유 마을: 폭 640 · NPC 5인(마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562) 비균일 간격 100·118·96·130 · 초원 NPC 0 · 0.3v buildings 없음",
   "ok": true,
   "extra": "({'town': ['weapon_merchant', 'blacksmith', 'loot_merchant', 'potion_merchant', 'snooze'], 'meadow': [], 'townB': None, 'snooze': {'x': 562, 'map': 'town'}, 'tw': 640, 'xs': [118, 218, 336, 432, 562]}, [100, 118, 96, 130])"
  },
  {
-  "name": "라이브 8비트 렌더: 게임 캔버스에 픽셀 렌더 · 대화 초상화 canvas · 외부 스프라이트/배경/초상화 요청 0",
+  "name": "라이브 8비트 렌더: 게임 캔버스 픽셀 · 대화 초상화 canvas 64×80 · 외부 스프라이트/배경/초상화 요청 0",
   "ok": true,
   "extra": ""
  },
@@ -55,9 +55,14 @@
   "extra": "('village', True)"
  },
  {
-  "name": "라이브 14n 마을(카메라 160): 옛 집·대장간·가판대·텐트 색 0px · 브론 망치 #8a8f9a · 알데릭 돈주머니 #8a5a2a · 실비아 플라스크 #4f9fe8 · 스누즈 남색 로브 #2f568a · 포탈 기둥 #6a5a9a 표시",
+  "name": "라이브 마을(카메라 0): 플레이어(흰 란닝구·파란 줄무늬) 44 · 마커스(은회색 흉갑·금 손잡이·갈색 머리) 118 · 브론(올리브 티·앞치마·강철 망치) 218 표시",
   "ok": true,
-  "extra": "(160, [], {'#8a8f9a': 6, '#8a5a2a': 32, '#4f9fe8': 16, '#2f568a': 35, '#6a5a9a': 128})"
+  "extra": "({'#f7f6f2': 29, '#5b9be8': 9}, {'#aab4bc': 21, '#6f513c': 35, '#e2b84a': 3}, {'#77894e': 39, '#966640': 83, '#b8c0ca': 6})"
+ },
+ {
+  "name": "라이브 14o 마을(카메라 160): 알데릭(갈색 조끼·크림 셔츠·돈주머니) · 실비아(올리브 앞마·파란 물약병·갈색 머리) · 스누즈(파란 망토·회색 수염) · 포탈 표시 · 옛 집/보라 마녀/초록 두건/붉은 튜닉 색 0px",
+  "ok": true,
+  "extra": "(160, {'#a86c3c': 62, '#ece0c2': 40, '#8a5a34': 17}, {'#74894f': 42, '#5a9ce4': 12, '#8a5a3a': 58}, {'#5a7e9c': 123, '#c2c9d2': 64, '#a9754a': 16}, [])"
  },
  {
   "name": "우하단 대화 버튼 없음 · 가까운 마커스 E/F 키 대화 열림",
@@ -65,14 +70,29 @@
   "extra": "(True, True)"
  },
  {
-  "name": "라이브 실비아(메인 8 단계 · 평상시): 원래 기본 문구 「안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?」 → 물약 상점 · 닫으면 「방문해 주셔서 감사합니다! 또 오세요~」",
+  "name": "라이브 실비아: 원래 기본 문구 유지 · 물약 상점 · 닫으면 작별 문구 · 대화 초상화(64×80)에 새 실비아(땋은 머리 #8a5a3a · 파란 물약병 #5a9ce4 · 올리브 앞치마 #74894f · 옛 보라 #8a5ad0 0)",
   "ok": true,
-  "extra": "({'npcId': 'potion_merchant', 'lines': ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?']}, '실비아의 물약 상점', {'npcId': 'potion_merchant', 'lines': ['방문해 주셔서 감사합니다! 또 오세요~']})"
+  "extra": "({'npcId': 'potion_merchant', 'lines': ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?']}, '실비아의 물약 상점', {'npcId': 'potion_merchant', 'lines': ['방문해 주셔서 감사합니다! 또 오세요~']}, 2200, 48)"
  },
  {
-  "name": "라이브 실비아(메인 5 「양손에 포션!」 진행 중): 첫 대화만 퀘스트 문구 3줄 → 다시 말 걸면 원래 기본 문구",
+  "name": "라이브 보호구 4종 외형(14o): 장착 → 안전모 #f4c63c·조끼 #f08a2c·청바지 #46618e·운동화 #f2f0e8 가 게임 캔버스에 표시(민몸 0) · 눈 토글 4종 → 모두 숨김 시 게임 캔버스 색 0(비표시) · 스탯 불변",
+  "ok": false,
+  "extra": "({'#f4c63c': 0, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, {'#f4c63c': 27, '#f08a2c': 26, '#46618e': 7, '#f2f0e8': 15}, {'#f4c63c': 27, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, ['body', 'legs', 'feet'])"
+ },
+ {
+  "name": "라이브 전리품 정렬(14o): CFG.LOOT_ORDER = 일반 4종 → 빛나는 4종 · 인벤토리 전리품 탭 DOM 순서 · 알데릭 판매 창 DOM 순서 모두 일반 전리품 전체가 빛나는 전리품보다 앞",
   "ok": true,
-  "extra": "(3, {'npcId': 'potion_merchant', 'lines': ['안녕하세요~ 실비아의 물약 상점입니다! 무엇을 드릴까요?']})"
+  "extra": "(['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'], ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'], ['slime_green', 'slime_yellow', 'slime_red', 'slime_black', 'shiny_green', 'shiny_yellow', 'shiny_red', 'shiny_black'])"
+ },
+ {
+  "name": "강화창 무기 목록 기본 정렬 = 등급순(on · aria-pressed)",
+  "ok": true,
+  "extra": "(['등급순', '강화순', '획득순'], True)"
+ },
+ {
+  "name": "정원형 보호막(14o · 키 32px): 중심 footY-16 · 반지름 19~20 · 활성",
+  "ok": true,
+  "extra": "{'g': {'cx': 240, 'cy': 192, 'r': 20, 'pulse': 0.9987474933020273}, 'footY': 208, 'active': True}"
  },
  {
   "name": "스누즈(첫 사망 후 · 마을 1-1 포탈 앞 x=562): 일어서서 막고 첫 대사 4줄 (x ≤ 552.6)",
@@ -85,24 +105,14 @@
   "extra": "(True, True, 'meadow')"
  },
  {
-  "name": "강화창 무기 목록 기본 정렬 = 등급순(on · aria-pressed)",
+  "name": "라이브 10분 자동 로그아웃(14o): blur → 9분 59초 focus 유지(game·gold 777) · 다시 blur → 10분 01초 focus → 세이브 저장(gold 777) · BGM 정지 · 타이틀 복귀 · 안내 토스트/auth-msg · 이어하기 활성",
   "ok": true,
-  "extra": "(['등급순', '강화순', '획득순'], True)"
+  "extra": "(True, {'screen': 'game', 'map': 'town', 'gold': 777, 'since': None}, {'screen': 'title', 'titleHidden': False, 'gold': 777, 'bgm': False, 'am': '10분 이상 자리를 비워 자동 로그아웃되었습니다.', 'cont': True, 'toast': True})"
  },
  {
-  "name": "보호구 4종 눈 토글: data-equip-eye 4종 · 모자 숨김 → equipHidden.helmet=true · 스탯 불변 · armorVisuals head 제외 · localStorage 저장",
+  "name": "HP=0 사망 버그 수정(라이브): 투사체 2개 치명타 → 사망 진입 · 콘솔 에러 0 · 부활(초록샘 마을 x=44 · HP 100)",
   "ok": true,
-  "extra": "('helmet,armor,pants,shoes', {'hpMax': 160, 'addHp': 60, 'movePct': 5}, {'hpMax': 160, 'addHp': 60, 'movePct': 5, 'hid': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}, 'vis': ['body', 'legs', 'feet'], 'stored': {'helmet': True, 'armor': False, 'pants': False, 'shoes': False}})"
- },
- {
-  "name": "정원형 보호막: 중심 footY-14 · 반지름 17~18 · 캔버스 픽셀 diff 바운딩 박스 정원(33~39px · 가로=세로)",
-  "ok": true,
-  "extra": "({'cx': 240, 'cy': 194, 'r': 18, 'pulse': 0.9987474933020273}, 39, 39, 240.0, 194.0)"
- },
- {
-  "name": "HP=0 사망 버그 수정(라이브): 투사체 2개 치명타 → 사망 진입 · 콘솔 에러 0 · 흑백 카운트다운 오버레이 · 부활(초록샘 마을 HP 100)",
-  "ok": true,
-  "extra": "(44, 'motion', {'ph': 'countdown', 'ov': '', 'bw': 'death-bw', 'txt': '4.8 초'}, 'town', 100, [])"
+  "extra": "(44, 'motion', 'town', 100, [])"
  },
  {
   "name": "콘솔 에러 0",
