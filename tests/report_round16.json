@@ -1,0 +1,82 @@
+[
+ {
+  "name": "A1. index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 ?v=20270101b 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL ?v=20261229r 유지",
+  "ok": true,
+  "extra": "10"
+ },
+ {
+  "name": "A2. art.js 라운드 16 네이티브 픽셀 캐릭터 리그 — 파츠 14함수(r16Pen/Draw/Arm/Leg/Shoe/HipBlock/Torso/Head/Hair/HoodBack/HoodRim/Braid/Tool/Flash) · 키프레임 R16_WALK 4 · ATK_OVER/RISE·SKL 7키 · HURT/JUMP/FALL/LAND · 외곽선 #3b2a1e · 6인+경호원 팔레트 · NB2 모듈 유지",
+  "ok": true,
+  "extra": "(True, True, True)"
+ },
+ {
+  "name": "A3. 보호구 4종 레이어가 같은 리그 좌표에 정합 — 안전모(#f4c63c/#ffe27a/#e2b132, 머리 HQ 좌표) · 조끼(#f08a2c/#ffb45a/#c9661a + 반사띠 #fff6cc/#ffe066, 몸통 TB 행) · 청바지(#46618e/#5c7fb0/#3f5680, 다리 스탬프+허리 블록) · 운동화(#f2f0e8/#d9534a/#8a8880, 발 위치)",
+  "ok": true,
+  "extra": "True"
+ },
+ {
+  "name": "A4. engine.js 표현 전용 상태 + 타격감 — attackKind/attackSeq/landT · rt.lastCrit · 평타 콤보 변주(over↔rise) · 히트스톱 0.035(치명 0.05)·흔들림 0.3(치명 0.6) · impact fx(음수 t 지연) · 스킬 치명 흔들림 1.7 · 착지 landT 0.12 · 히트스톱 중 attackAnim/skillAnim/hurtAnim 진행",
+  "ok": true,
+  "extra": "(True, 520)"
+ },
+ {
+  "name": "A5. render.js VFX — slash 9층 픽셀 스미어(over 내려치는 호 / rise 올려치는 호 · 하늘색 4단+크림+흰 심) · impact 타격 섬광(흰 별·확산 링·파편, 치명·스킬 금빛) · skill 선두 흰 섬광+지면 균열+바닥 충격 링 · fx.t<0 지연 이펙트 스킵",
+  "ok": true,
+  "extra": "True"
+ },
+ {
+  "name": "A6. 자산·수치 불변 — NB2 PNG 10장 그대로(43×57 RGBA, 파일 추가·삭제 0) · BGM 2곡 · 새 이미지 에셋 0 · 강화 상수(STONE_COST/ATK_STEP)·statsAt·fullMaxHp·KING_FINAL 26×26·포탈 32×80 그대로",
+  "ok": true,
+  "extra": "(['alderic.png', 'armor_body.png', 'armor_feet.png', 'armor_head.png', 'armor_legs.png', 'bron.png', 'marcus.png', 'player.png', 'snooze.png', 'sylvia.png'], ['audio', 'sprites'])"
+ },
+ {
+  "name": "A7. README 라운드 16 절 — ?v=20270101c · 「라운드 16」 · 캐릭터 리그/공격 모션 기록 · 라운드 15·15b 절 유지",
+  "ok": true,
+  "extra": "readme"
+ },
+ {
+  "name": "C1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔/페이지 에러 0 · 실패 요청 0",
+  "ok": true,
+  "extra": "(200, [], [])"
+ },
+ {
+  "name": "C2. 플레이어 픽셀 모션 — 대기 호흡·깜빡임으로 픽셀 변화 · 걷기 4프레임 모두 기본 자세와 다르고 서로 인접 프레임도 다름 · 점프≠하강≠착지≠대기 · 피격(뒤로 젖힘)≠대기 · 키 55~61px(무기 포함)",
+  "ok": true,
+  "extra": "{'n': 1437, 'h': 61, 'w': 43, 'y1': 63, 'idleBreath': True, 'idleBlink': True, 'walk': [569, 906, 692, 780], 'walkAdj': [706, 638, 750, 692], 'jump': 889, 'fall': 990, 'jumpFall': 806, 'land': 1120, 'landJump': 1183, 'hurt': 1761, 'hurtLate': 844, 'hurtAdj': 1657}"
+ },
+ {
+  "name": "C3. 보호구 4종 리그 정합 — 민몸엔 4색 0px · 장착 시 안전모 #f4c63c ≥ 30 · 조끼 #f08a2c ≥ 30 · 청바지 #46618e ≥ 30 · 운동화 #f2f0e8 ≥ 15 · 모두 숨김 → 0px · 점프·공격 임팩트 프레임에서도 안전모·조끼·청바지가 몸을 따라 그려짐(안전모 픽셀 수 유지 · 임팩트 땐 머리가 내려가 안전모 y +4 이상)",
+  "ok": true,
+  "extra": "{'bare': [0, 0, 0, 0], 'full': [71, 98, 83, 52], 'hidden': [0, 0, 0, 0], 'helmIdle': {'n': 71, 'x0': 20, 'x1': 44, 'y0': 3, 'y1': 6}, 'helmJump': {'n': 70, 'x0': 21, 'x1': 45, 'y0': 4, 'y1': 7}, 'helmImpact': {'n': 71, 'x0': 36, 'x1': 60, 'y0': 9, 'y1': 12}, 'vestIdle': {'n': 98, 'x0': 23, 'x1': 38, 'y0': 25, 'y1': 40}, 'vestImpact': {'n': 69, 'x0': 31, 'x1': 46, 'y0': 30, 'y1': 43}, 'jeansImpact': {'n': 60, 'x0': 27, 'x1': 46, 'y0': 42, 'y1': 53}}"
+ },
+ {
+  "name": "C4. 평타 모션·타격감 — 1타 attackKind over · slash kind over · impact 섬광 crit·t<0 지연 · 치명 히트스톱 0.05·흔들림 ≥0.55 · 데미지는 attack() 즉시 적용(HP 5000→<5000) · 히트스톱 중에도 attackAnim 이 흘러 2프레임 뒤에도 감소 · 히트스톱 종료 후 impact fx t≥0 · 2타는 attackKind rise + slash kind rise(콤보 변주) · 비치명 히트스톱 0.035·흔들림 0.3",
+  "ok": true,
+  "extra": "({'kind': 'over', 'anim': 0.22, 'cd': 1, 'hs': 0.05, 'shake': 0.6, 'hp': 4925, 'lastCrit': True, 'slash': ['over'], 'impact': [{'t': -0.05, 'crit': True, 'kind': 'over'}], 'floats': 1, 'fstyle': 'crit'}, 0.2033333, 0.18666660000000002, [{'t': 0.016666799999999968}], {'kind': 'rise', 'slash': ['over', 'rise'], 'hs': 0.035, 'shake': 0.3, 'impact': [{'t': 0.016666799999999968, 'crit': True}, {'t': -0.035, 'crit': False}]})"
+ },
+ {
+  "name": "C5. 스킬 모션 — skill() 직후 skillAnim 0.42 · hitstop ≥0.065 · 치명 스킬 흔들림 ≥1.7 · skill fx 1 + impact(kind skill·t<0) · 히트스톱 중에도 skillAnim 진행(도약→내려찍기 프레임)",
+  "ok": true,
+  "extra": "({'anim': 0.42, 'hs': 0.065, 'shake': 1.7, 'skill': 1, 'impact': [{'t': -0.065, 'kind': 'skill', 'crit': True}]}, 0.4033333, 0.36999990000000005)"
+ },
+ {
+  "name": "C6. 착지 스쿼시 — 공중에서 낙하해 착지하면 onGround=true 와 함께 P.landT>0 (0.12 이하) 이 설정된다",
+  "ok": true,
+  "extra": "{\"ground\":true,\"landT\":0.053333200000000025}"
+ },
+ {
+  "name": "C6b. NPC 6인(마커스·브론·알데릭·실비아·스누즈·경호원) 픽셀 — 각자 고유 외형(모든 쌍 픽셀 차이 ≥ 150) · 시간에 따라 호흡/직업 모션으로 변화(각 > 0) · 스누즈 앉음 자세는 선 자세와 다름",
+  "ok": true,
+  "extra": "{'selfDiff': [522, 587, 6, 91, 567, 490], 'minPair': 986, 'pair': {'weapon/smith': 1240, 'weapon/loot': 1101, 'weapon/potion': 1362, 'weapon/snooze': 1535, 'weapon/guard': 1186, 'smith/loot': 1325, 'smith/potion': 1531, 'smith/snooze': 1696, 'smith/guard': 1398, 'loot/potion': 986, 'loot/snooze': 1612, 'loot/guard': 1105, 'potion/snooze': 1675, 'potion/guard': 1380, 'snooze/guard': 1553}, 'sitDiff': 1289, 'counts': [1397, 1520, 1343, 1532, 1836, 1468], 'sitN': 1700}"
+ },
+ {
+  "name": "C8. 모바일 390×844 — 하단 UI(스킬·퀵·독·터치·소통창·HUD) 0px 겹침 · 조작 UI 는 캔버스 아래 · 모두 화면 안 · 콘솔 에러 0 · 페이지 에러 0 · 실패 요청 0",
+  "ok": true,
+  "extra": "([], True, True, [], [])"
+ },
+ {
+  "name": "C7. 대표 스크린샷 6종 저장 — r16_player_attack_frames(2304×1014) · r16_player_move_armor_sheet(2880×672) · r16_village_and_npcs(1280×788) · r16_meadow_swing_impact(1440×810) · r16_boss_skill_epic(1440×810) · r16_mobile_play(780×1688)",
+  "ok": true,
+  "extra": "{'r16_player_attack_frames.png': ((2304, 1014), 52819), 'r16_player_move_armor_sheet.png': ((2880, 672), 41445), 'r16_village_and_npcs.png': ((1280, 788), 76683), 'r16_meadow_swing_impact.png': ((1440, 810), 98038), 'r16_boss_skill_epic.png': ((1440, 810), 103606), 'r16_mobile_play.png': ((780, 1688), 85568)}"
+ }
+]

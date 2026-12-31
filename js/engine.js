@@ -26,6 +26,8 @@
     facing: 1, onGround: true,
     attackCd: 0, skillCd: 0, potionCd: 0, capsuleCd: 0,
     attackAnim: 0, skillAnim: 0, hurtAnim: 0,
+    // 2027-01-01 라운드 16: 공격 모션 변주(1타 오버헤드 ↔ 2타 올려치기) · 착지 스쿼시 · 치명타 강조 (표현 전용 상태)
+    attackKind: 'over', attackSeq: 0, lastAttackAt: 0, landT: 0,
     knockT: 0, invulnUntil: 0, animT: 0, moving: false,
     // 2026-12-29 라운드 13: 화면 이탈 무적 보호막 · 신속 물약 버프
     shieldUntil: 0, away: false, speedUntil: 0,
@@ -46,6 +48,7 @@
     gateMsgAt: 0,
     nearbyNpc: null,
     hitstop: 0,
+    lastCrit: false,       // 라운드 16: 방금 타격이 치명타였는지 (히트스톱·흔들림·임팩트 연출 강도용)
     bubble: null,
     townHealAcc: 0,
     occ: {},               // 맵별 플레이어 점유 여부 (syncOccupancy)
@@ -1057,7 +1060,13 @@
     const s = playerStats();
     P.attackCd = 1 / s.atkSpeed;
     P.attackAnim = 0.22;
-    addFx({ type: 'slash', x: P.x, y: P.y, dir: P.facing, t: 0, life: 0.2 });
+    // 라운드 16: 연속 평타 콤보 변주 — 1타(오버헤드 내려치기) ↔ 2타(올려치기). 0.9초 안의 연속 공격이면 번갈아 나간다
+    const nowAtk = Date.now();
+    const seq = (nowAtk - (P.lastAttackAt || 0) < 900) ? ((P.attackSeq || 0) + 1) % 2 : 0;
+    P.attackSeq = seq; P.lastAttackAt = nowAtk;
+    P.attackKind = seq === 0 ? 'over' : 'rise';
+    rt.lastCrit = false;
+    addFx({ type: 'slash', x: P.x, y: P.y, dir: P.facing, kind: P.attackKind, t: 0, life: 0.24 });
     sfx('swing');
     const range = 34;
     const hb = P.facing > 0
@@ -1072,7 +1081,14 @@
       hit.add(key);
       if (dealDamage(t, s.finalAtk)) anyHit = true;
     });
-    if (anyHit) { rt.hitstop = Math.max(rt.hitstop, 0.03); shake(0.3); }
+    if (anyHit) {
+      // 라운드 16: 히트스톱 2~3프레임(치명타는 살짝 더 길고 진하게) + 치명타 카메라 흔들림
+      const critHit = !!rt.lastCrit;
+      rt.hitstop = Math.max(rt.hitstop, critHit ? 0.05 : 0.035);
+      shake(critHit ? 0.6 : 0.3);
+      // 임팩트 섬광은 히트스톱이 풀리는 순간(무기가 닿는 프레임)에 터진다 — t 를 음수로 두어 지연시킨다
+      addFx({ type: 'impact', x: P.x + P.facing * 30, y: P.y - 15, dir: P.facing, kind: P.attackKind, crit: critHit, t: -(critHit ? 0.05 : 0.035), life: critHit ? 0.2 : 0.16 });
+    }
     return true;
   }
 
@@ -1100,7 +1116,10 @@
       hit.add(key);
       if (dealDamage(t, base)) anyHit = true;
     });
-    if (anyHit) { rt.hitstop = Math.max(rt.hitstop, 0.065); shake(1.25); }
+    if (anyHit) {
+      rt.hitstop = Math.max(rt.hitstop, 0.065); shake(rt.lastCrit ? 1.7 : 1.25);
+      addFx({ type: 'impact', x: P.x + P.facing * (sk.range * 0.55), y: P.y - 14, dir: P.facing, kind: 'skill', crit: !!rt.lastCrit, t: -0.065, life: 0.26 });
+    }
     return true;
   }
 
@@ -1110,6 +1129,7 @@
     let dmg = baseDmg, crit = false;
     // 2026-12-29 라운드 13: 치명타 대미지 500% (×5) · 확률 상한 30%
     if (s.critRate > 0 && Math.random() * 100 < s.critRate) { dmg *= CFG.PLAYER.critMult; crit = true; }
+    rt.lastCrit = crit;   // 라운드 16: attack() 가 히트스톱·흔들림·임팩트 강도를 정하는 데 쓴다
     const mdef = 0;
     dmg = Math.max(1, dmg - mdef * (1 - s.armorPen / 100));
     let holder, cxp, cyp;
@@ -2407,6 +2427,7 @@
   function updatePhysics(dt) {
     const mapW = mapWidth(state.player.map);
     const s = playerStats();
+    if (P.landT > 0) P.landT = Math.max(0, P.landT - dt);   // 라운드 16: 착지 스쿼시 잔여 시간
     if (P.knockT > 0) P.knockT -= dt;
     else {
       let dir = (rt.input.right ? 1 : 0) - (rt.input.left ? 1 : 0);
@@ -2432,7 +2453,10 @@
     // 바닥 (평지)
     P.onGround = false;
     if (P.y >= GY) { P.y = GY; P.vy = 0; P.onGround = true; }
-    if (wasAir && P.onGround) addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.2 });
+    if (wasAir && P.onGround) {
+      addFx({ type: 'dust', x: P.x, y: P.y, dir: 0, t: 0, life: 0.2 });
+      P.landT = 0.12;   // 라운드 16: 착지 스쿼시 포즈 (0.12초)
+    }
   }
 
   function movementLocked() {
@@ -2484,7 +2508,17 @@
     dt = Math.min(0.05, dt);
     if (paused) { updateCamera(dt); return; }
     // 가벼운 히트스톱 (타격 순간 짧게 정지)
-    if (rt.hitstop > 0) { rt.hitstop = Math.max(0, rt.hitstop - dt); updateCamera(dt); return; }
+    //  · 2027-01-01 라운드 16: 세계는 얼어붙어도 플레이어의 공격 모션 타이머는 계속 흘러, 히트스톱이 끝날 때쯤
+    //    무기가 슬라임에 닿는 임팩트 프레임에 닿는다 (파티클·숫자·몬스터는 그대로 정지).
+    if (rt.hitstop > 0) {
+      rt.hitstop = Math.max(0, rt.hitstop - dt);
+      P.attackAnim = Math.max(0, P.attackAnim - dt);
+      P.skillAnim = Math.max(0, P.skillAnim - dt);
+      P.hurtAnim = Math.max(0, P.hurtAnim - dt);
+      P.animT += dt;
+      updateCamera(dt);
+      return;
+    }
     const now = Date.now();
     // 0.2v 수정(HP=0 사망 버그): HP가 0 이하인데 사망 처리가 걸리지 않은 상태가 있으면 즉시 사망 처리한다
     if (!rt.death && state.player.hp <= 0) onPlayerDeath();

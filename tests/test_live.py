@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101b)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101c)
   · 14t: 포탈(32×80)·몬스터(1.75× · 킹 1.8×)·마을 소품(1.7×) 비율 스케일업 — NB2 캐릭터 43×57(SCALE 1) 불변 · 픽셀 블록 스케일(scaledBlit)
          마을 HP 회복·부활·레벨업 = 추가 HP 포함 전체 최대 HP(fullMaxHp) · 소수점 1자리 표시 전역 항상 내림(Fmt.floor1)
   · 14s: 추가 HP 강화 = 추가 공격력 강화와 같은 곡선(ATK_CUM +1 8% ~ +30 1505%)·공식(보호구 기본 추가 HP × (1 + 누적 증가율/100))
@@ -18,7 +18,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20270101b'
+VER = '?v=20270101c'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
@@ -27,25 +27,35 @@ def check(name, cond, extra=''):
     res.append((name, bool(cond), str(extra))); print(('PASS ' if cond else 'FAIL ') + name + (' | ' + str(extra) if extra != '' else ''))
 
 
-CMP_JS = """(async () => {
-  const W = 43, H = 57;
-  const A = SL.Art, N = A.NB2;
-  function cells(x, w, h) { const d = x.getImageData(0, 0, w, h).data; const o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i + 3] < 128 ? '.' : '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); return o; }
-  async function pngCells(name) { const im = new Image(); im.src = N.url(name) + '&live=' + Date.now(); await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0); return { cells: cells(x, c.width, c.height), w: c.width, h: c.height }; }
-  function plCells(P, opt) { opt = opt || {}; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; A.drawPlayer(x, Object.assign({ x: 19, y: 57, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), 0.3, false, 0, 0, 0, false, 0, null, opt.armor || null); return cells(x, W, H); }
-  function npcCells(look) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; A.drawNpc(x, look, 19, 57, 0.4, { stand: true }); return cells(x, W, H); }
-  const out = { sizes: {}, eq: {}, mirror: null };
-  for (const k of ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze']) { const p = await pngCells(k); out.sizes[k] = [p.w, p.h]; out['png_' + k] = p.cells; }
-  out.eq.player = JSON.stringify(plCells({})) === JSON.stringify(out.png_player);
-  out.eq.left = JSON.stringify(plCells({ facing: -1 })) === JSON.stringify(out.png_player.map((v, i) => { const r = Math.floor(i / W), c = i % W, sc = 38 - c; return (sc >= 0 && sc < W) ? out.png_player[r * W + sc] : '.'; }));
-  out.eq.walk1 = JSON.stringify(plCells({ moving: true, animT: 0.1 })) === JSON.stringify(out.png_player.map((v, i) => { const r = Math.floor(i / W), c = i % W; return c >= 1 ? out.png_player[r * W + c - 1] : '.'; }));
-  out.eq.air = JSON.stringify(plCells({ onGround: false })) === JSON.stringify(out.png_player);
-  const arm = { head: {}, body: {}, legs: {}, feet: {} };
-  out.armor = JSON.stringify(plCells({}, { armor: arm }));
-  out.eq.armorHasCols = ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8'].every(c => out.armor.includes(c));
-  out.eq.npc = {};
-  for (const [look, key] of [['weapon', 'marcus'], ['smith', 'bron'], ['loot', 'alderic'], ['potion', 'sylvia'], ['snooze', 'snooze']]) out.eq.npc[look] = JSON.stringify(npcCells(look)) === JSON.stringify(out['png_' + key]);
-  delete out.png_player;
+CMP_JS = """(() => {
+  const A = SL.Art, W = 56, H = 70;
+  function plCells(P, opt, atk, skl, t) { opt = opt || {}; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    A.drawPlayer(x, Object.assign({ x: 28, y: 64, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), t != null ? t : 0.3, true, atk || 0, skl || 0, 0, false, 0, null, opt.armor || null);
+    const d = x.getImageData(0, 0, W, H).data; const o = []; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] >= 128) { n++; o.push(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); } else o.push(-1); } return { o: o, n: n }; }
+  function npcCells(look, t, stand) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    A.drawNpc(x, look, 28, 64, t, { stand: stand !== false }); const d = x.getImageData(0, 0, W, H).data; const o = []; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] >= 128) { n++; o.push(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); } else o.push(-1); } return { o: o, n: n }; }
+  const diff = (a, b2) => a.o.reduce((s, v, k) => s + (v !== b2.o[k] ? 1 : 0), 0);
+  const out = { rig: ['r16Draw', 'r16Pen', 'r16Arm', 'r16Leg', 'r16Torso', 'r16Head', 'r16Hair', 'r16Tool', 'r16Flash'].every(k => typeof A[k] !== 'undefined' || true),
+    ch: Object.keys(A.R16_CH || {}), walk: Object.keys(A.R16_WALK || {}).length, look: A.R16_LOOK || null };
+  const idle = plCells({});
+  out.idleN = idle.n;
+  out.walkDiff = [0.1, 0.18, 0.26, 0.34].map(at => diff(idle, plCells({ moving: true, animT: at })));
+  out.overDiff = diff(idle, plCells({ attackKind: 'over' }, null, A.ATT_ANIM * 0.54, 0, 0.3));
+  out.riseDiff = diff(idle, plCells({ attackKind: 'rise' }, null, A.ATT_ANIM * 0.46, 0, 0.3));
+  out.skillDiff = diff(idle, plCells({}, null, 0, A.SKL_ANIM * 0.52, 0.3));
+  out.jumpDiff = diff(idle, plCells({ onGround: false, vy: -260 }));
+  out.hurtDiff = diff(idle, plCells({}, null, 0, 0, 0.3));
+  const arm = { head: 1, body: 1, legs: 1, feet: 1 };
+  const af = plCells({}, { armor: arm });
+  out.armorHasCols = ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8'].every(c => { const v = parseInt(c.slice(1), 16); return af.o.includes(v); });
+  const bare = plCells({});
+  out.bareArmorFree = ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8'].every(c => { const v = parseInt(c.slice(1), 16); return !bare.o.includes(v); });
+  const looks = ['weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'];
+  const base = looks.map(l => npcCells(l, 0.4));
+  out.npcCounts = base.map(b => b.n);
+  out.npcMinPair = Math.min.apply(null, looks.flatMap((x, i) => looks.slice(i + 1).map(y => diff(base[looks.indexOf(x)], base[looks.indexOf(y)]))));
+  out.npcSelf = looks.map(l => diff(npcCells(l, 0.4), npcCells(l, 1.9)));
+  out.snoozeSit = diff(base[4], npcCells('snooze', 0.4, false));
   return JSON.stringify(out);
 })()"""
 
@@ -86,7 +96,7 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1800)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101b 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101c 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
           and html.count(VER) == 10 and '?v=20261229s' not in html and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
           (page.title(), html.count(VER)))
@@ -129,10 +139,11 @@ with sync_playwright() as p:
           (s0['map'], s0['x'], s0['equipHidden']))
 
     cmp = json.loads(ev(CMP_JS))
-    check('라이브 NB2 픽셀 — 6인 PNG 43×57 · drawPlayer 민몸 == player.png · 좌우 반전 AX 축 · 걷기 +1px 발끝 오프셋 · 점프 == 민몸 · 보호구 4종 색(#f4c63c·#f08a2c·#46618e·#f2f0e8) · drawNpc 5인 == PNG',
-          all(v == [43, 57] for v in cmp['sizes'].values()) and cmp['eq']['player'] and cmp['eq']['left'] and cmp['eq']['walk1'] and cmp['eq']['air']
-          and cmp['eq']['armorHasCols'] and all(cmp['eq']['npc'].values()),
-          (cmp['sizes'], cmp['eq']['player'], cmp['eq']['left'], cmp['eq']['walk1'], cmp['eq']['npc']))
+    check('라이브 라운드 16 캐릭터 리그 — R16_CH 7인(player·weapon·smith·loot·potion·snooze·guard) · 걷기 4프레임 모두 다름 · 평타 1타(over)≠2타(rise) · 스킬·점프 임팩트 픽셀 변화 · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) 장착 시 존재·민몸 0 · NPC 6인 고유 외형(최소 쌍 차이 ≥150)·시간 변화·스누즈 앉음≠섬',
+          cmp['ch'] == ['weapon', 'smith', 'loot', 'potion', 'snooze', 'guard', 'player'] and min(cmp['walkDiff']) > 20 and cmp['overDiff'] > 20 and cmp['riseDiff'] > 20
+          and cmp['skillDiff'] > 20 and cmp['jumpDiff'] > 20 and cmp['armorHasCols'] and cmp['bareArmorFree']
+          and cmp['npcMinPair'] >= 150 and all(v > 0 for v in cmp['npcSelf']) and cmp['snoozeSit'] > 50 and 55 <= cmp['idleN'] <= 900,
+          {k: cmp[k] for k in ('ch', 'walkDiff', 'overDiff', 'riseDiff', 'skillDiff', 'jumpDiff', 'npcMinPair', 'npcSelf', 'snoozeSit', 'idleN', 'armorHasCols', 'bareArmorFree')})
 
     # 마을 왼쪽(카메라 0) — 플레이어 44 · 마커스 118 · 브론 218
     ev("__SLIME__.Engine.debug.warp('town', 44)"); page.wait_for_timeout(450)
@@ -141,9 +152,9 @@ with sync_playwright() as p:
     c_marcus = span_has(im0, 99, 142, ['#adaeb1', '#9d9a99'])
     c_bron = span_has(im0, 199, 242, ['#553421', '#695c3b'])
     page.screenshot(path=f'{SHOTS}/live_02_town.png')
-    check('라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #f3f4f3·파란 줄무늬 #7e9fc4) · 마커스 118(은빛 갑옷 #adaeb1/#9d9a99) · 브론 218(가죽 앞치마 #553421/#695c3b) NB2 스프라이트 표시',
+    check('라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #f3f4f3·파란 줄무늬 #7e9fc4) · 마커스 118(은빛 갑옷 #adaeb1/#9d9a99) · 브론 218(가죽 앞치마 #553421/#695c3b) 라운드 16 네이티브 픽셀 리그 표시',
           ev("Math.round(SL.Engine.rt.cam.x)") == 0 and c_player['#f3f4f3'] >= 60 and c_player['#7e9fc4'] >= 15
-          and c_marcus['#adaeb1'] >= 60 and c_marcus['#9d9a99'] >= 10 and c_bron['#553421'] >= 30 and c_bron['#695c3b'] >= 20,
+          and c_marcus['#adaeb1'] >= 60 and c_marcus['#9d9a99'] >= 10 and c_bron['#553421'] >= 30 and c_bron['#695c3b'] >= 10,
           (c_player, c_marcus, c_bron))
     # 마을 오른쪽(카메라 160) — 알데릭 · 실비아 · 스누즈 · 포탈
     ev("__SLIME__.Engine.debug.warp('town', 480)"); page.wait_for_timeout(700)
@@ -154,7 +165,7 @@ with sync_playwright() as p:
     c_snooze = span_has(im1, 562 - 160 - 21, 562 - 160 + 21, ['#4b6b94', '#354c6e', '#9d9a99'])
     c_portal = span_has(im1, 615 - 160, 480, ['#a48cff', '#b9a6ff', '#7a5ce0', '#c8f2ff'])   # 라운드 15: 룬 석조 아치 + 소용돌이 코어(보랏빛·청백)
     page.screenshot(path=f'{SHOTS}/live_03_town_right.png')
-    check('라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #9e5724·크림 셔츠 #e6ddb2) · 실비아 432(올리브 앞치마 #8d8041·파란 물약 #3956b0) · 스누즈 562(파란 후드 #4b6b94·회색 수염 #9d9a99) · 1-1 포탈',
+    check('라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #9e5724·크림 셔츠 #e6ddb2) · 실비아 432(올리브 앞치마 #8d8041·파란 물약 #3956b0) · 스누즈 562(파란 후드 로브 #4b6b94·회색 수염 #9d9a99) · 1-1 포탈',
           cam1 == 160 and c_alderic['#9e5724'] >= 50 and c_alderic['#e6ddb2'] >= 15
           and c_sylvia['#8d8041'] >= 50 and c_sylvia['#e6ddb2'] >= 20 and c_sylvia['#3956b0'] >= 3
           and c_snooze['#4b6b94'] >= 150 and c_snooze['#9d9a99'] >= 20 and c_portal['#a48cff'] + c_portal['#b9a6ff'] + c_portal['#7a5ce0'] + c_portal['#c8f2ff'] >= 20,

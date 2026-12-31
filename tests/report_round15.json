@@ -1,6 +1,6 @@
 [
  {
-  "name": "A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지",
+  "name": "A1. index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지",
   "ok": true,
   "extra": "10"
  },
@@ -25,7 +25,7 @@
   "extra": "props"
  },
  {
-  "name": "A6. art.js 모션 — drawPlayer 타격 런지(공격 2.6px · 스킬 4.2px) · 타원 그림자 2겹 · 호흡 보빙(sin(t*2.4-0.72)) · drawNpc 호흡 보빙(sin(t*1.7-0.68)) · NB2.lookKeyIndex",
+  "name": "A6. art.js 모션(라운드 16 리그) — drawPlayer 타원 그림자 2겹 · 대기 호흡(r16IdlePose sin(t*2.3)) · 걷기 4프레임(R16_WALK) · 평타 2종 키프레임(R16_ATK_OVER/R16_ATK_RISE) · 스킬 키프레임(R16_SKL) · NPC 호흡(r16NpcPose sin(t*1.7+ph)) · NB2.lookKeyIndex(초상화 유지)",
   "ok": true,
   "extra": "motion"
  },
@@ -35,7 +35,7 @@
   "extra": "pixfont"
  },
  {
-  "name": "A8. render.js VFX — slash 초승달 리본(7층 그라데이션) · skill 마법진→황금 초승달→지면 첨탑 3개→여운 · spark(크리 별폭발·확산 링) · dust 퍼프 · heal 십자+링 · levelup 빛기둥+별가루 · revive · deathburst · 픽셀 숫자를 캔버스에 그린다",
+  "name": "A8. render.js VFX — slash 초승달 리본(9층 그라데이션 스미어 · 라운드 16) · skill 마법진→황금 초승달→지면 첨탑 3개→여운 · spark(크리 별폭발·확산 링) · dust 퍼프 · heal 십자+링 · levelup 빛기둥+별가루 · revive · deathburst · 픽셀 숫자를 캔버스에 그린다",
   "ok": true,
   "extra": "vfx"
  },
@@ -60,7 +60,7 @@
   "extra": "invariants"
  },
  {
-  "name": "A13. README 라운드 15 기록 — ?v=20270101b · 라운드 15 절 · 14t 기록 유지",
+  "name": "A13. README 라운드 15 기록 — ?v=20270101c · 라운드 15 절 · 14t 기록 유지",
   "ok": true,
   "extra": "readme"
  },
@@ -77,62 +77,62 @@
  {
   "name": "C2. 타이틀 배경 — 픽셀 하늘 그라데이션(위/아래 색 차이) · 폭신한 흰 구름 픽셀 ≥ 300 · 잔디 캡(초록) · 풍부한 흙 픽셀(고유색 ≥ 60)",
   "ok": true,
-  "extra": "{'colors': 439, 'top': [66, 156, 230], 'low': [159, 220, 245], 'white': 979, 'grass': [79, 184, 70], 'soil': [110, 70, 39]}"
+  "extra": "{'colors': 436, 'top': [66, 156, 230], 'low': [159, 220, 245], 'white': 979, 'grass': [79, 184, 70], 'soil': [110, 70, 39]}"
  },
  {
   "name": "C3. 초록샘 마을 렌더 — 카메라 0→160 이동 정상 · NPC 5인 좌표 [118,218,336,432,562] 그대로 · 마을 화면 고유색 ≥ 120 · 캔버스 오류 0",
   "ok": true,
-  "extra": "(160, 436, 613)"
+  "extra": "(160, 469, 651)"
  },
  {
   "name": "C4. 4개 사냥터 렌더 오류 0 — 초원(맑은 하늘) · 습지(청록 안개) · 붉은 둥지(석양·봉우리) · 왕의 영역(자주빛 신전) 각 고유색 ≥ 90 · 4개 테마 하늘색 모두 다름",
   "ok": true,
-  "extra": "{'meadow': (485, (66, 156, 230), (78, 64, 128)), 'swamp': (520, (51, 95, 97), (78, 64, 128)), 'nest': (550, (42, 17, 38), (78, 64, 128)), 'boss': (2186, (13, 9, 25), (78, 64, 128))}"
+  "extra": "{'meadow': (483, (66, 156, 230), (78, 64, 128)), 'swamp': (520, (51, 95, 97), (78, 64, 128)), 'nest': (547, (42, 17, 38), (78, 64, 128)), 'boss': (2182, (13, 9, 25), (78, 64, 128))}"
  },
  {
-  "name": "C5. 모션 픽셀 검증 — 플레이어 호흡(t=0.9) = 민몸 1px 위로 · 공격 런지 왼쪽 몸통 경계 +3px 오른쪽 · 스킬 런지 +4px 오른쪽 · NPC 호흡(t=1.0) = 정확히 1px 수직 이동",
+  "name": "C5. 모션 픽셀 검증(라운드 16 리그) — 대기 호흡으로 픽셀 변화 · 평타 1타(오버헤드)/2타(올려치기) 각각 준비·임팩트 프레임이 서로 다르고 1타≠2타 · 스킬 기모으기→내려찍기 변화 · 걷기 프레임 변화 · NPC 호흡/직업 모션 변화 · 평타 임팩트 bbox 가 준비 자세보다 앞으로(+6px 이상) 뻗는다",
   "ok": true,
-  "extra": "{'breathUp': True, 'breathDiff': True, 'lungeDx': 3, 'atkDiff': True, 'atkPoseDiff': 5, 'skillDx': 4, 'skillDiff': True, 'npcShift': 1, 'npcDiff': True}"
+  "extra": "{'idleDiff': True, 'idle0': {'top': 0, 'mean': 28.88729198184569, 'n': 1322}, 'idle1': {'top': 0, 'mean': 28.83040488922842, 'n': 1309}, 'overDiff': True, 'riseDiff': True, 'overVsRise': True, 'skillDiff': True, 'walkDiff': True, 'npcDiff': True, 'bboxIdle': [7, 36], 'bboxAtkMid': [10, 43]}"
  },
  {
-  "name": "C6. 픽셀 치명타 숫자 — float style crit · text 「치명 …」 · grav 190>0 · 캔버스에 크리 골드 램프(#fff2a8/#ffe066/#ffd94a) 픽셀 ≥ 40 · 외곽선(#4a1406) ≥ 20 · spark crit fx",
+  "name": "C6. 픽셀 치명타 숫자 — float style crit · text 「치명 …」 · grav 190>0 · 캔버스에 크리 골드 램프(#fff2a8/#ffe066/#ffd94a) 픽셀 ≥ 40 · 외곽선(#4a1406) ≥ 20 · spark crit fx + 라운드 16 임팩트 섬광(impact·crit·히트스톱만큼 지연 t<0)",
   "ok": true,
-  "extra": "({'text': '치명 75', 'style': 'crit', 'grav': 190, 'ox': 0, 'oy': 0, 'vy': -58, 'fx': 'spark', 'fxCrit': True}, 373, 296)"
+  "extra": "({'text': '치명 75', 'style': 'crit', 'grav': 190, 'ox': 0, 'oy': 0, 'vy': -58, 'fx': 'spark', 'fxCrit': True, 'impact': 'impact', 'impactCrit': True, 'impactDelay': -0.05}, 373, 296)"
  },
  {
   "name": "C7. 픽셀 일반 데미지 + 연타 스태거 — style dmg · 흰→주황 램프(#ffffff/#ffb04a/#ffd98a) ≥ 30 · 외곽선(#3a1508) ≥ 20 · spark(non-crit) · 2번째 타격은 스태거(ox 또는 oy ≠ 0, 첫 타격과 다름)",
   "ok": true,
-  "extra": "({'text': '15', 'style': 'dmg', 'ox': 0, 'oy': 0, 'n': 1, 'spark': True, 'slash': True}, {'ox': 7, 'oy': -9, 'n': 2}, 123, 130)"
+  "extra": "({'text': '15', 'style': 'dmg', 'ox': 0, 'oy': 0, 'n': 1, 'spark': True, 'slash': True}, {'ox': 7, 'oy': -9, 'n': 2}, 178, 123)"
  },
  {
   "name": "C8. slash 초승달 리본 fx — rt.fx 에 slash · 캔버스에 리본 색(#74beef/#a2d8ff/#d4f0ff/#52a0e0) 픽셀 ≥ 12",
   "ok": true,
-  "extra": "32"
+  "extra": "54"
  },
  {
   "name": "C9. skill(메가 스매시) fx — rt.fx 에 skill · 수렴→스윕 구간 캔버스에 황금 초승달/첨탑 색(#ffd94a/#fff08a/#ff8a1e/#b8480e) 픽셀 ≥ 60 · 다음 프레임도 ≥ 40",
   "ok": true,
-  "extra": "(238, 538)"
+  "extra": "(230, 464)"
  },
  {
   "name": "C10. 레벨업 연출 — float style levelup · fx type levelup · 캔버스 영역 [150..260 × 10..214] 에 빛기둥·별가루·LEVEL UP 픽셀 스프라이트 변화 ≥ 500px · 렌더 오류 0",
   "ok": true,
-  "extra": "({'style': 'levelup', 'text': 'LEVEL UP! Lv.2', 'fx': True}, 8725)"
+  "extra": "({'style': 'levelup', 'text': 'LEVEL UP! Lv.2', 'fx': True}, 8737)"
  },
  {
   "name": "C11. 회복 연출 — 물약 사용 → float style heal(「+N HP」) · 캔버스 영역 [140..260 × 110..214] 변화 ≥ 60px(에메랄드 회복 숫자)",
   "ok": true,
-  "extra": "({'n': 1, 'text': '+11 HP', 'fx': False}, 1466)"
+  "extra": "({'n': 1, 'text': '+11 HP', 'fx': False}, 1441)"
  },
  {
   "name": "C12. 플레이어 피격·EXP 픽셀 숫자 — 진홍 램프(#ff4a4a/#ff8080/#e0283a) 픽셀 ≥ 20 · 「+45 EXP」 노랑 램프 픽셀 ≥ 20 · 렌더 오류 0",
   "ok": true,
-  "extra": "(189, 284)"
+  "extra": "(189, 295)"
  },
  {
   "name": "C13. 보스 컷신·페이즈 전환 렌더 오류 0 — 1→2 분열 컷신(p1to2) → 2페이즈 검은 슬라임 3종(램프 픽셀 ≥ 200) → 2→3 합체 컷신(p2to3) → 3페이즈 헤롱헤롱(미니 킹 램프 픽셀 ≥ 60)",
   "ok": true,
-  "extra": "('p1to2', 2, 'p2to3', 3, 644, 10034)"
+  "extra": "('p1to2', 2, 'p2to3', 3, 647, 9608)"
  },
  {
   "name": "C14. HUD 잔상 데미지 게이지 — #hud-hp-ghost·#boss-ghost 존재 · updateHud 가 fill 과 같은 폭(50%) · ghost transition-delay 0.16s · HP fill 그라데이션 · #hud-left 골드 테두리 rgb(201,150,26)",
@@ -147,7 +147,7 @@
  {
   "name": "C16. 대표 스크린샷 7종 저장 — before_after_village(1280×1176) · village_full(1280×540) · meadow_combat_vfx(1440×810) · boss_king_epic(1440×810) · monsters_sheet(1440×810) · ui_enhance_inventory(1920×540) · mobile_play(780×1688)",
   "ok": true,
-  "extra": "{'r15_before_after_village.png': 75175, 'r15_village_full.png': 47279, 'r15_meadow_combat_vfx.png': 100778, 'r15_boss_king_epic.png': 108893, 'r15_monsters_sheet.png': 24009, 'r15_ui_enhance_inventory.png': 204242, 'r15_mobile_play.png': 88676}"
+  "extra": "{'r15_before_after_village.png': 69147, 'r15_village_full.png': 41162, 'r15_meadow_combat_vfx.png': 100062, 'r15_boss_king_epic.png': 108091, 'r15_monsters_sheet.png': 24009, 'r15_ui_enhance_inventory.png': 195074, 'r15_mobile_play.png': 87973}"
  },
  {
   "name": "C17. 콘솔 에러 0 · 페이지 에러 0 · 실패 요청 0 · HTTP 4xx/5xx 0",

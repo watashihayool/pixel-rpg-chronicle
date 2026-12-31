@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101b) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
+"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101c) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
 
  A. 정적 검사
-   A1  index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
+   A1  index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
    A2  art.js 배경 캐시 시스템 — BG · bakeGradient(디더 하늘) · bakeSky/bakeBossWall · bakeFarStrip/bakeMidStrip/bakeNearStrip · bakeGroundTile(TILE_W 96) · drawTreeInto · stripWrap
    A3  art.js 포탈 — drawPortal(32×80 룬 석조 아치 · 소용돌이 코어 · 빛 알갱이 · 후광) · PORTAL = WS.portal
    A4  art.js 몬스터 — SLIME_ART 7~8단 램프 · drawBlobSlime/drawSquareSlime/drawShard/drawKing/drawKingBody/drawKingCrown/drawKingFinal · scaledBlit 폐기
@@ -50,7 +50,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101b'
+VER = '?v=20270101c'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 NB2_HASH = {
     'player.png': '200cf1cd17d677f21e789e85bd10d7e4789878820f06350368f1925d8ca9a2d8',
@@ -80,7 +80,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229t' not in index_html and '?v=20261229s' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -110,10 +110,12 @@ check('A5. art.js 소품·장식 — drawNpcProps 5종(26×46·24×22·24×24·2
       and 'function drawLampPost(ctx, x, footY, t) {' in art and '나비 2마리' in art and 'function drawBossLive(ctx, camX, t) {' in art
       and '왕실 깃발' in art and '위로 날아가는 불티' in art and 'function drawBush(ctx, x, footY, col, dark) {' in art and 'function drawFlower(ctx, x, footY, col) {' in art,
       'props')
-check('A6. art.js 모션 — drawPlayer 타격 런지(공격 2.6px · 스킬 4.2px) · 타원 그림자 2겹 · 호흡 보빙(sin(t*2.4-0.72)) · drawNpc 호흡 보빙(sin(t*1.7-0.68)) · NB2.lookKeyIndex',
-      'let lunge = 0;' in art and '* 2.6;' in art and '* 4.2 *' in art and 'Math.sin(t * 2.4 - 0.72) > 0.25 ? 1 : 0' in art
-      and 'Math.sin(t * 1.7 - 0.68) > 0.35 ? 1 : 0' in art and 'lookKeyIndex: function (look)' in art
-      and "ellPx(ctx, px, shY, Math.round(shW / 2), 2, 'rgba(12,20,14,0.26)');" in art,
+check('A6. art.js 모션(라운드 16 리그) — drawPlayer 타원 그림자 2겹 · 대기 호흡(r16IdlePose sin(t*2.3)) · 걷기 4프레임(R16_WALK) · 평타 2종 키프레임(R16_ATK_OVER/R16_ATK_RISE) · 스킬 키프레임(R16_SKL) · NPC 호흡(r16NpcPose sin(t*1.7+ph)) · NB2.lookKeyIndex(초상화 유지)',
+      'function r16IdlePose(t) {' in art and 'Math.sin(t * 2.3)' in art and 'const R16_WALK = [' in art
+      and 'const R16_ATK_OVER = [' in art and 'const R16_ATK_RISE = [' in art and 'const R16_SKL = [' in art
+      and 'Math.sin(t * 1.7 + ph)' in art and 'lookKeyIndex: function (look)' in art
+      and "ellPx(ctx, sx, shY, Math.round(shW / 2), 2, 'rgba(12,20,14,0.26)');" in art
+      and "ellPx(ctx, sx, shY, Math.round(shW / 3.4), 1, 'rgba(8,14,10,0.28)');" in art,
       'motion')
 check('A7. render.js 픽셀 데미지 폰트 — PIXFONT(5×7) · FSTYLES(dmg/crit/player/heal/exp/levelup/dot) · floatSprite(정수 스케일 팝인 + 외곽선 + 7단 그라데이션) · drawPixelFloat(크리 스타버스트·확산 링·치명 라벨) · floatStyleOf',
       'const PIXFONT = {' in rnd and 'const FSTYLES = {' in rnd
@@ -125,9 +127,9 @@ check('A7. render.js 픽셀 데미지 폰트 — PIXFONT(5×7) · FSTYLES(dmg/cr
       and 'function floatStyleOf(f) {' in rnd and "textOut('치명', f._lab.x, f._lab.y, 6.4, '#ffe58a', 'center', true);" in rnd
       and "ctx.drawImage(sp.c, Math.round(px - sp.w / 2), dy);" in rnd,
       'pixfont')
-check('A8. render.js VFX — slash 초승달 리본(7층 그라데이션) · skill 마법진→황금 초승달→지면 첨탑 3개→여운 · spark(크리 별폭발·확산 링) · dust 퍼프 · heal 십자+링 · levelup 빛기둥+별가루 · revive · deathburst · 픽셀 숫자를 캔버스에 그린다',
+check('A8. render.js VFX — slash 초승달 리본(9층 그라데이션 스미어 · 라운드 16) · skill 마법진→황금 초승달→지면 첨탑 3개→여운 · spark(크리 별폭발·확산 링) · dust 퍼프 · heal 십자+링 · levelup 빛기둥+별가루 · revive · deathburst · 픽셀 숫자를 캔버스에 그린다',
       'rt.floats.forEach(function (f) { if (floatStyleOf(f)) drawPixelFloat(g, f, camX); });' in rnd
-      and "const cols = ['#2a66aa', '#3a80c8', '#52a0e0', '#74beef', '#a2d8ff', '#d4f0ff', '#ffffff'];" in rnd
+      and "const cols = ['#2a66aa', '#3a80c8', '#52a0e0', '#74beef', '#a2d8ff', '#d4f0ff', '#ffefc4', '#fff8e0', '#ffffff'];" in rnd
       and "const cols = ['#b8480e', '#d9620f', '#ff8a1e', '#ffb02e', '#ffd94a', '#fff08a', '#ffffff'];" in rnd
       and "const spikes = [[0, 1.0, 14], [-16, 0.7, 10], [-30, 0.45, 7]];" in rnd
       and "} else if (fx.type === 'levelup') {" in rnd and "} else if (fx.type === 'heal') {" in rnd and "} else if (fx.type === 'revive') {" in rnd
@@ -161,8 +163,8 @@ check('A12. 기능 수치 불변 — WORLD_SCALE(portal 32×80·slime 1.75·shar
       and 'w: Math.round(56 * WS.king), h: Math.round(44 * WS.king),' in eng and 'const KING_FINAL = {' in cfg and 'w: 26, h: 26, dizzyH: 22,' in cfg
       and 'return Math.floor(v * 10 + 1e-9) / 10;' in cfg and 'function fullMaxHp() { return playerStats().hpMax; }' in eng and 'function statsAt(lv)' in cfg,
       'invariants')
-check('A13. README 라운드 15 기록 — ?v=20270101b · 라운드 15 절 · 14t 기록 유지',
-      '?v=20270101b' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
+check('A13. README 라운드 15 기록 — ?v=20270101c · 라운드 15 절 · 14t 기록 유지',
+      '?v=20270101c' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
       'readme')
 
 # ============================================================
@@ -278,33 +280,39 @@ with sync_playwright() as p:
           all(v['colors'] >= 90 for v in maps.values()) and len(set(themes.values())) == 4 and errors == [],
           {k: (v['colors'], tuple(v['top']), tuple(v['horizon'])) for k, v in maps.items()})
 
-    # ---- C5: 모션(호흡·런지) 픽셀 검증 ----
+    # ---- C5: 모션 픽셀 검증 (라운드 16 네이티브 픽셀 리그) ----
     MO = json.loads(ev("""(() => {
-      const A = SL.Art, W = 43, H = 57;
-      function cells(t, P, attackAnim, skillAnim) {
+      const A = SL.Art, W = 44, H = 62;
+      function cells(fn) {
         const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-        A.drawPlayer(x, Object.assign({ x: 19, y: 57, facing: 1, onGround: true, moving: false, animT: 0.3 }, P || {}), t, false, attackAnim || 0, skillAnim || 0, 0, false, 0, null, null);
+        fn(x);
         const d = x.getImageData(0, 0, W, H).data; const o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i + 3] < 128 ? '.' : [d[i], d[i + 1], d[i + 2]].join(',')); return o;
       }
-      function shift(cs, dx, dy) { return cs.map((v, i) => { const r = Math.floor(i / W), c2 = i % W; const sc = c2 - dx, sr = r - dy; return (sc >= 0 && sc < W && sr >= 0 && sr < H) ? cs[sr * W + sc] : '.'; }); }
+      function pl(t, P, atk, skl) { return cells(x => A.drawPlayer(x, Object.assign({ x: 22, y: 60, facing: 1, onGround: true, moving: false, animT: 0.3 }, P || {}), t, false, atk || 0, skl || 0, 0, false, 0, null, null)); }
       const eq = (a, b2) => a.length === b2.length && a.every((v, i) => v === b2[i]);
+      function cy(cs) { let ys = 0, n = 0, top = 99; for (let i = 0; i < cs.length; i++) { if (cs[i] !== '.') { const r = Math.floor(i / W); ys += r; n++; if (r < top) top = r; } } return { top: top, mean: ys / n, n: n }; }
       function bboxX(cs) { let x0 = 99, x1 = -1; for (let i = 0; i < cs.length; i++) { if (cs[i] !== '.') { const c2 = i % W; if (c2 < x0) x0 = c2; if (c2 > x1) x1 = c2; } } return [x0, x1]; }
-      const idle = cells(0.3, null, 0, 0);
-      const breath = cells(0.9, null, 0, 0);
-      const atk = cells(0.3, null, 0.11, 0);
-      const skl = cells(0.3, null, 0, 0.21);
-      function npcCells(t) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-        A.drawNpc(x, 'smith', 19, 57, t, { stand: true }); const d = x.getImageData(0, 0, W, H).data; const o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i + 3] < 128 ? '.' : [d[i], d[i + 1], d[i + 2]].join(',')); return o; }
-      const n0 = npcCells(0.4), n1 = npcCells(1.0);
-      const bi = bboxX(idle), ba = bboxX(atk), bs = bboxX(skl);
+      const idle0 = pl(0.3), idle1 = pl(0.9);
+      const atkOver0 = pl(0.3, { attackKind: 'over' }, 0.22), atkOverMid = pl(0.3, { attackKind: 'over' }, 0.22 * 0.54);
+      const atkRise0 = pl(0.3, { attackKind: 'rise' }, 0.22), atkRiseMid = pl(0.3, { attackKind: 'rise' }, 0.22 * 0.54);
+      const skl0 = pl(0.3, {}, 0, 0.42), sklMid = pl(0.3, {}, 0, 0.42 * 0.58);
+      const w0 = pl(0.3, { moving: true, animT: 0.1 }), w2 = pl(0.3, { moving: true, animT: 0.26 });
+      // NPC: 마커스(weapon) t=0.4 vs t=1.6 — 호흡·칼끝 반짝임으로 픽셀이 달라진다
+      function npc(t) { return cells(x => A.drawNpc(x, 'smith', 22, 60, t, { stand: true })); }
+      const n0 = npc(0.4), n1 = npc(1.6);
       return JSON.stringify({
-        breathUp: eq(breath, shift(idle, 0, 1)), breathDiff: !eq(breath, idle),
-        lungeDx: ba[0] - bi[0], atkDiff: !eq(atk, idle), atkPoseDiff: ba[1] - bi[1],
-        skillDx: bs[0] - bi[0], skillDiff: !eq(skl, idle),
-        npcShift: eq(n1, shift(n0, 0, 1)) ? 1 : (eq(n1, shift(n0, 0, -1)) ? -1 : 0), npcDiff: !eq(n1, n0),
+        idleDiff: !eq(idle0, idle1), idle0: cy(idle0), idle1: cy(idle1),
+        overDiff: !eq(atkOver0, idle0) && !eq(atkOverMid, idle0) && !eq(atkOverMid, atkOver0),
+        riseDiff: !eq(atkRise0, idle0) && !eq(atkRiseMid, idle0) && !eq(atkRiseMid, atkRise0),
+        overVsRise: !eq(atkOver0, atkRise0) && !eq(atkOverMid, atkRiseMid),
+        skillDiff: !eq(skl0, idle0) && !eq(sklMid, idle0) && !eq(sklMid, skl0),
+        walkDiff: !eq(w0, w2) && !eq(w0, idle0),
+        npcDiff: !eq(n0, n1),
+        bboxIdle: bboxX(idle0), bboxAtkMid: bboxX(atkOverMid),
       }); })()"""))
-    check('C5. 모션 픽셀 검증 — 플레이어 호흡(t=0.9) = 민몸 1px 위로 · 공격 런지 왼쪽 몸통 경계 +3px 오른쪽 · 스킬 런지 +4px 오른쪽 · NPC 호흡(t=1.0) = 정확히 1px 수직 이동',
-          MO['breathDiff'] and MO['breathUp'] and MO['atkDiff'] and MO['lungeDx'] == 3 and MO['skillDiff'] and MO['skillDx'] == 4 and MO['npcDiff'] and MO['npcShift'] in (1, -1), MO)
+    check('C5. 모션 픽셀 검증(라운드 16 리그) — 대기 호흡으로 픽셀 변화 · 평타 1타(오버헤드)/2타(올려치기) 각각 준비·임팩트 프레임이 서로 다르고 1타≠2타 · 스킬 기모으기→내려찍기 변화 · 걷기 프레임 변화 · NPC 호흡/직업 모션 변화 · 평타 임팩트 bbox 가 준비 자세보다 앞으로(+6px 이상) 뻗는다',
+          MO['idleDiff'] and MO['overDiff'] and MO['riseDiff'] and MO['overVsRise'] and MO['skillDiff'] and MO['walkDiff'] and MO['npcDiff']
+          and (MO['bboxAtkMid'][1] - MO['bboxIdle'][1]) >= 6, MO)
 
     # ---- C6~C12: 전투 VFX·픽셀 데미지 숫자 (프레임 정밀 제어) ----
     ev("""(() => { window.__rafQ = []; window.__vt = performance.now();
@@ -324,8 +332,9 @@ with sync_playwright() as p:
     ev("(() => { const E = SL.Engine; const w = E.debug.giveStick(); E.debug.weaponStats(w.uid, { critRate: 60 }); E.setEquip(w.uid); })()")
     step(2)
     ev("(() => { const E = SL.Engine; const r = Math.random; Math.random = () => 0.0; E.P.attackCd = 0; E.attack(); Math.random = r; })()")
-    crit = json.loads(ev("""JSON.stringify((() => { const f = SL.Engine.rt.floats[SL.Engine.rt.floats.length - 1]; const fx = SL.Engine.rt.fx[SL.Engine.rt.fx.length - 1];
-      return { text: f.text, style: f.style, grav: f.grav, ox: f.ox, oy: f.oy, vy: f.vy, fx: fx.type, fxCrit: !!fx.crit }; })())"""))
+    crit = json.loads(ev("""JSON.stringify((() => { const f = SL.Engine.rt.floats[SL.Engine.rt.floats.length - 1]; const sp = SL.Engine.rt.fx.find(x => x.type === 'spark');
+      const im = SL.Engine.rt.fx.find(x => x.type === 'impact');
+      return { text: f.text, style: f.style, grav: f.grav, ox: f.ox, oy: f.oy, vy: f.vy, fx: sp ? sp.type : null, fxCrit: !!(sp && sp.crit), impact: im ? im.type : null, impactCrit: !!(im && im.crit), impactDelay: im ? im.t : 0 }; })())"""))
     step(1)
     critPx = count_colors(['#fff2a8', '#ffe066', '#ffd94a'], [160, 130, 260, 210])
     critOl = count_colors(['#4a1406'], [160, 130, 260, 210])
@@ -341,8 +350,10 @@ with sync_playwright() as p:
     # 2번째 타격 직후 연타 스태거 확인
     ev("(() => { const E = SL.Engine; const g = E.rt.monsters.green_A; g.hitFlash = 0; const r = Math.random; Math.random = () => 0.99; E.P.attackCd = 0; E.attack(); Math.random = r; })()")
     norm2 = json.loads(ev("""JSON.stringify((() => { const fs = SL.Engine.rt.floats.filter(f => f.style === 'dmg'); const f = fs[fs.length - 1]; return { ox: f.ox, oy: f.oy, n: fs.length }; })())"""))
-    check('C6. 픽셀 치명타 숫자 — float style crit · text 「치명 …」 · grav 190>0 · 캔버스에 크리 골드 램프(#fff2a8/#ffe066/#ffd94a) 픽셀 ≥ 40 · 외곽선(#4a1406) ≥ 20 · spark crit fx',
+    check('C6. 픽셀 치명타 숫자 — float style crit · text 「치명 …」 · grav 190>0 · 캔버스에 크리 골드 램프(#fff2a8/#ffe066/#ffd94a) 픽셀 ≥ 40 · 외곽선(#4a1406) ≥ 20 · spark crit fx + 라운드 16 임팩트 섬광(impact·crit·히트스톱만큼 지연 t<0)',
           crit['style'] == 'crit' and crit['text'].startswith('치명 ') and crit['grav'] > 0 and crit['fx'] == 'spark' and crit['fxCrit'] is True
+          and crit['impact'] == 'impact' and crit['impactCrit'] is True and crit['impactDelay'] < 0
+          and crit['impact'] == 'impact' and crit['impactCrit'] is True and crit['impactDelay'] < 0
           and critPx >= 40 and critOl >= 20, (crit, critPx, critOl))
     check('C7. 픽셀 일반 데미지 + 연타 스태거 — style dmg · 흰→주황 램프(#ffffff/#ffb04a/#ffd98a) ≥ 30 · 외곽선(#3a1508) ≥ 20 · spark(non-crit) · 2번째 타격은 스태거(ox 또는 oy ≠ 0, 첫 타격과 다름)',
           norm['style'] == 'dmg' and norm['text'].replace('.', '').isdigit() and norm['spark'] and dmgPx >= 30 and dmgOl >= 20
@@ -466,7 +477,7 @@ with sync_playwright() as p:
         dr = ImageDraw.Draw(cmp_img)
         dr.rectangle([0, 0, 1280, 46], fill=(60, 40, 30)); dr.text((16, 16), 'BEFORE  -  round 14t  (?v=20261229t)  : blocky hills / flat trees / block-scaled slimes', fill=(255, 236, 180))
         cmp_img.paste(bf, (0, 48))
-        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101b)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
+        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101c)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
         cmp_img.paste(village_new, (0, 640))
         cmp_img.save(f'{SHOTS}/r15_before_after_village.png')
 

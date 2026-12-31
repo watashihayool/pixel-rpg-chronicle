@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20270101b) 검증
+"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20270101c) 검증
 「포탈·몬스터·소품 비율 스케일업 (NB2 캐릭터 43×57 · SCALE 1 불변)」 + 「마을 HP 회복 = 추가 HP 포함 전체 최대 HP」 + 「소수점 1자리 표시 전역 항상 내림」
 
- A. 정적 검사: ?v=20270101b 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
+ A. 정적 검사: ?v=20270101c 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
     engine.js SIZES wsSize · SHARD_OFFSETS · KING 101×79 · fullMaxHp/마을 회복/부활/레벨업 · 공격 박스 · 투사체 · render.js 포탈 라벨 GY-88·HP바·투사체 · ui.js 쿨타임·사망 카운트다운 내림 · README 14t
  B. NB2 PNG 10장 해시 무변경(6인 + 보호구 4) · 43×57 · 알파 0/255
  C. 로컬 실행(Playwright):
@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101b'
+VER = '?v=20270101c'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 # 2026-12-29 라운드 14r 에서 굽은 NB2 PNG 10장의 해시 — 14t 에서 1픽셀도 바뀌지 않았음을 확인한다
 NB2_HASH = {
@@ -56,7 +56,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -120,7 +120,7 @@ check('A9. render.js — 포탈 라벨 GY-88 · 몬스터 HP 바 topY = GY + jy 
 check('A10. ui.js — 쿨타임 숫자·사망 카운트다운 내림(CFG.Fmt.fixed1) · world.js 왕의 영역 표지판 GY-122 · README 라운드 14t 표·수치 기록',
       "o.tx.textContent = cd >= 0.1 ? CFG.Fmt.fixed1(cd) : '';" in ui and "const dtTxt = CFG.Fmt.fixed1(Math.max(0, dd.t)) + ' 초';" in ui
       and "text: '왕의 영역' }" in world and 'GY - 146' in world
-      and '라운드 14t' in readme and '?v=20270101b' in readme and '32×80' in readme and 'floor1' in readme
+      and '라운드 14t' in readme and '?v=20270101c' in readme and '32×80' in readme and 'floor1' in readme
       and '| 킹 슬라임 (1페이즈) | 56×44 | **101×79** | 1.80× |' in readme and '라운드 14s' in readme,
       'ui/world/readme')
 
@@ -234,10 +234,10 @@ with sync_playwright() as p:
           and (bg['w'], bg['h']) == (33, 28) and (by['w'], by['h']) == (33, 34) and (br['w'], br['h']) == (37, 50)
           and abs(g['w'] - 28) <= 5 and abs(rd['w'] - 35) <= 5 and abs(br['w'] - 39) <= 5,
           nowbb)
-    check('C5. 분열체 렌더 bbox 17×19 (레드·블랙 동일) · 킹 슬라임 1페이즈 bbox 104×110 (보석 왕관 포함 · 바닥 점액 포함) · 캐릭터 drawPlayer bbox 28×55(43×57 캔버스 안)',
+    check('C5. 분열체 렌더 bbox 17×19 (레드·블랙 동일) · 킹 슬라임 1페이즈 bbox 104×110 (보석 왕관 포함 · 바닥 점액 포함) · 캐릭터 drawPlayer bbox 30×57(라운드 16 네이티브 픽셀 리그 · 43×57 캔버스 안)',
           (BB['shard_r']['w'], BB['shard_r']['h']) == (17, 19) and (BB['shard_b']['w'], BB['shard_b']['h']) == (17, 19)
           and (BB['king']['w'], BB['king']['h']) == (104, 110) and abs(BB['king']['w'] - 101) <= 5
-          and BB['king']['y1'] == 212 and BB['player']['w'] == 28 and BB['player']['h'] == 55 and BB['player']['y1'] == 56,
+          and BB['king']['y1'] == 212 and BB['player']['w'] == 30 and BB['player']['h'] == 57 and BB['player']['y1'] == 56,
           (BB['shard_r'], BB['king'], BB['player']))
     pw = BB['prop_weapon']; ps = BB['prop_smith']; pl = BB['prop_loot']; pp = BB['prop_potion']
     check('C6. 마을 소품 렌더 bbox(라운드 15 고급 픽셀 아트) — 무기 거치대 26×45 · 모루 25×21 · 자루 26×24 · 물약 선반 28×42 · NPC 중심 100 에서 x0 ≥ 124 = +24px (NB2 스프라이트 오른쪽 끝 cx+24 와 겹치지 않음)',

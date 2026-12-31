@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101b'
+VER = '?v=20270101c'
 results = []
 
 
@@ -37,7 +37,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 s/r/q/p/o 0곳 · 타이틀 0.2v',
+check('A1. index.html 캐시 쿼리 ?v=20270101c 10곳 · 이전 s/r/q/p/o 0곳 · 타이틀 0.2v',
       index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html and '?v=20261229o' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html,
       index_html.count(VER))
 check('A2. config.js — 강화석 소모량 표 STONE_COST(+1..+30) · 등급 배율 GRADE_MULT(1/2/3/5/8) · ATK_STEP/ATK_CUM · SHIELD_CAP 80',

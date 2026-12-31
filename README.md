@@ -733,3 +733,54 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round15_graphics_upgrade_20270101.py` 31/31 · `tests/test_round15b_polish_20270101.py` 15/15 · `tests/test_round14p_enhance_v3_20261229.py` 59/59 · `tests/test_round14r_nb2_20261229.py` 41/41 · `tests/test_round14s_hp_enhance_20261229.py` 31/31 · `tests/test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13.
 - 대표 스크린샷(`work/slime-rpg-shots/`): `r15_mobile_play.png`(모바일 겹침 0) · `r15_meadow_combat_vfx.png`(치명타 숫자 가독성) · `r15_boss_king_epic.png` · `r15_village_full.png`(해 1개) · `r15_before_after_village.png` · `r15_monsters_sheet.png` · `r15_ui_enhance_inventory.png`.
 - 배포: 기능 커밋 `c3a59ed` · 테스트/문서 `1c7af50` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` **22/22 PASS** (콘솔·페이지 에러 0, 실패 요청 0 · `?v=20270101b` 10곳 실서버 확인).
+
+## 2027-01-01 라운드 16 — 캐릭터 전면 리뉴얼 + 진짜 공격·스킬·이동 모션 전면 개편 (`?v=20270101c`)
+
+하율 님 피드백: **“야 캐릭터 더 별로고 공격 모션에 더 집중해봐”** (라운드 15b `c3a59ed` · `?v=20270101b` 결과).
+단일 정지 스프라이트(NB2 43×57 PNG 한 장)에 작은 런지만 얹던 구조를 버리고, **네이티브 정픽셀 파츠 분리형 캐릭터 리그**와 **키프레임 기반 공격·스킬·이동 애니메이션**으로 전면 교체했습니다. 게임 로직·수치(강화 +1~+30 · 방지권 · floor1 · fullMaxHp · 퀘스트 보상 ×2/×3 · 10분 자동 로그아웃 · 전리품 정렬 · 실비아 기본 대사 · HP=0 사망 5중 방어 · 커마 비활성화 · BGM 2곡 · 모바일 4줄 UI · 마을 640px 동선 · NPC 5인 좌표·포탈)는 100% 그대로이고, **NB2 PNG 10장 해시도 1픽셀도 바꾸지 않았습니다**(대화 초상화 전용으로 유지).
+
+### 1. 캐릭터 리그 (`js/art.js` 라운드 16 블록)
+- **파츠 분리형 절차적 정픽셀 리그** `r16Draw`: 뒷팔 → 뒷다리 → 앞다리 → 허리 블록 → 몸통 → 목 → 머리 → 앞팔 → 무기 순으로 480×270 논리 격자 위에 1px 단위로 직접 그립니다(따뜻한 갈색 외곽선 `#3b2a1e`, 2등신 비율, 목·귀·볼터치·반짝이는 큰 눈).
+  - 모든 모양을 홀수 폭 중심 정렬해 좌우 반전이 픽셀 열 `c → -c` 로 정확히 거울 대칭(`r16Pen`).
+  - 몸통은 허리→어깨 행 스팬을 행마다 `lean` 만큼 밀어 상체 젖힘·숙임을 만들고, 머리는 `headTilt` 로 행마다 시어(shear)해 고개를 기울입니다.
+  - **기본 복장 유지**: 흰 란닝구(둥근 U넥·하이라이트) + 파란/흰 세로줄무늬 반바지(가운데가 갈라진 두 바짓단) + 맨다리 + 갈색 부츠 + 갈색 머리 + 아호게(머리 꼭대기 삐침이 공격·점프 때 흔들림).
+  - **보호구 4종 레이어 정합**: 안전모는 머리(shear·오프셋) 좌표에, 조끼는 몸통 행 스팬·기울기에, 청바지는 두 다리 관절 스탬프에, 운동화는 발 위치에 같은 리그 좌표로 그려 **공격·점프·걷기 어느 프레임에서도 어긋나지 않습니다.** 눈 토글(`armorVisuals()`) 숨김 슬롯은 그대로 그리지 않습니다.
+  - **무기 레이어 분리**: 막대기는 손 피벗(`pose.handFx/handFy`)에서 `pose.wAng` 각도·`pose.wLen` 길이로 그려 어떤 무기가 들어와도 같은 어깨·손 궤적을 휩니다.
+- **표정 5종**: normal · blink(가끔 깜빡임) · focus(찌푼 눈썹) · shout(벌린 입) · hurt(`><` X 눈).
+
+### 2. 공격 모션 (이번 라운드 핵심)
+- **평타 1타 `over` — 오버헤드 내려치기 7키프레임**: 준비(상체 뒤로 젖힘·뒷발 빠짐·무기 든 팔을 머리 위로– 뒷발 뒤로) → 최대 응축 → 강타(상체 휘둘러 앞으로, 앞발 내딛음, `shout`) → **임팩트(깊은 앞 런지·무기 끝이 슬라임에 박힘)** → 팔로스루 → 회수 → 기본 자세.
+- **평타 2타 `rise` — 올려치기 7키프레임**: 연속 공격(0.9초 안)이면 번갈아 발동 (`P.attackKind`, `P.attackSeq`). 낮게 웅크려 무기를 몸 뒤로 → 앞으로 크게 쓸어올림 → 머리 위까지 치켜올린 임팩트 → 팔로스루.
+- **타격감**: 히트스톱 2~3프레임(`0.035s`, 치명타 `0.05s`) · 치명타 카메라 흔들림(0.6) · 히트스톱 동안 세계는 얼지만 **플레이어 공격 모션은 계속 흘러 히트스톱이 풀리는 순간 정확히 임팩트 프레임에 닿음** · 그 순간 새 **`impact` 타격 섬광**(흰 별 + 확산 링 + 튀는 파편, 치명타·스킬은 금빛·더 큼)이 터짐.
+- **스킬(무기 스킬) 7키프레임**: 웅크려 무기를 머리 위로 치켜들어 빛남(기 모으기) → **도약(몸이 7px 솟음, 발 들림)** → 강한 내려찍기 → 임팩트(깊은 착지 크라우치) → 여운 → 회수. 기존 `skill` fx에 **선두 흰 섬광 · 지면 균열 5줄 · 바닥 확산 충격 링**을 추가하고 `impact` 섬광(스킬 강도)·치명타 흔들림 1.7을 얹었습니다.
+- **피격 모션**: `><` 눈 + 상체 뒤로 젖힘 + 팔 들림, **흰색/붉은 실루엣 플래시**(오프스크린 캐릭터를 `brightness(0) invert(1)` 필터로 실루엣 합성).
+
+### 3. 이동·대기·점프
+- **대기 3프레임**: 몸 1px 호흡 + 머리·어깨·양손 미세 흔들림 + 무기 각도 흔들림 + 3.7초마다 눈 깜빡임.
+- **걷기 4프레임**: 앞발 앞 → 모음(발 들림·몸 −1px) → 뒷발 앞 → 모음 — 앞뒤 다리 교차 + 몸통 바운스 + 팔 반대 스윙 + 아호게 흔들림.
+- **점프/하강**: 상승 시 무릎 굽히고 팔 들기, 하강 시 팔 위로 + 아호게 위로. **착지 스쿼시**(`P.landT` 0.12초) — 몸 낮아지고 다리 벌림 + 착지 먼지(기존).
+- **slash fx 전면 개편**: 무기 궤적을 따라가는 **9층 픽셀 스미어**(하늘색 4단 → 크림 → 흰 심) + 선두 끝 섬광 + 잔별 + 바깥 바람결. `kind`에 따라 내려치는 수직 호(`over`) / 쓸어올리는 상승 호(`rise`)로 갈립니다.
+
+### 4. NPC 5인 통일감 + 직업 모션 (`r16Draw` 공용 리그)
+| NPC | 외형(팔레트는 NB2 시트에서 추출해 유지) | 직업 모션 |
+| --- | --- | --- |
+| 마커스 | 은빛 판금 갑옷(`#adaeb1`/`#9d9a99`)·견갑·갈색 머리·짧은 수염·판금 각반 | 대검을 땅에 세워 칼자루를 짚고, 칼끝이 주기적으로 반짝 |
+| 브론 | 짙은 머리·큰 곰수염·올리브 셔츠·가죽 앞치마(`#553421`/`#695c3b` + 자락) | 어깨 위 망치가 천천히 까딱거리고 불티가 튐 |
+| 알데릭 | 안경(렌즈 반짝임)·등갈색 머리·주황 조끼(`#9e5724`)·크림 셔츠(`#e6ddb2`)·갈색 바지 | 장부를 들고 1.1초마다 페이지를 넘기며 안경이 번쩍 |
+| 실비아 | 가운데 가르마 + 어깨 앞으로 내려온 땋은머리(고무줄 빨강)·크림 블라우스·올리브 앞치마 원피스(`#8d8041`)·치맛자락 주름 | 파란 물약병(`#3956b0`) 속 기포가 올라오고 유리병이 반짝 |
+| 스누즈 | 남색 후드 로브(`#4b6b94`/`#354c6e`·하늘색 띠)·긴 회색 수염(`#9d9a99`)·나무 지팡이 | 앉아서 쿨쿨(느린 호흡 + Zzz) 또는 일어서서, 보라 수정이 호흡하듯 빛남 |
+| 경호원(보스방) | 강철빛 남색 제복(`#7f93aa`/`#5f7390`) | 창을 세우고 호흡 |
+
+- 마을 640px 동선·NPC 5인 좌표(`118·218·336·432·562`)·포탈 위치·NPC 히트박스(반폭 22 · 상단 GY−57)는 그대로입니다. 모든 NPC는 호흡 1px + 3.9초 주기 눈 깜빡임 + 직업 모션을 가집니다.
+
+### 구현 파일
+- `js/art.js` — 라운드 16 블록(`r16Pen`·`r16Draw`·`r16Arm`/`r16Leg`/`r16Shoe`/`r16HipBlock`/`r16Torso`/`r16Head`/`r16Hair`/`r16HoodBack`/`r16HoodRim`/`r16Braid`/`r16Tool`/`r16Flash`, 포즈 키프레임 `R16_WALK`·`R16_JUMP`·`R16_FALL`·`R16_LAND`·`R16_HURT`·`R16_ATK_OVER`·`R16_ATK_RISE`·`R16_SKL`, `R16_CH` 6인 팔레트, `drawPlayer`·`drawNpc` 교체). NB2 모듈·`drawNb2`·`drawNb2Armor`·`drawSnoozeZzz` 는 초상화·호환용으로 유지.
+- `js/engine.js` — 표현 전용 상태 `P.attackKind/attackSeq/lastAttackAt/landT`, `rt.lastCrit` · 평타 콤보 변주 · 치명타 히트스톱 0.05/흔들림 0.6 · 히트스톱 중 플레이어 모션 타이머 진행 · `impact` fx(음수 t 로 히트스톱만큼 지연) · 착지 `landT=0.12`. **데미지·쿨다운·확률·수치 변경 0.**
+- `js/render.js` — slash 9층 스미어(over/rise) · `impact` 섬광 · skill 선두 섬광·지면 균열·충격 링 · 지연 이펙트(`fx.t < 0`) 스킵.
+- `index.html` — 캐시 쿼리 `?v=20270101c` 10곳.
+- `tests/test_round16_character_motion_20270101.py`(신규) · `test_round15_graphics_upgrade_20270101.py`(모션·VFX 기대값 새 리그 기준으로 갱신) · 14p/14s/14t(VER·drawPlayer bbox 30×57) · `test_round15b_polish_20270101.py`(VER) · `test_live.py`(VER·캐릭터 검증 새 기준).
+
+### 검증
+- `tests/verify_formulas.py` ALL PASS · `tests/test_round16_character_motion_20270101.py` PASS · `test_round15_graphics_upgrade_20270101.py` PASS · `test_round15b_polish_20270101.py` PASS · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13.
+- 대표 스크린샷(`work/slime-rpg-shots/`): `r16_player_attack_frames.png` · `r16_player_move_armor_sheet.png` · `r16_village_and_npcs.png` · `r16_meadow_swing_impact.png` · `r16_boss_skill_epic.png` · `r16_mobile_play.png`.
+- 배포: 커밋 `(예정)` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` PASS.

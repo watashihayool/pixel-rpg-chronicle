@@ -248,48 +248,83 @@
   }
 
   function drawFx(ctx, fx, camX) {
+    if (fx.t < 0) return;   // 라운드 16: 지연 발동 이펙트 (히트스톱이 끝나는 임팩트 순간에 터짐)
     const x = fx.x - camX, y = fx.y;
     const pr = Math.max(0, Math.min(1, fx.t / fx.life));
     if (fx.type === 'slash') {
-      /* 기본 공격 — 메이플식 초승달 슬래시 리본: 꼬리에서 선두로 갈수록 두꺼워지는 흰 심 + 파랑 테두리 */
-      const dir = fx.dir;
-      const cx = x + dir * 3, cy = y - 29;
-      const head = Math.min(1, pr / 0.5), tail = Math.max(0, head - 0.8);
-      const a0 = -1.8, a1 = 1.1, N = 34;
-      ctx.globalAlpha = pr > 0.68 ? Math.max(0, 1 - (pr - 0.68) / 0.32) : 1;
-      const cols = ['#2a66aa', '#3a80c8', '#52a0e0', '#74beef', '#a2d8ff', '#d4f0ff', '#ffffff'];
+      /* 기본 공격 (라운드 16) — 무기가 실제로 지나간 호를 따라가는 픽셀 스미어(잔상 호)
+       *  · kind 'over' = 머리 위 → 앞 아래로 내려치는 수직 호 · 'rise' = 낮은 앞 → 위로 쓸어올리는 상승 호
+       *  · 흰 심 → 크림 → 하늘색 9층 그라데이션 · 선두 끝 섬광 + 흩어지는 잔별 + 바깥 바람결 */
+      const dir = fx.dir, kind = fx.kind || 'over';
+      const cx = x + dir * 5, cy = y - 30;
+      const head = Math.min(1, pr / 0.42), tail = Math.max(0, head - 0.82);
+      const a0 = kind === 'rise' ? 0.95 : -2.25, a1 = kind === 'rise' ? -1.55 : 0.85;
+      const N = 40;
+      const fade = pr > 0.62 ? Math.max(0, 1 - (pr - 0.62) / 0.38) : 1;
+      ctx.globalAlpha = fade;
+      const cols = ['#2a66aa', '#3a80c8', '#52a0e0', '#74beef', '#a2d8ff', '#d4f0ff', '#ffefc4', '#fff8e0', '#ffffff'];
       const L = cols.length;
       for (let layer = 0; layer < L; layer++) {
         for (let i = 0; i < N; i++) {
           const lead = tail + (head - tail) * (i / (N - 1));
           const a = a0 + (a1 - a0) * lead;
           const local = (head - tail) > 0.001 ? (lead - tail) / (head - tail) : 1;
-          const thick = Math.round(1 + Math.pow(local, 1.3) * L);
+          const thick = Math.round(1 + Math.pow(local, 1.25) * L);
           if (layer >= thick) continue;
-          const rad = 27 + Math.sin(lead * Math.PI) * 6 - layer * 1.45;
-          const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad;
-          const sz = layer >= L - 2 ? 3 : 2;
+          const rad = (kind === 'rise' ? 28 : 29) + Math.sin(lead * Math.PI) * 7 - layer * 1.6;
+          const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad * 0.92;
+          const sz = layer >= L - 2 ? 4 : (layer >= L - 4 ? 3 : 2);
           R2(ctx, px - sz / 2, py - sz / 2, sz, sz, cols[layer]);
         }
       }
-      // 선두 끝 섬광 + 잔별
+      // 선두 끝 섬광 (무기 끝이 방금 지나간 자리)
       const ah = a0 + (a1 - a0) * head;
-      const tx = cx + Math.cos(ah) * 30 * dir, ty = cy + Math.sin(ah) * 30;
-      if (pr < 0.8) {
-        R2(ctx, tx - 4, ty - 1, 9, 3, '#1e5a9a'); R2(ctx, tx - 1, ty - 4, 3, 9, '#1e5a9a');
-        R2(ctx, tx - 3, ty - 1, 7, 2, '#ffffff'); R2(ctx, tx - 1, ty - 3, 2, 7, '#ffffff');
-        R2(ctx, tx - 2, ty - 2, 4, 4, '#e8f6ff');
+      const tx = cx + Math.cos(ah) * 32 * dir, ty = cy + Math.sin(ah) * 30;
+      if (pr < 0.78) {
+        R2(ctx, tx - 6, ty - 1, 13, 3, '#1e5a9a'); R2(ctx, tx - 1, ty - 6, 3, 13, '#1e5a9a');
+        R2(ctx, tx - 5, ty - 1, 11, 2, '#ffefc4'); R2(ctx, tx - 1, ty - 5, 2, 11, '#ffefc4');
+        R2(ctx, tx - 2, ty - 2, 4, 4, '#ffffff');
+        R2(ctx, tx - 3, ty - 3, 2, 2, '#ffffff'); R2(ctx, tx + 2, ty + 1, 2, 2, '#d4f0ff');
       }
-      for (let k = 0; k < 4; k++) {
-        const sp2 = pr * (10 + k * 6);
-        R2(ctx, tx + Math.cos(ah + 0.5 + k * 0.35) * sp2 * dir, ty + Math.sin(ah + 0.5 + k * 0.35) * sp2 - pr * 4, 2, 2, k % 2 ? '#9fd4ff' : '#ffffff');
+      for (let k = 0; k < 5; k++) {
+        const sp2 = pr * (12 + k * 7);
+        R2(ctx, tx + Math.cos(ah + 0.45 + k * 0.3) * sp2 * dir, ty + Math.sin(ah + 0.45 + k * 0.3) * sp2 - pr * 4, 2, 2, k % 2 ? '#9fd4ff' : '#fff8e0');
       }
-      // 휘둘림 바람결 (잔상 아크)
-      ctx.globalAlpha *= 0.35;
+      // 바깥 바람결 (잔상 아크)
+      ctx.globalAlpha = fade * 0.4;
       for (let i = 4; i < N - 4; i++) {
         const lead = tail + (head - tail) * (i / (N - 1));
         const a = a0 + (a1 - a0) * lead;
-        R2(ctx, cx + Math.cos(a) * 38 * dir, cy + Math.sin(a) * 38, 2, 2, '#bfe6ff');
+        R2(ctx, cx + Math.cos(a) * 41 * dir, cy + Math.sin(a) * 38, 2, 2, '#cfeaff');
+      }
+      ctx.globalAlpha = 1;
+    } else if (fx.type === 'impact') {
+      /* 타격 정점 섬광 (라운드 16) — 흰 별 + 확산 링 + 위로 튀는 파편 (치명타·스킬은 더 크고 금빛) */
+      const gold = fx.crit || fx.kind === 'skill';
+      const sz = fx.crit ? 1.3 : 0.95;
+      const fade = Math.max(0, 1 - pr);
+      ctx.globalAlpha = fade;
+      const R = Math.round((8 + pr * 20) * sz);
+      for (let k = 0; k < 26; k++) {
+        if ((k + Math.floor(pr * 12)) % 2) continue;
+        const a = k * Math.PI * 2 / 26;
+        R2(ctx, x + Math.cos(a) * R, y + Math.sin(a) * R * 0.72 - 4, 2, 2, gold ? '#ffe066' : '#e8f6ff');
+      }
+      const arm = Math.round((fx.crit ? 11 : 7) * sz * (1 - pr * 0.7));
+      if (arm > 1) {
+        R2(ctx, x - arm, y - 3, arm * 2, 6, gold ? '#ffe066' : '#bfe6ff');
+        R2(ctx, x - 3, y - arm, 6, arm * 2, gold ? '#ffe066' : '#bfe6ff');
+        R2(ctx, x - Math.round(arm * 0.7), y - 2, Math.round(arm * 1.4), 4, '#ffffff');
+        R2(ctx, x - 2, y - Math.round(arm * 0.7), 4, Math.round(arm * 1.4), '#ffffff');
+        for (let k = 0; k < 4; k++) {
+          const a = Math.PI / 4 + k * Math.PI / 2, d = arm * 0.9;
+          R2(ctx, x + Math.cos(a) * d - 1, y + Math.sin(a) * d - 1, 3, 3, gold ? '#fff2a8' : '#ffffff');
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI * (0.15 + 0.7 * ((i * 0.37) % 1));
+        const d = 6 + pr * (18 + i) * sz;
+        R2(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d + pr * pr * 8, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2, i % 2 ? '#fff8e0' : '#ffe066');
       }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'skill') {
@@ -354,6 +389,30 @@
           // 바닥 잔광
           R2(ctx, bx - 12, y - 2, 24, 2, si === 0 ? 'rgba(255,224,102,0.85)' : 'rgba(255,170,60,0.6)');
         });
+        // 라운드 16: 선두 끝 흰 섬광 — 무기 끝이 쓸고 간 자리
+        {
+          const ah2 = a0 + (a1 - a0) * head;
+          const sx2 = cx + Math.cos(ah2) * (36 + Math.sin(head * Math.PI) * 8) * dir, sy2 = cy + Math.sin(ah2) * (36 + Math.sin(head * Math.PI) * 8);
+          R2(ctx, sx2 - 6, sy2 - 1, 13, 3, '#fff2a8'); R2(ctx, sx2 - 1, sy2 - 6, 3, 13, '#fff2a8');
+          R2(ctx, sx2 - 4, sy2 - 1, 9, 2, '#ffffff'); R2(ctx, sx2 - 1, sy2 - 4, 2, 9, '#ffffff');
+        }
+        // 지면 균열 (갈라진 땅 + 밝은 테두리) + 바닥 확산 충격 링
+        {
+          const cr = Math.round(x + dir * (16 + q * 26));
+          ctx.globalAlpha = Math.max(0, 1 - q * 1.15);
+          for (let i = 0; i < 5; i++) {
+            const lx = cr + dir * (i * 8 - 8), ly = y - 3 - (i % 2) * 2;
+            R2(ctx, lx, ly, 9, 2, '#5a3418'); R2(ctx, lx + 2, ly - (i % 2 ? 2 : -1), 5, 1, '#3a2210');
+            R2(ctx, lx, ly - 1, 9, 1, '#ffd98a');
+          }
+          const rr2 = Math.round(10 + q * 34);
+          for (let k = 0; k < 24; k++) {
+            if (k % 2) continue;
+            const a2 = k * Math.PI * 2 / 24;
+            R2(ctx, x + dir * 12 + Math.cos(a2) * rr2, y - 2 + Math.sin(a2) * rr2 * 0.28, 2, 2, k % 4 === 0 ? '#ffffff' : '#fff2a8');
+          }
+          ctx.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.58) * 1.4);
+        }
         // 흩날리는 황금 불티 + 바람결
         for (let i = 0; i < 16; i++) {
           const ang = -1.4 + i * 0.18;
