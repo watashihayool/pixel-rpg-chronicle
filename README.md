@@ -783,4 +783,5 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 ### 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round16_character_motion_20270101.py` PASS · `test_round15_graphics_upgrade_20270101.py` PASS · `test_round15b_polish_20270101.py` PASS · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13.
 - 대표 스크린샷(`work/slime-rpg-shots/`): `r16_player_attack_frames.png` · `r16_player_move_armor_sheet.png` · `r16_village_and_npcs.png` · `r16_meadow_swing_impact.png` · `r16_boss_skill_epic.png` · `r16_mobile_play.png`.
-- 배포: 커밋 `(예정)` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` PASS.
+- 프레임 시트를 **7배 확대해 직접 뜯어보며 6차례 리파인**: ① 1차 렌더(비대칭 반전·팔이 몸통 안쪽·후드가 얼굴 덮음·NPC look 매핑 오류) → ② 대칭 거울 펜(`c → -c`)·어깨를 몸통 밖 ±7px·후드 뒤→얼굴→테두리 순서·반바지 두 바짓단 분리·windup 팔을 머리 옆으로 → ③ 도구(대검·지팡이·창)가 화면 좌표로 땅을 뚫던 버그 수정·땋은머리 왼쪽으로 분리·브론 망치 머리 옆·스누즈 수정 지팡이 얼굴 밖·windup 반대손 정리 → ④ 플레이어 머리칼 둥근 정수리+쓸린 앞머리 → ⑤ 머리를 3px 내려 총 키 57~60px 로 맞춤(이름표·히트박스 높이 정합) → ⑥ 피격 사각 박스 제거(실루엣 플래시만)·impact 섬광 크기/위치 조정(스틱이 닿는 자리)·스킬/평타 캡처 프레임 조정.
+- 배포: 기능/테스트 커밋 `59bdaf8` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` **22/22 PASS** (콘솔·페이지 에러 0, 실패 요청 0 · `?v=20270101c` 10곳 실서버 확인).

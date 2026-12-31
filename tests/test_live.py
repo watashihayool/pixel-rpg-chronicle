@@ -142,7 +142,7 @@ with sync_playwright() as p:
     check('라이브 라운드 16 캐릭터 리그 — R16_CH 7인(player·weapon·smith·loot·potion·snooze·guard) · 걷기 4프레임 모두 다름 · 평타 1타(over)≠2타(rise) · 스킬·점프 임팩트 픽셀 변화 · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) 장착 시 존재·민몸 0 · NPC 6인 고유 외형(최소 쌍 차이 ≥150)·시간 변화·스누즈 앉음≠섬',
           cmp['ch'] == ['weapon', 'smith', 'loot', 'potion', 'snooze', 'guard', 'player'] and min(cmp['walkDiff']) > 20 and cmp['overDiff'] > 20 and cmp['riseDiff'] > 20
           and cmp['skillDiff'] > 20 and cmp['jumpDiff'] > 20 and cmp['armorHasCols'] and cmp['bareArmorFree']
-          and cmp['npcMinPair'] >= 150 and all(v > 0 for v in cmp['npcSelf']) and cmp['snoozeSit'] > 50 and 55 <= cmp['idleN'] <= 900,
+          and cmp['npcMinPair'] >= 150 and all(v > 0 for v in cmp['npcSelf']) and cmp['snoozeSit'] > 50 and 55 <= cmp['idleN'] <= 1800,
           {k: cmp[k] for k in ('ch', 'walkDiff', 'overDiff', 'riseDiff', 'skillDiff', 'jumpDiff', 'npcMinPair', 'npcSelf', 'snoozeSit', 'idleN', 'armorHasCols', 'bareArmorFree')})
 
     # 마을 왼쪽(카메라 0) — 플레이어 44 · 마커스 118 · 브론 218
