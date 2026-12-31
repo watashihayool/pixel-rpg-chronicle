@@ -732,4 +732,4 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 ### 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round15_graphics_upgrade_20270101.py` 31/31 · `tests/test_round15b_polish_20270101.py` 15/15 · `tests/test_round14p_enhance_v3_20261229.py` 59/59 · `tests/test_round14r_nb2_20261229.py` 41/41 · `tests/test_round14s_hp_enhance_20261229.py` 31/31 · `tests/test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13.
 - 대표 스크린샷(`work/slime-rpg-shots/`): `r15_mobile_play.png`(모바일 겹침 0) · `r15_meadow_combat_vfx.png`(치명타 숫자 가독성) · `r15_boss_king_epic.png` · `r15_village_full.png`(해 1개) · `r15_before_after_village.png` · `r15_monsters_sheet.png` · `r15_ui_enhance_inventory.png`.
-- 기능 커밋 `c3a59ed` (`main` = `gh-pages`).
+- 배포: 기능 커밋 `c3a59ed` · 테스트/문서 `1c7af50` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` **22/22 PASS** (콘솔·페이지 에러 0, 실패 요청 0 · `?v=20270101b` 10곳 실서버 확인).
