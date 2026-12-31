@@ -152,12 +152,12 @@ with sync_playwright() as p:
     c_alderic = span_has(im1, 336 - 160 - 21, 336 - 160 + 21, ['#9e5724', '#e6ddb2', '#544133'])
     c_sylvia = span_has(im1, 432 - 160 - 21, 432 - 160 + 21, ['#8d8041', '#e6ddb2', '#3956b0'])
     c_snooze = span_has(im1, 562 - 160 - 21, 562 - 160 + 21, ['#4b6b94', '#354c6e', '#9d9a99'])
-    c_portal = span_has(im1, 615 - 160, 480, ['#6a5a9a', '#8a7aba', '#7a6aba'])
+    c_portal = span_has(im1, 615 - 160, 480, ['#a48cff', '#b9a6ff', '#7a5ce0', '#c8f2ff'])   # 라운드 15: 룬 석조 아치 + 소용돌이 코어(보랏빛·청백)
     page.screenshot(path=f'{SHOTS}/live_03_town_right.png')
     check('라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #9e5724·크림 셔츠 #e6ddb2) · 실비아 432(올리브 앞치마 #8d8041·파란 물약 #3956b0) · 스누즈 562(파란 후드 #4b6b94·회색 수염 #9d9a99) · 1-1 포탈',
           cam1 == 160 and c_alderic['#9e5724'] >= 50 and c_alderic['#e6ddb2'] >= 15
           and c_sylvia['#8d8041'] >= 50 and c_sylvia['#e6ddb2'] >= 20 and c_sylvia['#3956b0'] >= 3
-          and c_snooze['#4b6b94'] >= 150 and c_snooze['#9d9a99'] >= 20 and c_portal['#6a5a9a'] + c_portal['#8a7aba'] + c_portal['#7a6aba'] >= 20,
+          and c_snooze['#4b6b94'] >= 150 and c_snooze['#9d9a99'] >= 20 and c_portal['#a48cff'] + c_portal['#b9a6ff'] + c_portal['#7a5ce0'] + c_portal['#c8f2ff'] >= 20,
           (cam1, c_alderic, c_sylvia, c_snooze))
 
     # 대화 초상화 NB2 크롭 ×2 + 실비아 기본 문구
