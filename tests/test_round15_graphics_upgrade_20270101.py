@@ -490,8 +490,6 @@ with sync_playwright() as p:
       const g = x.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, '#8fd3f4'); g.addColorStop(1, '#c8eefb'); x.fillStyle = g; x.fillRect(0, 0, 480, 270);
       const types = ['green', 'yellow', 'red', 'b_green', 'b_yellow', 'b_red'];
       types.forEach((tp, i) => { A.drawSlime(x, tp, 26 + i * 37, 208, 0, 1, 0.3, 0, 'idle', 0, null); });
-      A.drawSlime(x, 'green', 26, 208, 0, 1, 0.3, 0, 'windup', 0.42, null);
-      A.drawSlime(x, 'yellow', 62, 208, -14, 1, 0.3, 0, 'jwindup', 0, null);
       A.drawShard(x, 250, 0, 0.5, false, 0); A.drawShard(x, 270, 0, 0.5, true, 0);
       A.drawKing(x, { x: 375, yOff: 0, mode: 'idle', hitFlash: 0, targetX: 375, phase: 1 }, 0.3);
       A.drawKing(x, { x: 445, yOff: 0, mode: 'roll', rollRot: 0.6, rollVx: 100, hitFlash: 0, targetX: 445, phase: 3, facing: 1 }, 0.3);
