@@ -81,7 +81,7 @@ with sync_playwright() as p:
     hl_rect = {'x': bar['hx'], 'y': bar['hyt'], 'w': bar['hw'], 'h': bar['hytb'] - bar['hyt']}
     hr_rect = {'x': bar['hrx'], 'y': bar['hrt'], 'w': bar['hrw'], 'h': bar['hrb'] - bar['hrt']}
     no_overlap = (not overlap(bar_rect, hl_rect)) and (not overlap(bar_rect, hr_rect))
-    check('모바일: 보스 2페이즈 개별 HP 바 3종 화면 안·HUD와 겹침 없음', '135 / 135' in bar['text'] and '225 / 225' in bar['text'] and '540 / 540' in bar['text'] and bar['x'] >= 0 and bar['right'] <= 390 and bar['bottom'] <= 844 and no_overlap, bar)
+    check('모바일: 보스 2페이즈 개별 HP 바 3종 화면 안·HUD와 겹침 없음', '200 / 200' in bar['text'] and '300 / 300' in bar['text'] and '500 / 500' in bar['text'] and bar['x'] >= 0 and bar['right'] <= 390 and bar['bottom'] <= 844 and no_overlap, bar)
     page.screenshot(path=f'{SHOTS}/fix_m_boss_p2.png')
     page.evaluate("__SLIME__.Engine.debug.hurt('b_red', 540)"); page.wait_for_timeout(180)
     check('모바일: 블랙 레드 분열 진행 표시 (처치 0 / 4 · 남은 4마리)', page.is_visible('#boss-red-sub') and '처치 0 / 4' in page.inner_text('#boss-red-sub') and '남은 4마리' in page.inner_text('#boss-red-sub'), page.inner_text('#boss-red-sub'))

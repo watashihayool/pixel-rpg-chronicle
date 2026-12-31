@@ -1,8 +1,8 @@
 [
  {
   "name": "A1. index.html 캐시 쿼리 ?v=20261229q 10곳 · 이전 p 0곳 · 타이틀 0.2v · 초상화 캔버스 56×80",
-  "ok": true,
-  "extra": "10"
+  "ok": false,
+  "extra": "0"
  },
  {
   "name": "A2. art.js — drawChibi 스타일 복원: 외곽선 #2a2030 · 16×28(GW/GH) · SPR 맵/블리터 흔적 0 · drawUnderwearHero 정면(P 함수) · drawSnooze 전용 렌더러 · drawNpcPose 제거",
@@ -11,13 +11,13 @@
  },
  {
   "name": "A3. art.js — drawPlayer 11번째 인자 armor 유지 · drawChibi 호출에 armor 전달 · drawUnderwearHero 가 ar.head/body/legs/feet 오버레이",
-  "ok": true,
+  "ok": false,
   "extra": ""
  },
  {
   "name": "A4. render.js — armorVisuals 를 drawPlayer 세 곳(사망·부활·일반)에 전달 · 보호막 cyOff -14/rBase 17 · 이름표 GY-40/GY-35.5 · 대화 힌트 P.y-46 · 히트박스 GY-30",
-  "ok": true,
-  "extra": "('GY-40', 1)"
+  "ok": false,
+  "extra": "('GY-40', 0)"
  },
  {
   "name": "A5. ui.js — 초상화 오프스크린 28×40 (drawNpc 14, 36) · 10분 자동 로그아웃(awayGuard) 유지 · main.js 가드 유지",
@@ -26,12 +26,12 @@
  },
  {
   "name": "A6. 640px 초록샘 마을·NPC 배치 유지 — 마커스 118 · 브론 218 · 알데릭 336 · 실비아 432 · 스누즈 562 · 폭 640 · drawTownDecor 640 (꽃 17·풀숲 14·포탈 반짝임 600)",
-  "ok": true,
+  "ok": false,
   "extra": ""
  },
  {
   "name": "A7. art.js — drawChibi NPC 5인 팔레트 복원(마커스 붉은 튜닉 #c94f3d·두건 bandana · 브론 회색 튜닉 #6a6a72·수염 · 알데릭 초록 #4f9a5a·hood · 실비아 보라 #8a5ad0·마녀 hat · 스누즈 남색 #2f568a) · drawNpcProps 원래 위치(x+12·x+11·x+10)",
-  "ok": true,
+  "ok": false,
   "extra": ""
  },
  {
@@ -61,68 +61,68 @@
  },
  {
   "name": "B4. 플레이어 정면 16×28 (drawChibi 스타일) — 흰 란닝구(#f7f6f2/#ffffff/#d8d5cc) · 파란 줄무늬 반바지(#5b9be8/#f0f6ff/#3f78c8/#c4d8f0) · 갈색 부츠(#8f5f36/#33241a) · 옛 셔츠(#4f8fd8/#7cb2f2/#3567a8)·스카프(#e2503c)·구 팔레트 0",
-  "ok": true,
-  "extra": "{'#f7f6f2': 32, '#5b9be8': 11, '#8f5f36': 5, '#4f8fd8': 0}"
+  "ok": false,
+  "extra": "{'#f7f6f2': 0, '#5b9be8': 0, '#8f5f36': 0, '#4f8fd8': 0}"
  },
  {
   "name": "B5. drawChibi(HERO) 직접 렌더 == drawPlayer 몸체 색 — 내복 16×28 복원 확인 · 흰자 눈(#ffffff) 4px+ 존재 · 란닝구/줄무늬 픽셀 수 drawPlayer 와 동일",
-  "ok": true,
-  "extra": "(32, 32, 17)"
+  "ok": false,
+  "extra": "(32, 0, 0)"
  },
  {
   "name": "B6. 보호구 4종 외형(정면 8비트) — 풀장착: 안전모 #f4c63c≥15 · 조끼 #f08a2c≥20 · 바지 #46618e≥6 · 운동화 #f2f0e8≥5 · 빨간 줄 #d9534a≥1 · 민몸에는 4색 0",
-  "ok": true,
-  "extra": "{'#f4c63c': 15, '#f08a2c': 23, '#46618e': 8, '#f2f0e8': 5, '#d9534a': 1}"
+  "ok": false,
+  "extra": "{'#f4c63c': 0, '#f08a2c': 63, '#46618e': 63, '#f2f0e8': 36, '#d9534a': 6}"
  },
  {
   "name": "B7. 보호구 부위별 변화 행 — 안전모 0~4행 · 조끼 11~19행 · 바지 20~24행 · 운동화 25~27행에만 각각 변화(>15px) · 풀장착 80px+ · 걷기 2프레임·점프도 변화",
-  "ok": true,
-  "extra": "((38, 1, 4), (56, 11, 19), (28, 20, 24), (11, 26, 27), (133, 1, 27), (133, 1, 27), (133, 1, 27), (131, 1, 27))"
+  "ok": false,
+  "extra": "((0, None, None), (143, 0, 10), (144, 11, 21), (80, 22, 27), (367, 0, 27), (353, 0, 27), (361, 0, 27), (367, 0, 27))"
  },
  {
   "name": "B8. facing < 0 좌우 반전 — 민몸·풀장착 모두 왼쪽 보기 = 오른쪽 보기 정확한 가로 뒤집기",
-  "ok": true,
+  "ok": false,
   "extra": ""
  },
  {
   "name": "B9. NPC 마커스(weapon, drawChibi) — 붉은 튜닉(#c94f3d/#943426) · 흰 두건 #ffffff · 하늘색 앞치마 #f2e2c0 · 갈색 머리 #3a2a1c · 금 벨트 #ffd23f · 눈 #1c1a24 (옛 0.3v 색 #aab4bc 0)",
-  "ok": true,
-  "extra": "{'#c94f3d': 2, '#943426': 17, '#f2e2c0': 18, '#aab4bc': 0}"
+  "ok": false,
+  "extra": "{'#c94f3d': 0, '#943426': 0, '#f2e2c0': 0, '#aab4bc': 0}"
  },
  {
   "name": "B10. NPC 브론(smith, drawChibi) — 회색 튜닉(#6a6a72/#47474f) · 가죽 앞치마 #8a6a4a · 검은 수염 #2b2b2b · 민머리 · 부츠 #2a2a2e (옛 0.3v #77894e 0)",
-  "ok": true,
-  "extra": "{'#6a6a72': 2, '#47474f': 17, '#8a6a4a': 23, '#2b2b2b': 29}"
+  "ok": false,
+  "extra": "{'#6a6a72': 0, '#47474f': 0, '#8a6a4a': 0, '#2b2b2b': 0}"
  },
  {
   "name": "B11. NPC 알데릭(loot, drawChibi) — 초록 두건/튜닉(#4f9a5a/#356e3d/#254d2a) · 노란 허리띠 #c9961a · 갈색 머리 #5a4a2a (옛 0.3v #a86c3c 0)",
-  "ok": true,
-  "extra": "{'#4f9a5a': 30, '#356e3d': 58, '#c9961a': 6, '#a86c3c': 0}"
+  "ok": false,
+  "extra": "{'#4f9a5a': 0, '#356e3d': 0, '#c9961a': 0, '#a86c3c': 0}"
  },
  {
   "name": "B12. NPC 실비아(potion, drawChibi) — 보라 마녀 모자 #623a9c/#8a5ad0 · 보라 머리 #9a6ad0 · 연보라 스카프 #b98ae8 · 금 모자띠 #ffd23f (옛 0.3v #74894f 0)",
-  "ok": true,
-  "extra": "{'#8a5ad0': 46, '#623a9c': 35, '#9a6ad0': 6, '#74894f': 0}"
+  "ok": false,
+  "extra": "{'#8a5ad0': 0, '#623a9c': 0, '#9a6ad0': 0, '#74894f': 0}"
  },
  {
   "name": "B13. NPC 스누즈(전용 drawSnooze 14m) — 남색 후드 로브 #2f568a/#4a78b5 · 회색 수염 #cfd6e0 · 나무 지팡이 #8a5a2a · 포탈 보석 #b39cff/#8fe0ff · 앉기(snooze_sit)도 같은 색 (옛 0.3v #5a7e9c 0)",
-  "ok": true,
-  "extra": "{'#2f568a': 45, '#cfd6e0': 26, '#8a5a2a': 19, '#5a7e9c': 0}"
+  "ok": false,
+  "extra": "{'#2f568a': 0, '#cfd6e0': 0, '#8a5a2a': 0, '#5a7e9c': 0}"
  },
  {
   "name": "B14. 대화 초상화 캔버스 56×80 · 실비아 drawChibi 색(#8a5ad0 마녀 모자·#623a9c) 표시 · 픽셀 수 500+",
-  "ok": true,
-  "extra": "(56, 80, 1228, 184)"
+  "ok": false,
+  "extra": "(56, 80, 3104, 0)"
  },
  {
   "name": "B15. 정원형 보호막(키 28px 복원) — 중심 footY-14 · 반지름 17~18 · 활성",
-  "ok": true,
-  "extra": "{'g': {'cx': 240, 'cy': 194, 'r': 18, 'pulse': 0.9987474933020273}, 'footY': 208, 'active': True}"
+  "ok": false,
+  "extra": "{'g': {'cx': 240, 'cy': 179, 'r': 31, 'pulse': 0.9987474933020273}, 'footY': 208, 'active': True}"
  },
  {
   "name": "C1. 640px 마을 합성 — 카메라 160 · 플레이어(내복) 44 · 마커스(붉은 튜닉·두건) 118 · 브론(회색 튜닉·앞치마) 218 · 알데릭(초록) 336 · 실비아(보라 마녀) 432 · 스누즈(남색 로브) 562 · 1-1 포탈",
-  "ok": true,
-  "extra": "({'#f7f6f2': 32, '#5b9be8': 11}, {'#c94f3d': 2, '#f2e2c0': 18, '#ffffff': 15}, {'#6a6a72': 2, '#8a6a4a': 23, '#2b2b2b': 29}, {'#4f9a5a': 30, '#356e3d': 58, '#c9961a': 34}, {'#8a5ad0': 46, '#623a9c': 35, '#9a6ad0': 6}, {'#2f568a': 35, '#cfd6e0': 26, '#8a5a2a': 19})"
+  "ok": false,
+  "extra": "({'#f7f6f2': 0, '#5b9be8': 0}, {'#c94f3d': 0, '#f2e2c0': 0, '#ffffff': 0}, {'#6a6a72': 0, '#8a6a4a': 0, '#2b2b2b': 0}, {'#4f9a5a': 0, '#356e3d': 0, '#c9961a': 0}, {'#8a5ad0': 0, '#623a9c': 0, '#9a6ad0': 0}, {'#2f568a': 0, '#cfd6e0': 0, '#8a5a2a': 0})"
  },
  {
   "name": "C2. 마을 캔버스에 옛 0.3v(14o) NPC 색 0px · 옛 집·건물 색 0px · 스크린샷 r14q_village_restored.png(1280×540) 저장",

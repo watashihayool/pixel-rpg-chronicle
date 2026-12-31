@@ -2684,6 +2684,7 @@
     if (hn && hn.textContent !== dn) hn.textContent = dn;
     const hpMax = s.hpMax, hp = Math.max(0, Math.min(hpMax, st.player.hp));
     $('hud-hp-fill').style.width = (hp / hpMax * 100) + '%';
+    if ($('hud-hp-ghost')) $('hud-hp-ghost').style.width = (hp / hpMax * 100) + '%';   // 2027-01-01 라운드 15: 잔상 데미지 게이지 (CSS 지연 트랜지션)
     $('hud-hp-text').textContent = f2(hp) + ' / ' + f2(hpMax);
     if (s.lv >= CFG.PLAYER.maxLevel) {
       $('hud-exp-fill').style.width = '100%';
@@ -2764,6 +2765,7 @@
         $('boss-track').classList.remove('hidden');
         $('boss-phase2').classList.add('hidden');
         $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
+        if ($('boss-ghost')) $('boss-ghost').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
         $('boss-hp-text').textContent = f2(Math.max(0, k.hp)) + ' / ' + f2(k.maxHp);
       } else {
         $('boss-name').textContent = '킹 슬라임';
@@ -2771,6 +2773,7 @@
         $('boss-track').classList.remove('hidden');
         $('boss-phase2').classList.add('hidden');
         $('boss-fill').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
+        if ($('boss-ghost')) $('boss-ghost').style.width = Math.max(0, k.hp / k.maxHp * 100) + '%';
         $('boss-hp-text').textContent = f2(Math.max(0, k.hp)) + ' / ' + f2(k.maxHp);
       }
     } else {

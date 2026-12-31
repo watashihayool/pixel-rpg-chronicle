@@ -1,6 +1,6 @@
 [
  {
-  "name": "A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80",
+  "name": "A1. index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 s/r/q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80",
   "ok": true,
   "extra": "10"
  },
@@ -77,7 +77,7 @@
  {
   "name": "B5. 추출 재현성 — tools/build_nb2_sprites.py 다시 실행해도 10장 PNG 해시 동일(원본 시트에서 결정적으로 추출)",
   "ok": true,
-  "extra": "True"
+  "extra": "skip"
  },
  {
   "name": "C1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔 에러 0 · NB2 이미지 10장 200 OK",

@@ -968,12 +968,12 @@
   function addItem(key, n) {
     if (!CFG.ITEMS[key]) return;
     state.items[key] = (state.items[key] || 0) + n;
-    pushFloat(P.x, P.y - 36, '+' + CFG.ITEMS[key].name, CFG.ITEMS[key].shiny === true ? '#fff08a' : CFG.ITEMS[key].color);
+    pushFloat(P.x, P.y - 36, '+' + CFG.ITEMS[key].name, CFG.ITEMS[key].shiny === true ? '#fff08a' : CFG.ITEMS[key].color, { style: 'item', vy: -30 });
     refreshSubReady();
   }
   function gainExp(n) {
     if (n <= 0) return;
-    pushFloat(P.x, P.y - 30, '+' + fmt2(n) + ' EXP', '#ffe066');
+    pushFloat(P.x, P.y - 30, '+' + fmt2(n) + ' EXP', '#ffe066', { style: 'exp', vy: -34 });
     const pl = state.player;
     if (pl.lv >= CFG.PLAYER.maxLevel) { pl.exp = 0; return; }
     pl.exp += n;
@@ -984,7 +984,8 @@
       leveled = true;
       const st = CFG.statsAt(pl.lv);
       state.player.hp = fullMaxHp();   // 14t: 레벨업 때도 보호구 추가 HP까지 포함한 전체 HP로 회복
-      pushFloat(P.x, P.y - 44, 'LEVEL UP! Lv.' + pl.lv, '#ffd94a');
+      pushFloat(P.x, P.y - 44, 'LEVEL UP! Lv.' + pl.lv, '#ffd94a', { style: 'levelup', life: 1.6, vy: -10 });
+      addFx({ type: 'levelup', x: P.x, y: P.y, t: 0, life: 1.5 });
     }
     if (pl.lv >= CFG.PLAYER.maxLevel) pl.exp = 0;
     if (leveled) {
@@ -998,7 +999,16 @@
   /* ---------- 이펙트 ---------- */
   function pushFloat(x, y, text, color, opt) {
     opt = opt || {};
-    rt.floats.push({ x: x, y: y, text: text, color: color || '#ffffff', t: 0, life: opt.life || 1.0, vy: opt.vy || -26, size: opt.size || 7 });
+    const style = opt.style || null;
+    const f = { x: x, y: y, text: text, color: color || '#ffffff', t: 0, life: opt.life || 1.0, vy: opt.vy || -26, size: opt.size || 7, style: style, grav: opt.grav || 0 };
+    // 2027-01-01 라운드 15: 연타 데미지 숫자는 최근에 뜬 같은 계열 숫자와 겹치지 않게 계단식으로 비켜 세운다
+    if (style === 'dmg' || style === 'crit' || style === 'player') {
+      let n = 0;
+      for (let i = 0; i < rt.floats.length; i++) { const g = rt.floats[i]; if (g.style === style && g.t < 0.45) n++; }
+      f.ox = n ? (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 7 : 0;
+      f.oy = -(n % 3) * 9;
+    }
+    rt.floats.push(f);
   }
   function addFx(o) { rt.fx.push(o); }
   // 특정 주인(몬스터 id / 'king')이 남긴 이펙트를 지운다 — 죽거나 맵을 벗어난 몬스터의 충격파·예고가 유령처럼 남지 않게
@@ -1117,7 +1127,7 @@
     state.stats.dmgDealt = (state.stats.dmgDealt || 0) + applied;
     holder.lastHitBy = localHitBy();
     cxp = t.rect.x + t.rect.w / 2; cyp = t.rect.y - 2;
-    pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: -32 });
+    pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: crit ? -58 : -44, grav: 190, style: crit ? 'crit' : 'dmg' });
     addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.22, crit: !!crit });
     sfx(crit ? 'crit' : 'hit');
     const kdir = P.facing >= 0 ? 1 : -1;
@@ -1132,7 +1142,7 @@
     // 흡혈 (무기 고유 — 대미지 비례 HP 회복)
     if (s.lifestealPct > 0) {
       const heal = Math.max(1, Math.floor(applied * s.lifestealPct / 100));
-      if (healHp(heal) > 0) pushFloat(P.x, P.y - 28, '+' + fmt2(heal) + ' HP', '#7ee36b');
+      if (healHp(heal) > 0) pushFloat(P.x, P.y - 28, '+' + fmt2(heal) + ' HP', '#7ee36b', { style: 'heal', vy: -34 });
     }
     // 상태 이상 프레임워크 (2026-12-29): 화상 · 맹독 · 빙화 · 기절 — 같은 상태 이상은 중첩 없이 지속시간 갱신
     const nowT = Date.now();
@@ -1172,7 +1182,7 @@
         st.acc -= 0.5;
         const d = mx * st.pct * 0.5;
         holder.hp -= d;
-        pushFloat(P.x + (Math.random() * 16 - 8), P.y - 44, icon + fmt2(Math.round(d * 100) / 100), color);
+        pushFloat(P.x + (Math.random() * 16 - 8), P.y - 44, icon + fmt2(Math.round(d * 100) / 100), color, { style: 'dot', size: 6, life: 0.85 });
         if (holder.hp <= 0) { holder.hp = 0; dead = true; return; }
       }
     }
@@ -1225,7 +1235,7 @@
         sh.vx = 0; sh.jy = 0; sh.jvy = 0; sh.state = 'idle'; sh.t = 0; sh.knockT = 0; sh.knockVx = 0;
         sh.cd = 0.35 + i * 0.18; sh.facing = r.facing; sh.hitFlash = 0; sh.lastHitBy = null;
       });
-      pushFloat(r.x, GY - 46, def.name + ' 분열!', '#ffb3a0');
+      pushFloat(r.x, GY - 46, def.name + ' 분열!', '#ffb3a0', { style: 'text' });
     } else {
       grantKillRewards(r, hitBy);
       if (def.respawn > 0) r.respawnAt = Date.now() + def.respawn * 1000;
@@ -1776,7 +1786,7 @@
     if (srcX != null) {
       P.vx = (P.x >= srcX ? 1 : -1) * 120; P.vy = -120; P.onGround = false; P.knockT = 0.2;
     }
-    pushFloat(P.x, P.y - 26, '-' + dmg, '#ff6b6b');
+    pushFloat(P.x, P.y - 26, '-' + dmg, '#ff6b6b', { style: 'player', vy: -46, grav: 190, life: 0.8 });
     sfx('hurt'); shake(0.5);
     if (state.player.hp <= 0) onPlayerDeath();
     else save();
@@ -2018,7 +2028,7 @@
     const healed = healHp(heal);
     state.player.potions--;
     P.potionCd = CFG.POTION.cooldown;
-    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b');
+    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b', { style: 'heal', vy: -34 });
     sfx('potion'); save();
     return true;
   }
@@ -2032,7 +2042,7 @@
     const healed = healHp(heal);
     state.items.capsule_potion--;
     P.capsuleCd = CFG.POTION_EXTRA.capsule.cooldown;
-    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b');
+    pushFloat(P.x, P.y - 28, '+' + fmt2(healed) + ' HP', '#7ee36b', { style: 'heal', vy: -34 });
     sfx('potion'); save();
     return true;
   }
@@ -2453,7 +2463,8 @@
   function updateFx(dt) {
     for (let i = rt.fx.length - 1; i >= 0; i--) { rt.fx[i].t += dt; if (rt.fx[i].t >= rt.fx[i].life) rt.fx.splice(i, 1); }
     for (let i = rt.floats.length - 1; i >= 0; i--) {
-      const f = rt.floats[i]; f.t += dt; f.y += f.vy * dt; f.vy *= 0.96;
+      const f = rt.floats[i]; f.t += dt; f.y += f.vy * dt;
+      if (f.grav) f.vy += f.grav * dt; else f.vy *= 0.96;
       if (f.t >= f.life) rt.floats.splice(i, 1);
     }
   }
@@ -2539,7 +2550,7 @@
           const heal = Math.max(1, Math.floor(hpCap * CFG.PROVISIONAL.TOWN_HEAL_PCT));
           const before = state.player.hp;
           state.player.hp = Math.min(hpCap, before + heal);
-          pushFloat(P.x, P.y - 34, '+' + fmt2(state.player.hp - before), '#7ee36b', { size: 7.4, life: 0.9, vy: -24 });
+          pushFloat(P.x, P.y - 34, '+' + fmt2(state.player.hp - before), '#7ee36b', { size: 7.4, life: 0.9, vy: -24, style: 'heal' });
           addFx({ type: 'heal', x: P.x, y: P.y, t: 0, life: 0.5 });
         }
       } else rt.townHealAcc = 0;

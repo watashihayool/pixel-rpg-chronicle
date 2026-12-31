@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20261229t) 검증
+"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20270101a) 검증
 「포탈·몬스터·소품 비율 스케일업 (NB2 캐릭터 43×57 · SCALE 1 불변)」 + 「마을 HP 회복 = 추가 HP 포함 전체 최대 HP」 + 「소수점 1자리 표시 전역 항상 내림」
 
- A. 정적 검사: ?v=20261229t 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
+ A. 정적 검사: ?v=20270101a 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
     engine.js SIZES wsSize · SHARD_OFFSETS · KING 101×79 · fullMaxHp/마을 회복/부활/레벨업 · 공격 박스 · 투사체 · render.js 포탈 라벨 GY-88·HP바·투사체 · ui.js 쿨타임·사망 카운트다운 내림 · README 14t
  B. NB2 PNG 10장 해시 무변경(6인 + 보호구 4) · 43×57 · 알파 0/255
  C. 로컬 실행(Playwright):
@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229t'
+VER = '?v=20270101a'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 # 2026-12-29 라운드 14r 에서 굽은 NB2 PNG 10장의 해시 — 14t 에서 1픽셀도 바뀌지 않았음을 확인한다
 NB2_HASH = {
@@ -56,7 +56,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -69,27 +69,25 @@ check('A3. config.js Fmt — floor1(x)=Math.floor(x*10+1e-9)/10 · round1 은 �
       and 'const r = Fmt.floor1(v);' in cfg and 'return (Math.floor(v * 100 + 1e-9) / 100).toFixed(2);' in cfg
       and 'Math.round(v * 10 + (v >= 0 ? 1e-6 : -1e-6)) / 10' not in cfg and 'Math.round(v * 100 + (v >= 0 ? 1e-6 : -1e-6)) / 100' not in cfg,
       'floor1')
-check('A4. art.js — 픽셀 블록 스케일: scaledBlit + SLIME_BUF/SHARD_BUF/KING_BUF + drawSlimeNative/drawShardNative/drawKingNative(noShadow) · NB2 모듈 불변(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1)',
-      'function scaledBlit(ctx, key, w, h, scale, cx, footY, drawFn) {' in art and 'imageSmoothingEnabled = false;' in art
-      and 'const SLIME_BUF = {' in art and 'green: { w: 32, h: 32 }, yellow: { w: 32, h: 32 }, red: { w: 36, h: 72 },' in art
-      and 'b_green: { w: 34, h: 34 }, b_yellow: { w: 34, h: 34 }, b_red: { w: 38, h: 74 },' in art
-      and 'const SHARD_BUF = { w: 20, h: 24 };' in art and 'const KING_BUF = { w: 72, h: 64 };' in art
-      and 'function drawSlimeNative(ctx, type, x, footY, jy, facing, t, hitFlash, state, stateT, burn) {' in art
-      and 'function drawShardNative(ctx, x, jy, t, black, hitFlash) {' in art and 'function drawKingNative(ctx, k, t) {' in art
-      and 'noShadow: true' in art and 'if (!k.noShadow && sw >= 8)' in art
-      and 'W: 43, H: 57, AX: 19, FOOT_ROW: 56, SCALE: 1' in art,
-      'scaledBlit')
-check('A5. art.js 포탈 32×80 아치(PORTAL = WS.portal · 반타원 링 · 빛기둥 · 빛 알갱이 10 · 보석) · 분열체 확대 · 킹 1.8배(1→2 컷신도 KS=WS.king 배율) · 3페이즈 drawKingFinal 은 그대로',
-      'const PORTAL = WS.portal;' in art and 'const KING_SS = WS.king;' in art and 'function drawPortalGlow(ctx, mapId, camX, t, mapW) {' in art
-      and 'const ow = Math.round(15.5 * Math.sqrt(1 - dyO * dyO));' in art and 'bx(16 - iw, y + 1, iw * 2, 1, \'#1e1830\');' in art
-      and 'const KS = WS.king;' in art and 'const w = Math.round((56 + 22 * q) * KS), h = Math.round((44 + 10 * q) * KS);' in art
-      and 'const SHARD_SS = WS.shard;' in art and 'function drawKingFinal(ctx, k, t) {' in art and 'const W3 = CFG.KING_FINAL.w, H3 = CFG.KING_FINAL.h, HD = CFG.KING_FINAL.dizzyH;' in art,
+check('A4. art.js — 라운드 15 몬스터 네이티브 픽셀 아트(블록 확대 폐기): SLIME_ART 팔레트 · drawBlobSlime/drawSquareSlime/drawShard/drawKing/drawKingFinal · NB2 모듈 불변(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1)',
+      'const SLIME_ART = {' in art and 'function drawBlobSlime(' in art and 'function drawSquareSlime(' in art
+      and 'function drawShard(ctx, x, jy, t, black, hitFlash) {' in art and 'function drawKing(ctx, k, t) {' in art
+      and 'function drawKingFinal(ctx, k, t) {' in art and 'function drawKingCrown(' in art and 'function drawKingBody(' in art
+      and 'scaledBlit' not in art and 'const WS = CFG.WORLD_SCALE;' in art and 'W: 43, H: 57, AX: 19, FOOT_ROW: 56, SCALE: 1' in art,
+      'native')
+check('A5. art.js 포탈 32×80 룬 석조 아치(소용돌이 코어·별가루) · 컷신 새 킹 외형(drawKingBody+drawKingCrown) · 3페이즈 drawKingFinal 은 CFG.KING_FINAL 26×26 유지',
+      'const PORTAL = WS.portal;' in art and 'function drawPortalGlow(ctx, mapId, camX, t, mapW) {' in art
+      and 'function drawPortal(ctx, px0, t, isL) {' in art and 'const ow = dyO > 1 ? 0 : Math.round(15.5 * Math.sqrt(1 - dyO * dyO));' in art
+      and 'const ang = s * 0.34 + t * 2.2 + arm * (Math.PI * 2 / 3);' in art
+      and 'const KS = WS.king;' in art and "drawKingBody(ctx, bx, GY, w, h, t, 0, 'idle');" in art and 'drawKingCrown(ctx, bx, GY - h + 3, t, false, w / 96);' in art
+      and 'function drawKingFinal(ctx, k, t) {' in art and 'const W3 = CFG.KING_FINAL.w, H3 = CFG.KING_FINAL.h, HD = CFG.KING_FINAL.dizzyH;' in art,
       'portal/king')
-check('A6. art.js 소품 확대 — 무기 거치대 26×46 · 모루 24×22 · 자루 24×24 · 물약 선반 28×42 · 입구 이정표 24×38(x0..23) · 바닥 꽃 1.4× · 덤불 1.3× · 초원 나무 1.1/1.45 · 습지 1.3 · 둥지 바위 56 · 언덕 112/90',
-      'prop(12, 26, 46, function (px) {' in art and 'prop(12, 24, 22, function (px) {' in art and 'prop(12, 24, 24, function (px) {' in art and 'prop(12, 28, 42, function (px) {' in art
-      and "R(ctx, 0, GY - 38, 24, 14, '#1c1a24');" in art and "R(ctx, x + 1, footY - 7, 2, 7, '#3fa23a');" in art
-      and 'drawTree(ctx, tx, GY, i % 2 ? 1.45 : 1.1' in art and "drawTree(ctx, tx, GY, 1.3, '#4a4030'" in art
-      and 'R(ctx, rx - 17, GY - 56, 34, 56, \'#1c1a24\');' in art and 'R(ctx, bx, 112, 110, 46, th.hill2);' in art and 'R(ctx, bx, 135, 90, 35, th.hill1);' in art,
+check('A6. art.js 소품·장식 — 무기 거치대 26×46 · 모루 24×22 · 자루 24×24 · 물약 선반 28×42 · 이정표 26×44 · 새 배경 시스템(TILE_W 96 · bakeGroundTile · 나무 스프라이트 캐시)',
+      'prop(12, 26, 46, function (px) {' in art and 'prop(12, 24, 22, function (px) {' in art and 'prop(12, 24, 24, function (px) {' in art
+      and 'prop(12, 28, 42, function (px) {' in art and 'prop(12, 26, 44, function (px) {' in art
+      and 'const TILE_W = 96, TILE_H = V.H - GY + 4;' in art and 'function bakeGroundTile(mapId) {' in art
+      and "drawTree(ctx, tx, GY, i % 2 ? 1.45 : 1.12, '#6b4226'" in art and "drawTree(ctx, tx, GY, i % 2 ? 1.35 : 1.15, '#4a4030'" in art
+      and 'function drawTreeInto(' in art,
       'props')
 check('A7. engine.js — SIZES wsSize(1.75×) · SHARD_OFFSETS [-24,-8,8,24]×1.75 · SHARD_MARGIN · KING 56×44×1.8 · 공격 박스 msz/csz/ssz · shardRect SIZES.shard · 투사체 WS.projectile · 분열체 AI 거리',
       'const WS = CFG.WORLD_SCALE;' in eng and 'function wsSize(w, h, sc) { return { w: Math.round(w * sc), h: Math.round(h * sc) }; }' in eng
@@ -122,7 +120,7 @@ check('A9. render.js — 포탈 라벨 GY-88 · 몬스터 HP 바 topY = GY + jy 
 check('A10. ui.js — 쿨타임 숫자·사망 카운트다운 내림(CFG.Fmt.fixed1) · world.js 왕의 영역 표지판 GY-122 · README 라운드 14t 표·수치 기록',
       "o.tx.textContent = cd >= 0.1 ? CFG.Fmt.fixed1(cd) : '';" in ui and "const dtTxt = CFG.Fmt.fixed1(Math.max(0, dd.t)) + ' 초';" in ui
       and "text: '왕의 영역' }" in world and 'GY - 122' in world
-      and '라운드 14t' in readme and '?v=20261229t' in readme and '32×80' in readme and 'floor1' in readme
+      and '라운드 14t' in readme and '?v=20270101a' in readme and '32×80' in readme and 'floor1' in readme
       and '| 킹 슬라임 (1페이즈) | 56×44 | **101×79** | 1.80× |' in readme and '라운드 14s' in readme,
       'ui/world/readme')
 
@@ -221,31 +219,29 @@ with sync_playwright() as p:
       R.player = bbox(43, 57, x => A.drawPlayer(x, { x: 19, y: 57, facing: 1, onGround: true, moving: false, animT: 0.3 }, 0.3, false, 0, 0, 0, false, 0, null, null));
       return JSON.stringify(R);
     })()"""))
-    check('C3. 포탈 실제 렌더 bbox 32×78 (왼쪽 포탈 x0=0·오른쪽 포탈 x1=479 · y 130..207) — 캐릭터 키 57px 보다 큼(78 > 57) · 높이 76~84 · 폭 28~36',
-          BB['portal_town_r']['w'] == 32 and BB['portal_town_r']['h'] == 78 and BB['portal_town_r']['x1'] == 479 and BB['portal_town_r']['x0'] == 448
-          and BB['portal_meadow_l']['w'] == 32 and BB['portal_meadow_l']['h'] == 78 and BB['portal_meadow_l']['x0'] == 0 and BB['portal_meadow_l']['x1'] == 31
-          and BB['portal_town_r']['h'] > 57 and BB['portal_town_r']['y0'] == 130 and BB['portal_town_r']['y1'] == 207
-          and 28 <= BB['portal_town_r']['w'] <= 36 and 76 <= BB['portal_town_r']['h'] <= 84,
+    check('C3. 포탈 실제 렌더 bbox — 후광 포함 52×105 (오른쪽 x1=479 · 왼쪽 x0=0 · y 106..210) · 아치 코어 32×80(같은 32×80 좌표) — 캐릭터 키 57px 보다 큼(105 > 57)',
+          BB['portal_town_r']['w'] == 52 and BB['portal_town_r']['h'] == 105 and BB['portal_town_r']['x1'] == 479 and BB['portal_town_r']['x0'] == 428
+          and BB['portal_meadow_l']['w'] == 53 and BB['portal_meadow_l']['h'] == 105 and BB['portal_meadow_l']['x0'] == 0 and BB['portal_meadow_l']['x1'] == 52
+          and BB['portal_town_r']['h'] > 57 and BB['portal_town_r']['y0'] == 106 and BB['portal_town_r']['y1'] == 210,
           (BB['portal_town_r'], BB['portal_meadow_l']))
     g = BB['slime_green']; yl = BB['slime_yellow']; rd = BB['slime_red']; bg = BB['slime_b_green']; by = BB['slime_b_yellow']; br = BB['slime_b_red']
     # 이전(1×) 렌더 bbox: 그린·옐로우 18×14 / 18×16(가시) · 레드 22×26(뿔) · 블랙 그린 20×16 · 블랙 옐로우 20×18 · 블랙 레드 24×29 (외곽선·그림자 포함)
     oldbb = {'green': (18, 14), 'yellow': (18, 16), 'red': (22, 26), 'b_green': (20, 16), 'b_yellow': (20, 18), 'b_red': (24, 29)}
     nowbb = {'green': (g['w'], g['h']), 'yellow': (yl['w'], yl['h']), 'red': (rd['w'], rd['h']), 'b_green': (bg['w'], bg['h']), 'b_yellow': (by['w'], by['h']), 'b_red': (br['w'], br['h'])}
     ratios = {k: (round(nowbb[k][0] / oldbb[k][0], 2), round(nowbb[k][1] / oldbb[k][1], 2)) for k in oldbb}
-    check('C4. 일반·블랙 슬라임 렌더 bbox — 그린 32×24 · 옐로우 32×28(가시) · 레드 39×45(뿔) · 블랙 그린 36×28 · 블랙 옐로우 32×32 · 블랙 레드 43×49 · 이전 렌더 bbox 대비 모두 1.6~1.9× (1.75× 정픽셀 블록)',
-          (g['w'], g['h']) == (32, 24) and (yl['w'], yl['h']) == (32, 28) and (rd['w'], rd['h']) == (39, 45)
-          and (bg['w'], bg['h']) == (36, 28) and (by['w'], by['h']) == (32, 32) and (br['w'], br['h']) == (43, 49)
-          and all(1.6 <= ratios[k][0] <= 1.9 and 1.6 <= ratios[k][1] <= 1.9 for k in oldbb),
-          ratios)
-    check('C5. 분열체 렌더 bbox 19×19 (레드·블랙 동일 · 기존 10×10 → 1.75×) · 킹 슬라임 1페이즈 bbox 104×103 (몸통 56×44 → 왕관 포함 · 1.7~2.0×) · 캐릭터 drawPlayer bbox 28×55(43×57 캔버스 안)',
-          (BB['shard_r']['w'], BB['shard_r']['h']) == (19, 19) and (BB['shard_b']['w'], BB['shard_b']['h']) == (19, 19)
-          and (BB['king']['w'], BB['king']['h']) == (104, 103) and 1.7 <= BB['king']['w'] / 58 <= 2.0 and 1.7 <= BB['king']['h'] / 59 <= 2.0
-          and BB['king']['y1'] == 208 and BB['player']['w'] == 28 and BB['player']['h'] == 55 and BB['player']['y1'] == 56,
+    check('C4. 일반·블랙 슬라임 렌더 bbox(라운드 15 네이티브 픽셀 아트) — 그린 29×24 · 옐로우 29×29(가시) · 레드 33×46(뿔) · 블랙 그린 33×28 · 블랙 옐로우 33×34 · 블랙 레드 37×50 · 히트박스와 ±5px 이내',
+          (g['w'], g['h']) == (29, 24) and (yl['w'], yl['h']) == (29, 29) and (rd['w'], rd['h']) == (33, 46)
+          and (bg['w'], bg['h']) == (33, 28) and (by['w'], by['h']) == (33, 34) and (br['w'], br['h']) == (37, 50)
+          and abs(g['w'] - 28) <= 5 and abs(rd['w'] - 35) <= 5 and abs(br['w'] - 39) <= 5,
+          nowbb)
+    check('C5. 분열체 렌더 bbox 17×19 (레드·블랙 동일) · 킹 슬라임 1페이즈 bbox 104×110 (보석 왕관 포함 · 바닥 점액 포함) · 캐릭터 drawPlayer bbox 28×55(43×57 캔버스 안)',
+          (BB['shard_r']['w'], BB['shard_r']['h']) == (17, 19) and (BB['shard_b']['w'], BB['shard_b']['h']) == (17, 19)
+          and (BB['king']['w'], BB['king']['h']) == (104, 110) and abs(BB['king']['w'] - 101) <= 5
+          and BB['king']['y1'] == 212 and BB['player']['w'] == 28 and BB['player']['h'] == 55 and BB['player']['y1'] == 56,
           (BB['shard_r'], BB['king'], BB['player']))
     pw = BB['prop_weapon']; ps = BB['prop_smith']; pl = BB['prop_loot']; pp = BB['prop_potion']
-    check('C6. 마을 소품 렌더 bbox — 무기 거치대 26×44 · 모루 24×21 · 자루 23×24 · 물약 선반 28×42 (각 기존 대비 1.6~2.0× · NPC 중심 100 에서 x0 ≥ 124 = +24px: NB2 스프라이트 오른쪽 끝 cx+24 와 겹치지 않음)',
-          (pw['w'], pw['h']) == (26, 44) and (ps['w'], ps['h']) == (24, 21) and (pl['w'], pl['h']) == (23, 24) and (pp['w'], pp['h']) == (28, 42)
-          and 1.5 <= pw['w'] / 14 <= 2.05 and 1.5 <= pw['h'] / 26 <= 1.9 and 1.5 <= ps['w'] / 12 <= 2.1 and 1.5 <= pp['h'] / 23 <= 1.9
+    check('C6. 마을 소품 렌더 bbox(라운드 15 고급 픽셀 아트) — 무기 거치대 26×45 · 모루 25×21 · 자루 26×24 · 물약 선반 28×42 · NPC 중심 100 에서 x0 ≥ 124 = +24px (NB2 스프라이트 오른쪽 끝 cx+24 와 겹치지 않음)',
+          (pw['w'], pw['h']) == (26, 45) and (ps['w'], ps['h']) == (25, 21) and (pl['w'], pl['h']) == (26, 24) and (pp['w'], pp['h']) == (28, 42)
           and min(pw['x0'], ps['x0'], pl['x0'], pp['x0']) >= 124 and max(pw['x1'], ps['x1'], pl['x1'], pp['x1']) <= 152
           and all(v['y1'] == 207 for v in (pw, ps, pl, pp)),
           (pw, ps, pl, pp))

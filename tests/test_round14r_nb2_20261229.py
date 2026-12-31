@@ -24,7 +24,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20261229t'
+VER = '?v=20270101a'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 SRC_SHEET = os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'browser', 'nano_banana_2_6chars_8bit-2026-12-29-194827.png')
 KEYS = ['player', 'marcus', 'bron', 'alderic', 'sylvia', 'snooze']
@@ -88,7 +88,7 @@ art = js_src['art.js']; rnd = js_src['render.js']; eng = js_src['engine.js']; ui
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 tool_src = open(os.path.join(ROOT, 'tools', 'build_nb2_sprites.py'), encoding='utf-8').read() if os.path.isfile(os.path.join(ROOT, 'tools', 'build_nb2_sprites.py')) else ''
 
-check('A1. index.html 캐시 쿼리 ?v=20261229t 10곳 · 이전 s/r/q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80',
+check('A1. index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 s/r/q/p 0곳 · 타이틀 0.2v · 대화 초상화 캔버스 56×80',
       index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and '<canvas id="dialogue-portrait" width="56" height="80"></canvas>' in index_html,
       index_html.count(VER))
@@ -115,15 +115,15 @@ check('A4. art.js — drawPlayer 이 NB2 player.png + 보호구 4종 오버레�
       and 'function drawNb2FrontArm(ctx, sx, footY, f, bob, hdx, hdy)' in art
       and 'const NB2_HERO = { handX: 12, handY: -14, shoulderX: 8.5, shoulderY: -25' in art)
 check('A5. art.js — drawNpc NB2 look 매핑 + 스누즈 잠 Zzz(drawSnoozeZzz) + guard 폴백 · drawNpcProps +12px · drawTownDecor 제외 반경 24·스폰 44',
-      "if (key && drawNb2(ctx, key, x, footY, 1, {})) return;" in art and "if (drawNb2(ctx, 'snooze', x, footY, 1, { bob: bob })) {" in art
+      "if (key && drawNb2(ctx, key, x, footY, 1, { bob: nb })) return;" in art and "if (drawNb2(ctx, 'snooze', x, footY, 1, { bob: bob })) {" in art
       and 'function drawSnoozeZzz(ctx, x, footY, t)' in art and "const c = NPC_LOOKS[look] || NPC_LOOKS.villager;" in art
       and 'const NB2_PROP_DX = 12;' in art and "if (NB2.look[look]) x += NB2_PROP_DX;" in art
-      and 'const npcXs = [44, 118, 218, 336, 432, 562];' in art and 'Math.abs(px - nx) <= 24' in art)
+      and 'const busy = [44, 118, 218, 336, 432, 562' in art and 'Math.abs(px - bx) <= r' in art)   # 라운드 15: 마을 장식 배치 제외 목록(busy)으로 대체
 check('A6. render.js — 보호막 cyOff -29/rBase 30 · NPC 이름표 GY-66/GY-61.5 · 퀘스트 GY-73 · 내 이름 P.y-61.5 · 말풍선 -67 · 대화 힌트 P.y-72 · 사망 섬광 44×57 · 이펙트 중심 y-28',
       'SHIELD_BUBBLE = { cyOff: -29, rBase: 30 }' in rnd and 'Math.round(GY - 66)' in rnd and 'textOut(nm, x, GY - 61.5' in rnd
-      and 'textOut(\'!\', x, GY - 73' in rnd and 'textOut(myName, mySX, P.y - 61.5' in rnd and 'drawBubble(rt.bubble.text, mySX, P.y - 67)' in rnd
-      and 'px = P.x - camX, py = P.y - 72;' in rnd and 'g.fillRect(Math.round(sx) - 22, P.y - 57, 44, 57);' in rnd
-      and 'const cx = x + fx.dir * 5, cy = y - 28;' in rnd and 'const cx = x + dir * 5, cy = y - 28;' in rnd)
+      and 'const iy = GY - 72 + bob;' in rnd and 'textOut(myName, mySX, P.y - 61.5' in rnd and 'drawBubble(rt.bubble.text, mySX, P.y - 67)' in rnd
+      and 'py = P.y - 74 + bobH;' in rnd and 'g.fillRect(Math.round(sx) - 22, P.y - 57, 44, 57);' in rnd
+      and 'const cx = x + dir * 3, cy = y - 29;' in rnd and 'const cx = x + dir * 3, cy = y - 29;' in rnd)
 check('A7. engine.js — npcHitBox(NB2 반폭 22 · GY-57 ~ GY+6 · guard 는 16/GY-30) · npcAtWorld 가 npcHitBox 사용 · armorVisuals 유지',
       'function npcHitBox(n)' in eng and 'return isNb2 ? { half: 22, top: GY - 57, bottom: GY + 6 } : { half: 16, top: GY - 30, bottom: GY + 6 };' in eng
       and 'const hb = npcHitBox(n);' in eng and 'function armorVisuals()' in eng and 'npcHitBox: npcHitBox' in eng)
@@ -392,7 +392,7 @@ with sync_playwright() as p:
     mism = {}
     for k, wx in world_x.items():
         # 스누즈는 잠자는 중 1px 호흡 보빙(bob 0 또는 1) — 두 오프셋 중 하나와 픽셀 일치하면 통과
-        dys = [0, 1] if k == 'snooze' else [0]
+        dys = [0, 1]   # 라운드 15: 플레이어·NPC 모두 은은한 호흡 바운드(0 또는 1px 위)를 가진다
         best = None
         for dy in dys:
             bad = 0; good = 0

@@ -56,151 +56,451 @@
     tg.imageSmoothingEnabled = false;
   }
 
-  /* ---------- 이펙트 ---------- */
+  /* ---------- 이펙트 · 메이플 리메이크풍 VFX (2027-01-01 라운드 15) ---------- */
   function R2(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function disc2(ctx, cx, cy, r, col) {
+    cx = Math.round(cx); cy = Math.round(cy); r = Math.max(0, r);
+    for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy))); R2(ctx, cx - hw, cy + dy, hw * 2 + 1, 1, col); }
+  }
+  function ell2(ctx, cx, cy, rx, ry, col) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
+      const k = 1 - (dy * dy) / (ry * ry); if (k < 0) continue;
+      const hw = Math.floor(rx * Math.sqrt(k)); R2(ctx, cx - hw, cy + dy, hw * 2 + 1, 1, col);
+    }
+  }
+
+  /* ---- 픽셀 데미지 숫자 폰트 (5×7 · 굵은 외곽선 + 그라데이션) ---- */
+  const PIXFONT = {
+    '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+    '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+    '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+    '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+    '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+    '.': ['00000', '00000', '00000', '00000', '00000', '01100', '01100'],
+    ',': ['00000', '00000', '00000', '00000', '00000', '01100', '01000'],
+    '+': ['00000', '00100', '00100', '11111', '00100', '00100', '00000'],
+    '-': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
+    '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
+    '%': ['11001', '11010', '00100', '00100', '01000', '01011', '10011'],
+    ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+    'A': ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+    'C': ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+    'D': ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+    'E': ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+    'F': ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+    'G': ['01110', '10001', '10000', '10111', '10001', '10001', '01111'],
+    'H': ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+    'I': ['01110', '00100', '00100', '00100', '00100', '00100', '01110'],
+    'K': ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+    'L': ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+    'M': ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+    'N': ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+    'P': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+    'R': ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    'S': ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+    'T': ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+    'U': ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+    'V': ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+    'X': ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+    'Y': ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  };
+  const FSTYLES = {
+    dmg:    { scale: 2, ol: 1, ramp: ['#ffffff', '#ffffff', '#fff0c4', '#ffd98a', '#ffb04a', '#ff8a2e', '#e8661e'], olc: '#3a1508' },
+    crit:   { scale: 3, ol: 2, ramp: ['#fffbe0', '#fff2a8', '#ffe066', '#ffc93a', '#ff9a2e', '#ff6a1e', '#d94a14'], olc: '#4a1406' },
+    player: { scale: 2, ol: 1, ramp: ['#ffe8e8', '#ffb8b8', '#ff8080', '#ff4a4a', '#e0283a', '#b01a2e', '#7a0e20'], olc: '#360812' },
+    heal:   { scale: 2, ol: 1, ramp: ['#e8ffe0', '#c0ffb8', '#8cf07a', '#5cdc50', '#38bc40', '#249832', '#1a7828'], olc: '#0c2a12' },
+    exp:    { scale: 2, ol: 1, ramp: ['#fffbe0', '#fff2a8', '#ffe066', '#ffd23f', '#ffc02e', '#f2a81e', '#d98a1a'], olc: '#33240a' },
+    levelup:{ scale: 2, ol: 1, ramp: ['#fffbe0', '#fff2a8', '#ffe066', '#ffc93a', '#ff9a2e', '#ff6a1e', '#d94a14'], olc: '#3a1406' },
+    dot:    { scale: 1, ol: 1, ramp: ['#ffffff', '#ffffff', '#ffe9c0', '#ffd27a', '#ffb04a', '#ff9a3c', '#e0701e'], olc: '#1a1420' },
+  };
+  const PIXEL_FLOAT_STYLES = { dmg: 1, crit: 1, player: 1, heal: 1, exp: 1, levelup: 1, dot: 1 };
+  function floatStyleOf(f) {
+    if (f.style && PIXEL_FLOAT_STYLES[f.style]) return f.style;
+    if (f.style) return null;
+    // style 없는 기존/외부 float 폴백 분류
+    const tx = String(f.text || '');
+    if (/^치명\s/.test(tx)) return 'crit';
+    if (/^[+-]?[\d,]+(\.\d+)?$/.test(tx)) return f.color === '#ff6b6b' ? 'player' : 'dmg';
+    if (/^[+-][\d,.]+ HP$/.test(tx)) return 'heal';
+    if (/^[+-][\d,.]+ EXP$/.test(tx)) return 'exp';
+    if (/^LEVEL UP!/.test(tx)) return 'levelup';
+    return null;
+  }
+  const floatSprites = {};
+  function floatSprite(text, styleKey, scaleAdd) {
+    const key = styleKey + '|' + text + '|' + (scaleAdd || 0);
+    if (floatSprites[key] !== undefined) return floatSprites[key];
+    const st = FSTYLES[styleKey] || FSTYLES.dmg, sc = st.scale + (scaleAdd || 0);
+    const chars = [];
+    for (let i = 0; i < text.length; i++) {
+      let ch = text[i];
+      if (ch === 'v') ch = 'V';
+      ch = ch.toUpperCase();
+      if (PIXFONT[ch]) chars.push(ch);
+    }
+    if (!chars.length) { floatSprites[key] = null; return null; }
+    const adv = 6 * sc;
+    const w = 2 + chars.length * adv - sc, h = 2 + 7 * sc;
+    // 1) 채움 레이어 — 위→아래 7단 그라데이션 (1px 여백 = 외곽선 자리)
+    const fc = document.createElement('canvas'); fc.width = w; fc.height = h;
+    const fx = fc.getContext('2d');
+    for (let gi = 0; gi < chars.length; gi++) {
+      const g = PIXFONT[chars[gi]];
+      for (let r = 0; r < 7; r++) {
+        fx.fillStyle = st.ramp[r];
+        for (let cc = 0; cc < 5; cc++) {
+          if (g[r][cc] !== '1') continue;
+          const px = 1 + gi * adv + cc * sc, py = 1 + r * sc;
+          fx.fillRect(px, py, sc, sc);
+          // 맨 윗줄 블록만 살짝 밝은 하이라이트 — 촘촘한 흰 줄무늬로 숫자가 뭉개지지 않게
+          if (r === 0) { fx.fillStyle = st.ramp[0]; fx.fillRect(px, py, sc, Math.max(1, Math.ceil(sc * 0.3))); fx.fillStyle = st.ramp[r]; }
+        }
+      }
+    }
+    // 2) 외곽선 — 채움 픽셀의 8방향 1px 테두리(문자 안쪽 구멍·글자 사이 간격을 막지 않도록 1px 고정)
+    const id = fx.getImageData(0, 0, w, h).data;
+    const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+    const ox = oc.getContext('2d');
+    const oimg = ox.createImageData(w, h);
+    const od = oimg.data;
+    const col = [parseInt(st.olc.slice(1, 3), 16), parseInt(st.olc.slice(3, 5), 16), parseInt(st.olc.slice(5, 7), 16)];
+    for (let yy = 0; yy < h; yy++) {
+      for (let xx = 0; xx < w; xx++) {
+        const i = (yy * w + xx) * 4;
+        if (id[i + 3] > 0) continue;
+        let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = xx + dx, ny = yy + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (id[(ny * w + nx) * 4 + 3] > 0) { near = true; break; }
+        }
+        if (near) { od[i] = col[0]; od[i + 1] = col[1]; od[i + 2] = col[2]; od[i + 3] = 255; }
+      }
+    }
+    ox.putImageData(oimg, 0, 0);
+    ox.drawImage(fc, 0, 0);
+    const sp = { c: oc, w: w, h: h };
+    floatSprites[key] = sp;
+    return sp;
+  }
+  /* 픽셀 데미지 숫자 그리기 — 팝인 펀치 · 크리 별폭발 · 페이드아웃 */
+  function drawPixelFloat(ctx, f, camX) {
+    const style = floatStyleOf(f);
+    if (!style) return;
+    const pr = Math.max(0, Math.min(1, f.t / f.life));
+    let text = String(f.text);
+    if (style === 'crit') text = text.replace(/^치명\s*/, '');
+    else if (style === 'dot') text = text.replace(/[^\d.,+\-]/g, '');
+    // 팝인 펀치 — 픽셀 밀도를 깨지 않도록 drawImage 확대 대신 한 단계 굵은 정수 스케일 스프라이트를 번갈아 쓴다
+    let big = 0;
+    if (style === 'crit') big = pr < 0.07 ? 1 : 0;
+    else if (style !== 'dot' && style !== 'exp') big = pr < 0.075 ? 1 : 0;
+    const sp = floatSprite(text, style, big);
+    if (!sp) return;
+    const px = Math.round(f.x - camX + (f.ox || 0)), py = Math.round(f.y + (f.oy || 0));
+    const alpha = pr > 0.68 ? Math.max(0, 1 - (pr - 0.68) / 0.32) : 1;
+    // 몬스터 HP 바(상단 여백)를 가리지 않게 아래쪽을 기준으로 앉힌다 — 숫자는 몬스터 몸 위에서 솟구친다
+    const bottomOff = style === 'crit' ? 16 : (style === 'levelup' ? 10 : 12);
+    const dy = Math.round(py + bottomOff + (big ? 3 : 0) - sp.h);
+    // 흰색 섬광 (팝인 직후 숫자가 잠깐 하얗게 번쩍임)
+    ctx.globalAlpha = alpha;
+    if (style === 'crit') {
+      // 크리티컬 별폭발 배경 — 회전하는 골드 스타버스트 + 확산 링 (숫자 중앙 기준)
+      const cy = dy + sp.h / 2;
+      const burst = 1 - Math.pow(1 - Math.min(1, pr / 0.5), 2);
+      const R1 = 14 + burst * 22;
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + pr * 1.4;
+        const len = (k % 2 ? R1 * 0.62 : R1);
+        for (let d = 6; d < len; d += 2) R2(ctx, px + Math.cos(a) * d - 1, cy + Math.sin(a) * d * 0.8 - 1, 3, 3, d > len * 0.6 ? '#ff8a2e' : (d > len * 0.35 ? '#e8641e' : '#c8480e'));
+      }
+      const rr = Math.round(12 + pr * 28);
+      for (let k = 0; k < 36; k++) {
+        if ((k + Math.floor(pr * 16)) % 2) continue;
+        const a = k * Math.PI * 2 / 36;
+        R2(ctx, px + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.8, 2, 2, k % 3 ? '#ff9a2e' : '#ffe066');
+      }
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sp.c, Math.round(px - sp.w / 2), dy);
+    ctx.globalAlpha = 1;
+    if (style === 'crit') { f._lab = { x: px, y: dy - 5 }; }
+  }
 
   function drawFx(ctx, fx, camX) {
     const x = fx.x - camX, y = fx.y;
+    const pr = Math.max(0, Math.min(1, fx.t / fx.life));
     if (fx.type === 'slash') {
-      const pr = Math.max(0, Math.min(1, fx.t / fx.life));
-      /* 2026-12-29 라운드 14r: NB2 캐릭터(키 57px) 몸통 중심 = y - 28 기준으로 참격 호를 그린다 */
-      const cx = x + fx.dir * 5, cy = y - 28;
-      ctx.globalAlpha = Math.max(0, 1 - pr * pr * pr);
-      const aStart = -1.45 + pr * 1.15, aEnd = 1.0;
-      const rad = 30 + Math.sin(pr * Math.PI) * 5;
-      for (let k = 0; k < 3; k++) {
-        const rr = rad - k * 3;
-        for (let i = 0; i <= 18; i++) {
-          const a = aStart + (aEnd - aStart) * (i / 18);
-          const px = cx + Math.cos(a) * rr * fx.dir, py = cy + Math.sin(a) * rr;
-          const lead = i / 18;
-          if (lead < 0.28 - k * 0.08) continue;
-          const col = k === 0 ? (lead > 0.55 ? '#ffffff' : '#bfe6ff') : k === 1 ? '#9fd4ff' : '#6fb8ec';
-          const sz = k === 0 ? (lead > 0.55 ? 4 : 3) : 2;
-          R2(ctx, px - 1, py - 1, sz, sz, col);
+      /* 기본 공격 — 메이플식 초승달 슬래시 리본: 꼬리에서 선두로 갈수록 두꺼워지는 흰 심 + 파랑 테두리 */
+      const dir = fx.dir;
+      const cx = x + dir * 3, cy = y - 29;
+      const head = Math.min(1, pr / 0.5), tail = Math.max(0, head - 0.8);
+      const a0 = -1.8, a1 = 1.1, N = 34;
+      ctx.globalAlpha = pr > 0.68 ? Math.max(0, 1 - (pr - 0.68) / 0.32) : 1;
+      const cols = ['#2a66aa', '#3a80c8', '#52a0e0', '#74beef', '#a2d8ff', '#d4f0ff', '#ffffff'];
+      const L = cols.length;
+      for (let layer = 0; layer < L; layer++) {
+        for (let i = 0; i < N; i++) {
+          const lead = tail + (head - tail) * (i / (N - 1));
+          const a = a0 + (a1 - a0) * lead;
+          const local = (head - tail) > 0.001 ? (lead - tail) / (head - tail) : 1;
+          const thick = Math.round(1 + Math.pow(local, 1.3) * L);
+          if (layer >= thick) continue;
+          const rad = 27 + Math.sin(lead * Math.PI) * 6 - layer * 1.45;
+          const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad;
+          const sz = layer >= L - 2 ? 3 : 2;
+          R2(ctx, px - sz / 2, py - sz / 2, sz, sz, cols[layer]);
         }
       }
-      const ax = cx + Math.cos(aEnd) * rad * fx.dir, ay = cy + Math.sin(aEnd) * rad;
-      R2(ctx, ax - 2, ay - 2, 5, 5, '#ffffff');
-      R2(ctx, ax + Math.cos(aEnd + 0.5) * 5 * fx.dir, ay + Math.sin(aEnd + 0.5) * 5, 2, 2, '#e8f6ff');
+      // 선두 끝 섬광 + 잔별
+      const ah = a0 + (a1 - a0) * head;
+      const tx = cx + Math.cos(ah) * 30 * dir, ty = cy + Math.sin(ah) * 30;
+      if (pr < 0.8) {
+        R2(ctx, tx - 4, ty - 1, 9, 3, '#1e5a9a'); R2(ctx, tx - 1, ty - 4, 3, 9, '#1e5a9a');
+        R2(ctx, tx - 3, ty - 1, 7, 2, '#ffffff'); R2(ctx, tx - 1, ty - 3, 2, 7, '#ffffff');
+        R2(ctx, tx - 2, ty - 2, 4, 4, '#e8f6ff');
+      }
+      for (let k = 0; k < 4; k++) {
+        const sp2 = pr * (10 + k * 6);
+        R2(ctx, tx + Math.cos(ah + 0.5 + k * 0.35) * sp2 * dir, ty + Math.sin(ah + 0.5 + k * 0.35) * sp2 - pr * 4, 2, 2, k % 2 ? '#9fd4ff' : '#ffffff');
+      }
+      // 휘둘림 바람결 (잔상 아크)
+      ctx.globalAlpha *= 0.35;
+      for (let i = 4; i < N - 4; i++) {
+        const lead = tail + (head - tail) * (i / (N - 1));
+        const a = a0 + (a1 - a0) * lead;
+        R2(ctx, cx + Math.cos(a) * 38 * dir, cy + Math.sin(a) * 38, 2, 2, '#bfe6ff');
+      }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'skill') {
-      const pr = Math.max(0, Math.min(1, fx.t / fx.life));
+      /* 무기 스킬(메가 스매시) — 황금 마법진 수렴 → 거대한 황금 초승달 + 전방 지면 충격파 + 불꽃 잔상 */
       const dir = fx.dir;
-      if (pr < 0.3) {
-        // 시전 준비: 몸 주위로 모여드는 황금빛 기
-        const q = pr / 0.3;
-        ctx.globalAlpha = 0.9;
-        for (let i = 0; i < 8; i++) {
-          const a = Math.PI * 2 * i / 8 + q * 1.4;
-          const r = 30 * (1 - q) + 5;
-          const px = x + Math.cos(a) * r, py = y - 28 + Math.sin(a) * r * 0.8;
-          R2(ctx, px - 1, py - 1, 2 + (i % 2), 2, i % 2 ? '#ffe066' : '#fff2a8');
+      const cx = x + dir * 3, cy = y - 29;
+      if (pr < 0.26) {
+        const q = pr / 0.26;
+        ctx.globalAlpha = 0.95;
+        // 모여드는 황금 빛가루 (바깥 → 몸 중심)
+        for (let i = 0; i < 14; i++) {
+          const a = Math.PI * 2 * i / 14 - q * 2.6;
+          const r = 34 * (1 - q * 0.85) + 4;
+          const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.85;
+          const sz = i % 2 ? 3 : 2;
+          R2(ctx, px - sz / 2, py - sz / 2, sz, sz, i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#ffe066' : '#fff2a8'));
         }
-        R2(ctx, x + dir * 6 - 2, y - 58, 4, 4, '#fff2a8');
+        // 발밑 황금 마법진 (회전하며 밝아짐)
+        const rr = 14 + q * 12;
+        for (let k = 0; k < 32; k++) {
+          const a = k * Math.PI * 2 / 32 + q * 1.8;
+          R2(ctx, cx + Math.cos(a) * rr, y - 2 + Math.sin(a) * rr * 0.3, 2, 2, k % 2 ? '#ffe066' : '#fff2a8');
+          if (k % 4 === 0) R2(ctx, cx + Math.cos(a) * (rr - 4), y - 2 + Math.sin(a) * (rr - 4) * 0.3, 2, 2, '#ffb04a');
+        }
+        // 무기 끝 발광
+        disc2(ctx, cx + dir * 12, cy - 20, 3 + Math.round(q * 3), 'rgba(255,224,102,0.35)');
+        R2(ctx, cx + dir * 12 - 1, cy - 20, 3, 3, '#fffbe0');
         ctx.globalAlpha = 1;
-      } else if (pr < 0.72) {
-        const q = (pr - 0.3) / 0.42;
-        // 큰 황금 초승달 참격 — NB2 몸통 중심(y - 28) 기준
-        const cx = x + dir * 5, cy = y - 28;
-        const a0 = -1.45 + q * 0.9, a1 = 0.95;
-        ctx.globalAlpha = 1 - q * 0.35;
-        for (let pass = 0; pass < 2; pass++) {
-          const rad = (pass === 0 ? 34 : 26) + q * 10;
-          for (let i = 0; i <= 20; i++) {
-            const a = a0 + (a1 - a0) * (i / 20);
+      } else if (pr < 0.76) {
+        const q = (pr - 0.26) / 0.5;
+        const head = Math.min(1, q / 0.5), tail = Math.max(0, head - 0.88);
+        const a0 = -1.95, a1 = 1.2, N = 40;
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.58) * 1.4);
+        const cols = ['#b8480e', '#d9620f', '#ff8a1e', '#ffb02e', '#ffd94a', '#fff08a', '#ffffff'];
+        const L = cols.length;
+        for (let layer = 0; layer < L; layer++) {
+          for (let i = 0; i < N; i++) {
+            const lead = tail + (head - tail) * (i / (N - 1));
+            const a = a0 + (a1 - a0) * lead;
+            const local = (lead - tail) / Math.max(0.001, head - tail);
+            const thick = Math.round(1 + Math.pow(local, 1.25) * L);
+            if (layer >= thick) continue;
+            const rad = 33 + Math.sin(lead * Math.PI) * 10 - layer * 1.7;
             const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad;
-            const lead = i / 20;
-            const col = pass === 0 ? (lead > 0.6 ? '#ffffff' : '#ffe066') : (lead > 0.5 ? '#ffd94a' : '#ff9a3c');
-            const sz = pass === 0 ? (lead > 0.6 ? 4 : 3) : 2;
-            R2(ctx, px - 1, py - 1, sz, sz, col);
+            const sz = layer >= L - 2 ? 4 : 3;
+            R2(ctx, px - sz / 2, py - sz / 2, sz, sz, cols[layer]);
           }
         }
-        // 전방 충격파 (방향성 지면 파동)
-        const wx = x + dir * (10 + q * fx.range * 0.86);
-        for (let i = 0; i < 5; i++) {
-          const bh = 46 - i * 7;
-          R2(ctx, wx - dir * i * 4 - 1, y - bh, 3, bh, i === 0 ? '#ffffff' : i === 1 ? '#ffe066' : 'rgba(255,180,70,' + (0.75 - i * 0.14).toFixed(2) + ')');
+        // 전방 지면 충격파 — 바닥을 타고 앞으로 밀려가는 뾰족한 황금 에너지 첨탑 3개
+        const gx = Math.round(x + dir * (10 + q * (fx.range + 16)));
+        const spikes = [[0, 1.0, 14], [-16, 0.7, 10], [-30, 0.45, 7]];
+        spikes.forEach(function (sp, si) {
+          const bx = gx + dir * sp[0];
+          const hgt = Math.round(sp[1] * (46 + 10 * Math.sin(q * Math.PI)) * (si === 0 ? 1 : 0.85));
+          const bw = sp[2];
+          for (let k = 0; k < hgt; k++) {
+            const kk = k / hgt;
+            const w2 = Math.max(1, Math.round(bw * (1 - kk * 0.9) * (1 - Math.abs(q - 0.5) * 0.5)));
+            const col = kk > 0.72 ? '#ffffff' : (kk > 0.42 ? '#fff2a8' : (kk > 0.16 ? '#ffd94a' : '#ff9a2e'));
+            R2(ctx, bx - dir * Math.round(k * 0.3) - w2 / 2, y - k, w2, 1, col);
+          }
+          // 바닥 잔광
+          R2(ctx, bx - 12, y - 2, 24, 2, si === 0 ? 'rgba(255,224,102,0.85)' : 'rgba(255,170,60,0.6)');
+        });
+        // 흩날리는 황금 불티 + 바람결
+        for (let i = 0; i < 16; i++) {
+          const ang = -1.4 + i * 0.18;
+          const r = 26 + q * 42 + (i % 2) * 9;
+          const fx2 = x + dir * (10 + Math.cos(ang) * r), fy2 = y - 4 + Math.sin(ang) * r * 0.88;
+          if (fy2 > y - 1) continue;
+          const sz = i % 3 === 0 ? 3 : 2;
+          R2(ctx, fx2 - 1, fy2 - 1, sz, sz, i % 2 ? '#fff2a8' : '#ffb04a');
         }
-        R2(ctx, wx - dir * 14 - 4, y - 3, 22, 3, 'rgba(255,224,102,0.8)');
-        R2(ctx, wx - dir * 26 - 3, y - 6, 10, 3, 'rgba(255,224,102,0.45)');
-        // 흩날리는 불꽃
-        for (let i = 0; i < 6; i++) {
-          const ang = -1.1 + i * 0.42;
-          const r = 24 + q * 26 + (i % 2) * 6;
-          R2(ctx, x + dir * (8 + Math.cos(ang) * r), y - 28 + Math.sin(ang) * r * 0.8, 2, 2, i % 2 ? '#fff2a8' : '#ffb04a');
+        for (let i = 6; i < N - 6; i += 2) {
+          const lead = tail + (head - tail) * (i / (N - 1));
+          const a = a0 + (a1 - a0) * lead;
+          ctx.globalAlpha = 0.35 * Math.max(0, 1 - Math.max(0, q - 0.58) * 1.4);
+          R2(ctx, cx + Math.cos(a) * 46 * dir, cy + Math.sin(a) * 46, 2, 2, '#ffe58a');
         }
         ctx.globalAlpha = 1;
       } else {
-        const q = (pr - 0.72) / 0.28;
+        const q = (pr - 0.76) / 0.24;
         ctx.globalAlpha = Math.max(0, 1 - q);
-        const wx = x + dir * (fx.range * 0.86) - 4;
-        for (let i = 0; i < 4; i++) R2(ctx, wx - dir * i * 5, y - 10 - i * 6 - q * 10, 3, 3, i % 2 ? '#ffe066' : '#fff2a8');
+        const gx = x + dir * (fx.range + 10);
+        for (let i = 0; i < 9; i++) R2(ctx, gx - dir * i * 5 + Math.sin(i * 2.1) * 3, y - 5 - i * 5 - q * 18, 2, 2, i % 2 ? '#ffe066' : '#fff2a8');
+        R2(ctx, gx - 16, y - 2, 32, 2, 'rgba(255,200,80,0.5)');
+        for (let i = 0; i < 8; i++) {
+          const ph = (q + i * 0.12) % 1;
+          R2(ctx, x + dir * (12 + i * 7), y - 4 - ph * 26, 2, 2, i % 2 ? '#ffd94a' : '#fff2a8');
+        }
         ctx.globalAlpha = 1;
       }
     } else if (fx.type === 'spark') {
-      const pr = Math.min(1, fx.t / fx.life), r = 3 + pr * (fx.crit ? 15 : 11);
-      ctx.globalAlpha = Math.max(0, 1 - pr);
-      if (pr < 0.55) {
-        const s = fx.crit ? 8 : 6;
-        R2(ctx, x - s, y - 1, s * 2, 2, '#ffffff');
-        R2(ctx, x - 1, y - s, 2, s * 2, '#ffffff');
+      /* 피격 — 4갈래 별 섬광 + 방사형 파편 (크리티컬은 회전 별폭발 + 확산 링 + 황금 파편) */
+      const crit = !!fx.crit;
+      const fade = Math.max(0, 1 - pr);
+      const R0 = (crit ? 22 : 13) * (1 - Math.pow(1 - pr, 2));
+      ctx.globalAlpha = fade;
+      const arm = Math.round((crit ? 11 : 6) * (1 - pr * 0.55));
+      if (pr < 0.62 && arm > 1) {
+        R2(ctx, x - arm, y - 3, arm * 2, 6, crit ? '#fff2a8' : '#e8f6ff');
+        R2(ctx, x - 3, y - arm, 6, arm * 2, crit ? '#fff2a8' : '#e8f6ff');
+        R2(ctx, x - Math.round(arm * 0.66), y - 2, Math.round(arm * 1.32), 4, '#ffffff');
+        R2(ctx, x - 2, y - Math.round(arm * 0.66), 4, Math.round(arm * 1.32), '#ffffff');
+        R2(ctx, x - 2, y - 2, 4, 4, '#ffffff');
       }
-      for (let i = 0; i < 8; i++) {
-        const a = Math.PI * 2 * i / 8 + 0.35;
-        const rx = x + Math.cos(a) * r, ry = y + Math.sin(a) * r;
-        R2(ctx, rx - 1, ry - 1, i % 2 ? 3 : 2, i % 2 ? 3 : 2, i % 2 ? '#ffe066' : '#ffffff');
+      const n = crit ? 14 : 8;
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * 2 * i / n + (crit ? 0.2 : 0.4);
+        const d0 = R0 * (0.55 + (i % 3) * 0.12), len = crit ? 7 : 4;
+        for (let k = 0; k < len; k += 2) R2(ctx, x + Math.cos(a) * (d0 + k) - 1, y + Math.sin(a) * (d0 + k) - 1, 2, 2, i % 2 ? '#ffffff' : (crit ? '#ffd94a' : '#bfe6ff'));
+        R2(ctx, x + Math.cos(a) * (d0 + len) - 1, y + Math.sin(a) * (d0 + len) - 1, crit ? 3 : 2, crit ? 3 : 2, i % 2 ? (crit ? '#ffd94a' : '#d8f2ff') : '#ffffff');
+      }
+      if (crit) {
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4 + pr * 2.0;
+          const r1 = 6 + pr * 12, r2 = r1 + 6;
+          for (let d = r1; d < r2; d += 2) R2(ctx, x + Math.cos(a) * d - 1, y + Math.sin(a) * d * 0.85 - 1, 3, 3, k % 2 ? '#fff2a8' : '#ffd94a');
+        }
+        const rr = Math.round(8 + pr * 22);
+        for (let k = 0; k < 30; k++) {
+          if ((k + Math.floor(pr * 20)) % 2) continue;
+          const a = k * Math.PI * 2 / 30;
+          R2(ctx, x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8, 2, 2, k % 3 ? '#ffe066' : '#ffffff');
+        }
       }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'dust') {
-      const pr = Math.min(1, fx.t / fx.life);
-      ctx.globalAlpha = Math.max(0, 1 - pr);
-      const d = fx.dir || 0;
-      R2(ctx, x - 5 - d * pr * 8, y - 3 - pr * 5, 3, 3, '#e8d8b8');
-      R2(ctx, x + 2 + d * pr * 8, y - 2 - pr * 4, 2, 2, '#d8c8a8');
-      R2(ctx, x - 1 + d * pr * 3, y - 5 - pr * 8, 2, 2, '#f4e8cc');
+      /* 착지·점프·걸음 먼지 퍼프 — 부드러운 원 3~4개가 부풀며 사라진다 */
+      const big = fx.owner === 'king';
+      const k = big ? 1.7 : 1, d = fx.dir || 0;
+      ctx.globalAlpha = Math.max(0, 1 - pr) * 0.78;
+      const grow = 1 + pr * 1.35;
+      const puffs = [[-4 - d * 2.4, -2 - pr * 2, 3, '#f0e2c4'], [3 + d * 2.4, -3 - pr * 2, 2.6, '#e2d0ac'], [0, -5 - pr * 4, 2.2, '#faeccf'], [-1 + d * 1.5, -1, 2.4, '#d4c29e']];
+      puffs.forEach(function (p, i) {
+        const r = Math.round(p[2] * k * grow * (1 - i * 0.1));
+        if (r >= 1) disc2(ctx, x + p[0] * k, y + p[1] + pr * 2, r, p[3]);
+      });
+      if (big) { R2(ctx, x - 26, y - 2, 52, 2, 'rgba(244,232,204,0.45)'); }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'heal') {
-      const pr = Math.min(1, fx.t / fx.life);
+      /* 회복 — 위로 떠오르는 에메랄드 + 십자 3개 + 발밑 초록 링 */
       ctx.globalAlpha = Math.max(0, 1 - pr);
-      const px = x + Math.sin(pr * 6) * 4, py = y - 12 - pr * 18;
-      R2(ctx, px - 1, py - 4, 2, 8, '#9cff7a');
-      R2(ctx, px - 4, py - 1, 8, 2, '#9cff7a');
-      R2(ctx, px - 1, py - 2, 1, 2, '#e8ffe0');
+      const rr = Math.round(8 + pr * 12);
+      for (let k = 0; k < 18; k++) {
+        if (k % 2) continue;
+        const a = k * Math.PI * 2 / 18;
+        R2(ctx, x + Math.cos(a) * rr, y - 2 + Math.sin(a) * rr * 0.3, 2, 2, '#8cf07a');
+      }
+      for (let i = 0; i < 3; i++) {
+        const q = (pr + i * 0.22) % 1;
+        const px = x + Math.sin(q * 6 + i * 2.1) * 6 + (i - 1) * 8, py = y - 10 - q * 26;
+        ctx.globalAlpha = Math.max(0, 1 - q) * 0.95;
+        R2(ctx, px - 1, py - 4, 3, 9, '#1f6e2a'); R2(ctx, px - 4, py - 1, 9, 3, '#1f6e2a');
+        R2(ctx, px - 1, py - 3, 3, 7, '#8cf07a'); R2(ctx, px - 3, py - 1, 7, 3, '#8cf07a');
+        R2(ctx, px - 1, py - 2, 1, 3, '#e8ffe0'); R2(ctx, px - 2, py - 1, 1, 1, '#e8ffe0');
+      }
+      ctx.globalAlpha = 1;
+    } else if (fx.type === 'levelup') {
+      /* 레벨업 — 황금빛 빛기둥 + 상승하는 별가루 + 확산 링 */
+      const fade = Math.min(1, pr / 0.12) * (pr > 0.62 ? Math.max(0, 1 - (pr - 0.62) / 0.38) : 1);
+      // 빛기둥 (아래가 넓고 위로 갈수록 가늘게)
+      ctx.globalAlpha = 0.20 * fade; R2(ctx, x - 22, 8, 44, y - 8, '#ffd94a');
+      ctx.globalAlpha = 0.28 * fade; R2(ctx, x - 13, 8, 26, y - 8, '#ffe066');
+      ctx.globalAlpha = 0.40 * fade; R2(ctx, x - 6, 8, 12, y - 8, '#fff2a8');
+      ctx.globalAlpha = 0.85 * fade; R2(ctx, x - 2, 8, 4, y - 8, '#ffffff');
+      ctx.globalAlpha = 0.55 * fade;
+      for (let yy = 8 + ((Math.floor(pr * 90)) % 14); yy < y; yy += 14) {
+        R2(ctx, x - 15, yy, 3, 5, '#fffbe0'); R2(ctx, x + 12, yy + 5, 3, 5, '#fffbe0');
+      }
+      // 발밑 확산 링 (2번)
+      for (let ring = 0; ring < 2; ring++) {
+        const q = (pr * 1.6 + ring * 0.45) % 1;
+        const rr = Math.round(10 + q * 40);
+        ctx.globalAlpha = (1 - q) * 0.8 * fade;
+        ell2(ctx, x, y - 1, rr, Math.max(1, Math.round(rr * 0.3)), ring ? '#fff2a8' : '#ffe066');
+        ell2(ctx, x, y - 1, Math.max(1, rr - 3), Math.max(1, Math.round((rr - 3) * 0.3)), 'rgba(0,0,0,0)');
+      }
+      // 상승하는 별가루
+      for (let i = 0; i < 16; i++) {
+        const ph = (pr * 1.3 + (i * 0.137)) % 1;
+        const sx = x + (Math.sin(i * 2.3 + pr * 5) * 20) * (0.4 + i / 16);
+        const sy = y - 6 - ph * 120;
+        ctx.globalAlpha = Math.max(0, 1 - ph) * fade;
+        const sz = i % 4 === 0 ? 3 : 2;
+        R2(ctx, sx - sz / 2, sy - sz / 2, sz, sz, i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#ffe066' : '#fff2a8'));
+        if (i % 4 === 0) { R2(ctx, sx - 3, sy, 7, 1, '#fff2a8'); R2(ctx, sx, sy - 3, 1, 7, '#fff2a8'); }
+      }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'shock') {
       Art.drawShockFx(ctx, Object.assign({}, fx, { x: x }));
     } else if (fx.type === 'shockmark') {
       Art.drawShockMark(ctx, Object.assign({}, fx, { x: x }));
     } else if (fx.type === 'deathburst') {
-      // 사망 순간 붉은 픽셀 파편
-      const pr = Math.min(1, fx.t / fx.life);
+      /* 사망 — 진홍 파편 + 붉은 확산 링 */
       ctx.globalAlpha = Math.max(0, 1 - pr);
-      for (let i = 0; i < 12; i++) {
+      const rr = Math.round(6 + pr * 26);
+      for (let k = 0; k < 24; k++) {
+        if (k % 2) continue;
+        const a = k * Math.PI * 2 / 24;
+        R2(ctx, x + Math.cos(a) * rr, y - 2 + Math.sin(a) * rr * 0.6, 2, 2, k % 4 ? '#ff5a5a' : '#ffb0a0');
+      }
+      for (let i = 0; i < 16; i++) {
         const a = Math.PI * (1.05 + 0.9 * Art.hash(i + 7));
-        const d = 6 + pr * (14 + 10 * Art.hash(i + 3));
-        const px = x + Math.cos(a) * d, py = y - 2 + Math.sin(a) * d * 0.7 + pr * pr * 14;
+        const d = 6 + pr * (16 + 12 * Art.hash(i + 3));
+        const px = x + Math.cos(a) * d, py = y - 2 + Math.sin(a) * d * 0.7 + pr * pr * 16;
         R2(ctx, px - 1, py - 1, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2, i % 2 ? '#ff5a5a' : '#c9302c');
       }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'revive') {
-      // 부활 모션: 하늘에서 내려오는 연두·황금 빛기둥 + 반짝이 파티클 + 바닥 빛무리
-      const pr = Math.min(1, fx.t / fx.life);
+      /* 부활 — 하늘에서 내려오는 연두·황금 빛기둥 + 반짝이 + 바닥 빛무리 */
       const fade = Math.max(0, 1 - pr * pr);
-      ctx.globalAlpha = fade * 0.85;
-      for (let col = -1; col <= 1; col++) {
-        const w = col === 0 ? 10 : 6;
-        R2(ctx, x + col * 9 - w / 2, 0, w, GY, col === 0 ? 'rgba(190,255,150,0.55)' : 'rgba(255,230,120,0.32)');
-      }
+      ctx.globalAlpha = fade * 0.55;
+      R2(ctx, x - 15, 0, 30, GY, 'rgba(255,230,120,0.30)');
+      R2(ctx, x - 10, 0, 20, GY, 'rgba(190,255,150,0.45)');
+      R2(ctx, x - 4, 0, 8, GY, 'rgba(240,255,220,0.75)');
       ctx.globalAlpha = Math.max(0, fade);
-      for (let i = 0; i < 14; i++) {
-        const hx = x + (Art.hash(i * 3.1 + 1) - 0.5) * 34;
-        const py = GY - ((Art.hash(i * 7.7 + 2) + pr * 0.9) % 1) * 150;
+      for (let i = 0; i < 18; i++) {
+        const hx = x + (Art.hash(i * 3.1 + 1) - 0.5) * 38;
+        const py = GY - ((Art.hash(i * 7.7 + 2) + pr * 0.95) % 1) * 160;
         const sz = i % 3 === 0 ? 3 : 2;
         R2(ctx, hx, py, sz, sz, i % 2 ? '#fff2a8' : '#b9f28f');
       }
-      const gr = Math.round(20 + pr * 16);
-      R2(ctx, x - gr, GY - 3, gr * 2, 4, 'rgba(220,255,170,' + (0.5 * fade).toFixed(2) + ')');
+      const gr = Math.round(20 + pr * 20);
+      ell2(ctx, x, GY, gr, Math.max(1, Math.round(gr * 0.28)), 'rgba(214,255,160,' + (0.5 * fade).toFixed(2) + ')');
       ctx.globalAlpha = 1;
     }
   }
@@ -437,6 +737,8 @@
     }
     // 이펙트
     rt.fx.forEach(function (fx) { drawFx(g, fx, camX); });
+    // 픽셀 데미지 숫자 (캔버스 픽셀 격자 위에 직접 — 팝인·그라데이션·굵은 외곽선)
+    rt.floats.forEach(function (f) { if (floatStyleOf(f)) drawPixelFloat(g, f, camX); });
     // 보스 페이즈 전환 컷신 (라운드 12) — 1→2 터지며 분열 · 2→3 검은 점액 합체
     if (cut && mapId === 'boss') Art.drawBossCutscene(g, cut, camX, t, { center: CFG.MAPS.boss.w / 2, spots: [240, 336, 432] });
     g.restore();
@@ -467,8 +769,19 @@
         const q = E.npcSubQuest(id);
         if (q) {
           const status = st.quests.subs[q.id];
-          if (status === 'available') textOut('!', x, GY - 73, 11, '#ffd94a', 'center', true);
-          else if (status === 'ready') textOut('?', x, GY - 73, 11, '#7ee36b', 'center', true);
+          if (status === 'available' || status === 'ready') {
+            // 2027-01-01 라운드 15: 퀘스트 ! / ? 아이콘 — 둥실둥실 바운드 + 후광 + 반짝임
+            const col = status === 'available' ? '#ffd94a' : '#7ee36b';
+            const bob = Math.round(Math.sin(t * 4.4 + x * 0.12) * 1.8);
+            const iy = GY - 72 + bob;
+            tg.globalAlpha = 0.28; tg.fillStyle = col;
+            tg.beginPath(); tg.arc(x, iy, 6.6, 0, Math.PI * 2); tg.fill();
+            tg.globalAlpha = 0.5; tg.strokeStyle = col; tg.lineWidth = 1.2;
+            tg.beginPath(); tg.arc(x, iy, 7.6 + Math.sin(t * 6) * 0.8, 0, Math.PI * 2); tg.stroke();
+            tg.globalAlpha = 1;
+            textOut(status === 'available' ? '!' : '?', x, iy + 0.5, 13, col, 'center', true);
+            if (Math.floor(t * 5) % 3 === 0) textOut('+', x + 8, iy - 6, 5.5, '#ffffff', 'center', true);
+          }
         }
       }
     });
@@ -526,32 +839,59 @@
     const mySX = P.x - camX;
     textOut(myName, mySX, P.y - 61.5, 6.4, '#fff6d8', 'center', true);
     if (rt.bubble && Date.now() < rt.bubble.until) drawBubble(rt.bubble.text, mySX, P.y - 67);
-    // NPC 대화 힌트 (말풍선이 떠 있는 동안에는 겹치지 않게 숨김)
+    // NPC 대화 힌트 — 둥실 떠다니는 골드 테두리 말풍선 + [E] 키캡 (말풍선이 떠 있는 동안에는 숨김)
     if (rt.nearbyNpc && !(rt.bubble && Date.now() < rt.bubble.until)) {
       const n = W.NPCS[rt.nearbyNpc];
-      const px = P.x - camX, py = P.y - 72;
-      const pulse = Math.floor(t * 4) % 2 === 0;
-      tg.globalAlpha = 1;
-      tg.font = font(5.6, true); tg.textAlign = 'center'; tg.textBaseline = 'middle';
-      const label = '클릭/탭 : ' + n.name;
-      const tw = tg.measureText(label).width + 8;
-      tg.fillStyle = 'rgba(24,18,34,0.85)';
-      tg.fillRect(Math.round(px - tw / 2), Math.round(py - 5), Math.round(tw), 10);
-      tg.strokeStyle = pulse ? '#ffd94a' : '#c9961a'; tg.lineWidth = 0.8;
-      tg.strokeRect(Math.round(px - tw / 2) + 0.5, Math.round(py - 4.5), Math.round(tw) - 1, 9);
-      textOut(label, px, py, 5.6, '#fff6d8', 'center', true);
+      const bobH = Math.round(Math.sin(t * 4.6) * 1.4);
+      const px = P.x - camX, py = P.y - 74 + bobH;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+      tg.globalAlpha = 1; tg.textBaseline = 'middle';
+      tg.font = font(5.9, true);
+      const label = n.name + ' 대화';
+      const tw = tg.measureText(label).width;
+      const bw = Math.round(tw + 22), bh = 13;
+      const bx = Math.round(px - bw / 2), by = Math.round(py - bh / 2);
+      // 그림자 + 골드 테두리 + 짙은 패널
+      tg.fillStyle = 'rgba(12,8,20,0.45)'; tg.fillRect(bx + 1, by + 2, bw, bh);
+      tg.fillStyle = '#c9961a'; tg.fillRect(bx, by, bw, bh);
+      tg.fillStyle = 'rgba(255,229,138,' + (0.55 + pulse * 0.4).toFixed(2) + ')'; tg.fillRect(bx, by, bw, 1);
+      tg.fillStyle = '#2a2018'; tg.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+      tg.fillStyle = 'rgba(255,240,200,0.14)'; tg.fillRect(bx + 2, by + 2, bw - 4, 1);
+      // 꼬리 (아래로 향한 뾰족한 꼬리)
+      tg.fillStyle = '#c9961a'; tg.fillRect(bx + bw / 2 - 2, by + bh, 4, 1); tg.fillRect(bx + bw / 2 - 1, by + bh + 1, 2, 1);
+      tg.fillStyle = '#2a2018'; tg.fillRect(bx + bw / 2 - 1, by + bh - 1, 2, 1);
+      // [E] 키캡
+      const kx = bx + 4, ky = by + 2;
+      tg.fillStyle = '#5c3b22'; tg.fillRect(kx, ky, 10, 9);
+      tg.fillStyle = '#f2d8a0'; tg.fillRect(kx + 1, ky + 1, 8, 7);
+      tg.fillStyle = 'rgba(255,255,255,0.55)'; tg.fillRect(kx + 1, ky + 1, 8, 1);
+      tg.fillStyle = '#3a2412'; tg.font = font(6.4, true); tg.textAlign = 'center';
+      tg.fillText('E', kx + 5, ky + 5);
+      // 이름
+      tg.font = font(5.9, true); tg.textAlign = 'left';
+      tg.fillStyle = '#fff6d8'; tg.fillText(label, kx + 13, by + bh / 2 + 0.5);
     }
     // 보스 페이즈 전환 컷신 자막 (라운드 12)
     if (cut && mapId === 'boss') {
       const cLabel = cut.kind === 'p1to2' ? '킹 슬라임 — 분열!' : '작은 검은 점액 — 합체!';
       textOut(cLabel, V.W / 2, 62, 11, '#ffd94a', 'center', true);
     }
-    // 떠다니는 숫자/텍스트
+    // 떠다니는 텍스트 (아이템 획득·분열 안내 등 한글이 섞인 것) + 크리티컬 「치명」 라벨
     rt.floats.forEach(function (f) {
+      if (floatStyleOf(f)) {
+        if (f.style === 'crit' && f._lab) {
+          const a2 = Math.max(0, 1 - f.t / f.life);
+          tg.globalAlpha = Math.min(1, a2 * 1.8);
+          textOut('치명', f._lab.x, f._lab.y, 6.4, '#ffe58a', 'center', true);
+          tg.globalAlpha = 1;
+        }
+        return;
+      }
       const x = f.x - camX, y = f.y;
       const a = Math.max(0, 1 - f.t / f.life);
       tg.globalAlpha = Math.min(1, a * 1.7);
-      textOut(f.text, x, y, f.size || 7, f.color, 'center', true);
+      const pop = f.t < 0.09 ? 1.18 : 1;
+      textOut(f.text, x, y, (f.size || 7) * pop, f.color, 'center', true);
       tg.globalAlpha = 1;
     });
     // 보스(킹 슬라임) 리스폰 카운트다운 — 보스방 맵 가운데
