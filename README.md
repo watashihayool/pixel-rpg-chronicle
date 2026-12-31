@@ -703,3 +703,33 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round15_graphics_upgrade_20270101.py` ALL PASS · `tests/test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14r_nb2_20261229.py` 41/41 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13 · 라이브 `tests/test_live.py` PASS(콘솔·페이지 에러 0, 실패 요청 0).
 - 대표 스크린샷(`work/slime-rpg-shots/`): `r15_before_after_village.png` · `r15_village_full.png` · `r15_meadow_combat_vfx.png` · `r15_boss_king_epic.png` · `r15_monsters_sheet.png` · `r15_ui_enhance_inventory.png` · `r15_mobile_play.png`.
 - 배포: 커밋 `a1e6cd3` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` **22/22 PASS** (콘솔·페이지 에러 0, 실패 요청 0 · `?v=20270101a` 10곳 실서버 확인).
+
+## 2027-01-01 라운드 15b — 대표 스크린샷 육안 점검 후 집중 폴리싱 3건 (`?v=20270101b`)
+
+라운드 15(`ac1d739`, `?v=20270101a`) 대표 스크린샷 7장을 직접 확인해 찾은 **객관적 시각/레이아웃 결함 3건**만 집중 수정한 폴리싱 라운드입니다. 게임 로직·수치·640px 마을 동선·NPC 5인 좌표·NB2 PNG 10장 해시는 100% 그대로입니다.
+
+### 수정 3건
+1. **모바일(390×844) 하단 UI 겹침 제거** — `css/style.css` 맨 끝에 라운드 15b 모바일 블록 추가(PC 규칙 밖).
+   - 원인: 라운드 13·15의 em 확대 규칙(`#skill-slots{bottom:3.2em→4.0em}`, `#quick-slots{bottom:6.2em→8.4em}`, `.skill-slot{5.46em→4.5em}`, `.quick-slot{4.48em→3.8em}`, `.dock-btn{4.06em→3.3em}`)이 **mobile 미디어쿼리 뒤에 선언**돼 모바일 값을 덮어썼고, 버튼 기본 font-size(13.33px)로 em이 부풀어 스킬 슬롯 60px·퀵슬롯 50.7px·독 44px이 됐다 → 스킬 슬롯이 터치 버튼·독·퀵슬롯 위에, 퀵슬롯이 독 위에 그대로 겹쳤다.
+   - 수정: 모바일 하단 UI를 px 고정 **4개 줄**로 완전 분리 —
+     ① 터치 조작 `bottom 14px` (774~830)
+     ② 메뉴 독 Z/X/C/V `bottom 84px` · 버튼 42px (708~760)
+     ③ 1·2·3 퀵슬롯(가운데 120~270) + 평타/무기 스킬 슬롯(오른쪽 286~382) `bottom 146px` · 46px (639~698)
+     ④ 소통창(기본 접힘) `bottom 220px` (접힘 604~624 · 펼침 510~624)
+   - 결과: 어떤 쌍도 **0px 겹침**(접힘·펼침 모두) · 모두 화면 안. PC 1440×810·1280×720 박스 좌표는 이전과 동일(테스트로 고정).
+2. **초원 치명타 데미지 숫자 가독성** — `js/render.js` · `js/engine.js` · `js/world.js`.
+   - 크리 별폭발(`drawPixelFloat`): 숫자 스프라이트보다 **먼저(뒤, 아래)** 그리는 순서는 그대로 두고, **숫자 바운딩 박스 안(`inBox`)은 비워 두고 박스 밖으로만** 뻗게 변경. 색을 더 밝은 금색(`#fffbe0`/`#fff2a8`/`#ffe066`)·2px 블록·투명도 0.66/0.8로 낮추고, 숫자를 묻히던 진한 주황 버스트(`#ff8a2e`/`#e8641e`/`#c8480e`) 제거. `rt.fx`(스파크)도 `rt.floats`보다 먼저 그려 항상 숫자 뒤.
+   - 몬스터 피격 데미지 숫자 시작 y: `cyp - 4` → **`cyp - 34`**(30px 상향) → HP 바·잔여 HP 숫자(텍스트 레이어)와 겹치지 않고 HP 바 위에서 또렷하게 뜬다. 킹 슬라임 치명타도 눈을 가리지 않는다. 상승 속도·중력·연타 스태거·치명 500% 등 수치 변경 0.
+   - 부수 정리: 보스방 표지판 「왕의 영역」 y `GY-122` → `GY-146` (올라간 치명 숫자·「치명」 라벨 줄과 겹치지 않게 24px 상향).
+3. **마을 파노라마 해 2개 현상** — 실제 게임은 정상: 해는 480×270 하늘에 1번 구워(`bakeSky`) 화면 고정 패럴랙스로 그려져 **한 화면에 항상 1개**(town cam 44/480·meadow 캔버스에서 해 클러스터 1개 확인). 2개로 보인 것은 `r15_village_full.png` 합성에서 오른쪽 160px 몫(두 번째 프레임)에 해가 다시 찍혔기 때문 → 합성 스크립트에서 그 몫의 해(+그 앞 구름·후광)를 왼쪽 뷰의 깨끗한 하늘 열(117..176)을 x mod 4(BAYER 디더 정렬)를 맞춰 복사해 지워 **합성본에도 해 1개**만 남겼다.
+
+### 구현 파일
+- `css/style.css` — 맨 끝 「2027-01-01 라운드 15b — 모바일(390×844) 하단 UI 겹침 제거」 블록(4줄 px 고정).
+- `js/render.js` — `drawPixelFloat` 크리 별폭발(inBox 제외·밝은 금색) · `js/engine.js` — `dealDamage` 데미지 숫자 시작 y `cyp - 34` · `js/world.js` — 보스 표지판 `GY - 146`.
+- `index.html` — 캐시 쿼리 `?v=20270101b` 10곳(NB2 URL `?v=20261229r` 유지).
+- `tests/test_round15b_polish_20270101.py`(신규) · `tests/test_round15_graphics_upgrade_20270101.py`(합성 해 정리·보스 치명 주입 y·VER 갱신) · `tests/test_round14t_world_scale_20261229.py`(데미지 숫자 y 181→151·표지판 GY-146·VER) · 14p/14r/14s·`test_live.py` VER 갱신.
+
+### 검증
+- `tests/verify_formulas.py` ALL PASS · `tests/test_round15_graphics_upgrade_20270101.py` 31/31 · `tests/test_round15b_polish_20270101.py` 15/15 · `tests/test_round14p_enhance_v3_20261229.py` 59/59 · `tests/test_round14r_nb2_20261229.py` 41/41 · `tests/test_round14s_hp_enhance_20261229.py` 31/31 · `tests/test_round14t_world_scale_20261229.py` 32/32 · `tests/test_mobile.py` 13/13.
+- 대표 스크린샷(`work/slime-rpg-shots/`): `r15_mobile_play.png`(모바일 겹침 0) · `r15_meadow_combat_vfx.png`(치명타 숫자 가독성) · `r15_boss_king_epic.png` · `r15_village_full.png`(해 1개) · `r15_before_after_village.png` · `r15_monsters_sheet.png` · `r15_ui_enhance_inventory.png`.
+- 기능 커밋 `c3a59ed` (`main` = `gh-pages`).

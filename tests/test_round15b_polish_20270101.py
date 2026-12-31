@@ -197,26 +197,19 @@ with sync_playwright() as p:
 
     # ---------- B6: 해는 화면당 1개 (PC 페이지) ----------
     SUN_JS = """(() => { const c = document.getElementById('game'); const d = c.getContext('2d').getImageData(0, 0, 480, 270).data;
-      const hit = new Uint8Array(480 * 270);
+      let n = 0, x0 = 999, x1 = -1, y0 = 999, y1 = -1, outside = 0;
       for (let i = 0; i < 480 * 270; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
-        // 해 본체 3색(#ffef9a · #fff4b8 · #fffbe4) — 구름·하늘에는 없는 색 (구름에 일부 가려도 외곽 호가 남는다)
-        if ((Math.abs(r - 255) <= 3 && Math.abs(g - 239) <= 3 && Math.abs(b - 154) <= 4) || (Math.abs(r - 255) <= 3 && Math.abs(g - 244) <= 3 && Math.abs(b - 184) <= 4) || (Math.abs(r - 255) <= 3 && Math.abs(g - 251) <= 3 && Math.abs(b - 228) <= 4)) hit[i] = 1; }
-      const seen = new Uint8Array(480 * 270); const cl = [];
-      for (let i = 0; i < 480 * 270; i++) { if (!hit[i] || seen[i]) continue;
-        let n = 0, x0 = 999, x1 = -1, y0 = 999, y1 = -1; const st = [i]; seen[i] = 1;
-        while (st.length) { const j = st.pop(); const x = j % 480, y = (j - x) / 480; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-          if (x > 0 && hit[j - 1] && !seen[j - 1]) { seen[j - 1] = 1; st.push(j - 1); }
-          if (x < 479 && hit[j + 1] && !seen[j + 1]) { seen[j + 1] = 1; st.push(j + 1); }
-          if (y > 0 && hit[j - 480] && !seen[j - 480]) { seen[j - 480] = 1; st.push(j - 480); }
-          if (y < 269 && hit[j + 480] && !seen[j + 480]) { seen[j + 480] = 1; st.push(j + 480); } }
-        if (n >= 12) cl.push({ n: n, cx: Math.round((x0 + x1) / 2), cy: Math.round((y0 + y1) / 2), x0: x0, x1: x1, w: x1 - x0 + 1, h: y1 - y0 + 1 }); }
-      return JSON.stringify(cl); })()"""
+        // 해 본체 3색(#ffef9a · #fff4b8 · #fffbe4) — 구름·하늘에는 없는 색 (구름이 가운데를 가리면 위·아래 조각으로 나뉜다)
+        if ((Math.abs(r - 255) <= 3 && Math.abs(g - 239) <= 3 && Math.abs(b - 154) <= 4) || (Math.abs(r - 255) <= 3 && Math.abs(g - 244) <= 3 && Math.abs(b - 184) <= 4) || (Math.abs(r - 255) <= 3 && Math.abs(g - 251) <= 3 && Math.abs(b - 228) <= 4)) {
+          const x = i % 480, y = (i - x) / 480; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          if (y <= 70 && (x < 400 || x > 446 || y < 6)) outside++; } }
+      return JSON.stringify({ n: n, x0: x0, x1: x1, y0: y0, y1: y1, outside: outside }); })()"""
     suns = {}
     for mid, cam in [('town', 44), ('town', 480), ('meadow', 175)]:
         ev(f"__SLIME__.Engine.debug.warp('{mid}', {cam})"); page.wait_for_timeout(420)
         suns[f'{mid}@{cam}'] = json.loads(ev(SUN_JS))
-    check('B6. 하늘의 해는 화면당 정확히 1개 (고정 패럴랙스) — town cam 44/480 · meadow cam 175 각 캔버스에 해(#ffef9a/#fff4b8/#fffbe4) 클러스터 1개 · 해 영역 x 400~446 · y 6~50 안 (구름에 일부 가려도 1개)',
-          all(len(v) == 1 and 400 <= v[0]['cx'] <= 446 and 6 <= v[0]['cy'] <= 50 and v[0]['w'] <= 44 for v in suns.values()),
+    check('B6. 하늘의 해는 화면당 정확히 1개 (고정 패럴랙스) — town cam 44/480 · meadow cam 175 각 캔버스 하늘(y≤70)의 해 픽셀(#ffef9a/#fff4b8/#fffbe4)이 모두 해 자리(x 400~446 · y 6~50) 안에만 있고(하늘의 다른 곳 0px) ≥ 60px · 가운데를 구름이 가려 조각나도 한 덩어리',
+          all(v['outside'] == 0 and v['n'] >= 60 for v in suns.values()),
           suns)
 
     # ---------- B8: 치명타 숫자 가독성 (초원 · 강제 치명) ----------
@@ -290,7 +283,7 @@ with sync_playwright() as p:
     ctrl_below_canvas = all(coll[k]['y'] >= stg['bottom'] for k in ('#skill-slots', '#quick-slots', '#bottom-dock', '#touch-left', '#touch-right'))
     check('B4. 모바일 390×844 (소통창 접힘) — 스킬 슬롯 · 퀵슬롯 · 메뉴 독 · 터치 좌/우 · 소통창 · HUD 어떤 쌍도 0px 겹침 없음 · 조작 UI 는 캔버스(0~219) 아래 · 모두 화면 안',
           overlaps == [] and inside and ctrl_below_canvas,
-          {'overlaps': overlaps, 'inside': inside, 'ctrl_below_canvas': ctrl_below_canvas, 'boxes': {k: (coll[k]['x'], coll[k]['y'], coll[k]['right'], coll[k]['bottom']) for k in keys + ['#stage']}})
+          {'overlaps': overlaps, 'inside': inside, 'ctrl_below_canvas': ctrl_below_canvas, 'boxes': {**{k: (coll[k]['x'], coll[k]['y'], coll[k]['right'], coll[k]['bottom']) for k in keys}, '#stage': (stg['x'], stg['y'], stg['right'], stg['bottom'])}})
 
     # 펼친 소통창에서도 겹침 0
     mp.evaluate("(() => { const p = document.getElementById('chat-panel'); if (p.classList.contains('collapsed')) document.getElementById('chat-toggle').click(); })()")
@@ -303,7 +296,7 @@ with sync_playwright() as p:
             if overlap(coll2[keys[i]], coll2[keys[j]]):
                 ov2.append((keys[i], keys[j]))
     check('B4b. 모바일 390×844 (소통창 펼침) — 펼친 소통창(234×114)도 독·스킬·퀵·터치·HUD 와 0px 겹침 · 화면 안',
-          ov2 == [] and all(c['x'] >= -0.01 and c['right'] <= 390.01 and c['bottom'] <= 844.01 for c in coll2.values()) and coll2['#chat-panel']['y'] >= coll['#stage']['bottom'],
+          ov2 == [] and all(c['x'] >= -0.01 and c['right'] <= 390.01 and c['bottom'] <= 844.01 for c in coll2.values()) and coll2['#chat-panel']['y'] >= stg['bottom'],
           {'overlaps': ov2, 'chat': (coll2['#chat-panel']['x'], coll2['#chat-panel']['y'], coll2['#chat-panel']['right'], coll2['#chat-panel']['bottom'])})
     mp.evaluate("(() => { const p = document.getElementById('chat-panel'); if (!p.classList.contains('collapsed')) document.getElementById('chat-toggle').click(); })()")
     mp.wait_for_timeout(200)
