@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20270101a) 검증
+"""모험의 숲 RPG 0.2v — 2026-12-29 라운드 14t (?v=20270101b) 검증
 「포탈·몬스터·소품 비율 스케일업 (NB2 캐릭터 43×57 · SCALE 1 불변)」 + 「마을 HP 회복 = 추가 HP 포함 전체 최대 HP」 + 「소수점 1자리 표시 전역 항상 내림」
 
- A. 정적 검사: ?v=20270101a 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
+ A. 정적 검사: ?v=20270101b 10곳 · CFG.WORLD_SCALE · Fmt.floor1/round1/fixed1/fixed2 내림 · art.js scaledBlit/drawSlimeNative/drawShardNative/drawKingNative/버퍼크기/PORTAL/drawNpcProps 확대/꽃·덤불·언덕 ·
     engine.js SIZES wsSize · SHARD_OFFSETS · KING 101×79 · fullMaxHp/마을 회복/부활/레벨업 · 공격 박스 · 투사체 · render.js 포탈 라벨 GY-88·HP바·투사체 · ui.js 쿨타임·사망 카운트다운 내림 · README 14t
  B. NB2 PNG 10장 해시 무변경(6인 + 보호구 4) · 43×57 · 알파 0/255
  C. 로컬 실행(Playwright):
@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101a'
+VER = '?v=20270101b'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 # 2026-12-29 라운드 14r 에서 굽은 NB2 PNG 10장의 해시 — 14t 에서 1픽셀도 바뀌지 않았음을 확인한다
 NB2_HASH = {
@@ -56,7 +56,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; world = js_src['world.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 s/r/q/p 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229s' not in index_html and '?v=20261229r' not in index_html and '?v=20261229q' not in index_html and '?v=20261229p' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -119,8 +119,8 @@ check('A9. render.js — 포탈 라벨 GY-88 · 몬스터 HP 바 topY = GY + jy 
       'render')
 check('A10. ui.js — 쿨타임 숫자·사망 카운트다운 내림(CFG.Fmt.fixed1) · world.js 왕의 영역 표지판 GY-122 · README 라운드 14t 표·수치 기록',
       "o.tx.textContent = cd >= 0.1 ? CFG.Fmt.fixed1(cd) : '';" in ui and "const dtTxt = CFG.Fmt.fixed1(Math.max(0, dd.t)) + ' 초';" in ui
-      and "text: '왕의 영역' }" in world and 'GY - 122' in world
-      and '라운드 14t' in readme and '?v=20270101a' in readme and '32×80' in readme and 'floor1' in readme
+      and "text: '왕의 영역' }" in world and 'GY - 146' in world
+      and '라운드 14t' in readme and '?v=20270101b' in readme and '32×80' in readme and 'floor1' in readme
       and '| 킹 슬라임 (1페이즈) | 56×44 | **101×79** | 1.80× |' in readme and '라운드 14s' in readme,
       'ui/world/readme')
 
@@ -256,7 +256,7 @@ with sync_playwright() as p:
         return g.hp;
       }
       out.hit170 = swing(170); out.hit160 = swing(160);
-      // 데미지 숫자 높이 — 그린 슬라임 상단(208-21=187) 위 (rect.y-2-4 = 181)
+      // 데미지 숫자 높이 — 그린 슬라임 상단(208-21=187) 위 (rect.y-2-34 = 151 · 15b: HP 바와 분리되도록 30px 상향)
       E.debug.warp('meadow', 170);
       const g2 = E.rt.monsters.green_A; g2.alive = true; g2.hp = 90; g2.hpGhost = 90; g2.x = 214; g2.state = 'idle'; g2.vx = 0; g2.cd = 999;
       E.P.attackCd = 0; E.rt.floats.length = 0; E.attack();
@@ -271,8 +271,8 @@ with sync_playwright() as p:
       E.debug.warp('boss', 240); out.kingHit = E.debug.state().kingHit;
       out.sizes = E.SIZES;
       return JSON.stringify(out); })()"""))
-    check('C7. 판정 동기화 — 확대 히트박스(28×21) 경계: 플레이어 x=170 공격은 맞음(hp 90→80) · x=160 은 빗나감(hp 90) · 데미지 숫자 y=181(슬라임 상단 187 위) · 분열체 간격 [-42,-14,14,42] · kingHit {x 285.5, y 129, w 101, h 79}',
-          HS['hit170'] == 80 and HS['hit160'] == 90 and HS['floatY'] == 181 and HS['shardOffs'] == [-42, -14, 14, 42]
+    check('C7. 판정 동기화 — 확대 히트박스(28×21) 경계: 플레이어 x=170 공격은 맞음(hp 90→80) · x=160 은 빗나감(hp 90) · 데미지 숫자 y=151(슬라임 상단 187 위 · HP 바 위로 30px 상향) · 분열체 간격 [-42,-14,14,42] · kingHit {x 285.5, y 129, w 101, h 79}',
+          HS['hit170'] == 80 and HS['hit160'] == 90 and HS['floatY'] == 151 and HS['shardOffs'] == [-42, -14, 14, 42]
           and HS['shardX'] == [330, 358, 386, 414] and HS['shardRect'] == {'w': 18, 'h': 18}
           and HS['kingHit'] == {'x': 285.5, 'y': 129, 'w': 101, 'h': 79}
           and HS['sizes']['green'] == {'w': 28, 'h': 21},

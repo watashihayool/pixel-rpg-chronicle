@@ -1217,3 +1217,45 @@ body, button, input, textarea, select, .modal-box, #dialogue-layer, .sp-box, #it
 .m-row, .m-enhbox, .enh2-ecell, .m-enhcell { border-radius: 0.12em; box-shadow: inset 0 0.08em 0 rgba(255,255,255,0.55), 0 0.06em 0 rgba(120,90,50,0.28); }
 
 .title-bottom { background: linear-gradient(180deg, rgba(30,22,40,0.62), rgba(16,12,26,0.78)); border: 0.12em solid rgba(201,150,26,0.85); box-shadow: 0 0 0 0.1em rgba(16,12,24,0.8), inset 0 0.08em 0 rgba(255,229,138,0.25); border-radius: 0.2em; }
+
+/* ============================================================
+ * 2027-01-01 라운드 15b — 모바일(390×844) 하단 UI 겹침 제거
+ *  · 문제: 라운드 13·15 의 em 확대 규칙이 mobile 미디어쿼리 뒤에 선언돼
+ *          모바일에서 #skill-slots(bottom 4.0em=40px)·#quick-slots(8.4em=84px)가
+ *          터치 버튼(774~830)과 메뉴 독(707~760) 위에 그대로 겹쳤다.
+ *  · 해결: 세로 화면의 하단 UI 를 4개 '줄'로 완전히 분리하고 px 로 못 박는다.
+ *          ① 터치 조작 774~830 ② 메뉴 독 Z/X/C/V 708~760
+ *          ③ 1·2·3 퀵슬롯(가운데) + 평타/무기 스킬 슬롯(오른쪽) 639~698
+ *          ④ 소통창(기본 접힘) 604~624 (펼침 510~624)
+ *  · PC(761px 이상) 레이아웃은 이 블록 밖이라 100% 그대로다.
+ * ============================================================ */
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  /* ① 맨 아래 줄 — 터치 조작 */
+  #touch-left, #touch-right { position: fixed; bottom: 14px; }
+  #touch-left { left: 10px; }
+  #touch-right { right: 10px; }
+
+  /* ② 메뉴 독 Z/X/C/V — 터치 줄 바로 위 (bottom 84px) */
+  #bottom-dock { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); gap: 3px; padding: 3px; font-size: 13px; z-index: 20; }
+  .dock-btn { width: 42px; height: 42px; }
+  .dock-btn .dock-key { font-size: 8px; padding: 0 2px; }
+  .dock-btn .dock-ico { width: 24px; height: 24px; }
+
+  /* ③ 퀵슬롯(가운데) + 평타/무기 스킬 슬롯(오른쪽) — 독 위 한 줄 (bottom 146px) */
+  #quick-slots { position: fixed; left: 50%; bottom: 146px; transform: translateX(-50%); gap: 6px; font-size: 10px; z-index: 21; }
+  .quick-slot { width: 46px; height: 46px; }
+  .quick-slot .quick-img { width: 28px; height: 28px; }
+  .quick-slot .quick-key { font-size: 8px; }
+  .quick-slot .quick-count { font-size: 9px; }
+  #skill-slots { position: fixed; right: 8px; bottom: 146px; gap: 4px; font-size: 10px; z-index: 22; }
+  .skill-slot { width: 46px; height: 46px; }
+  .skill-slot .skill-img { width: 28px; height: 28px; }
+  .skill-badge { font-size: 8px; padding: 0 2px; }
+  .skill-label { font-size: 9px; line-height: 1.2; }
+  .cd-text { font-size: 11px; padding-top: 0; }
+
+  /* ④ 소통창 — 기본 접힘, 슬롯 줄 위에 여유 있게 (bottom 220px) */
+  #chat-panel { position: fixed; left: 8px; bottom: 220px; width: 234px; font-size: 12px; z-index: 23; }
+  #chat-panel.collapsed { width: auto; }
+  #chat-log { height: 6.6em; font-size: 11px; }
+}

@@ -1127,7 +1127,9 @@
     state.stats.dmgDealt = (state.stats.dmgDealt || 0) + applied;
     holder.lastHitBy = localHitBy();
     cxp = t.rect.x + t.rect.w / 2; cyp = t.rect.y - 2;
-    pushFloat(cxp, cyp - 4, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: crit ? -58 : -44, grav: 190, style: crit ? 'crit' : 'dmg' });
+    // 2027-01-01 라운드 15b: 데미지 숫자 시작 y 를 30px 위로 올린다 — 몬스터 HP 바·잔여 HP 숫자(텍스트 레이어)와 겹치지 않고
+    //  · HP 바 위에서 또렷하게 떠오른다 (킹 슬라임 치명타도 눈을 가리지 않는다). 상승 폭·중력·연타 스태거는 기존 그대로.
+    pushFloat(cxp, cyp - 34, (crit ? '치명 ' : '') + fmt2(Math.round(dmg * 100) / 100), crit ? '#ffd94a' : '#ffffff', { size: crit ? 10 : 8.2, life: 0.72, vy: crit ? -58 : -44, grav: 190, style: crit ? 'crit' : 'dmg' });
     addFx({ type: 'spark', x: cxp, y: cyp + 6, t: 0, life: 0.22, crit: !!crit });
     sfx(crit ? 'crit' : 'hit');
     const kdir = P.facing >= 0 ? 1 : -1;

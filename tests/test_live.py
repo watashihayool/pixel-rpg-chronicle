@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101a)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101b)
   · 14t: 포탈(32×80)·몬스터(1.75× · 킹 1.8×)·마을 소품(1.7×) 비율 스케일업 — NB2 캐릭터 43×57(SCALE 1) 불변 · 픽셀 블록 스케일(scaledBlit)
          마을 HP 회복·부활·레벨업 = 추가 HP 포함 전체 최대 HP(fullMaxHp) · 소수점 1자리 표시 전역 항상 내림(Fmt.floor1)
   · 14s: 추가 HP 강화 = 추가 공격력 강화와 같은 곡선(ATK_CUM +1 8% ~ +30 1505%)·공식(보호구 기본 추가 HP × (1 + 누적 증가율/100))
@@ -18,7 +18,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20270101a'
+VER = '?v=20270101b'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1800)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101a 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101b 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
           and html.count(VER) == 10 and '?v=20261229s' not in html and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
           (page.title(), html.count(VER)))

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101a) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
+"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101b) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
 
  A. 정적 검사
-   A1  index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
+   A1  index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
    A2  art.js 배경 캐시 시스템 — BG · bakeGradient(디더 하늘) · bakeSky/bakeBossWall · bakeFarStrip/bakeMidStrip/bakeNearStrip · bakeGroundTile(TILE_W 96) · drawTreeInto · stripWrap
    A3  art.js 포탈 — drawPortal(32×80 룬 석조 아치 · 소용돌이 코어 · 빛 알갱이 · 후광) · PORTAL = WS.portal
    A4  art.js 몬스터 — SLIME_ART 7~8단 램프 · drawBlobSlime/drawSquareSlime/drawShard/drawKing/drawKingBody/drawKingCrown/drawKingFinal · scaledBlit 폐기
@@ -50,7 +50,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101a'
+VER = '?v=20270101b'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 NB2_HASH = {
     'player.png': '200cf1cd17d677f21e789e85bd10d7e4789878820f06350368f1925d8ca9a2d8',
@@ -80,7 +80,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101a 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101b 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229t' not in index_html and '?v=20261229s' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -161,8 +161,8 @@ check('A12. 기능 수치 불변 — WORLD_SCALE(portal 32×80·slime 1.75·shar
       and 'w: Math.round(56 * WS.king), h: Math.round(44 * WS.king),' in eng and 'const KING_FINAL = {' in cfg and 'w: 26, h: 26, dizzyH: 22,' in cfg
       and 'return Math.floor(v * 10 + 1e-9) / 10;' in cfg and 'function fullMaxHp() { return playerStats().hpMax; }' in eng and 'function statsAt(lv)' in cfg,
       'invariants')
-check('A13. README 라운드 15 기록 — ?v=20270101a · 라운드 15 절 · 14t 기록 유지',
-      '?v=20270101a' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
+check('A13. README 라운드 15 기록 — ?v=20270101b · 라운드 15 절 · 14t 기록 유지',
+      '?v=20270101b' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
       'readme')
 
 # ============================================================
@@ -449,6 +449,13 @@ with sync_playwright() as p:
     ev("SL.Art.drawPlayer = window.__savedDP; delete window.__savedDP;")
     full = Image.new('RGB', (640, 270))
     full.paste(im0.crop((0, 0, 480, 270)), (0, 0)); full.paste(im1.crop((320, 0, 480, 270)), (480, 0))
+    # 2027-01-01 라운드 15b: 합성본에 해가 2개로 보이던 문제 수정 — 해는 480×270 하늘에 1번 구워 스크린 고정 패럴랙스로 그려지므로
+    #  · 실제 게임은 한 화면에 항상 1개다. 합성 전용으로, 오른쪽 160px 몫에 다시 찍힌 해(+그 앞 구름·후광)를 왼쪽 뷰의
+    #  · 구름·해 없는 깨끗한 하늘 열(117..176)을 x mod 4(BAYER 디더 정렬)를 맞춰 복사해 지운다.
+    pf = full.load()
+    for yy in range(0, 78):
+        for xx in range(521, 640):
+            pf[xx, yy] = pf[117 + ((xx - 521) % 60), yy]
     village_new = full.resize((1280, 540), Image.NEAREST)
     village_new.save(f'{SHOTS}/r15_village_full.png')
     before_path = '/workspace/attachments/2026-12-29/r14t_village_scale.png'   # 14t 배포 당시 원본(사용자 발송 첨부) — shots 쪽은 14t 테스트 재실행으로 새 아트로 덮일 수 있어 첨부 원본 사용
@@ -459,7 +466,7 @@ with sync_playwright() as p:
         dr = ImageDraw.Draw(cmp_img)
         dr.rectangle([0, 0, 1280, 46], fill=(60, 40, 30)); dr.text((16, 16), 'BEFORE  -  round 14t  (?v=20261229t)  : blocky hills / flat trees / block-scaled slimes', fill=(255, 236, 180))
         cmp_img.paste(bf, (0, 48))
-        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101a)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
+        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101b)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
         cmp_img.paste(village_new, (0, 640))
         cmp_img.save(f'{SHOTS}/r15_before_after_village.png')
 
@@ -478,8 +485,8 @@ with sync_playwright() as p:
       E.rt.fx.push({ type: 'shockmark', x: 286, y: 208, t: 0.66, life: 1.1, radius: 57.5, black: true, owner: 'king' });
       E.rt.fx.push({ type: 'shock', x: 300, y: 208, t: 0.14, life: 0.5, radius: 57.5, red: false, owner: 'king' });
       E.rt.fx.push({ type: 'dust', x: 300, y: 208, t: 0.14, life: 0.4, dir: 0, owner: 'king' });
-      E.rt.floats.push({ x: 316, y: 148, text: '치명 548.6', color: '#ffd94a', t: 0.10, life: 0.72, vy: -20, size: 10, style: 'crit', grav: 190, ox: 0, oy: 0 });
-      E.rt.floats.push({ x: 420, y: 116, text: '86.4', color: '#ffffff', t: 0.12, life: 0.72, vy: -10, size: 8.2, style: 'dmg', grav: 190, ox: 0, oy: 0 }); })()""")
+      E.rt.floats.push({ x: 316, y: 94, text: '치명 548.6', color: '#ffd94a', t: 0.10, life: 0.72, vy: -20, size: 10, style: 'crit', grav: 190, ox: 0, oy: 0 });
+      E.rt.floats.push({ x: 420, y: 98, text: '86.4', color: '#ffffff', t: 0.12, life: 0.72, vy: -10, size: 8.2, style: 'dmg', grav: 190, ox: 0, oy: 0 }); })()""")
     step(1)
     page.wait_for_timeout(430)   # 보스 HP 잔상 게이지(지연 0.2s + 0.6s)가 한창 따라오는 순간
     page.screenshot(path=f'{SHOTS}/r15_boss_king_epic.png')

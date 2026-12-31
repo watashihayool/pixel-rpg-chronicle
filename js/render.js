@@ -209,23 +209,37 @@
     const bottomOff = style === 'crit' ? 16 : (style === 'levelup' ? 10 : 12);
     const dy = Math.round(py + bottomOff + (big ? 3 : 0) - sp.h);
     // 흰색 섬광 (팝인 직후 숫자가 잠깐 하얗게 번쩍임)
+    // 2027-01-01 라운드 15b — 별폭발/스파크 레이어는 **항상 숫자 스프라이트보다 먼저(뒤, 아래)** 그린다.
+    //  · 바깥의 rt.fx(스파크)도 rt.floats 보다 먼저 그려지고, 여기서도 별폭발을 먼저 깐 뒤 digits 를 얹는다.
+    //  · 별폭발은 숫자 바운딩 박스 안을 비워 두고(박스 밖으로만 뻗음) 밝은 금색·낮은 투명도로 낮춰 숫자 대비를 지킨다.
     ctx.globalAlpha = alpha;
     if (style === 'crit') {
-      // 크리티컬 별폭발 배경 — 회전하는 골드 스타버스트 + 확산 링 (숫자 중앙 기준)
+      // 크리티컬 별폭발 배경 — 회전하는 밝은 금색 스타버스트 + 확산 링 (숫자 박스는 비워 둔다)
       const cy = dy + sp.h / 2;
       const burst = 1 - Math.pow(1 - Math.min(1, pr / 0.5), 2);
-      const R1 = 14 + burst * 22;
+      const R1 = 26 + burst * 26;
+      const hw = sp.w / 2 + 4, hh = sp.h / 2 + 3;
+      const inBox = function (qx, qy) { return Math.abs(qx - px) < hw && Math.abs(qy - cy) < hh; };
+      ctx.globalAlpha = alpha * 0.66;
       for (let k = 0; k < 8; k++) {
         const a = k * Math.PI / 4 + pr * 1.4;
-        const len = (k % 2 ? R1 * 0.62 : R1);
-        for (let d = 6; d < len; d += 2) R2(ctx, px + Math.cos(a) * d - 1, cy + Math.sin(a) * d * 0.8 - 1, 3, 3, d > len * 0.6 ? '#ff8a2e' : (d > len * 0.35 ? '#e8641e' : '#c8480e'));
+        const len = (k % 2 ? R1 * 0.64 : R1);
+        for (let d = 16; d < len; d += 2) {
+          const qx = px + Math.cos(a) * d, qy = cy + Math.sin(a) * d * 0.8;
+          if (inBox(qx, qy)) continue;   // 숫자 영역은 별폭발로 덮지 않는다
+          R2(ctx, qx - 1, qy - 1, 2, 2, d > len * 0.66 ? '#fffbe0' : (d > len * 0.4 ? '#fff2a8' : '#ffe066'));
+        }
       }
-      const rr = Math.round(12 + pr * 28);
-      for (let k = 0; k < 36; k++) {
+      const rr = Math.round(18 + pr * 26);
+      ctx.globalAlpha = alpha * 0.8;
+      for (let k = 0; k < 40; k++) {
         if ((k + Math.floor(pr * 16)) % 2) continue;
-        const a = k * Math.PI * 2 / 36;
-        R2(ctx, px + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.8, 2, 2, k % 3 ? '#ff9a2e' : '#ffe066');
+        const a = k * Math.PI * 2 / 40;
+        const qx = px + Math.cos(a) * rr, qy = cy + Math.sin(a) * rr * 0.8;
+        if (inBox(qx, qy)) continue;
+        R2(ctx, qx, qy, 2, 2, k % 3 ? '#ffe066' : '#fffbe0');
       }
+      ctx.globalAlpha = alpha;
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sp.c, Math.round(px - sp.w / 2), dy);
