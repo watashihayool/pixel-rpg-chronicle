@@ -845,10 +845,10 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 7. **좌우 반전 1px 오차**: `translate(sx+AX)` 가 픽셀 셀 반전으로 반 칸 어긋나던 것 → `+1` 보정 후 거울 픽셀 차이 32→0.
 
 ### 7. 검증
-- `tests/verify_formulas.py` ALL PASS · `tests/test_round17_maple_redesign_20270101.py` **17/17 PASS** · `test_round15_graphics_upgrade_20270101.py` 31/31 · `test_round15b_polish_20270101.py` 15/15 · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `test_mobile.py` 13/13.
+- `tests/verify_formulas.py` ALL PASS · `tests/test_round17_maple_redesign_20270101.py` **17/17 PASS** · `test_round15_graphics_upgrade_20270101.py` 31/31 · `test_round15b_polish_20270101.py` 15/15 · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `test_mobile.py` 13/13 (모두 로컬 최종 실행).
 - 라이브 `tests/test_live.py` **22/22 PASS** (콘솔·페이지 에러 0 · 실패 요청 0 · `?v=20270101d` 10곳 실서버 확인 · GitHub Pages `built`).
 - 대표 스크린샷(`work/slime-rpg-shots/`): `r17_player_before_after.png`(라운드 16↔17 6배 비교 · 대기+임팩트) · `r17_player_attack_frames.png`(평타 2종·스킬 18프레임 4배) · `r17_player_move_armor_sheet.png`(대기·걷기 4·점프·하강·착지·피격 + 보호구 4종·숨김·토글) · `r17_village_and_npcs.png`(초록샘 마을 640px + NPC 8컷 3배) · `r17_meadow_swing_impact.png` · `r17_boss_skill_epic.png` · `r17_mobile_play.png`.
-- 배포: 기능/테스트 커밋 `__FEAT__` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` 22/22 PASS.
+- 배포: 기능/테스트 커밋 `200342d` (`main` = `gh-pages`) · GitHub Pages `built` · 라이브 `tests/test_live.py` 22/22 PASS.
 
 ### 8. 남은 제한
 - **대화 초상화**는 라운드 14r의 NB2 PNG 43×57(정면 픽셀)을 그대로 씁니다 — 초상화도 3/4 SD 로 통일하려면 NB2 를 새로 뽑거나 R17 머리를 확대한 포트레이트가 필요합니다. NB2 이미지가 아직 로드되기 전 폴백(28×40 오프스크린에 `drawNpc`)은 새 88×80 프레임이 잘려 보일 수 있습니다(로드 후엔 NB2 경로).
