@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15b (?v=20270101d) 「대표 스크린샷 육안 점검 후 집중 폴리싱 3건」 검증
+"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15b (?v=20270101e) 「대표 스크린샷 육안 점검 후 집중 폴리싱 3건」 검증
 
  A. 정적 검사
-   A1  index.html 캐시 쿼리 ?v=20270101d 10곳 · 이전 ?v=20270101a 0곳 · 타이틀 0.2v · NB2 URL ?v=20261229r 유지
+   A1  index.html 캐시 쿼리 ?v=20270101e 10곳 · 이전 ?v=20270101a 0곳 · 타이틀 0.2v · NB2 URL ?v=20261229r 유지
    A2  css/style.css 맨 끝 라운드 15b 모바일 블록 — 4줄 분리(터치 14px · 독 84px · 퀵/스킬 146px · 소통창 220px), px 고정
    A3  render.js 크리 별폭발 — 숫자 박스(inBox) 밖으로만 뻗음 · 밝은 금색(#fffbe0/#fff2a8/#ffe066) · 기존 주황 버스트 색 제거 · 숫자보다 먼저(뒤) 그림
    A4  engine.js 몬스터 피격 데미지 숫자 시작 y = cyp - 34 (30px 상향 · HP 바와 분리) · world.js 보스 표지판 GY - 146
-   A5  README 라운드 15b 절 · ?v=20270101d · 라운드 15 절 유지
+   A5  README 라운드 15b 절 · ?v=20270101e · 라운드 15 절 유지
 
  B. 로컬 실행(Playwright)
    B1  로컬 200 · 타이틀 · 콘솔/페이지 에러 0 · 실패 요청 0
@@ -27,7 +27,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
-VER = '?v=20270101d'
+VER = '?v=20270101e'
 results = []
 
 
@@ -72,7 +72,7 @@ eng = js_src['engine.js']; rnd = js_src['render.js']; art = js_src['art.js']; wr
 css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101d 10곳 · 이전 ?v=20270101a 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101e 10곳 · 이전 ?v=20270101a 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20270101a' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
       and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -108,8 +108,8 @@ check('A4. engine.js 몬스터 피격 데미지 숫자 시작 y = cyp - 34 (30px
       and "{ x: 336, y: GY - 146, text: '왕의 영역' }" in wrl,
       'yoff')
 
-check('A5. README 라운드 15b 절 — ?v=20270101d · 라운드 15 절 유지',
-      '## 2027-01-01 라운드 15b' in readme and '?v=20270101d' in readme and '## 2027-01-01 라운드 15 ' in readme,
+check('A5. README 라운드 15b 절 — ?v=20270101e · 라운드 15 절 유지',
+      '## 2027-01-01 라운드 15b' in readme and '?v=20270101e' in readme and '## 2027-01-01 라운드 15 ' in readme,
       'readme')
 
 # ============================================================

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 17 (?v=20270101d)
+"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 17 (?v=20270101e)
 「메이플풍 3/4 SD 손그림 정픽셀 스프라이트 전면 리디자인」 검증
 
  A. 정적 검사
-   A1  index.html 캐시 쿼리 ?v=20270101d 10곳 · ?v=20270101c 0곳 · 타이틀 0.2v · NB2 URL ?v=20261229r 유지
+   A1  index.html 캐시 쿼리 ?v=20270101e 10곳 · ?v=20270101c 0곳 · 타이틀 0.2v · NB2 URL ?v=20261229r 유지
    A2  art.js R17 스프라이트 데이터 — 43프레임(플레이어 29 + NPC 14) · 팔레트 7인(player·weapon·smith·loot·potion·snooze·guard) · 88×80 프레임 · 기준점 42,73
    A3  art.js R17 렌더러 — r17Bake/r17DrawFrame/r17PickFrame/r17Flash/r17NpcFrame/r17NpcGlint · 레이어 8종(0 wback·1 base·2 ahead·3 abody·4 alegs·5 afeet·6 wfront·7 grip)
        셀렉티브 아웃라인 팔레트(머리 #2a160c · 피부 #7a4828) · 헤어 글로스 #f0bc7c · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) · r16 리그 잔재 0
@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101d'
+VER = '?v=20270101e'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 NB2_HASH = {
     'player.png': '200cf1cd17d677f21e789e85bd10d7e4789878820f06350368f1925d8ca9a2d8',
@@ -70,7 +70,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 art = js_src['art.js']; rnd = js_src['render.js']; cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101d 10곳 · ?v=20270101c 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101e 10곳 · ?v=20270101c 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20270101c' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
       and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art, index_html.count(VER))
 

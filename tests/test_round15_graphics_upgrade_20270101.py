@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101d) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
+"""모험의 숲 RPG 0.2v — 2027-01-01 라운드 15 (?v=20270101e) 「메이플 리메이크풍 전면 그래픽 · VFX · 모션 대개편」 검증
 
  A. 정적 검사
-   A1  index.html 캐시 쿼리 ?v=20270101d 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
+   A1  index.html 캐시 쿼리 ?v=20270101e 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지
    A2  art.js 배경 캐시 시스템 — BG · bakeGradient(디더 하늘) · bakeSky/bakeBossWall · bakeFarStrip/bakeMidStrip/bakeNearStrip · bakeGroundTile(TILE_W 96) · drawTreeInto · stripWrap
    A3  art.js 포탈 — drawPortal(32×80 룬 석조 아치 · 소용돌이 코어 · 빛 알갱이 · 후광) · PORTAL = WS.portal
    A4  art.js 몬스터 — SLIME_ART 7~8단 램프 · drawBlobSlime/drawSquareSlime/drawShard/drawKing/drawKingBody/drawKingCrown/drawKingFinal · scaledBlit 폐기
@@ -50,7 +50,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101d'
+VER = '?v=20270101e'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 NB2_HASH = {
     'player.png': '200cf1cd17d677f21e789e85bd10d7e4789878820f06350368f1925d8ca9a2d8',
@@ -80,7 +80,7 @@ js_src = {f: open(os.path.join(ROOT, 'js', f), encoding='utf-8').read() for f in
 cfg = js_src['config.js']; eng = js_src['engine.js']; ui = js_src['ui.js']; art = js_src['art.js']; rnd = js_src['render.js']; css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270101d 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
+check('A1. index.html 캐시 쿼리 ?v=20270101e 10곳 · 이전 ?v=20261229t 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 스프라이트 URL 은 ?v=20261229r 유지',
       index_html.count(VER) == 10 and '?v=20261229t' not in index_html and '?v=20261229s' not in index_html
       and '<title>모험의 숲 RPG 0.2v</title>' in index_html and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art,
       index_html.count(VER))
@@ -168,8 +168,8 @@ check('A12. 기능 수치 불변 — WORLD_SCALE(portal 32×80·slime 1.75·shar
       and 'w: Math.round(56 * WS.king), h: Math.round(44 * WS.king),' in eng and 'const KING_FINAL = {' in cfg and 'w: 26, h: 26, dizzyH: 22,' in cfg
       and 'return Math.floor(v * 10 + 1e-9) / 10;' in cfg and 'function fullMaxHp() { return playerStats().hpMax; }' in eng and 'function statsAt(lv)' in cfg,
       'invariants')
-check('A13. README 라운드 15 기록 — ?v=20270101d · 라운드 15 절 · 14t 기록 유지',
-      '?v=20270101d' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
+check('A13. README 라운드 15 기록 — ?v=20270101e · 라운드 15 절 · 14t 기록 유지',
+      '?v=20270101e' in readme and '라운드 15' in readme and '라운드 14t' in readme and '스케일' in readme,
       'readme')
 
 # ============================================================
@@ -421,8 +421,8 @@ with sync_playwright() as p:
     step(20); ev("__SLIME__.Engine.debug.skipCutscene()"); step(4)
     ph3 = ev("SL.Engine.rt.king.phase")
     ev("(() => { const k = SL.Engine.rt.king; k.mode = 'dizzy'; })()"); step(4)
-    p3Px = count_colors(['#ff9a9a', '#ffd23f', '#2a2248', '#3a3064'], [0, 0, 480, 215])
-    check('C13. 보스 컷신·페이즈 전환 렌더 오류 0 — 1→2 분열 컷신(p1to2) → 2페이즈 검은 슬라임 3종(램프 픽셀 ≥ 200) → 2→3 합체 컷신(p2to3) → 3페이즈 헤롱헤롱(미니 킹 램프 픽셀 ≥ 60)',
+    p3Px = count_colors(['#ff9aa4', '#ffc63a', '#ffe066', '#45f0b8', '#1cc79b'], [0, 0, 480, 215])   # 라운드 18 미니 킹: 분홍 X 눈·골드 왕관·에메랄드 젤리
+    check('C13. 보스 컷신·페이즈 전환 렌더 오류 0 — 1→2 분열 컷신(p1to2) → 2페이즈 검은 슬라임 3종(램프 픽셀 ≥ 200) → 2→3 합체 컷신(p2to3) → 3페이즈 헤롱헤롱(라운드 18 미니 킹 램프 픽셀 ≥ 60)',
           cutA == 'p1to2' and ph2 == 2 and cutB == 'p2to3' and ph3 == 3 and p2Px >= 200 and p3Px >= 60 and errors == [], (cutA, ph2, cutB, ph3, p2Px, p3Px))
 
     # ---- C14: HUD 잔상 게이지·테두리 ----
@@ -482,7 +482,7 @@ with sync_playwright() as p:
         dr = ImageDraw.Draw(cmp_img)
         dr.rectangle([0, 0, 1280, 46], fill=(60, 40, 30)); dr.text((16, 16), 'BEFORE  -  round 14t  (?v=20261229t)  : blocky hills / flat trees / block-scaled slimes', fill=(255, 236, 180))
         cmp_img.paste(bf, (0, 48))
-        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101d)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
+        dr.rectangle([0, 592, 1280, 638], fill=(60, 40, 30)); dr.text((16, 608), 'AFTER   -  round 15  (?v=20270101e)  : MapleStory-remake pixel art (dithered sky, cloud, layered forest, lamps, rich props, rune portal)', fill=(255, 236, 180))
         cmp_img.paste(village_new, (0, 640))
         cmp_img.save(f'{SHOTS}/r15_before_after_village.png')
 
