@@ -980,7 +980,7 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 
 ### 3. 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round19_character_polish_20270101.py` **14/14 PASS** · `test_round17_maple_redesign_20270101.py` 17/17 · `test_round18_king_slime_20270101.py` 18/18 · `test_round15_graphics_upgrade_20270101.py` 31/31 · `test_round15b_polish_20270101.py` 15/15 · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `test_mobile.py` 13/13 (로컬).
-- 라이브 `tests/test_live.py` **22/22 PASS** (`?v=20270101g` 10곳 · GitHub Pages `built`).
+- 라이브 `tests/test_live.py` **22/22 PASS** (`?v=20270101g` 10곳 · 커밋 `8da1f49` · GitHub Pages `built` · 실서버에서 R17 팔레트 7인·걷기 4프레임·NPC 최소 쌍 차이 902·보호구 안전모 87/조끼 39/청바지 81/운동화 34 · 콘솔/페이지 에러 0 · 실패 요청 0).
 - 실측(캔버스): 대기 새 톤 `#eef1ee` 24px · 데님 셀아웃 `#3d5c8c` 7px · 헤어 광택 `#f0bc7c` 8px · 공격 임팩트 옷 셀아웃 `#b39a86` 14px · 풀장착 안전모 87 · 조끼 39 · 청바지 81 · 운동화 34px. before→after 변화: 대기 250 · 걷기 235 · 평타 임팩트 551 · 풀장착 384px. NPC 변화: 마커스 374 · 브론 360 · 알데릭 347 · 실비아 413 · 경호원 437 · 스누즈 52px(서로 다른 외형 최소 쌍 902px · 픽셀 1116~1470).
 - 스크린샷(`work/slime-rpg-shots/`): `r19_player_before_after.png`(라운드 17↔19 4배 비교 — 대기·걷기·평타 임팩트·풀장착) · `r19_npcs_before_after.png`(NPC 6인 4배 비교) · `r19_player_attack_frames.png`(평타 2종·스킬 18컷 4배) · `r19_village_live.png`(1440×810 초록샘 마을) · `r19_boss_room_live.png`(1440×810 보스방 — 매끄러워진 플레이어 + 검은 킹 슬라임).
 
