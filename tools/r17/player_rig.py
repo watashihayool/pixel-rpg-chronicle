@@ -64,21 +64,40 @@ oggggggggo
 .oooooooo.
 """
 
-# 안전모 (머리와 같은 로컬 좌표계 — y=0 이 머리카락 꼭대기)
-HELMET = """
-..........OYYYYYYO..........
-........OYYyyyyyyYYO........
-.......OYyzzzzzzzzzyYO......
-......OYYyzzYYYYzzzyYYO.....
-.....OYYyzzYZZZZZYzzyYYO....
-....OYYyzzYZyyyyYZzzyYYO....
-....OYyzzYZyYYYYyYzzyyYO....
-...OYYyzzYyYYYYYYyYzzyYYO...
-..OYYYyzzYYYZZZZYYYzzyYYYO..
-.OYYYYyzzzzYYYYYYzzzzyYYYYO.
-.OZZZZZZZZZZZZZZZZZZZZZZZZO.
-..OOOOOOOOOOOOOOOOOOOOOOOO..
-"""
+# 안전모 — 머리 로컬 좌표계(y=0 이 머리카락 꼭대기). make_helmet() 이 플레이어 돔에 맞춰 굽는다.
+def make_helmet():
+    """안전모: 머리 돔(15.4, 12.0, 13.5, 11.2)에 꼭 맞춘 둥근 셸 + 챙.
+    r17 HELMET 은 머리 중심과 2px 어긋나 좌우로 삐져나왔는데, 돔 중심·반지름에 맞춰 다시 그린다."""
+    s = Spr()
+    cx, cy, rx, ry = 15.4, 12.3, 13.75, 12.0
+    for y in range(0, 11):
+        for x in range(0, 31):
+            r2 = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if r2 > 1.0:
+                continue
+            rd = math.sqrt(r2)
+            c = 'Y'
+            if rd < 0.56:
+                c = 'y'                      # 왕관(정수리) 밝은 면
+            elif rd < 0.66:
+                c = 'Z'                      # 패널 홈(골) — 안전모 갈비
+            if x > cx + 5.0 and rd >= 0.56:
+                c = 'Z'
+            if x > cx + 9.5:
+                c = 'z'
+            # 왼쪽 위 광택 — 정수리 왼쪽의 부드러운 아치
+            if 2 <= y <= 5 and x <= cx - 1 and 0.66 <= rd < 0.90:
+                if ((x - (cx - 5.2)) ** 2 / 34.0 + (y - 2.4) ** 2 / 6.0) <= 1.0:
+                    c = 'y'
+            s.set(x, y, c)
+    # 챙 — 셸 아래로 살짝 넓게 나온 띠 (y=10·11)
+    for x in range(1, 30):
+        s.set(x, 10, 'Y' if x < cx + 6 else 'Z')
+    for x in range(2, 29):
+        s.set(x, 11, 'Z' if x < cx - 6 else 'z')
+    s.outline('O')
+    return s
+
 
 # ---------------------------------------------------------------- 기본값
 def pose(**kw):
@@ -146,17 +165,29 @@ def _limb_spr(pts, w, main, hi, shade, out, hand=None, hand_r=2.6):
 
 
 def shade_torso(spr):
+    """란닝구 원통 음영 — 가운데는 밝게(T), 좌우 가장자리와 밑단으로 갈수록 '7' → 'u' 로 부드럽게."""
     bb = spr.bbox()
+    cx = (bb[0] + bb[2]) / 2.0
     for y in range(bb[1], bb[3] + 1):
         row = [x for x in range(bb[0], bb[2] + 1) if spr.get(x, y) != '.']
         if not row:
             continue
+        dyb = bb[3] - y
         for x in row:
-            if spr.get(x, y) == 'T':
-                if y >= bb[3] - 1:
-                    spr.set(x, y, 'u')
-                elif x >= row[-1] - 1:
-                    spr.set(x, y, 'u')
+            if spr.get(x, y) != 'T':
+                continue
+            dx = abs(x - cx)
+            if dyb == 0:
+                c = 'u'
+            elif dyb == 1:
+                c = '7'
+            elif dx >= 5.4:
+                c = 'u'
+            elif dx >= 3.6:
+                c = '7'
+            else:
+                c = 'T'
+            spr.set(x, y, c)
     return spr
 
 
@@ -169,16 +200,16 @@ def place_center(spr, cx, top):
 def make_vest():
     """조끼 — 란닝구 몸통과 같은 실루엣에 오렌지 + 반사띠(가로 1줄 + 세로 1줄)."""
     t = shade_torso(Spr.from_ascii(TORSO))
-    v = t.recolor({'T': 'V', 'u': 'N', 'U': 'n'})
+    v = t.recolor({'T': 'V', '7': 'v', 'u': 'N', 'U': 'n'})
     bb = v.bbox()
     cx = (bb[0] + bb[2]) // 2
     for y in range(bb[1], bb[3] + 1):
         for x in range(bb[0], bb[2] + 1):
             c = v.get(x, y)
-            if y in (bb[1] + 6, bb[1] + 7) and c in ('V', 'N', 'n'):
-                v.set(x, y, 'R' if c == 'V' else 'e')
-            if x in (cx, cx + 1) and bb[1] + 1 <= y <= bb[1] + 12 and c in ('V', 'N', 'n'):
-                v.set(x, y, 'R' if c == 'V' else 'e')
+            if y in (bb[1] + 6, bb[1] + 7) and c in ('V', 'N', 'n', 'v'):
+                v.set(x, y, 'R' if c in ('V', 'v') else 'e')
+            if x in (cx, cx + 1) and bb[1] + 1 <= y <= bb[1] + 12 and c in ('V', 'N', 'n', 'v'):
+                v.set(x, y, 'R' if c in ('V', 'v') else 'e')
     return v
 
 
@@ -214,6 +245,34 @@ def boot_at(foot, spr_text=BOOT):
     return Spr.from_ascii(spr_text).shift(int(foot[0]) - 5, int(foot[1]) - 1)
 
 
+CLOTH_SHIRT = set('T7uUF')
+CLOTH_SHORTS = set('AaPp')
+OUTLINES = set('oO')
+
+
+def selout(spr):
+    """셀렉티브(컬러드) 아웃라인 — 'o' 외곽선을 안쪽 옷 색에 맞춘 한 톤 어두운 옷빛으로.
+    흰 러닝셔츠 → 따뜻한 회갈색 '@' · 반바지/청바지 → 짙은 데님 '#' · 살갗·가죽은 'o' 그대로."""
+    out = {}
+    for (x, y), c in spr.px.items():
+        if c != 'o':
+            continue
+        nb = [spr.px.get((x + dx, y + dy)) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        nb = [v for v in nb if v and v not in OUTLINES]
+        if not nb:
+            continue
+        # 살갗·머리카락·가죽(장화·수염)에 닿은 외곽선은 따뜻한 'o' 그대로 둔다
+        if any(v in 'LSsltbBKkHhdDJG' for v in nb):
+            continue
+        if any(v in CLOTH_SHIRT for v in nb):
+            out[(x, y)] = '@'
+        elif any(v in CLOTH_SHORTS for v in nb):
+            out[(x, y)] = '#'
+    for k, v in out.items():
+        spr.px[k] = v
+    return spr
+
+
 def build_layers(p, weapon=True):
     """프레임 하나의 레이어 묶음 반환."""
     L = {}
@@ -240,13 +299,13 @@ def build_layers(p, weapon=True):
     armF = draw_arm(p, 'aF', front=True)
     if p['arm_layer'] == 'front':
         base.paste(armF)
-    L['base'] = base
+    L['base'] = selout(base)
     L['_armF'] = armF
     L['_head'] = head
     L['_ty'] = ty
     # ---- 보호구 오버레이 ----
     # 안전모
-    L['ahead'] = Spr.from_ascii(HELMET).shift(p['hx'], p['hy'])
+    L['ahead'] = make_helmet().shift(p['hx'], p['hy'])
     # 조끼
     vest = place_center(make_vest(), p['wx'], ty)
     L['abody'] = torso_rows_shift(vest, p['lean'])
@@ -255,7 +314,7 @@ def build_layers(p, weapon=True):
     legs.paste(draw_leg(p, 'lB', body='jeans'))
     legs.paste(draw_leg(p, 'lF', body='jeans'))
     legs.paste(place_center(Spr.from_ascii(SHORTS).recolor({'A': 'C', 'a': 'Q', 'P': 'c', 'p': 'Q'}), p['wx'], p['wy']))
-    L['alegs'] = legs
+    L['alegs'] = selout(legs)
     # 운동화
     feet = Spr()
     feet.paste(boot_at(p['lB']['foot'], SNEAKER))

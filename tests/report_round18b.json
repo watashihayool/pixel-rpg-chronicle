@@ -67,7 +67,7 @@
  {
   "name": "B7b. 광폭화 인게임 — HP 300/1000(30% ≤ 35%) 이면 화면에 블랙-크림슨 젤리(#9a1a3c/#31101c ≥ 1800) · 크림슨 열기(#c81e56/#ff3d5a ≥ 60) · 옛 에메랄드 0 · 보스 HP 바·수치 로직은 그대로(phase 1 · hp 300)",
   "ok": true,
-  "extra": "(2372, 109, 0)"
+  "extra": "(2359, 105, 0)"
  },
  {
   "name": "B7c. 스킬·치명타 샷(r18b_boss_skill_epic.png 1440×810) — 보스 히트박스 101×79 그대로 · 스킬로 보스 HP 감소(1000 → <1000) · 에러 0",
@@ -87,6 +87,6 @@
  {
   "name": "B9. 대표 스크린샷 5종 — r18b_king_before_after(라운드18 에메랄드↔18b 블랙 3배 비교 · 1페이즈 기본+광폭화+3페이즈 미니 킹) · r18b_king_frames_sheet(대형 12컷 3배 + 미니 7컷 5배) · r18b_boss_room_live(1440×810) · r18b_boss_skill_epic(1440×810) · r18b_boss_phase3(1440×810)",
   "ok": true,
-  "extra": "({'r18b_king_before_after.png': ((1170, 1894), 60640), 'r18b_king_frames_sheet.png': ((3044, 1610), 86905), 'r18b_boss_room_live.png': ((1440, 810), 102735), 'r18b_boss_skill_epic.png': ((1440, 810), 105494), 'r18b_boss_phase3.png': ((1440, 810), 101608)}, True)"
+  "extra": "({'r18b_king_before_after.png': ((1170, 1894), 60640), 'r18b_king_frames_sheet.png': ((3044, 1610), 86905), 'r18b_boss_room_live.png': ((1440, 810), 102671), 'r18b_boss_skill_epic.png': ((1440, 810), 105505), 'r18b_boss_phase3.png': ((1440, 810), 101987)}, True)"
  }
 ]
