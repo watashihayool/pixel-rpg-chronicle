@@ -932,7 +932,7 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 
 ### 3. 검증
 - `tests/verify_formulas.py` ALL PASS · `tests/test_round18_king_slime_20270101.py` **18/18 PASS** · `test_round17_maple_redesign_20270101.py` 17/17 · `test_round15_graphics_upgrade_20270101.py` 31/31 · `test_round15b_polish_20270101.py` 15/15 · `test_round14p_enhance_v3_20261229.py` 59/59 · `test_round14s_hp_enhance_20261229.py` 31/31 · `test_round14t_world_scale_20261229.py` 32/32 · `test_mobile.py` 13/13 (로컬).
-- 라이브 `tests/test_live.py` — 푸시 후 실서버 확인 (아래 배포 절 참고).
+- 라이브 `tests/test_live.py` **22/22 PASS** (실서버 `?v=20270101f` 10곳 · GitHub Pages `built` · 콘솔/페이지 에러 0 · 실패 요청 0).
 - 스크린샷(`work/slime-rpg-shots/`): `r18b_king_before_after.png`(라운드 18 에메랄드↔18b 블랙 3배 비교 · 1페이즈 기본+광폭화+헤롱+구르기) · `r18b_king_frames_sheet.png`(전 프레임 시트 — 대형 12컷 3배 + 미니 7컷 5배) · `r18b_boss_room_live.png`(1440×810 · 보스방 라운드 17 플레이어 vs 검은 킹 슬라임) · `r18b_boss_skill_epic.png`(1440×810 · 스킬+치명타 159) · `r18b_boss_phase3.png`(1440×810 · 3페이즈 검은 미니 킹) · `r18b_black_king_compare.png`(보스방 실캔버스 6배 확대 — idle/rage/dizzy/roll 육안 검수).
 
 ### 4. 남은 제한
