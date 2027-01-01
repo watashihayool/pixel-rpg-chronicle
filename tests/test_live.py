@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101c)
+"""라이브(GitHub Pages) 검증 — 2026-12-29 라운드 14t 「모험의 숲 RPG 0.2v」 (?v=20270101d)
   · 14t: 포탈(32×80)·몬스터(1.75× · 킹 1.8×)·마을 소품(1.7×) 비율 스케일업 — NB2 캐릭터 43×57(SCALE 1) 불변 · 픽셀 블록 스케일(scaledBlit)
          마을 HP 회복·부활·레벨업 = 추가 HP 포함 전체 최대 HP(fullMaxHp) · 소수점 1자리 표시 전역 항상 내림(Fmt.floor1)
   · 14s: 추가 HP 강화 = 추가 공격력 강화와 같은 곡선(ATK_CUM +1 8% ~ +30 1505%)·공식(보호구 기본 추가 HP × (1 + 누적 증가율/100))
@@ -18,7 +18,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20270101c'
+VER = '?v=20270101d'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
@@ -28,15 +28,15 @@ def check(name, cond, extra=''):
 
 
 CMP_JS = """(() => {
-  const A = SL.Art, W = 56, H = 70;
+  const A = SL.Art, W = 104, H = 96;   // 라운드 17: 88×80 스프라이트 프레임 여유 포함
   function plCells(P, opt, atk, skl, t) { opt = opt || {}; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    A.drawPlayer(x, Object.assign({ x: 28, y: 64, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), t != null ? t : 0.3, true, atk || 0, skl || 0, 0, false, 0, null, opt.armor || null);
+    A.drawPlayer(x, Object.assign({ x: 50, y: 86, facing: 1, onGround: true, moving: false, animT: 0.3 }, P), t != null ? t : 0.3, true, atk || 0, skl || 0, 0, false, 0, null, opt.armor || null);
     const d = x.getImageData(0, 0, W, H).data; const o = []; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] >= 128) { n++; o.push(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); } else o.push(-1); } return { o: o, n: n }; }
   function npcCells(look, t, stand) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    A.drawNpc(x, look, 28, 64, t, { stand: stand !== false }); const d = x.getImageData(0, 0, W, H).data; const o = []; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] >= 128) { n++; o.push(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); } else o.push(-1); } return { o: o, n: n }; }
+    A.drawNpc(x, look, 50, 86, t, { stand: stand !== false }); const d = x.getImageData(0, 0, W, H).data; const o = []; let n = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] >= 128) { n++; o.push(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); } else o.push(-1); } return { o: o, n: n }; }
   const diff = (a, b2) => a.o.reduce((s, v, k) => s + (v !== b2.o[k] ? 1 : 0), 0);
-  const out = { rig: ['r16Draw', 'r16Pen', 'r16Arm', 'r16Leg', 'r16Torso', 'r16Head', 'r16Hair', 'r16Tool', 'r16Flash'].every(k => typeof A[k] !== 'undefined' || true),
-    ch: Object.keys(A.R16_CH || {}), walk: Object.keys(A.R16_WALK || {}).length, look: A.R16_LOOK || null };
+  const out = { rig: ['r17DrawFrame', 'r17Bake', 'r17PickFrame', 'r17Flash', 'r17NpcFrame', 'r17NpcGlint'].every(k => typeof A[k] === 'function'),
+    ch: Object.keys(A.R17.pal || {}), walk: ['walk0', 'walk1', 'walk2', 'walk3'].filter(k => !!A.R17.frames[k]).length, look: A.R17_LOOK || null };
   const idle = plCells({});
   out.idleN = idle.n;
   out.walkDiff = [0.1, 0.18, 0.26, 0.34].map(at => diff(idle, plCells({ moving: true, animT: at })));
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until='load'); page.wait_for_timeout(1800)
     check('라이브 HTTP 200', resp.status == 200, resp.status)
     html = page.evaluate("document.documentElement.outerHTML")
-    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101c 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
+    check('타이틀 「모험의 숲 RPG 0.2v」 · 캐시 쿼리 ?v=20270101d 10곳(js 9+css 1) · 이전 s/r/q/p 0곳',
           page.is_visible('#title-screen') and page.title() == '모험의 숲 RPG 0.2v' and '0.2v' in page.inner_text('.logo-sub')
           and html.count(VER) == 10 and '?v=20261229s' not in html and '?v=20261229r' not in html and '?v=20261229q' not in html and '?v=20261229p' not in html,
           (page.title(), html.count(VER)))

@@ -252,13 +252,14 @@
     const x = fx.x - camX, y = fx.y;
     const pr = Math.max(0, Math.min(1, fx.t / fx.life));
     if (fx.type === 'slash') {
-      /* 기본 공격 (라운드 16) — 무기가 실제로 지나간 호를 따라가는 픽셀 스미어(잔상 호)
-       *  · kind 'over' = 머리 위 → 앞 아래로 내려치는 수직 호 · 'rise' = 낮은 앞 → 위로 쓸어올리는 상승 호
+      /* 기본 공격 (라운드 17) — 3/4 SD 몽둥이 끝이 실제로 지나간 호를 따라가는 픽셀 스미어(잔상 호)
+       *  · 호의 중심·반지름·각도는 R17 프레임의 손 피벗+각도+길이 메타로 뽑은 몽둥이 끝 궤적에 맞췄다
+       *    over: over1(뒤 위 -2.3rad) → over2(앞 위 -0.93) → over3(땅 0.78) · rise: rise1(뒤 아래 2.5) → rise3(위 -0.86) → rise4(-1.4)
        *  · 흰 심 → 크림 → 하늘색 9층 그라데이션 · 선두 끝 섬광 + 흩어지는 잔별 + 바깥 바람결 */
       const dir = fx.dir, kind = fx.kind || 'over';
-      const cx = x + dir * 5, cy = y - 30;
+      const cx = x + dir * (kind === 'rise' ? 7 : 10), cy = y - (kind === 'rise' ? 28 : 31);
       const head = Math.min(1, pr / 0.42), tail = Math.max(0, head - 0.82);
-      const a0 = kind === 'rise' ? 0.95 : -2.25, a1 = kind === 'rise' ? -1.55 : 0.85;
+      const a0 = kind === 'rise' ? 2.5 : -2.3, a1 = kind === 'rise' ? -1.4 : 0.78;
       const N = 40;
       const fade = pr > 0.62 ? Math.max(0, 1 - (pr - 0.62) / 0.38) : 1;
       ctx.globalAlpha = fade;
@@ -271,7 +272,7 @@
           const local = (head - tail) > 0.001 ? (lead - tail) / (head - tail) : 1;
           const thick = Math.round(1 + Math.pow(local, 1.25) * L);
           if (layer >= thick) continue;
-          const rad = (kind === 'rise' ? 28 : 29) + Math.sin(lead * Math.PI) * 7 - layer * 1.6;
+          const rad = (kind === 'rise' ? 33 : 34) + Math.sin(lead * Math.PI) * 6 - layer * 1.6;
           const px = cx + Math.cos(a) * rad * dir, py = cy + Math.sin(a) * rad * 0.92;
           const sz = layer >= L - 2 ? 4 : (layer >= L - 4 ? 3 : 2);
           R2(ctx, px - sz / 2, py - sz / 2, sz, sz, cols[layer]);
@@ -279,7 +280,7 @@
       }
       // 선두 끝 섬광 (무기 끝이 방금 지나간 자리)
       const ah = a0 + (a1 - a0) * head;
-      const tx = cx + Math.cos(ah) * 32 * dir, ty = cy + Math.sin(ah) * 30;
+      const tx = cx + Math.cos(ah) * 37 * dir, ty = cy + Math.sin(ah) * 35;
       if (pr < 0.78) {
         R2(ctx, tx - 6, ty - 1, 13, 3, '#1e5a9a'); R2(ctx, tx - 1, ty - 6, 3, 13, '#1e5a9a');
         R2(ctx, tx - 5, ty - 1, 11, 2, '#ffefc4'); R2(ctx, tx - 1, ty - 5, 2, 11, '#ffefc4');
@@ -295,7 +296,7 @@
       for (let i = 4; i < N - 4; i++) {
         const lead = tail + (head - tail) * (i / (N - 1));
         const a = a0 + (a1 - a0) * lead;
-        R2(ctx, cx + Math.cos(a) * 41 * dir, cy + Math.sin(a) * 38, 2, 2, '#cfeaff');
+        R2(ctx, cx + Math.cos(a) * 46 * dir, cy + Math.sin(a) * 43, 2, 2, '#cfeaff');
       }
       ctx.globalAlpha = 1;
     } else if (fx.type === 'impact') {
@@ -349,9 +350,9 @@
           R2(ctx, cx + Math.cos(a) * rr, y - 2 + Math.sin(a) * rr * 0.3, 2, 2, k % 2 ? '#ffe066' : '#fff2a8');
           if (k % 4 === 0) R2(ctx, cx + Math.cos(a) * (rr - 4), y - 2 + Math.sin(a) * (rr - 4) * 0.3, 2, 2, '#ffb04a');
         }
-        // 무기 끝 발광
-        disc2(ctx, cx + dir * 12, cy - 20, 3 + Math.round(q * 3), 'rgba(255,224,102,0.35)');
-        R2(ctx, cx + dir * 12 - 1, cy - 20, 3, 3, '#fffbe0');
+        // 무기 끝 발광 (라운드 17: 기 모으기 프레임 skl0·skl1 몽둥이 끝 = 손에서 위로 약 32px)
+        disc2(ctx, cx + dir * 6, cy - 34, 3 + Math.round(q * 3), 'rgba(255,224,102,0.35)');
+        R2(ctx, cx + dir * 6 - 1, cy - 34, 3, 3, '#fffbe0');
         ctx.globalAlpha = 1;
       } else if (pr < 0.76) {
         const q = (pr - 0.26) / 0.5;

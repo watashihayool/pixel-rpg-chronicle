@@ -1593,7 +1593,7 @@
   /* 2026-12-29 라운드 14r: 스누즈가 잠자는 동안(stand=false) 머리 위로 Zzz — NB2 스프라이트에는 잠/깸 포즈가 따로 없어 호흡 보빙+Zzz 로 구분한다 */
   function drawSnoozeZzz(ctx, x, footY, t) {
     const zt = Math.floor(t * 1.4) % 3, zt2 = (zt + 1) % 3;
-    const bx = Math.round(x) + 10, by = footY - 61 - zt;
+    const bx = Math.round(x) + 14, by = footY - 50 - zt;   // 라운드 17: 68×64 프레임 SD 스누즈 머리 위로
     R(ctx, bx, by, 4, 1, '#fff2a8'); R(ctx, bx + 2, by + 1, 1, 1, '#fff2a8'); R(ctx, bx + 1, by + 2, 1, 1, '#fff2a8'); R(ctx, bx, by + 3, 4, 1, '#fff2a8');
     R(ctx, bx + 6, by - 9 + zt2 * 2, 3, 1, '#ffd94a'); R(ctx, bx + 7, by - 8 + zt2 * 2, 1, 1, '#ffd94a'); R(ctx, bx + 6, by - 7 + zt2 * 2, 3, 1, '#ffd94a');
   }
@@ -3399,842 +3399,167 @@
     }
   }
 
+
+
+
+
+
   /* ============================================================
-   * 2027-01-01 라운드 16 — 네이티브 픽셀 캐릭터 리그 (멀티프레임 · 파츠 분리)
-   *  · 15b 의 절차적 픽셀 배경과 같은 480×270 논리 격자 위에 1px 단위 정픽셀로 직접 그린다
-   *    (따뜻한 갈색 외곽선 #3b2a1e · 2등신 메이플 리메이크풍 비율)
-   *  · 몸을 파츠(뒷팔 → 뒷다리 → 앞다리 → 허리 블록 → 몸통 → 머리 → 앞팔 → 무기)로 나눠
-   *    포즈(관절 좌표 키프레임)로 조립한다 — 대기/걷기 4프레임/점프/하강/착지/피격/평타 2종/스킬
-   *  · 보호구 4종(안전모·조끼·청바지·운동화)은 같은 리그의 머리/몸통/다리/발 좌표에 그대로 얹는다
-   *  · 무기는 손 피벗(pose.handF)에서 pose.wAng 각도로 그리므로 어떤 무기가 와도 같은 궤적을 휜다
-   *  · 좌우 반전은 픽셀 열 c → -c 로 정확히 거울 대칭된다 (모든 모양이 홀수 폭 중심 정렬)
-   *  · NB2 PNG 6종은 대화 초상화(NB2_PORTRAIT)용으로 남고, 필드 캐릭터는 이 리그가 그린다
+   * 2027-01-01 라운드 17 — 메이플풍 3/4 SD 손그림 정픽셀 스프라이트 (R17)
+   *  · 68×64 프레임 · 기준점 (34,61)=발밑 마지막 행 · 1px 정픽셀 (확대·보정 없음)
+   *  · Python 픽셀 스튜디오(tools/r17)에서 손그림 ASCII 파츠 + 둥근 캡슐 팔·다리 + 각도별 몽둥이를
+   *    합성해 프레임 레이어로 굽고, 여기서는 굽힌 레이어를 그대로 블릿한다 (런타임 도형 그리기 없음)
+   *  · 레이어 id: 0 wback(뒤 무기) 1 base(몸+머리+앞팔) 2 ahead(안전모) 3 abody(안전조끼)
+   *                4 alegs(청바지) 5 afeet(운동화) 6 wfront(앞 무기) 7 grip(무기 위 손가락)
+   *  · 보호구 4종은 같은 프레임 좌표에 맞춰 구워져 있어 켜고 끄기만 하면 정합이 보장된다
+   *  · 무기 레이어는 각 프레임의 손 피벗(hx,hy)·각도(ang)·길이(len) 메타를 함께 갖는다
+   *  · 좌우 반전은 기준점 34열 거울 대칭 (flip<0 → 화면 x = sx + 34 − px)
    * ============================================================ */
-  const R16_OUT = '#3b2a1e';
-  const R16_W = 72, R16_H = 92, R16_AX = 36, R16_AY = 84;   // 히트 플래시용 오프스크린 기준점(발)
-  let r16Scratch = null;
+  const R17 = {"W":88,"H":80,"AX":42,"AY":73,"pal":{"player":{"1":"#4a2c16","2":"#6b4423","3":"#8a5a2f","4":"#a9743f","5":"#c9905a","6":"#e8b877","8":"#b03a34","9":"#d9534a","A":"#7398cc","B":"#f4a18c","C":"#46618e","E":"#1c1113","F":"#f2f0e8","G":"#f0bc7c","H":"#6a4126","I":"#553121","J":"#b07a48","K":"#6a4326","L":"#ffe2c0","M":"#8f3a30","N":"#c9661a","O":"#2a160c","P":"#eef4fa","Q":"#33496f","R":"#fff6cc","S":"#f5cba0","T":"#fafaf6","V":"#f08a2c","W":"#ffffff","X":"#2a180d","Y":"#f4c63c","Z":"#e2b132","a":"#4f76aa","c":"#5c7fb0","d":"#4c2d18","e":"#ffe066","f":"#ffffff","g":"#c9c7bd","h":"#8a5932","i":"#8a5330","k":"#8c5c35","m":"#d67064","o":"#7a4828","r":"#5a3320","s":"#e0ac82","t":"#c08a62","u":"#dde1e0","x":"#452a16","y":"#ffe27a","z":"#b98a1e"},"weapon":{"A":"#2f3f66","B":"#f4a18c","E":"#1c1113","G":"#e8b47a","H":"#6a4327","I":"#553121","J":"#b07c4a","K":"#5a3a22","L":"#ffe2c0","M":"#8f3a30","N":"#8e929c","O":"#2a160c","R":"#ffd75e","S":"#f5cba0","T":"#b9bcc4","V":"#d9dce3","W":"#ffffff","X":"#2a180d","a":"#44577f","d":"#4a2c18","e":"#e0a83a","h":"#8a5c34","i":"#8a5330","k":"#7a5230","m":"#d67064","o":"#7a4828","r":"#5a3320","s":"#e0ac82","t":"#c08a62","u":"#9397a1","x":"#3a2414"},"smith":{"A":"#7a5230","B":"#f4a18c","C":"#8f96a4","D":"#1f140b","E":"#1c1113","G":"#a87848","H":"#3f2a1a","I":"#553121","J":"#7a5232","K":"#4a3018","L":"#ffe2c0","M":"#8f3a30","O":"#2a160c","Q":"#6a7080","S":"#f5cba0","T":"#8d8041","V":"#7a5230","W":"#ffffff","X":"#24160a","a":"#5c3c22","c":"#c8ced8","d":"#2c1c10","h":"#573a24","m":"#d67064","o":"#7a4828","p":"#4a3018","r":"#5a3320","s":"#e0ac82","t":"#c08a62","x":"#33200f"},"loot":{"A":"#5a4030","B":"#f4a18c","D":"#3a2516","E":"#1c1113","G":"#e0b47a","H":"#6e4a2e","I":"#553121","J":"#b08656","K":"#4a3220","L":"#ffe2c0","M":"#8f3a30","N":"#a4591e","O":"#2a160c","R":"#ffe08a","S":"#f5cba0","T":"#f0e6bf","V":"#c8742e","W":"#ffffff","X":"#22160a","a":"#3f2c20","d":"#4e3320","e":"#e0b040","h":"#8a623e","i":"#8a5330","m":"#d67064","o":"#7a4828","p":"#33241a","r":"#5a3320","s":"#e0ac82","t":"#c08a62","u":"#cfc49a","x":"#33220f"},"potion":{"5":"#d8f0f8","6":"#3956b0","7":"#6c8ce0","B":"#f4a18c","E":"#1c1113","G":"#e0b47a","H":"#6e4a2e","I":"#553121","J":"#b08656","K":"#5a3a22","L":"#ffe2c0","M":"#8f3a30","N":"#6e6330","O":"#2a160c","Q":"#283f80","R":"#7fc24a","S":"#f5cba0","T":"#f4ecd0","V":"#8d8041","W":"#ffffff","X":"#2a180d","c":"#6c8ce0","d":"#4e3320","e":"#5aa03a","f":"#ffffff","h":"#8a623e","i":"#8a5330","k":"#7a5230","m":"#d67064","n":"#544b24","o":"#7a4828","r":"#5a3320","s":"#e0ac82","t":"#c08a62","u":"#d8cfa8","x":"#3a2414"},"snooze":{"5":"#eef1f6","6":"#c4ccd8","7":"#9aa4b4","8":"#a9e4ff","9":"#5a8fd0","B":"#f4a18c","C":"#7fd0f0","E":"#1c1113","H":"#4b6b94","J":"#7fa0c8","L":"#ffe2c0","N":"#5aa8d0","O":"#2a160c","S":"#f5cba0","T":"#4b6b94","U":"#283a56","V":"#8fd3f4","a":"#221c3a","c":"#b8e8ff","d":"#354c6e","f":"#ffffff","h":"#5f80ac","o":"#7a4828","r":"#5a3320","s":"#e0ac82","t":"#c08a62","u":"#354c6e"},"guard":{"B":"#f4a18c","D":"#1e222a","E":"#1c1113","I":"#553121","J":"#6a7284","K":"#2a2a34","L":"#ffe2c0","M":"#8f3a30","N":"#6f84a0","O":"#2a160c","S":"#f5cba0","T":"#7f93aa","U":"#47597a","V":"#a8bcd2","W":"#ffffff","X":"#14141a","a":"#1f2a40","i":"#8a5330","m":"#d67064","o":"#7a4828","s":"#e0ac82","t":"#c08a62","u":"#5f7390","x":"#1c1c24"}},"frames":{"idle0":{"p":"player","L":[[1,28,26,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTTosSSSso..\n....oLSSsoTTTTTTTTToLSSso..\n...oLSSSsoTTTTTTTTTosSSSso.\n...oLSSsoTTTTTTTTTTToLSSso.\n..osSSSsoTTTTTTTTTTToLSSSso\n...oLSSsoTTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...osSSSsouuuuuuuuuuosSSSso\n....osssouuuuuuuuuuuuossso.\n.....oooAaPAaPAaPAaPAaooo..\n......oAAaPAaPAaPAaPAao....\n......oAAAAAAAAAAAAAAao....\n.......oAAAAAoAAAAAAAo.....\n.......oLSSSso.osSSSso.....\n.......oKKKKoo.oKKKKoo.....\n......oKkkkKKooKkkkKKo.....\n.....oKkkKKKxKokkKKKxKo....\n.....oKKKKKKxxoKKKKKxxo....\n.....oXXXXXXXXoXXXXXXXo....\n......oooooooooooooooo....."],[2,27,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,"......oSSSo.....\n.....oSSSSSo....\n..oSSVVSSSVVSo..\n.oSSVVVSSSVVVSo.\n.oVVVVVRRVVVVNo.\n.oVVVVVRRVVVVNo.\noRRRRRRRRRRRRReo\noRRRRRRRRRRRRReo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\n.oNNNNNNNNNNNNo.\n.oNNNNNNNNNNNNo."],[4,34,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n.ocCCCQo.ocCCCQo.\n.ocCCCQo.ocCCCQo.\n.oQCCCQo.oQCCCQo.\n..oQQQo...oQQQo..\n...ooo.....ooo..."],[5,33,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."],[6,49,34,"...............OO....\n..............O55OO..\n.............O55553O.\n.............O555332O\n............O5555321O\n............O5453321O\n...........O5433321O.\n...........O543321O..\n..........O543321O...\n..........O53332O....\n.........O243321O....\n.........O22321O.....\n........O52231O......\n........O4332O.......\n.......O53321O.......\n.......O2331O........\n......O53OOO.........\n.....O2432O..........\n.....O2OO1O..........\n....O2OOOO...........\n....O211O............\n...O221O.............\n...O211O.............\n..O211O..............\n.O221O...............\n.O21O................\nO221O................\nO21O.................\n.OO.................."],[7,49,57,"LSSSs\nLSSSs\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[51,60],"ang":-1.0,"len":27,"glow":0},"idle1":{"p":"player","L":[[1,28,25,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTTosSSSso..\n....oLSSsoTTTTTTTTToLSSso..\n...oLSSSsoTTTTTTTTTosSSSso.\n...oLSSsoTTTTTTTTTTToLSSso.\n..osSSSsoTTTTTTTTTTToLSSSso\n...oLSSsoTTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...osSSSsouuuuuuuuuuosSSSso\n....osssouuuuuuuuuuuuossso.\n.....oooAaPAaPAaPAaPAaooo..\n......oAAaPAaPAaPAaPAao....\n......oAAAAAAAAAAAAAAao....\n.......oAAAAAoAAAAAAAo.....\n.......oLSSSso.osSSSso.....\n.......oLSSSso.osSSSso.....\n.......oKKKKoo.oKKKKoo.....\n......oKkkkKKooKkkkKKo.....\n.....oKkkKKKxKokkKKKxKo....\n.....oKKKKKKxxoKKKKKxxo....\n.....oXXXXXXXXoXXXXXXXo....\n......oooooooooooooooo....."],[2,27,24,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,"......oSSSo.....\n.....oSSSSSo....\n..oSSVVSSSVVSo..\n.oSSVVVSSSVVVSo.\n.oVVVVVRRVVVVNo.\n.oVVVVVRRVVVVNo.\noRRRRRRRRRRRRReo\noRRRRRRRRRRRRReo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\n.oNNNNNNNNNNNNo.\n.oNNNNNNNNNNNNo."],[4,34,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n.ocCCCQo.ocCCCQo.\n.ocCCCQo.ocCCCQo.\n.ocCCCQo.ocCCCQo.\n.oQCCCQo.oQCCCQo.\n..oQQQo...oQQQo..\n...ooo.....ooo..."],[5,33,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."],[6,49,33,"................O.....\n...............O5OO...\n..............O5555O..\n.............O555533O.\n.............O5553321O\n............O5455321O.\n............O543322O..\n...........O5433321O..\n...........O543321O...\n..........O543321O....\n..........O43321O.....\n.........O22332O......\n.........O22221O......\n........O53321O.......\n.......O54331O........\n.......O2332O.........\n......O54OOO..........\n......O4321O..........\n.....O2OO1O...........\n.....OOOOO............\n....O221O.............\n...O221O..............\n...O211O..............\n..O221O...............\n..O21O................\n.O21O.................\nO221O.................\nO21O..................\n.OO..................."],[7,49,56,"LSSSs\nLSSSs\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[51,59],"ang":-0.98,"len":27,"glow":0},"idle0b":{"p":"player","L":[[1,28,26,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOL......OOLL.....Sso..\nOdddOoL......LLLL.....Sso..\nOdOOHoL.EEEEELLLLEEEE.Sso..\n.OdHHoL.E...ELLLLE..E.Sso..\n.OdHHoL......LLLL.....Sso..\n.OdHHoL......LLLLt....Sso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTTosSSSso..\n....oLSSsoTTTTTTTTToLSSso..\n...oLSSSsoTTTTTTTTTosSSSso.\n...oLSSsoTTTTTTTTTTToLSSso.\n..osSSSsoTTTTTTTTTTToLSSSso\n...oLSSsoTTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...oLSSSsoTTTTTTTTTToLSSSso\n...osSSSsouuuuuuuuuuosSSSso\n....osssouuuuuuuuuuuuossso.\n.....oooAaPAaPAaPAaPAaooo..\n......oAAaPAaPAaPAaPAao....\n......oAAAAAAAAAAAAAAao....\n.......oAAAAAoAAAAAAAo.....\n.......oLSSSso.osSSSso.....\n.......oKKKKoo.oKKKKoo.....\n......oKkkkKKooKkkkKKo.....\n.....oKkkKKKxKokkKKKxKo....\n.....oKKKKKKxxoKKKKKxxo....\n.....oXXXXXXXXoXXXXXXXo....\n......oooooooooooooooo....."],[2,27,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,"......oSSSo.....\n.....oSSSSSo....\n..oSSVVSSSVVSo..\n.oSSVVVSSSVVVSo.\n.oVVVVVRRVVVVNo.\n.oVVVVVRRVVVVNo.\noRRRRRRRRRRRRReo\noRRRRRRRRRRRRReo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\n.oNNNNNNNNNNNNo.\n.oNNNNNNNNNNNNo."],[4,34,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n.ocCCCQo.ocCCCQo.\n.ocCCCQo.ocCCCQo.\n.oQCCCQo.oQCCCQo.\n..oQQQo...oQQQo..\n...ooo.....ooo..."],[5,33,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."],[6,49,34,"...............OO....\n..............O55OO..\n.............O55553O.\n.............O555332O\n............O5555321O\n............O5453321O\n...........O5433321O.\n...........O543321O..\n..........O543321O...\n..........O53332O....\n.........O243321O....\n.........O22321O.....\n........O52231O......\n........O4332O.......\n.......O53321O.......\n.......O2331O........\n......O53OOO.........\n.....O2432O..........\n.....O2OO1O..........\n....O2OOOO...........\n....O211O............\n...O221O.............\n...O211O.............\n..O211O..............\n.O221O...............\n.O21O................\nO221O................\nO21O.................\n.OO.................."],[7,49,57,"LSSSs\nLSSSs\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[51,60],"ang":-1.0,"len":27,"glow":0},"walk0":{"p":"player","L":[[1,27,26,"............OOOOOOOO.........\n.........OOOOHHHHHOOOOO......\n.......OOOHHHhhhhhhHHHOOO....\n......OOHHhhJJGGGGJJhHHOOO...\n.....OOHHhJGGJhhhJJGGJhHHOO..\n....OOHhhJJhHHHHHHHHJJJhHHOO.\n...OOHHhJJhHHHHHHHHHHhJJhHOO.\n...OHHHHHHHHHHHHHHHHHHHHHHHHO\n...OHHHHHHHHHHHHHHHHHHHHHHHHO\n....HHHHHHHHdhHHHHHHHHHHHHHH.\n....HHHHHHHdOdHHHHHddhHHHHdh.\n..OdHHHHHddOLOhHHHdOOdHHHdOd.\n..OdHHHHdOOLLLdhHdOLLOhHdO.O.\n..OdHHHdOrrrrrOddOLrrrddOo...\n..OdHHdOLLLEEELOOLLLEEEOSso..\n..OdddOoLLEWWEELLLLEWWESSso..\n..OdOOHoLLEWWEELLLLEWWESSso..\n...OdHHoLLEEEEELLLLEEEESSso..\n...OdHHoLLEEIEELLLLEEIESSso..\n...OdHHoLLLEiELLLLLtEiESSso..\n....OdHHoBBLLLLLLLLLLLLBBBo..\n....OdHHoLLLLLLLLMmMLLSSso...\n.....OdHHoLLLLLLLLLLLSSso....\n......OdH.oLLLLLLLLLSo.......\n.......O.o.oooSSSSSooSoo.....\n........osoSSTTTSSSTTToso....\n.......oLSsoTTTTTTTTToLSso...\n......oLSSSsoTTTTTTTosSSSso..\n.....oLSSSsoTTTTTTTTToLSSso..\n....oLSSSsoT.T.T.T.T.oLSSso..\n...oLSSSsoTTTTTTTTTTToLSSso..\n..oLSSSsoTTTTTTTTTTTTosSSSso.\n..oLSSsooTTTTTTTTTTTTToLSSso.\n.oLSSSsooTTTTTTTTTTTTToLSSSso\noLSSSsoooTTTTTTTTTTTTToLSSSso\noLSSSsooAouuuuuuuuuuuuosSSSso\nosSSSsooAouuuuuuuuuuuuoossso.\n.ossso.oAAaPAaPAaPAaPAaoooo..\n..ooo..oAAaPAaPAaPAaPAao.....\n.......oAAAAAAAAAAAAAAao.....\n........oAAAAAoAAAAAAAo......\n..........oosSSSSSSso........\n..........oKosoKKKKoo........\n..........oKKoKkkkKKo........\n..........oXoKkkKKKxKo.......\n...........ooKKKKKKxxo.......\n............oXXXXXXXXo.......\n.............oooooooo........"],[2,28,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...ooQCCCCCCQo...\n.....oQCCCCCQo...\n......oQQCCCQo...\n.......ooQQQo....\n.........ooo....."],[5,37,66,"..oFFFFo....\n.oFfffFFo...\noFffoFFFFo..\noFFoFfffFFo.\nogoFffFFF9Fo\n.ooFFFFFF88o\n..oggggggggo\n...oooooooo."],[6,50,36,"..................OO....\n.................O55O...\n................O5555OO.\n................O555532O\n...............O5555332O\n..............O54453321O\n..............O5433321O.\n.............O5433321O..\n............O5433321O...\n............O433321O....\n...........O223321O.....\n..........O522221O......\n.........O543221O.......\n.........O43321O........\n........O2O321O.........\n.......O53OO1O..........\n......O2O321O...........\n......O2OO1O............\n.....O22OOO.............\n....O2211O..............\n...O2211O...............\n...O211O................\n..O211O.................\n.O211O..................\nO221O...................\nO21O....................\n.OO....................."],[7,50,57,"SSSs.\nLSSs.\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[52,60],"ang":-0.86,"len":27,"glow":0},"walk1":{"p":"player","L":[[1,29,25,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTTosSSSso..\n...oLSSSsoTTTTTTTTToLSSso..\n..oLSSSSso.T.T.T.T.oLSSso..\n..oLSSSsoTTTTTTTTTToLSSso..\n.osSSSsoTTTTTTTTTTToLSSSso.\n..oLSSsoTTTTTTTTTTToLSSSso.\n..oLSSSsoTTTTTTTTTToLSSSso.\n..oLSSSsoTTTTTTTTTToLSSSso.\n..osSSSsouuuuuuuuuuosSSSso.\n...osssouuuuuuuuuuuuossso..\n....oooAaPAaPAaPAaPAaooo...\n.....oAAaPAaPAaPAaPAao.....\n.....oAAAAAAAAAAAAAAao.....\n......oAAAAAoAAAAAAAo......\n.......osSSSSsoSSSso.......\n........oKKKKooSSSso.......\n.......oKkkkKKoKKKoo.......\n......oKkkKKKxKokKKo.......\n......oKKKKKKxxoKKxKo......\n......oXXXXXXXXoKKxxo......\n.......ooooooooXXXXXo......\n............oooooooo......."],[2,28,24,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n..oQCCCCQoCCCQo..\n...ocCCCQoCCCQo..\n...oQCCCQoCCCQo..\n....oQQQoQCCCQo..\n.....ooo.oQQQo...\n..........ooo...."],[5,35,67,"..oFFFFo.......\n.oFfffFFoFFFo..\noFffFFF9FofFFo.\noFFFFFF88oFF9Fo\noggggggggoFF88o\n.oooooooogggggo\n......oooooooo."],[6,49,34,"................OOO...\n...............O555O..\n..............O55553O.\n.............O5555332O\n.............O5553321O\n............O5433321O.\n............O543321O..\n...........O543332O...\n...........O433321O...\n..........O543321O....\n..........O23321O.....\n.........O22221O......\n........O54322O.......\n........O4332O........\n.......O2332O.........\n.......O4OO1O.........\n......O5331O..........\n.....O2OO2O...........\n.....O2OOO............\n....O221O.............\n...O2211O.............\n...O211O..............\n..O221O...............\n..O21O................\n.O211O................\nO221O.................\nO21O..................\n.OO..................."],[7,49,56,"LSSSs\nLSSSs\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[51,59],"ang":-0.96,"len":27,"glow":0},"walk2":{"p":"player","L":[[1,29,26,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTToLSSSso..\n....oLSSsoTTTTTTTToLSSSso..\n....oLSSso.T.T.T.ToLSSSso..\n....oLSSsoTTTTTTTToLSSSso..\n...osSSSSsoTTTTTTTosSSSso..\n....osSSSSsoTTTTTTToLSSso..\n.....oLSSSsoTTTTTTToLSSso..\n.....osSSSsoTTTTTTToLSSSso.\n.....oosssouuuuuuuuoLSSSso.\n.....oAooouuuuuuuuuosSSSso.\n.....oAAaPAaPAaPAaPAossso..\n.....oAAaPAaPAaPAaPAaooo...\n.....oAAAAAAAAAAAAAAaoo....\n......oAAAAAoAAAAAAAoSso...\n........oKkkkKKoosSSSSSso..\n.......oKkkKKKxKoooKKKKoo..\n.......oKKKKKKxxooKkkkKKo..\n.......oXXXXXXXXoKkkKKKxKo.\n........oooooooooKKKKKKxxo.\n................oXXXXXXXXo.\n.................oooooooo.."],[2,28,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,59,".oCCCCCCCCCCCCCo....\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCCCCCCCCCCCCCQoo..\n.oCCCCCoCCCCCCCoCQo.\n...oQQCCCQooQCCCCCQo\n....ooQQQo..oQCCCCQo\n......ooo....oQCCCQo\n..............oQQQo.\n...............ooo.."],[5,36,66,"..oFFFFo...........\n.oFfffFFo..........\noFffFFF9Fo.oFFFFo..\noFFFFFF88ooFfffFFo.\noggggggggoFffFFF9Fo\n.oooooooooFFFFFF88o\n.........oggggggggo\n..........oooooooo."],[6,49,34,".............OO....\n............O55OO..\n...........O55553O.\n...........O555332O\n...........O555321O\n..........O5453321O\n..........O543321O.\n.........O543332O..\n.........O543321O..\n.........O43321O...\n........O54332O....\n........O22321O....\n.......O22231O.....\n.......O5322O......\n......O54321O......\n......O2332O.......\n......OOO2O........\n.....O533OO........\n.....OO32O.........\n....O2OOOO.........\n....O2OOO..........\n...O221O...........\n...O211O...........\n..O221O............\n..O211O............\n.O221O.............\n.O21O..............\nO221O..............\nO21O...............\n.OO................"],[7,49,58,"LSSs.\nLSSs.\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[51,61],"ang":-1.08,"len":27,"glow":0},"walk3":{"p":"player","L":[[1,29,25,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....O.o.oooSSSSSooSoo.....\n......osoSSTTTSSSTTToso....\n.....oLSsoTTTTTTTTToLSso...\n....oLSSSsoTTTTTTTosSSSso..\n...oLSSSsoTTTTTTTTToLSSso..\n..oLSSSSso.T.T.T.T.oLSSso..\n..oLSSSsoTTTTTTTTTToLSSso..\n.osSSSsoTTTTTTTTTTTosSSSso.\n..oLSSsoTTTTTTTTTTTToLSSso.\n..oLSSSsoTTTTTTTTTTToLSSso.\n..oLSSSsoTTTTTTTTTTToLSSSso\n..osSSSsouuuuuuuuuuuoLSSSso\n...osssouuuuuuuuuuuuosSSSso\n....oooAaPAaPAaPAaPAaossso.\n.....oAAaPAaPAaPAaPAaoooo..\n.....oAAAAAAAAAAAAAAao.....\n......oAAAAAoAAAAAAAo......\n.......oLSSSsoSSSSso.......\n.......oLSSSsoKKKoo........\n.......oKKKKookkKKo........\n......oKkkkKKoKKKxKo.......\n.....oKkkKKKxKoKKxxo.......\n.....oKKKKKKxxoXXXXo.......\n.....oXXXXXXXXooooo........\n......oooooooo............."],[2,28,24,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n..ocCCCQoCCCCQo..\n..ocCCCQoCCCQo...\n..ocCCCQoCCCQo...\n..oQCCCQoQQQo....\n...oQQQo.ooo.....\n....ooo.........."],[5,34,67,".......oFFFFo..\n..oFFFFofffFFo.\n.oFfffFFoFFF9Fo\noFffFFF9FoFF88o\noFFFFFF88oggggo\noggggggggooooo.\n.oooooooo......"],[6,50,34,"...............OO....\n..............O55OO..\n.............O55553O.\n.............O555332O\n............O5555321O\n............O5453321O\n...........O5433321O.\n...........O543321O..\n..........O543321O...\n..........O53332O....\n.........O243321O....\n.........O22321O.....\n........O52231O......\n........O4332O.......\n.......O53321O.......\n.......O2331O........\n......O53OOO.........\n.....O2432O..........\n.....O2OO1O..........\n....O2OOOO...........\n....O211O............\n...O221O.............\n...O211O.............\n..O211O..............\n.O221O...............\n.O21O................\nO221O................\nO21O.................\n.OO.................."],[7,50,57,"LSSs.\nLSSs.\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[52,60],"ang":-1.0,"len":27,"glow":0},"jump":{"p":"player","L":[[1,27,24,"...........OOOOOOOO..........\n........OOOOHHHHHOOOOO.......\n......OOOHHHhhhhhhHHHOOO.....\n.....OOHHhhJJGGGGJJhHHOOO....\n....OOHHhJGGJhhhJJGGJhHHOO...\n...OOHhhJJhHHHHHHHHJJJhHHOO..\n..OOHHhJJhHHHHHHHHHHhJJhHOO..\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n...HHHHHHHHdhHHHHHHHHHHHHHH..\n...HHHHHHHdOdHHHHHddhHHHHdh..\n.OdHHHHHddOLOhHHHdOOdHHHdOd..\n.OdHHHHdOOLLLdhHdOLLOhHdO.O..\n.OdHHHdOrrrrrOddOLrrrddOo....\n.OdHHdOLLLEEELOOLLLEEEOSso...\n.OdddOoLLEEEEELLLLEEEESSso...\n.OdOOHoLLEWWEELLLLEWWESSso...\n..OdHHoLLEEEEELLLLEEEESSso...\n..OdHHoLLEEIEELLLLEEIESSso...\n..OdHHoLLLEiELLLLLtEiESSso...\n...OdHHoBBLLLLLLLLLLLLBBBo...\n...OdHHoLLLLLLLLMMLLLSSso....\n....OdHHoLLLLLLLLLLLSSsoooo..\n.....OdH.oLLLLLLLLLSo..oLLso.\n......O..o.ooSSSSSooTSoLSSSso\n..ooo...osoSSTTTSSSTTToLSSSso\n.oLLso.oLSsoTTTTTTTTToLSSSSso\noLSSSsoLSSSsoTTTTTTTosSSSSso.\noLSSSSLSSSsoTTTTTTTTToLSSSso.\nosSSSSSSSsoT.T.T.T.T.osSSSso.\n.osSSSSSsoTTTTTTTTTTTTosSso..\n..osSSSsoTTTTTTTTTTTTTuoso...\n...osSsooTTTTTTTTTTTTTuoo....\n....oso.oTTTTTTTTTTTTTuo.....\n.....o.ooTTTTTTTTTTTTTuo.....\n.......oAouuuuuuuuuuuuoo.....\n.......oAouuuuuuuuuuuuoo.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAAAAAAAAAAAAAao.....\n........oAAAAAoAAAAAAAoo.....\n.........ossoKKKKooSSSSso....\n..........ooKkkkKKoKKKKoo....\n..........oKkkKKKxKokkKKo....\n..........oKKKKKKxxoKKKxKo...\n..........oXXXXXXXXoKKKxxo...\n...........ooooooooXXXXXXo...\n.................oooooooo...."],[2,27,23,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,46,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,57,".oCCCCCCCCCCCCCo..\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCCCCCCCCCCCCCQo.\n.oCCCCCoCCCCCCCoo.\n..oQQCCCCCQoCCCCQo\n...ooQQCCCQoCCCCQo\n.....ooQQQooQCCCQo\n.......ooo..oQQQo.\n.............ooo.."],[5,37,65,"..oFFFFo........\n.oFfffFFoFFFFo..\noFffFFF9FoffFFo.\noFFFFFF88oFFF9Fo\noggggggggoFFF88o\n.ooooooooggggggo\n.......oooooooo."],[6,50,20,"......OOOO...\n.....O5553OO.\n.....O555321O\n.....O555321O\n....O555332O.\n....O545321O.\n....O543321O.\n....O54332O..\n....O54331O..\n....O53321O..\n....O4332O...\n....O4332O...\n...O22221O...\n...O2222O....\n...O5332O....\n...O5331O....\n...O432O.....\n...OOOOO.....\n..O5431O.....\n..O233O......\n..O2OOO......\n..O2OOO......\n..O211O......\n..O21O.......\n.O221O.......\n.O211O.......\n.O21O........\n.O21O........\n.O21O........\nO221O........\nO21O.........\n.OO.........."],[7,49,47,"..LLs.\n.LSSSs\n.LSSSs\nLSSSSs\nSSSSs.\n.SSSs."]],"hx":[52,49],"ang":-1.34,"len":27,"glow":0},"fall":{"p":"player","L":[[1,26,25,"............OOOOOOOO...........\n.........OOOOHHHHHOOOOO........\n.......OOOHHHhhhhhhHHHOOO......\n......OOHHhhJJGGGGJJhHHOOO.....\n.....OOHHhJGGJhhhJJGGJhHHOO....\n....OOHhhJJhHHHHHHHHJJJhHHOO...\n...OOHHhJJhHHHHHHHHHHhJJhHOO...\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n....HHHHHHHHdhHHHHHHHHHHHHHH...\n....HHHHHHHdOdHHHHHddhHHHHdh...\n..OdHHHHHddOLOhHHHdOOdHHHdOd...\n..OdHHHHdOOLLLdhHdOLLOhHdO.O...\n..OdHHHdOrrrrrOddOLrrrddOo.....\n..OdHHdOLLLEEELOOLLLEEEOSso....\n..OdddOoLLEEEEELLLLEEEESSso....\n..OdOOHoLLEWWEELLLLEWWESSso....\n...OdHHoLLEEEEELLLLEEEESSso....\n...OdHHoLLEEIEELLLLEEIESSso....\n...OdHHoLLLEiELLLLLtEiESSsooo..\n....OdHHoBBLLLLLLLLLLLLBBoLLso.\n....OdHHoLLLLLLLLMMLLLSSoLSSSso\n..oooOdHHoLLLLLLLLLLLSSsoLSSSso\n.oLLsoOdH.oLLLLLLLLLSo..oLSSSso\noLSSSsoO.o.oooSSSSSooSooLSSSso.\noLSSSsooosoSSTTTSSSTTToLSSSSso.\nosSSSsoLLSsoTTTTTTTTToLSSSSso..\n.osSSSLSSSSsoTTTTTTTosSSSSSso..\n..oLSSSSSSsoTTTTTTTTTosSSSso...\n..osSSSSssoTTTTTTTTTTTossso....\n...osSssooTTTTTTTTTTTTTooo.....\n....osoo.oTTTTTTTTTTTTTuo......\n.....o...oTTTTTTTTTTTTTuo......\n.........oTTTTTTTTTTTTTuo......\n........ooTTTTTTTTTTTTTuo......\n........oAouuuuuuuuuuuuoo......\n........oAouuuuuuuuuuuuoo......\n........oAAaPAaPAaPAaPAao......\n........oAAaPAaPAaPAaPAao......\n........oAAAAAAAAAAAAAAao......\n.........oAAAAAoAAAAAAAoso.....\n..........osSSSSso.osSSSSso....\n...........oKKKKoo.ooKKKKoo....\n..........oKkkkKKo.oKkkkKKo....\n.........oKkkKKKxKoKkkKKKxKo...\n.........oKKKKKKxxoKKKKKKxxo...\n.........oXXXXXXXXoXXXXXXXXo...\n..........oooooooo.oooooooo...."],[2,27,24,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,"......oSSSo.....\n.....oSSSSSo....\n..oSSVVSSSVVSo..\n.oSSVVVSSSVVVSo.\n.oVVVVVRRVVVVNo.\n.oVVVVVRRVVVVNo.\noRRRRRRRRRRRRReo\noRRRRRRRRRRRRReo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo\n.oNNNNNNNNNNNNo.\n.oNNNNNNNNNNNNo."],[4,34,58,".oCCCCCCCCCCCCCo...\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCCCCCCCCCCCCCQo..\n.oCCCCCoCCCCCCCoQo.\n..oQCCCCQo.ocCCCCQo\n...ocCCCQo.oQCCCCQo\n...oQCCCQo..oQCCCQo\n....oQQQo....oQQQo.\n.....ooo......ooo.."],[5,35,67,"..oFFFFo...oFFFFo..\n.oFfffFFo.oFfffFFo.\noFffFFF9FoFffFFF9Fo\noFFFFFF88oFFFFFF88o\noggggggggoggggggggo\n.oooooooo.oooooooo."],[6,48,17,".....O..\n.OOOO2O.\nO555322O\nO555332O\nO555332O\nO555331O\n.O43331O\n.O53331O\n.O54331O\n.O54331O\n.O54331O\n.O54331O\n.O54331O\n..O2231O\n..O2231O\n..O4331O\n..O5331O\n..O53OOO\n..O2O31O\n..O5331O\n..O53OOO\n...OOOOO\n...OO11O\n...O211O\n...O211O\n...O211O\n...O211O\n...O21O.\n...O21O.\n...O211O\n...O221O\n...O221O\n....OOO."],[7,50,44,".s....\n..LLs.\n.LSSSs\n.LSSSs\n.LSSSs\nLSSSs.\n.SSSs."]],"hx":[53,47],"ang":-1.62,"len":27,"glow":0},"land":{"p":"player","L":[[1,27,28,"............OOOOOOOO.........\n.........OOOOHHHHHOOOOO......\n.......OOOHHHhhhhhhHHHOOO....\n......OOHHhhJJGGGGJJhHHOOO...\n.....OOHHhJGGJhhhJJGGJhHHOO..\n....OOHhhJJhHHHHHHHHJJJhHHOO.\n...OOHHhJJhHHHHHHHHHHhJJhHOO.\n...OHHHHHHHHHHHHHHHHHHHHHHHHO\n...OHHHHHHHHHHHHHHHHHHHHHHHHO\n....HHHHHHHHdhHHHHHHHHHHHHHH.\n....HHHHHHHdOdHHHHHddhHHHHdh.\n..OdHHHHHddOLOhHHHdOOdHHHdOd.\n..OdHHHHdOOLLLdhHdOLLOhHdO.O.\n..OdHHHdOrrrrrOddOLrrrddOo...\n..OdHHdOLLLEEELOOLLLEEEOSso..\n..OdddOoLLEEEEELLLLEEEESSso..\n..OdOOHoLLEWWEELLLLEWWESSso..\n...OdHHoLLEEEEELLLLEEEESSso..\n...OdHHoLLEEIEELLLLEEIESSso..\n...OdHHoLLLEiELLLLLtEiESSso..\n....OdHHoBBLLLLLLLLLLLLBBBo..\n....OdHHoLLLLLLLLMMLLLSSso...\n.....OdHHoLLLLLLLLLLLSSso....\n......OdH.oLLLLLLLLLSo.......\n.......O.o.oooSSSSSooSoo.....\n.......oosoSSTTTSSSTTToso....\n.....ooLLSsoTTTTTTTTToLSso...\n....oLLSSSSsoTTTTTTTosSSSso..\n...oLSSSSSsoTTTTTTTTToLSSso..\n..oLSSSSSsoT.T.T.T.T.oLSSso..\n.oLSSSSssoTTTTTTTTTTToLSSso..\n.oLSSSsooTTTTTTTTTTTTosSSSso.\noLSSSso.oTTTTTTTTTTTTToLSSso.\noLSSSso.oTTTTTTTTTTTTToLSSSso\nosSSSsoooTTTTTTTTTTTTToLSSSso\n.ossso.oAouuuuuuuuuuuuosSSSso\n..ooo..oAouuuuuuuuuuuuoossso.\n.......oAAaPAaPAaPAaPAaoooo..\n.......oAAaPAaPAaPAaPAaoso...\n.......oAAAAAAAAAAAAAAaoSso..\n.......ooAAAAAoAAAAAAAoKKoo..\n......oKkkkKKo....ooKkkkKKo..\n.....oKkkKKKxKo...oKkkKKKxKo.\n.....oKKKKKKxxo...oKKKKKKxxo.\n.....oXXXXXXXXo...oXXXXXXXXo.\n......oooooooo.....oooooooo.."],[2,28,27,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,50,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,61,".oCCCCCCCCCCCCCo....\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQo...\noCCQcCQcCQcCQcCQoo..\noCCQcCQcCQcCQcCQoQo.\noCCCCCCCCCCCCCCQoCQo\nooCCCCCoCCCCCCCoCCQo\noQCCCQo....ooQQCCCQo\n.oQQQo.......ooQQQo.\n..ooo..........ooo.."],[5,32,68,"..oFFFFo.......oFFFFo..\n.oFfffFFo.....oFfffFFo.\noFffFFF9Fo...oFffFFF9Fo\noFFFFFF88o...oFFFFFF88o\noggggggggo...oggggggggo\n.oooooooo.....oooooooo."],[6,50,35,"............OOO...\n...........O555OO.\n..........O555532O\n..........O555332O\n..........O555321O\n.........O543332O.\n.........O543321O.\n........O543321O..\n........O543321O..\n........O53321O...\n.......O24332O....\n.......O22221O....\n.......O2222O.....\n......O54321O.....\n......O4331O......\n.....O2O32O.......\n.....O5OOOO.......\n.....O432O........\n....O2O31O........\n....O2OOO.........\n...O22OO..........\n...O211O..........\n...O21O...........\n..O211O...........\n..O21O............\n.O211O............\n.O21O.............\nO221O.............\nO21O..............\n.OO..............."],[7,50,59,"SSSs.\nLSSs.\nLSSSs\nLSSSs\nsSSSs\n.sss."]],"hx":[52,62],"ang":-1.12,"len":27,"glow":0},"hurt":{"p":"player","L":[[1,25,26,"...........OOOOOOOO..........\n........OOOOHHHHHOOOOO.......\n......OOOHHHhhhhhhHHHOOO.....\n.....OOHHhhJJGGGGJJhHHOOO....\n....OOHHhJGGJhhhJJGGJhHHOO...\n...OOHhhJJhHHHHHHHHJJJhHHOO..\n..OOHHhJJhHHHHHHHHHHhJJhHOO..\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n...HHHHHHHHdhHHHHHHHHHHHHHH..\n...HHHHHHHdOdHHHHHddhHHHHdh..\n.OdHHHHHddOLOhHHHdOOdHHHdOd..\n.OdHHHHdOOLLLdhHdOLLOhHdO.O..\n.OdHHHdOLLLLLOddOLLLLddOo....\n.OdHHdOL.E....OOLL...E.Sso...\n.OdddOoL..E...LLLL..E..Sso...\n.OdOOHoL...E..LLLL.E...Sso...\n..OdHHoL..E...LLLL..E..Sso...\n..OdHHoL.E....LLLL...E.Sso...\n..OdHHoL......LLLLt....Sso...\n...OdHHoBBLLLLLLLMLLLLBBBo...\n...OdHHoLLLLLLLLMLMLLSSso....\n....OdHHoLLLLLLLLLLLSSso.....\n.....OdH.oLLLLLLLLLSo........\n.....oOoSSTooSSSSSoo.........\n....osooSSTTTSSSTTosoo.......\n...oLSsoTTTTTTTTToLSLsoo.....\n..oLSSSsoTTTTTTTosSSSSLso....\n..oLSSSsoTTTTTTTTosSSSSSso...\n..oLSSSsoT.T.T.T.TosSSSSSso..\n..oLSSSsoTTTTTTTTTTossSSSSso.\n.oLSSSsoTTTTTTTTTTTToosSSSSso\noLSSSSsoTTTTTTTTTTTTTuoLSSSso\noLSSSsooTTTTTTTTTTTTTuosSSSso\nosSSSsoooTTTTTTTTTTTTTuossso.\n.ossso.oAouuuuuuuuuuuuooooo..\n..ooo..oAouuuuuuuuuuuuoo.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAAAAAAAAAAAAAao.....\n........oAAAAAoAAAAAAAoso....\n.........osSSSSso.osSSSSso...\n..........oKKKKoo.ooKKKKoo...\n.........oKkkkKKo.oKkkkKKo...\n........oKkkKKKxKoKkkKKKxKo..\n........oKKKKKKxxoKKKKKKxxo..\n........oXXXXXXXXoXXXXXXXXo..\n.........oooooooo.oooooooo..."],[2,25,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,31,48,".....oSSSo........\n....oSSSSSo.......\n.oSSVVSSSVVSo.....\n.oSSVVVSSSVVVSo...\n.oVVVVVRRVVVVNo...\n.oVVVVVRRVVVVNo...\noRRRRRRRRRRRRReo..\n.R.R.R.R.R.R.R.o..\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n..oVVVVVVRRVVVVVNo\n...oNNNNNNNNNNNNo.\n...oNNNNNNNNNNNNo."],[4,32,59,".oCCCCCCCCCCCCCo...\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCCCCCCCCCCCCCQo..\n.oCCCCCoCCCCCCCoQo.\n..oQCCCCQo.ocCCCCQo\n...ocCCCQo.oQCCCCQo\n...oQCCCQo..oQCCCQo\n....oQQQo....oQQQo.\n.....ooo......ooo.."],[5,33,68,"..oFFFFo...oFFFFo..\n.oFfffFFo.oFfffFFo.\noFffFFF9FoFffFFF9Fo\noFFFFFF88oFFFFFF88o\noggggggggoggggggggo\n.oooooooo.oooooooo."],[6,48,34,"..................OO....\n.................O55O...\n................O5555OO.\n...............O5555332O\n...............O5553321O\n..............O5433321O.\n.............O5433321O..\n.............O433321O...\n............O543321O....\n...........O243321O.....\n..........O222321O......\n..........O52221O.......\n.........O54331O........\n........O24332O.........\n........O2O32O..........\n.......O53OOO...........\n......O2O32O............\n.....O2OOOO.............\n.....O21OO..............\n....O221O...............\n...O2211O...............\n...O211O................\n..O211O.................\n.O211O..................\nO221O...................\nO21O....................\n.OO....................."],[7,47,55,".SSs..\nSSSSs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[50,58],"ang":-0.88,"len":27,"glow":0},"over0":{"p":"player","L":[[0,36,7,".....O............\n..OOO1O...........\n.O5332O...........\nO555321O..........\nO555332O..........\nO5555321O.........\n.O553321O.........\n.O543332O.........\n..O543321O........\n...O43331O........\n...O54332O........\n....O53321O.......\n....O54332O.......\n.....O5222O.......\n.....O22231O......\n......O2332O......\n.......O432O......\n.......O53OOO.....\n........O2O2O.....\n........O5331O....\n.........O4OOO....\n.........O2OOO....\n..........O211O...\n..........O221O...\n...........O211O..\n...........O221O..\n............O21O..\n............O221O.\n.............O21O.\n.............O221O\n..............O21O\n...............OO."],[1,27,26,"..........OOOOOOOO...........\n.......OOOOHHHHHOOOOO........\n.....OOOHHHhhhhhhHHHOOO......\n....OOHHhhJJGGGGJJhHHOOO.....\n...OOHHhJGGJhhhJJGGJhHHOO....\n..OOHhhJJhHHHHHHHHJJJhHHOO...\n.OOHHhJJhHHHHHHHHHHhJJhHOO...\n.OHHHHHHHHHHHHHHHHHHHHHoooO..\n.OHHHHHHHHHHHHHHHHHHHHoLLso..\n..HHHHHHHHdhHHHHHHHHHoLSSSso.\n..HHHHHHHdOdHHHHHddhHoLSSSso.\nOdHHHHHddOLOhHHHdOOdHosSSSso.\nOdHHHHdOOLLLdhHdOLLOhHoLSSso.\nOdHHHdOrrrrrOddOLrrrddoLSSso.\nOdHHdOLLLEEELOOLLLEEEOoLSSso.\nOdddOoLLEEEEELLLLEEEESoLSSso.\nOdOOHoLLEWWEELLLLEWWESoLSSso.\n.OdHHoLLEEEEELLLLEEEESoLSSso.\n.OdHHoLLEEIEELLLLEEIESoLSSso.\n.OdHHoLLLEiELLLLLtEiESoLSSSso\n..OdHHoBBLLLLLLLLLLLLoLSSSso.\n..OdHHoLLLLLLLLMMLLLSoLSSSso.\n...OdHHoLLLLLLLLLLLSoLSSSso..\n....OdH.oLLLLLLLLLSooLSSso...\n.....Oo.oSooSSSSSoooLSSSso...\n.....osoSSTTTSSSTToLSSSso....\n....oLSsoTTTTTTTTToLSSSso....\n...oLSSSsoTTTTTTTosSSSso.....\n...oLSSsoTTTTTTTTTosSso......\n...oLSSsoTTTTTTTTTTosoo......\n..oLSSSsoTTTTTTTTTTTouo......\n..oLSSsoTTTTTTTTTTTTTuo......\n.oLSSSsoTTTTTTTTTTTTTuo......\n.oLSSSsooTTTTTTTTTTTTTuo.....\n.osSSSsooTTTTTTTTTTTTTuo.....\n..osssooAouuuuuuuuuuuuoo.....\n...ooo.oAouuuuuuuuuuuuoo.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAAAAAAAAAAAAAao.....\n........oAAAAAoAAAAAAAoo.....\n.........oLSSSso.osSSSso.....\n.........oKKKKoo.oKKKKoo.....\n........oKkkkKKooKkkkKKo.....\n.......oKkkKKKxKokkKKKxKo....\n.......oKKKKKKxxoKKKKKxxo....\n.......oXXXXXXXXoXXXXXXXo....\n........oooooooooooooooo....."],[2,26,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,34,48,".....oSSSo.......\n....oSSSSSo......\n.oSSVVSSSVVSo....\noSSVVVSSSVVVSo...\n.oVVVVVRRVVVVNo..\n.oVVVVVRRVVVVNo..\noRRRRRRRRRRRRReo.\noRRRRRRRRRRRRReo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n..oNNNNNNNNNNNNo.\n..oNNNNNNNNNNNNo."],[4,34,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCoo\n..ocCCCQo.ocCCCQo\n..ocCCCQo.ocCCCQo\n..oQCCCQo.oQCCCQo\n...oQQQo...oQQQo.\n....ooo.....ooo.."],[5,34,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."]],"hx":[51,36],"ang":-2.0,"len":28,"glow":0},"over1":{"p":"player","L":[[0,23,11,"...OOO.......................\n..O221O......................\n.O33321O.....................\n.O553321O....................\nO55553322O...................\n.O55553322OO.................\n..O554333321O................\n...O554433321O...............\n....OO55433321O..............\n......OO5433221O.............\n........O5542232O............\n.........OO223332O...........\n...........OO543O2OO.........\n.............O54O32OO........\n..............OO54OOOO.......\n................O52O11O......\n.................OO2211OO....\n...................O22111O...\n....................OO2211O..\n......................O2211O.\n.......................OO221O\n.........................O22O\n..........................OO."],[1,26,26,"..........OOOOOOOO............\n.......OOOOHHHHHOOOOO.........\n.....OOOHHHhhhhhhHHHOOooo.....\n....OOHHhhJJGGGGJJhHHoLLso....\n...OOHHhJGGJhhhJJGGJoLSSSso...\n..OOHhhJJhHHHHHHHHJJoLSSSso...\n.OOHHhJJhHHHHHHHHHHhosSSSso...\n.OHHHHHHHHHHHHHHHHHHHoLSSso...\n.OHHHHHHHHHHHHHHHHHHHoLSSso...\n..HHHHHHHHdhHHHHHHHHHosSSSso..\n..HHHHHHHdOdHHHHHddhHHoLSSso..\nOdHHHHHddOLOhHHHdOOdHHoLSSso..\nOdHHHHdOOLLLdhHdOLLOhHosSSSso.\nOdHHHdOrrrrrOddOLrrrddOoLSSso.\nOdHHdOLLLEEELOOLLLEEEOSoLSSso.\nOdddOoLLEEEEELLLLEEEESSoLSSso.\nOdOOHoLLEWWEELLLLEWWESSoLSSSso\n.OdHHoLLEEEEELLLLEEEESoLSSSso.\n.OdHHoLLEEIEELLLLEEIESoLSSSso.\n.OdHHoLLLEiELLLLLtEiEoLSSSso..\n..OdHHoBBLLLLLLLLLLLLoLSSSso..\n..OdHHoLLLLLLLLMMLLLoLSSSso...\n...OdHHoLLLLLLLLLLLoLSSSso....\n....OdH.oLLLLLLLLLSoLSSSso....\n.....OsooSooSSSSSooLSSSso.....\n....oLSsoTTTTTTTTToLSSSso.....\n...oLSSSsoTTTTTTTosSSSso......\n...oLSSsoTTTTTTTTTosSso.......\n...oLSSso.T.T.T.T.Tosoo.......\n...oLSSsoTTTTTTTTTTToTuo......\n..oLSSSsoTTTTTTTTTTTTTuo......\n.oLSSSsooTTTTTTTTTTTTTuo......\n.oLSSSsooTTTTTTTTTTTTTuo......\n.osSSSsoooTTTTTTTTTTTTTuo.....\n..ossso.oAouuuuuuuuuuuuoo.....\n...ooo..oAouuuuuuuuuuuuoo.....\n........oAAaPAaPAaPAaPAao.....\n........oAAaPAaPAaPAaPAao.....\n........oAAAAAAAAAAAAAAao.....\n.........oAAAAAoAAAAAAAo......\n.........osSSSSsoosSSSSso.....\n..........oLSSSso.osSSSso.....\n..........oKKKKoo.oKKKKoo.....\n.........oKkkkKKooKkkkKKo.....\n........oKkkKKKxKokkKKKxKo....\n........oKKKKKKxxoKKKKKxxo....\n........oXXXXXXXXoXXXXXXXo....\n.........oooooooooooooooo....."],[2,25,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,33,47,".....oSSSo........\n....oSSSSSo.......\n.oSSVVSSSVVSo.....\n.oSSVVVSSSVVVSo...\n.oVVVVVRRVVVVNo...\n.oVVVVVRRVVVVNo...\noRRRRRRRRRRRRReo..\n.R.R.R.R.R.R.R.o..\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n..oVVVVVVRRVVVVVNo\n...oNNNNNNNNNNNNo.\n...oNNNNNNNNNNNNo."],[4,34,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n.oQCCCCQooQCCCCQo\n..ocCCCQo.ocCCCQo\n..ocCCCQo.ocCCCQo\n..oQCCCQo.oQCCCQo\n...oQQQo...oQQQo.\n....ooo.....ooo.."],[5,34,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."]],"hx":[49,31],"ang":-2.5,"len":28,"glow":0},"over2":{"p":"player","L":[[1,27,27,"............OOOOOOOO.............\n.........OOOOHHHHHOOOOO..........\n.......OOOHHHhhhhhhHHHOOO........\n......OOHHhhJJGGGGJJhHHOOO.......\n.....OOHHhJGGJhhhJJGGJhHHOO......\n....OOHhhJJhHHHHHHHHJJJhHHOO.....\n...OOHHhJJhHHHHHHHHHHhJJhHOO.....\n...OHHHHHHHHHHHHHHHHHHHHHHHHooo..\n...OHHHHHHHHHHHHHHHHHHHHHHHoLLso.\n....HHHHHHHHdhHHHHHHHHHHHHoLSSSso\n....HHHHHHHdOdHHHHHddhHHHHoLSSSso\n..OdHHHHHddOLOhHHHdOOdHHHdoLSSSso\n..OdHHHHdOOLLLdhHdOLLOhHdOoLSSso.\n..OdHHHdOrrrrrOddOLrrrddOoLSSSso.\n..OdHHdOLLLEEELOOLLLEEEOSoLSSso..\n..OdddOoLLEEEEELLLLEEEESSoLSSso..\n..OdOOHoLLEWWEELLLLEWWESoLSSSso..\n...OdHHoLLEEEEELLLLEEEESoLSSso...\n...OdHHoLLEEIEELLLLEEIESoLSSso...\n...OdHHoLLLEiELLLLLtEiEoLSSSso...\n....OdHHoBBLLLLLMMMMMLLoLSSso....\n....OdHHoLLLLLLLMmmmMLSoLSSso....\n.....OdHHoLLLLLLLMMMLSSoLSSso....\n......OdH.oLLLLLLLLLSooLSSSso....\n.......OoosoooSSSSSooToLSSso.....\n......ooLLSsoTTTTTTTTToLSSso.....\n.....oLLSSSSsoTTTTTTTosSSSso.....\n....oLSSSSSsoTTTTTTTTTosSso......\n...oLSSSSSso.T.T.T.T.T.oso.......\n..oLSSSSssoTTTTTTTTTTTuoo........\n.oLSSSSsooTTTTTTTTTTTTuo.........\noLSSSSsooTTTTTTTTTTTTTuo.........\noLSSSso.oTTTTTTTTTTTTTuo.........\nosSSSso.oTTTTTTTTTTTTTuoo........\n.ossso..oouuuuuuuuuuuuoao........\n..ooo...oouuuuuuuuuuuuoao........\n........oAAaPAaPAaPAaPAao........\n........oAAaPAaPAaPAaPAao........\n........oAAAAAAAAAAAAAAao........\n.........oAAAAAoAAAAAAAo.........\n...........osSSSSSsoso...........\n............ooKKKKooo............\n...........ooKkkkKKo.............\n..........ooKkkKKKxKo............\n..........ooKKKKKKxxo............\n..........ooXXXXXXXXo............\n...........ooooooooo............."],[2,28,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...oQCCCCCQoQo...\n....oQCCCCQoo....\n....ooQCCCQo.....\n.....ooQQQo......\n......oooo......."],[5,37,68,"..ooFFFFo..\n.ooFfffFFo.\nooFffFFF9Fo\nooFFFFFF88o\nooggggggggo\n.ooooooooo."],[6,54,9,"...............OOO...\n..............O555O..\n.............O55533O.\n.............O555322O\n............O5553321O\n............O543321O.\n...........O543332O..\n...........O543321O..\n..........O543321O...\n..........O53332O....\n.........O543321O....\n.........O53321O.....\n........O22332O......\n........O2222O.......\n.......O54231O.......\n.......O5332O........\n......O2432O.........\n......O2O31O.........\n.....O543OO..........\n.....O232O...........\n....O2OOOO...........\n....O2OOO............\n...O2211O............\n...O211O.............\n..O221O..............\n..O211O..............\n.O221O...............\n.O21O................\nO221O................\nO21O.................\n.OO.................."],[7,54,35,".LLs.\nLSSSs\nLSSSs\nLSSSs\nLSSs.\nSSSs."]],"hx":[56,37],"ang":-1.05,"len":29,"glow":0},"over3":{"p":"player","L":[[1,29,28,"............OOOOOOOO..............\n.........OOOOHHHHHOOOOO...........\n.......OOOHHHhhhhhhHHHOOO.........\n......OOHHhhJJGGGGJJhHHOOO........\n.....OOHHhJGGJhhhJJGGJhHHOO.......\n....OOHhhJJhHHHHHHHHJJJhHHOO......\n...OOHHhJJhHHHHHHHHHHhJJhHOO......\n...OHHHHHHHHHHHHHHHHHHHHHHHHO.....\n...OHHHHHHHHHHHHHHHHHHHHHHHHO.....\n....HHHHHHHHdhHHHHHHHHHHHHHH......\n....HHHHHHHdOdHHHHHddhHHHHdh......\n..OdHHHHHddOLOhHHHdOOdHHHdOd......\n..OdHHHHdOOLLLdhHdOLLOhHdO.O......\n..OdHHHdOrrrrrOddOLrrrddOo........\n..OdHHdOLLLEEELOOLLLEEEOSso.......\n..OdddOoLLEEEEELLLLEEEESSso.......\n..OdOOHoLLEWWEELLLLEWWESSso.......\n...OdHHoLLEEEEELLLLEEEESSso.......\n...OdHHoLLEEIEELLLLEEIESSso.......\n...OdHHoLLLEiELLLLLtEiESSso.......\n....OdHHoBBLLLLLMMMMMLLBBBo.......\n....OdHHoLLLLLLLMmmmMLSSso........\n.....OdHHoLLLLLLLMMMLSSso.........\n......OdH.oLLLLLLLLLSoTSo.o.......\n.......OooooooSSSSSooTTTSosoo.....\n....ooooLLLLSsoTTTTTTTTToLSLso....\n...oLLLLSSSSSSsoTTTTTTTosSSSSsoo..\n..oLSSSSSSSSSsoTTTTTTTTTosSSSSLso.\n.oLSSSSSSssssoTTTTTTTTTTuosSSSSSso\n.oLSSSsssooooTTTTTTTTTTTuoosSSSSso\noLSSSsooooTTTTTTTTTTTTTuo..osSSSso\noLSSSso..oTTTTTTTTTTTTTuo...ossso.\nosSSSso.ooTTTTTTTTTTTTTuo....ooo..\n.ossso.oAoTTTTTTTTTTTTTuo.........\n..ooo..oAouuuuuuuuuuuuoo..........\n.......oAouuuuuuuuuuuuoo..........\n.......oAAaPAaPAaPAaPAao..........\n......ooAAaPAaPAaPAaPAao..........\n.....osoAAAAAAAAAAAAAAao..........\n....osSSoAAAAAoAAAAAAAo...........\n....oKKKKooosssSoKKKKoo...........\n...oKkkkKKosooooKkkkKKo...........\n..oKkkKKKxKooooKkkKKKxKo..........\n..oKKKKKKxxo..oKKKKKKxxo..........\n..oXXXXXXXXo..oXXXXXXXXo..........\n...oooooooo....oooooooo..........."],[2,30,27,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,38,49,".........oSSSo...\n........oSSSSSo..\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n...oVVVVVRRVVVVNo\n...oVVVVVRRVVVVNo\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noNNNNNNNNNNNNo...\noNNNNNNNNNNNNo..."],[4,33,60,"....oCCCCCCCCCCCCCo.\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n..ooCCQcCQcCQcCQcCQo\n.ocoCCCCCCCCCCCCCCQo\nocCCoCCCCCoCCCCCCCo.\nocCCCCooQQQCCCCCCQo.\noQCCCCQQoooQQQCCCQo.\n.oQQQQoooo.oooQQQo..\n..oooo........ooo..."],[5,31,68,"..oFFFFo......oFFFFo..\n.oFfffFFo....oFfffFFo.\noFffFFF9Fo..oFffFFF9Fo\noFFFFFF88o..oFFFFFF88o\noggggggggo..oggggggggo\n.oooooooo....oooooooo."],[6,57,55,".OO............................\nO22OO..........................\nO1222OO........................\n.O11222OO......................\n..OO11222OO....................\n....O111222OO..................\n.....OO11OO25OO................\n.......OOOO3322OOO.............\n.........OO23O3452OO...........\n..........OOO2333225OO.........\n............OO23222455OO.......\n..............O122333455OOO....\n...............OO2233334455OO..\n.................O12333334555O.\n..................OO1233355555O\n....................O122335555O\n.....................OO123335O.\n.......................O1223O..\n........................O112O..\n.........................OOO..."],[7,56,54,".Ss...\nSSSLs.\nSSSSSs\nsSSSSs\n.sSSSs\n..sss."]],"hx":[59,57],"ang":0.5,"len":28,"glow":0},"over4":{"p":"player","L":[[1,29,28,"............OOOOOOOO............\n.........OOOOHHHHHOOOOO.........\n.......OOOHHHhhhhhhHHHOOO.......\n......OOHHhhJJGGGGJJhHHOOO......\n.....OOHHhJGGJhhhJJGGJhHHOO.....\n....OOHhhJJhHHHHHHHHJJJhHHOO....\n...OOHHhJJhHHHHHHHHHHhJJhHOO....\n...OHHHHHHHHHHHHHHHHHHHHHHHHO...\n...OHHHHHHHHHHHHHHHHHHHHHHHHO...\n....HHHHHHHHdhHHHHHHHHHHHHHH....\n....HHHHHHHdOdHHHHHddhHHHHdh....\n..OdHHHHHddOLOhHHHdOOdHHHdOd....\n..OdHHHHdOOLLLdhHdOLLOhHdO.O....\n..OdHHHdOrrrrrOddOLrrrddOo......\n..OdHHdOLLLEEELOOLLLEEEOSso.....\n..OdddOoLLEWWEELLLLEWWESSso.....\n..OdOOHoLLEWWEELLLLEWWESSso.....\n...OdHHoLLEEEEELLLLEEEESSso.....\n...OdHHoLLEEIEELLLLEEIESSso.....\n...OdHHoLLLEiELLLLLtEiESSso.....\n....OdHHoBBLLLLLLLLLLLLBBBo.....\n....OdHHoLLLLLLLLMmMLLSSso......\n.....OdHHoLLLLLLLLLLLSSso.......\n......OdH.oLLLLLLLLLSoTSo.o.....\n.......OooooooSSSSSooTTTSoso....\n....ooooLLLLSsoTTTTTTTTToLSso...\n...oLLLLSSSSSSsoTTTTTTToLSSSso..\n..oLSSSSSSSSSsoTTTTTTTToLSSSso..\n.oLSSSSSSssssoTTTTTTTTTosSSSso..\n.oLSSSsssooooTTTTTTTTTTToLSSSso.\noLSSSsooooTTTTTTTTTTTTTuosSSSSso\noLSSSso..oTTTTTTTTTTTTTuooLSSSso\nosSSSso.ooTTTTTTTTTTTTTuoosSSSso\n.ossso.oAoTTTTTTTTTTTTTuo.ossso.\n..ooo..oAouuuuuuuuuuuuoo...ooo..\n.......oAouuuuuuuuuuuuoo........\n.......oAAaPAaPAaPAaPAao........\n......ooAAaPAaPAaPAaPAao........\n.....osoAAAAAAAAAAAAAAao........\n....osSSoAAAAAoAAAAAAAo.........\n....oKKKKooosssSoKKKKoo.........\n...oKkkkKKosooooKkkkKKo.........\n..oKkkKKKxKooooKkkKKKxKo........\n..oKKKKKKxxo..oKKKKKKxxo........\n..oXXXXXXXXo..oXXXXXXXXo........\n...oooooooo....oooooooo........."],[2,30,27,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,38,49,".........oSSSo...\n........oSSSSSo..\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n...oVVVVVRRVVVVNo\n...oVVVVVRRVVVVNo\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noNNNNNNNNNNNNo...\noNNNNNNNNNNNNo..."],[4,33,60,"....oCCCCCCCCCCCCCo.\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n..ooCCQcCQcCQcCQcCQo\n.ocoCCCCCCCCCCCCCCQo\nocCCoCCCCCoCCCCCCCo.\nocCCCCooQQQCCCCCCQo.\noQCCCCQQoooQQQCCCQo.\n.oQQQQoooo.oooQQQo..\n..oooo........ooo..."],[5,31,68,"..oFFFFo......oFFFFo..\n.oFfffFFo....oFfffFFo.\noFffFFF9Fo..oFffFFF9Fo\noFFFFFF88o..oFFFFFF88o\noggggggggo..oggggggggo\n.oooooooo....oooooooo."],[6,55,57,".OO.................\nO12O................\nO122O...............\n.O122O..............\n..O122O.............\n...O122O............\n....O122OO..........\n....O11222O.........\n.....O11OO2O........\n......OOOO45O.......\n.......OO33O2O......\n........O2OO45OO....\n........OOO33442O...\n.........O1233225O..\n..........O1222555O.\n...........O2325555O\n...........O1233555O\n............O123355O\n.............O1233O.\n..............O12O..\n...............OO..."],[7,54,56,".SSs..\nLSSSs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[57,59],"ang":0.8,"len":20,"glow":0},"over5":{"p":"player","L":[[1,29,27,"..........OOOOOOOO...........\n.......OOOOHHHHHOOOOO........\n.....OOOHHHhhhhhhHHHOOO......\n....OOHHhhJJGGGGJJhHHOOO.....\n...OOHHhJGGJhhhJJGGJhHHOO....\n..OOHhhJJhHHHHHHHHJJJhHHOO...\n.OOHHhJJhHHHHHHHHHHhJJhHOO...\n.OHHHHHHHHHHHHHHHHHHHHHHHHO..\n.OHHHHHHHHHHHHHHHHHHHHHHHHO..\n..HHHHHHHHdhHHHHHHHHHHHHHH...\n..HHHHHHHdOdHHHHHddhHHHHdh...\nOdHHHHHddOLOhHHHdOOdHHHdOd...\nOdHHHHdOOLLLdhHdOLLOhHdO.O...\nOdHHHdOrrrrrOddOLrrrddOo.....\nOdHHdOLLLEEELOOLLLEEEOSso....\nOdddOoLLEWWEELLLLEWWESSso....\nOdOOHoLLEWWEELLLLEWWESSso....\n.OdHHoLLEEEEELLLLEEEESSso....\n.OdHHoLLEEIEELLLLEEIESSso....\n.OdHHoLLLEiELLLLLtEiESSso....\n..OdHHoBBLLLLLLLLLLLLBBBo....\n..OdHHoLLLLLLLLMmMLLSSso.....\n...OdHHoLLLLLLLLLLLSSso......\n....OdH.oLLLLLLLLLSoSo.o.....\n.....O.oosooSSSSSooTTSoso....\n......oLLSsoTTTTTTTTuoLSso...\n....ooLSSSSsoTTTTTTToLSSSso..\n...oLLSSSSsoTTTTTTTToLSSSso..\n..oLSSSSSsoTTTTTTTTToLSSSso..\n.oLSSSSssoTTTTTTTTTToLSSSso..\noLSSSSsooTTTTTTTTTTTosSSSSso.\noLSSSsooTTTTTTTTTTTTTosSSSSso\noLSSSsoTTTTTTTTTTTTTuooLSSSso\noLSSSsoTTTTTTTTTTTTTuoosSSSso\nosSSSsoouuuuuuuuuuuuoaoossso.\n.osssooouuuuuuuuuuuuoao.ooo..\n..ooo.oAAaPAaPAaPAaPAao......\n......oAAaPAaPAaPAaPAao......\n......oAAAAAAAAAAAAAAao......\n.......oAAAAAoAAAAAAAo.......\n......osSoosSSSSSSSso........\n......oKKKKossoKKKKoo........\n.....oKkkkKKooKkkkKKo........\n....oKkkKKKxoKkkKKKxKo.......\n....oKKKKKKxoKKKKKKxxo.......\n....oXXXXXXXoXXXXXXXXo.......\n.....oooooooooooooooo........"],[2,28,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,"........oSSSo....\n.......oSSSSSo...\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\nocCooQCCCCCCCQo..\nocCCCoQQCCCCCQo..\noQCCCQooQQCCCQo..\n.oQQQoo.ooQQQo...\n..ooo.....ooo...."],[5,33,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9oFffFFF9Fo\noFFFFFF8oFFFFFF88o\nogggggggoggggggggo\n.oooooooooooooooo."],[6,52,43,"...........................OO...\n.........................OO55O..\n.......................OO5555O..\n......................O5555553O.\n....................OO54455333O.\n..................OO54433333222O\n.................O554333332221O.\n...............OO24333332211OO..\n.............OO5222332221OOO....\n...........OO244322221OOO.......\n..........O54O333221OO..........\n........OO243OO21OOO............\n......OO2OOO22OOO...............\n....OO2221OOOOO.................\n..OO222111OO....................\n.O22211OOO......................\nO2211OO.........................\nO11OO...........................\n.OO............................."],[7,51,56,".SSs..\nSSSSs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[54,59],"ang":-0.45,"len":28,"glow":0},"rise0":{"p":"player","L":[[0,18,59,"..........................OO.\n........................OO11O\n.....................OOO1122O\n..................OOO111222O.\n...............OOOO111222OO..\n............OOO12OO2222OO....\n........OOOO12O33OO2OOO......\n.....OOO112233OO45OO.........\n..OOO11223223342OO...........\n.O112233332245OO.............\nO222333334225O...............\nO3333534455OO................\nO35555455OO..................\n.O55555OO....................\n.O555OO......................\n..OOO........................"],[1,27,28,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEEEEELLLLEEEESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMMLLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....OooSSooSSSSSoo.o......\n.....osoSTTTSSSTTTSoso.....\n....oLSsoTTTTTTTTToLSso....\n...oLSSSsoTTTTTTTosSSSso...\n...oLSSSsoTTTTTTTToLSSso...\n...osSSSso.T.T.T.ToLSSso...\n....oLSSsoTTTTTTooLSSSSso..\n....oLSSSsoTTTToLLSSSSso...\n....oLSSSsoTTToLSSSSSso....\n....osSSSsoTTToLSSSSso.....\n.....osssoTTTTosSSSsooo....\n......ooouuuuuuosssooao....\n......oouuuuuuuuooouoao....\n......oAAaPAaPAaPAaPAao....\n......oAAaPAaPAaPAaPAaoo...\n......oAAAAAAAAAAAAAAaoso..\n.......oAAAAAoAAAAAAAoKoo..\n.........oKkkkKKooKkkkKKo..\n........oKkkKKKxKokkKKKxKo.\n........oKKKKKKxxoKKKKKxxo.\n........oXXXXXXXXoXXXXXXXo.\n.........oooooooooooooooo.."],[2,26,27,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,32,50,"......oSSSo......\n.....oSSSSSo.....\n..oSSVVSSSVVSo...\n.oSSVVVSSSVVVSo..\n.oVVVVVRRVVVVNo..\n.oVVVVVRRVVVVNo..\noRRRRRRRRRRRRReo.\no.R.R.R.R.R.R.e.o\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n..oNNNNNNNNNNNNo.\n..oNNNNNNNNNNNNo."],[4,33,61,".oCCCCCCCCCCCCCo...\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQoo.\noCCCCCCCCCCCCCCQoQo\n.oCCCCCoCCCCCCCoCQo\n....oQCCCQo.oQCCCQo\n.....oQQQo...oQQQo.\n......ooo.....ooo.."],[5,35,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."]],"hx":[44,61],"ang":2.75,"len":25,"glow":0},"rise1":{"p":"player","L":[[0,12,60,".............................OO.\n........................OOOOO11O\n...................OOOOO1111122O\n.............OOOOOOOOO11122222O.\n......OOOOOOO1122O33OO2222OOOO..\n.OOOOO11112222333O33222OOO......\nO1112222233322334255OOO.........\nO2223333333322455OOO............\nO3333533344522OOO...............\nO5555544555OOO..................\n.O555555OOO.....................\n.O555OOO........................\n..OOO..........................."],[1,27,29,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEEEEELLLLEEEESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMMLLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSo.......\n.....OoSSTooSSSSSooo.......\n....osoSTTTSSSTTTSoso......\n...oLSsoTTTTTTTTToLSso.....\n..osSSSsoTTTTTTTosSSSso....\n...oLSSsoTTTTTTTToLSSso....\n...osSSSsoTTTTTTooLSSso....\n....oLSSsoTTToooLLSSSSso...\n....oLSSSsoToLLLSSSSSso....\n....oLSSSsooLSSSSSSsso.....\n....osSSSsooLSSSSssooo.....\n.....osssoTosSSSsooTuoo....\n......ooouuuosssouuuoao....\n......oouuuuuooouuuuoao....\n......oAAaPAaPAaPAaPAaoo...\n......oAAaPAaPAaPAaPAaoso..\n......oAAAAAAAAAAAAAAaooo..\n.......oAAAAAoAAAAAAAoKKo..\n........oKkkKKKxKokkKKKxKo.\n........oKKKKKKxxoKKKKKxxo.\n........oXXXXXXXXoXXXXXXXo.\n.........oooooooooooooooo.."],[2,26,28,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,32,51,".....oSSSo.......\n....oSSSSSo......\n.oSSVVSSSVVSo....\noSSVVVSSSVVVSo...\n.oVVVVVRRVVVVNo..\n.oVVVVVRRVVVVNo..\noRRRRRRRRRRRRReo.\noRRRRRRRRRRRRReo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n..oNNNNNNNNNNNNo.\n..oNNNNNNNNNNNNo."],[4,33,62,".oCCCCCCCCCCCCCo...\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQo..\noCCQcCQcCQcCQcCQoo.\noCCQcCQcCQcCQcCQoQo\noCCCCCCCCCCCCCCQoQo\n.oCCCCCoCCCCCCCoCQo\n....ooQQQo..ooQQQo.\n......ooo.....ooo.."],[5,35,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9FoffFFF9Fo\noFFFFFF88oFFFFF88o\noggggggggogggggggo\n.oooooooooooooooo."]],"hx":[41,62],"ang":2.9,"len":27,"glow":0},"rise2":{"p":"player","L":[[1,28,27,"...........OOOOOOOO............\n........OOOOHHHHHOOOOO.........\n......OOOHHHhhhhhhHHHOOO.......\n.....OOHHhhJJGGGGJJhHHOOO......\n....OOHHhJGGJhhhJJGGJhHHOO.....\n...OOHhhJJhHHHHHHHHJJJhHHOO....\n..OOHHhJJhHHHHHHHHHHhJJhHOO....\n..OHHHHHHHHHHHHHHHHHHHHHHHHO...\n..OHHHHHHHHHHHHHHHHHHHHHHHHO...\n...HHHHHHHHdhHHHHHHHHHHHHHH....\n...HHHHHHHdOdHHHHHddhHHHHdh....\n.OdHHHHHddOLOhHHHdOOdHHHdOd....\n.OdHHHHdOOLLLdhHdOLLOhHdO.O....\n.OdHHHdOrrrrrOddOLrrrddOo......\n.OdHHdOLLLEEELOOLLLEEEOSso.....\n.OdddOoLLEEEEELLLLEEEESSso.....\n.OdOOHoLLEWWEELLLLEWWESSso.....\n..OdHHoLLEEEEELLLLEEEESSso.....\n..OdHHoLLEEIEELLLLEEIESSso.....\n..OdHHoLLLEiELLLLLtEiESSso.....\n...OdHHoBBLLLLLMMMMMLLBBBo.....\n...OdHHoLLLLLLLMmmmMLSSso......\n....OdHHoLLLLLLLMMMLSSso.......\n.....OdH.oLLLLLLLLLSoSo.o......\n......O.oosooSSSSSooTTSoso.....\n......ooLLSsoTTTTTTTTuoLSsooo..\n....ooLLSSSSsoTTTTTTTosSSSLLso.\n...oLLSSSSSsoTTTTTTTTToLSSSSSso\n..oLSSSSSssoTTTTTTTTTToLSSSSSso\n.oLSSSSssooTTTTTTTTTTTosSSSSSso\n.oLSSSsooTTTTTTTTTTTTTuosSssso.\noLSSSso.oTTTTTTTTTTTTTuoosooo..\noLSSSsooTTTTTTTTTTTTTuo..o.....\nosSSSsooTTTTTTTTTTTTTuoo.......\n.ossso.oouuuuuuuuuuuuoao.......\n..ooo..oouuuuuuuuuuuuoao.......\n.......oAAaPAaPAaPAaPAao.......\n.......oAAaPAaPAaPAaPAao.......\n.......oAAAAAAAAAAAAAAao.......\n........oAAAAAoAAAAAAAo........\n..........ossSSSSSsoo..........\n..........ooooKKKKoo...........\n.........oKkoKkkkKKo...........\n........oKkoKkkKKKxKo..........\n........oKKoKKKKKKxxo..........\n........oXXoXXXXXXXXo..........\n.........ooooooooooo..........."],[2,28,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,"........oSSSo....\n.......oSSSSSo...\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...oQQCCCCCQoo...\n...oooQCCCCQo....\n...oQCoQCCCQo....\n....oQQoQQQo.....\n.....oooooo......"],[5,36,68,"..oFFoFFFFo..\n.oFfoFfffFFo.\noFfoFffFFF9Fo\noFFoFFFFFF88o\noggoggggggggo\n.ooooooooooo."],[6,53,53,".OO...............................\nO22OOO............................\nO12222OOOO........................\n.O11112222OOO.....................\n..OOO11112O25OOOO.................\n.....OO111OO34255OOOO.............\n.......OOOOO33O334225OOOOO........\n..........OOOOO33322445555OOOO....\n.............OO122233334445555OO..\n...............OOO12233333345555O.\n..................OO1223333355555O\n....................OO1122333355O.\n......................OOO1223333O.\n.........................OO12223O.\n...........................OO11O..\n.............................OO..."],[7,52,52,".s....\nSSLLs.\nSSSSSs\nSSSSSs\nSSSSSs\nsSsss.\n.s...."]],"hx":[55,55],"ang":0.32,"len":29,"glow":0},"rise3":{"p":"player","L":[[1,27,26,"............OOOOOOOO...........\n.........OOOOHHHHHOOOOO........\n.......OOOHHHhhhhhhHHHOOO......\n......OOHHhhJJGGGGJJhHHOOO.....\n.....OOHHhJGGJhhhJJGGJhHHOO....\n....OOHhhJJhHHHHHHHHJJJhHHOO...\n...OOHHhJJhHHHHHHHHHHhJJhHOO...\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n....HHHHHHHHdhHHHHHHHHHHHHHH...\n....HHHHHHHdOdHHHHHddhHHHHdh...\n..OdHHHHHddOLOhHHHdOOdHHHdOd...\n..OdHHHHdOOLLLdhHdOLLOhHdO.O...\n..OdHHHdOrrrrrOddOLrrrddOoooo..\n..OdHHdOLLLEEELOOLLLEEEOSoLLso.\n..OdddOoLLEEEEELLLLEEEESoLSSSso\n..OdOOHoLLEWWEELLLLEWWESoLSSSso\n...OdHHoLLEEEEELLLLEEEESoLSSSso\n...OdHHoLLEEIEELLLLEEIESoLSSSso\n...OdHHoLLLEiELLLLLtEiESoLSSSso\n....OdHHoBBLLLLLMMMMMLLBoLSSSso\n....OdHHoLLLLLLLMmmmMLSSoLSSSso\n.....OdHHoLLLLLLLMMMLSSsoLSSSso\n......OdH.oLLLLLLLLLSoTSoLSSSso\n.......O..ooooSSSSSooTTSoLSSso.\n.......oooLLSsoTTTTTTTTuoLSSso.\n.....ooLLLSSSSsoTTTTTTTosSSSso.\n....oLLSSSSSSsoTTTTTTTTTosSso..\n...oLSSSSSSsso.T.T.T.T.u.oso...\n..oLSSSSsssooTTTTTTTTTTuo.o....\n.oLSSSSsoooTTTTTTTTTTTTuo......\noLSSSSso.oTTTTTTTTTTTTTuo......\noLSSSso..oTTTTTTTTTTTTTuo......\nosSSSso.oTTTTTTTTTTTTTuoo......\n.ossso..oouuuuuuuuuuuuoao......\n..ooo...oouuuuuuuuuuuuoao......\n........oAAaPAaPAaPAaPAao......\n........oAAaPAaPAaPAaPAao......\n........oAAAAAAAAAAAAAAao......\n.........oAAAAAoAAAAAAAo.......\n...........osSSSSSsoso.........\n...........oosSSSSSso..........\n...........oKooKKKKoo..........\n..........oKkoKkkkKKo..........\n.........oKkoKkkKKKxKo.........\n.........oKKoKKKKKKxxo.........\n.........oXXoXXXXXXXXo.........\n..........ooooooooooo.........."],[2,28,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,".........oSSSo....\n........oSSSSSo...\n.....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo.\n...oVVVVVRRVVVVNo.\n...oVVVVVRRVVVVNo.\n..oRRRRRRRRRRRRReo\n.o.R.R.R.R.R.R.e.o\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo..\n.oNNNNNNNNNNNNo...\n.oNNNNNNNNNNNNo..."],[4,35,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...oQCCCCCQoQo...\n...ooQCCCCCQo....\n...ocoQCCCCQo....\n...oQCoQCCCQo....\n....oQQoQQQo.....\n.....oooooo......"],[5,36,68,"..oFFoFFFFo..\n.oFfoFfffFFo.\noFfoFffFFF9Fo\noFFoFFFFFF88o\noggoggggggggo\n.ooooooooooo."],[6,52,16,".................OO....\n................O55OO..\n...............O55553O.\n..............O5555332O\n..............O5553321O\n.............O5435321O.\n.............O543322O..\n............O543332O...\n............O433321O...\n...........O543321O....\n..........O543321O.....\n..........O23321O......\n.........O22222O.......\n.........O4322O........\n........O5332O.........\n.......O24321O.........\n.......O4OO1O..........\n......O5332O...........\n.....O2OO2O............\n.....O2OOO.............\n....O221OO.............\n....O211O..............\n...O211O...............\n..O221O................\n..O21O.................\n.O211O.................\nO221O..................\nO21O...................\n.OO...................."],[7,51,40,"S.LLs.\n.LSSSs\n.LSSSs\n.LSSSs\n.LSSSs\n.LSSSs"]],"hx":[54,42],"ang":-0.95,"len":28,"glow":0},"rise4":{"p":"player","L":[[1,28,25,"...........OOOOOOOO..........\n........OOOOHHHHHOOOOO.......\n......OOOHHHhhhhhhHHHOOO.....\n.....OOHHhhJJGGGGJJhHHOOO....\n....OOHHhJGGJhhhJJGGJhHHOO...\n...OOHhhJJhHHHHHHHHJJJhHHOO..\n..OOHHhJJhHHHHHHHHHHhJJhHOO..\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n..OHHHHHHHHHHHHHHHHHHHHHHHHO.\n...HHHHHHHHdhHHHHHHHHHHHHHH..\n...HHHHHHHdOdHHHHHddhHHHHdh..\n.OdHHHHHddOLOhHHHdOOdHHHdOd..\n.OdHHHHdOOLLLdhHdOLLOhHdO.O..\n.OdHHHdOrrrrrOddOLrrrddOo....\n.OdHHdOLLLEEELOOLLLEEEOSooo..\n.OdddOoLLEWWEELLLLEWWESoLLso.\n.OdOOHoLLEWWEELLLLEWWEoLSSSso\n..OdHHoLLEEEEELLLLEEEEoLSSSso\n..OdHHoLLEEIEELLLLEEIEoLSSSso\n..OdHHoLLLEiELLLLLtEiEoLSSSso\n...OdHHoBBLLLLLLLLLLLLoLSSSso\n...OdHHoLLLLLLLLMmMLLSoLSSSso\n....OdHHoLLLLLLLLLLLSSoLSSSso\n.....OdH.oLLLLLLLLLSo.oLSSso.\n......O...oooSSSSSooTSoLSSso.\n........oosoSTTTSSSTTToLSSso.\n.......oLLSsoTTTTTTTTuoLSSso.\n.....ooLSSSSsoTTTTTTTosSSSso.\n....oLLSSSSsoTTTTTTTTTosSso..\n...oLSSSSSsoTTTTTTTTTTuoso...\n..oLSSSSssoTTTTTTTTTTTuoo....\n.oLSSSSsooTTTTTTTTTTTTuo.....\n.oLSSSsooTTTTTTTTTTTTTuo.....\noLSSSsooTTTTTTTTTTTTTuo......\noLSSSsooTTTTTTTTTTTTTuoo.....\nosSSSsooouuuuuuuuuuuuoao.....\n.ossso.oouuuuuuuuuuuuoao.....\n..ooo..oAAaPAaPAaPAaPAao.....\n.......oAAaPAaPAaPAaPAao.....\n.......oAAAAAAAAAAAAAAao.....\n........oAAAAAoAAAAAAAo......\n..........osSSSSSsoso........\n..........oosSSSSSso.........\n..........oKooKKKKoo.........\n.........oKkoKkkkKKo.........\n........oKkoKkkKKKxKo........\n........oKKoKKKKKKxxo........\n........oXXoXXXXXXXXo........\n.........ooooooooooo........."],[2,28,24,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,47,"........oSSSo....\n.......oSSSSSo...\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,58,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...oQCCCCCQoQo...\n...ooQCCCCCQo....\n...ocoQCCCCQo....\n...oQCoQCCCQo....\n....oQQoQQQo.....\n.....oooooo......"],[5,36,68,"..oFFoFFFFo..\n.oFfoFfffFFo.\noFfoFffFFF9Fo\noFFoFFFFFF88o\noggoggggggggo\n.ooooooooooo."],[6,51,11,"..OO.....\n.O55OOO..\n.O55532O.\nO5553321O\nO555332O.\n.O55332O.\n.O43331O.\n.O43321O.\n.O43321O.\n.O43321O.\n.O4332O..\n.O4332O..\n.O4332O..\n.O2331O..\n.O2221O..\n.O4231O..\n.O432O...\n.O432O...\n.O232O...\n.O4OOO...\n.O432O...\n.OO31O...\n.OOOOO...\n.O2OO....\n.O21O....\n.O21O....\n.O21O....\n.O21O....\n.O21O....\n.O21O....\nO221O....\nO221O....\nO21O.....\n.OO......"],[7,50,39,".S....\nS.LLs.\n.LSSSs\n.LSSSs\n.LSSSs\n.LSSSs\n.LSSSs"]],"hx":[53,42],"ang":-1.5,"len":28,"glow":0},"rise5":{"p":"player","L":[[1,29,27,"..........OOOOOOOO.........\n.......OOOOHHHHHOOOOO......\n.....OOOHHHhhhhhhHHHOOO....\n....OOHHhhJJGGGGJJhHHOOO...\n...OOHHhJGGJhhhJJGGJhHHOO..\n..OOHhhJJhHHHHHHHHJJJhHHOO.\n.OOHHhJJhHHHHHHHHHHhJJhHOO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n.OHHHHHHHHHHHHHHHHHHHHHHHHO\n..HHHHHHHHdhHHHHHHHHHHHHHH.\n..HHHHHHHdOdHHHHHddhHHHHdh.\nOdHHHHHddOLOhHHHdOOdHHHdOd.\nOdHHHHdOOLLLdhHdOLLOhHdO.O.\nOdHHHdOrrrrrOddOLrrrddOo...\nOdHHdOLLLEEELOOLLLEEEOSso..\nOdddOoLLEWWEELLLLEWWESSso..\nOdOOHoLLEWWEELLLLEWWESSso..\n.OdHHoLLEEEEELLLLEEEESSso..\n.OdHHoLLEEIEELLLLEEIESSso..\n.OdHHoLLLEiELLLLLtEiESSso..\n..OdHHoBBLLLLLLLLLLLLBBBo..\n..OdHHoLLLLLLLLMmMLLSSso...\n...OdHHoLLLLLLLLLLLSSso....\n....OdH.oLLLLLLLLLSoo.o....\n.....O.osoooSSSSSooTSosoo..\n......oLSsoTTTTTTTTToLSLso.\n.....oLSSSsoTTTTTTToLSSSSso\n....oLSSSsoTTTTTTTToLSSSSso\n...oLSSSso.T.T.T.T.oLSSSSso\n..oLSSSsoTTTTTTTTTTosSSSso.\n.oLSSSsoTTTTTTTTTTTTosSso..\n.oLSSsoTTTTTTTTTTTTTuoso...\noLSSSsoTTTTTTTTTTTTTuoo....\noLSSSsoTTTTTTTTTTTTTuoo....\nosSSSsoouuuuuuuuuuuuoao....\n.osssooouuuuuuuuuuuuoao....\n..ooo.oAAaPAaPAaPAaPAao....\n......oAAaPAaPAaPAaPAao....\n......oAAAAAAAAAAAAAAao....\n.......oAAAAAoAAAAAAAo.....\n.........osSSSSSsooo.......\n.........oooKKKKoo.........\n........oKoKkkkKKo.........\n.......oKoKkkKKKxKo........\n.......oKoKKKKKKxxo........\n.......oXoXXXXXXXXo........\n........oooooooooo........."],[2,28,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\n...oQCCCCCQooo...\n...ooQCCCCQo.....\n...oQoQCCCQo.....\n....oQoQQQo......\n.....ooooo......."],[5,36,68,"..oFoFFFFo..\n.oFoFfffFFo.\noFoFffFFF9Fo\noFoFFFFFF88o\nogoggggggggo\n.oooooooooo."],[6,50,25,"..........OOO....\n.........O555OOO.\n.........O555322O\n........O5555321O\n........O555332O.\n........O545321O.\n........O53332O..\n.......O543321O..\n.......O54332O...\n.......O53321O...\n.......O4332O....\n......O54331O....\n......O2332O.....\n......O2221O.....\n.....O5422O......\n.....O5332O......\n.....O4321O......\n....O2OO2O.......\n....O53OOO.......\n....O432O........\n...O2OO1O........\n...O2OOO.........\n...O211O.........\n..O221O..........\n..O211O..........\n..O21O...........\n.O221O...........\n.O21O............\n.O21O............\nO221O............\nO21O.............\n.OO.............."],[7,49,51,"..s...\n.LSLs.\nLSSSSs\nLSSSSs\nLSSSSs\nsSSSs.\n.sSs.."]],"hx":[52,54],"ang":-1.2,"len":28,"glow":0},"skl0":{"p":"player","L":[[1,28,27,"..........OOOOOOOO..........\n.......OOOOHHHHHOOOOO.......\n.....OOOHHHhhhhhhHHHOOO.....\n....OOHHhhJJGGGGJJhHHOOO....\n...OOHHhJGGJhhhJJGGJhHHOO...\n..OOHhhJJhHHHHHHHHJJJhHHOO..\n.OOHHhJJhHHHHHHHHHHhJJhHOO..\n.OHHHHHHHHHHHHHHHHHHHHHHHHO.\n.OHHHHHHHHHHHHHHHHHHHHHHHHO.\n..HHHHHHHHdhHHHHHHHHHHHooo..\n..HHHHHHHdOdHHHHHddhHHoLLso.\nOdHHHHHddOLOhHHHdOOdHoLSSSso\nOdHHHHdOOLLLdhHdOLLOhoLSSSso\nOdHHHdOrrrrrOddOLrrrdoLSSSso\nOdHHdOLLLEEELOOLLLEEEoLSSSso\nOdddOoLLEEEEELLLLEEEEoLSSSso\nOdOOHoLLEWWEELLLLEWWEoLSSSso\n.OdHHoLLEEEEELLLLEEEEoLSSSso\n.OdHHoLLEEIEELLLLEEIEoLSSSso\n.OdHHoLLLEiELLLLLtEiEoLSSSso\n..OdHHoBBLLLLLLLLLLLLoLSSSso\n..OdHHoLLLLLLLLMMLLLSoLSSso.\n...OdHHoLLLLLLLLLLLSoLSSSso.\n....OdH.oLLLLLLLLLSoLSSSso..\n.....Oo.oSooSSSSSoooLSSSso..\n.....osoSSTTTSSSTToLSSSso...\n....oLSsoTTTTTTTTToLSSso....\n...oLSSSsoTTTTTTTosSSSso....\n..oLSSSsoTTTTTTTTTosSso.....\n..oLSSSso.T.T.T.T.Tosoo.....\n.oLSSSsoTTTTTTTTTTTTouo.....\n.oLSSsooTTTTTTTTTTTTTuo.....\noLSSSsooTTTTTTTTTTTTTuo.....\noLSSSsooTTTTTTTTTTTTTuo.....\nosSSSsooTTTTTTTTTTTTTuo.....\n.osssooAouuuuuuuuuuuuoo.....\n..ooo.oAouuuuuuuuuuuuoo.....\n......oAAaPAaPAaPAaPAao.....\n......oAAaPAaPAaPAaPAao.....\n......oAAAAAAAAAAAAAAao.....\n.......oAAAAAoAAAAAAAoo.....\n........ooKKKKoooKKKKoo.....\n........oKkkkKKoKkkkKKo.....\n.......oKkkKKKxKokKKKxKo....\n.......oKKKKKKxxoKKKKxxo....\n.......oXXXXXXXXoXXXXXXo....\n........ooooooooooooooo....."],[2,27,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,34,49,"......oSSSo......\n.....oSSSSSo.....\n..oSSVVSSSVVSo...\n.oSSVVVSSSVVVSo..\n.oVVVVVRRVVVVNo..\n.oVVVVVRRVVVVNo..\noRRRRRRRRRRRRReo.\no.R.R.R.R.R.R.e.o\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n..oNNNNNNNNNNNNo.\n..oNNNNNNNNNNNNo."],[4,34,60,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCoo\n..oQCCCCQoocCCCQo\n...oQCCCQooQCCCQo\n....oQQQo..oQQQo.\n.....ooo....ooo.."],[5,35,68,"..oFFFFo.oFFFFo..\n.oFfffFFoFfffFFo.\noFffFFF9FofFFF9Fo\noFFFFFF88oFFFF88o\noggggggggoggggggo\n.ooooooooooooooo."],[6,49,9,".O6O....\nO555O6O.\nO555325O\n5555321O\nO555621O\nO555321O\nO54332O.\nO54332O.\nO54332O.\nO54332O.\nO54332O.\nO54331O.\n.O2231O.\n.O2221O.\n.O4331O.\n.O4331O.\n.O432O..\n.O2O2O..\n.O43OO..\n.O532O..\n.O2O2O..\n.O2OOO..\n.O22OO..\n.O221O..\n.O221O..\n.O221O..\n.O221O..\n.O221O..\n.O221O..\n.O221O..\n.O221O..\n.O211O..\n..OOO..."],[7,50,37,".LLs.\nLSSSs\nLSSSs\nLSSSs\nLSSSs\nLSSSs"]],"hx":[52,39],"ang":-1.56,"len":27,"glow":1},"skl1":{"p":"player","L":[[1,28,26,"..........OOOOOOOO..........\n.......OOOOHHHHHOOOOO.......\n.....OOOHHHhhhhhhHHHOOO.....\n....OOHHhhJJGGGGJJhHHOOO....\n...OOHHhJGGJhhhJJGGJhHHOO...\n..OOHhhJJhHHHHHHHHJJJhHHOO..\n.OOHHhJJhHHHHHHHHHHhJJhHOO..\n.OHHHHHHHHHHHHHHHHHHHHHHHHO.\n.OHHHHHHHHHHHHHHHHHHHHHoooO.\n..HHHHHHHHdhHHHHHHHHHHoLLso.\n..HHHHHHHdOdHHHHHddhHoLSSSso\nOdHHHHHddOLOhHHHdOOdHoLSSSso\nOdHHHHdOOLLLdhHdOLLOhoLSSSso\nOdHHHdOrrrrrOddOLrrrdoLSSSso\nOdHHdOLLLEEELOOLLLEEEoLSSSso\nOdddOoLLEEEEELLLLEEEEoLSSSso\nOdOOHoLLEWWEELLLLEWWEoLSSSso\n.OdHHoLLEEEEELLLLEEEEoLSSSso\n.OdHHoLLEEIEELLLLEEIEoLSSSso\n.OdHHoLLLEiELLLLLtEiEoLSSSso\n..OdHHoBBLLLLLLLLLLLLoLSSso.\n..OdHHoLLLLLLLLMMLLLoLSSSso.\n...OdHHoLLLLLLLLLLLSoLSSso..\n....OdH.oLLLLLLLLLSoLSSSso..\n.....Oo.oSooSSSSSoooLSSso...\n.....osoSSTTTSSSTToLSSSso...\n....oLSsoTTTTTTTTToLSSso....\n...oLSSSsoTTTTTTTosSSSso....\n..oLSSSsoTTTTTTTTTosSso.....\n..oLSSSso.T.T.T.T.Tosoo.....\n.oLSSSsoTTTTTTTTTTTTouo.....\n.oLSSsooTTTTTTTTTTTTTuo.....\noLSSSsooTTTTTTTTTTTTTuo.....\noLSSSsooTTTTTTTTTTTTTuo.....\nosSSSsooTTTTTTTTTTTTTuo.....\n.osssooAouuuuuuuuuuuuoo.....\n..ooo.oAouuuuuuuuuuuuoo.....\n......oAAaPAaPAaPAaPAao.....\n......oAAaPAaPAaPAaPAao.....\n......oAAAAAAAAAAAAAAao.....\n.......oAAAAAoAAAAAAAoo.....\n........osSSSSsoosSSSso.....\n.........oKKKKoooKKKKoo.....\n........oKkkkKKoKkkkKKo.....\n.......oKkkKKKxKokKKKxKo....\n.......oKKKKKKxxoKKKKxxo....\n.......oXXXXXXXXoXXXXXXo....\n........ooooooooooooooo....."],[2,27,25,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,34,48,"......oSSSo......\n.....oSSSSSo.....\n..oSSVVSSSVVSo...\n.oSSVVVSSSVVVSo..\n.oVVVVVRRVVVVNo..\n.oVVVVVRRVVVVNo..\noRRRRRRRRRRRRReo.\no.R.R.R.R.R.R.e.o\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n..oNNNNNNNNNNNNo.\n..oNNNNNNNNNNNNo."],[4,34,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCoo\n..oQCCCCQoocCCCQo\n...ocCCCQoocCCCQo\n...oQCCCQooQCCCQo\n....oQQQo..oQQQo.\n.....ooo....ooo.."],[5,35,68,"..oFFFFo.oFFFFo..\n.oFfffFFoFfffFFo.\noFffFFF9FofFFF9Fo\noFFFFFF88oFFFF88o\noggggggggoggggggo\n.ooooooooooooooo."],[6,47,7,"...6.O..\n.OOOO26.\nO5553225\nO555332O\nO555362O\nO555331O\n.O43331O\n.O53331O\n.O54331O\n.O54331O\n.O54331O\n.O54331O\n.O54331O\n..O2231O\n..O2231O\n..O4331O\n..O5331O\n..O53OOO\n..O2O31O\n..O5331O\n..O53OOO\n...OOOOO\n...OO11O\n...O211O\n...O211O\n...O211O\n...O211O\n...O21O.\n...O21O.\n...O211O\n...O221O\n...O221O\n....OOO."],[7,50,35,".LLs.\nLSSSs\nLSSSs\nLSSSs\nLSSSs\nLSSSs"]],"hx":[52,37],"ang":-1.62,"len":27,"glow":1},"skl2":{"p":"player","L":[[0,31,10,"....O..................\n..6O2OO................\n..O3361O...............\n.O55325O...............\n55553321O..............\nO55563321O.............\n.O5553322O.............\n..O5443321O............\n...O5433321O...........\n....O543332O...........\n.....O543221O..........\n......O522221O.........\n.......O22332O.........\n........O5433OO........\n.........O54OO1O.......\n..........O2O32O.......\n...........O53OOO......\n............O2OO1O.....\n.............O221O.....\n..............O211O....\n...............O211O...\n...............O2211O..\n................O221O..\n.................O221O.\n..................O221O\n...................O21O\n....................OO."],[1,26,21,"............OOOOOOOO...........\n.........OOOOHHHHHOOOOO........\n.......OOOHHHhhhhhhHHHOOO......\n......OOHHhhJJGGGGJJhHHOOO.....\n.....OOHHhJGGJhhhJJGGJhHHOO....\n....OOHhhJJhHHHHHHHHJJJhHHOO...\n...OOHHhJJhHHHHHHHHHHhJJhHOO...\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n...OHHHHHHHHHHHHHHHHHHHHHHHHO..\n....HHHHHHHHdhHHHHHHHHHHHHHH...\n....HHHHHHHdOdHHHHHddhHHoooh...\n..OdHHHHHddOLOhHHHdOOdHoLLso...\n..OdHHHHdOOLLLdhHdOLLOoLSSSso..\n..OdHHHdOrrrrrOddOLrrroLSSSso..\n..OdHHdOLLLEEELOOLLLEEosSSSso..\n..OdddOoLLEEEEELLLLEEEEoLSSso..\n..OdOOHoLLEWWEELLLLEWWEoLSSso..\n...OdHHoLLEEEEELLLLEEEEosSSSso.\n...OdHHoLLEEIEELLLLEEIESoLSSso.\n...OdHHoLLLEiELLLLLtEiESoLSSso.\n....OdHHoBBLLLLLMMMMMLLBoLSSso.\n....OdHHoLLLLLLLMmmmMLSSoLSSSso\n.....OdHHoLLLLLLLMMMLSSoLSSSso.\n......OdH.oLLLLLLLLLSoSoLSSSso.\n.......O.osoooSSSSSooToLSSSso..\n........oLSsoTTTTTTTTToLSSSso..\n..ooo..oLSSSsoTTTTTTTosSSSso...\n.oLLsooLSSSsoTTTTTTTTTosSso....\noLSSSLLSSSSso.T.T.T.T.Toso.....\noLSSSSSSSSsoTTTTTTTTTTTuo......\nosSSSSSSSsoTTTTTTTTTTTTuo......\n.osSSSSSsoTTTTTTTTTTTTTuo......\n..osSSSsooTTTTTTTTTTTTTuo......\n...osSsoooTTTTTTTTTTTTTuo......\n....oso.oAouuuuuuuuuuuuoo......\n.....o..oAouuuuuuuuuuuuoo......\n........oAAaPAaPAaPAaPAao......\n........oAAaPAaPAaPAaPAao......\n........oAAAAAAAAAAAAAAao......\n.........oAAAAAoAAAAAAAoo......\n..........ossoKKKKooSSSSso.....\n...........ooKkkkKKoKKKKoo.....\n...........oKkkKKKxKokkKKo.....\n...........oKKKKKKxxoKKKxKo....\n...........oXXXXXXXXoKKKxxo....\n............ooooooooXXXXXXo....\n..................oooooooo....."],[2,27,20,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,42,".......oSSSo.....\n......oSSSSSo....\n...oSSVVSSSVVSo..\n..oSSVVVSSSVVVSo.\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.R.R.R.R.R.R.R.o.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,34,53,".oCCCCCCCCCCCCCo..\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCQcCQcCQcCQcCQo.\noCCCCCCCCCCCCCCQo.\n.oCCCCCoCCCCCCCoo.\n..oQQCCCCCQoCCCCQo\n...ooQQCCCQoCCCCQo\n.....ooQQQooQCCCQo\n.......ooo..oQQQo.\n.............ooo.."],[5,37,61,"..oFFFFo........\n.oFfffFFoFFFFo..\noFffFFF9FoffFFo.\noFFFFFF88oFFF9Fo\noggggggggoFFF88o\n.ooooooooggggggo\n.......oooooooo."]],"hx":[51,34],"ang":-2.25,"len":26,"glow":1},"skl3":{"p":"player","L":[[1,29,27,"............OOOOOOOO...............\n.........OOOOHHHHHOOOOO............\n.......OOOHHHhhhhhhHHHOOO..........\n......OOHHhhJJGGGGJJhHHOOO.........\n.....OOHHhJGGJhhhJJGGJhHHOO........\n....OOHhhJJhHHHHHHHHJJJhHHOO.......\n...OOHHhJJhHHHHHHHHHHhJJhHOO.......\n...OHHHHHHHHHHHHHHHHHHHHHHHHO......\n...OHHHHHHHHHHHHHHHHHHHHHHHHO......\n....HHHHHHHHdhHHHHHHHHHHHHHH.......\n....HHHHHHHdOdHHHHHddhHHHHdh.......\n..OdHHHHHddOLOhHHHdOOdHHHdOd.......\n..OdHHHHdOOLLLdhHdOLLOhHdO.O.......\n..OdHHHdOrrrrrOddOLrrrddOo.........\n..OdHHdOLLLEEELOOLLLEEEOSso........\n..OdddOoLLEEEEELLLLEEEESSso........\n..OdOOHoLLEWWEELLLLEWWESSso........\n...OdHHoLLEEEEELLLLEEEESSso........\n...OdHHoLLEEIEELLLLEEIESSso........\n...OdHHoLLLEiELLLLLtEiESSso........\n....OdHHoBBLLLLLMMMMMLLBBBo........\n....OdHHoLLLLLLLMmmmMLSSso.........\n.....OdHHoLLLLLLLMMMLSSso..........\n......OdH.oLLLLLLLLLSoTTSooo.......\n.......OooooooSSSSSooSTTToLso......\n....ooooLLLLLSsoTTTTTTTToLSSso.....\n...oLLLLSSSSSSSsoTTTTTTosSSSSso....\n..oLSSSSSSSSSSsoTTTTTTTTosSSSso....\n.oLSSSSSSSssssoT.T.T.T.T.osSSSsoo..\n.oLSSSssssooooTTTTTTTTTTuoosSSSLso.\noLSSSsoooooTTTTTTTTTTTTTuo.osSSSSso\noLSSSso..oTTTTTTTTTTTTTuo...oLSSSso\nosSSSso.ooTTTTTTTTTTTTTuo...osSSSso\n.ossso.oAoTTTTTTTTTTTTTuo....ossso.\n..ooo..oAouuuuuuuuuuuuoo......ooo..\n.......oAouuuuuuuuuuuuoo...........\n.......oAAaPAaPAaPAaPAao...........\n.......oAAaPAaPAaPAaPAao...........\n.....oooAAAAAAAAAAAAAAao...........\n....osssoAAAAAoAAAAAAAo............\n...osSSSSSoossSSSSSSSSso...........\n...oKKKKoSSSoosssoKKKKoo...........\n..oKkkkKKossoooooKkkkKKo...........\n.oKkkKKKxKoo...oKkkKKKxKo..........\n.oKKKKKKxxo....oKKKKKKxxo..........\n.oXXXXXXXXo....oXXXXXXXXo..........\n..oooooooo......oooooooo..........."],[2,30,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,38,48,"..........oSSSo...\n.........oSSSSSo..\n.....oSSVVSSSVVSo.\n....oSSVVVSSSVVVSo\n....oVVVVVRRVVVVNo\n...oVVVVVRRVVVVNo.\n..oRRRRRRRRRRRRReo\n..R.R.R.R.R.R.R.o.\n.oVVVVVVRRVVVVVNo.\n.oVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo..\noVVVVVVRRVVVVVNo..\noVVVVVVRRVVVVVNo..\noNNNNNNNNNNNNo....\noNNNNNNNNNNNNo...."],[4,32,59,".....oCCCCCCCCCCCCCo.\n....oCCQcCQcCQcCQcCQo\n....oCCQcCQcCQcCQcCQo\n....oCCQcCQcCQcCQcCQo\n....oCCQcCQcCQcCQcCQo\n....oCCQcCQcCQcCQcCQo\n..oooCCCCCCCCCCCCCCQo\n.occcoCCCCCoCCCCCCCo.\nocCCCCCooQQCCCCCCCCQo\nocCCCCCCCooQQQCCCCCQo\noQCCCQQQQoooooQQCCCQo\n.oQQQoooo.....ooQQQo.\n..ooo...........ooo.."],[5,30,68,"..oFFFFo........oFFFFo..\n.oFfffFFo......oFfffFFo.\noFffFFF9Fo....oFffFFF9Fo\noFFFFFF88o....oFFFFFF88o\noggggggggo....oggggggggo\n.oooooooo......oooooooo."],[6,58,56,".OO...........................\nO22OO.........................\nO1222O........................\n.O1122OO......................\n..OO1122OO....................\n....O11222OO..................\n.....OO11O22OO................\n.......O1OO345OO..............\n........OOO33O45OO............\n.........OO1O33452OO..........\n...........OO2332225OO........\n............OO22223455OO......\n..............O123334455OO....\n...............O1223334455OO..\n................OO1233334555O.\n..................O1223355555O\n...................OO22335555O\n.....................O123335O.\n......................O12233O.\n.......................O112O..\n........................OOO..."],[7,57,55,".Ss...\nSSSLs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[60,58],"ang":0.55,"len":28,"glow":0},"skl4":{"p":"player","L":[[1,28,29,".............OOOOOOOO............\n..........OOOOHHHHHOOOOO.........\n........OOOHHHhhhhhhHHHOOO.......\n.......OOHHhhJJGGGGJJhHHOOO......\n......OOHHhJGGJhhhJJGGJhHHOO.....\n.....OOHhhJJhHHHHHHHHJJJhHHOO....\n....OOHHhJJhHHHHHHHHHHhJJhHOO....\n....OHHHHHHHHHHHHHHHHHHHHHHHHO...\n....OHHHHHHHHHHHHHHHHHHHHHHHHO...\n.....HHHHHHHHdhHHHHHHHHHHHHHH....\n.....HHHHHHHdOdHHHHHddhHHHHdh....\n...OdHHHHHddOLOhHHHdOOdHHHdOd....\n...OdHHHHdOOLLLdhHdOLLOhHdO.O....\n...OdHHHdOrrrrrOddOLrrrddOo......\n...OdHHdOLLLEEELOOLLLEEEOSso.....\n...OdddOoLLEWWEELLLLEWWESSso.....\n...OdOOHoLLEWWEELLLLEWWESSso.....\n....OdHHoLLEEEEELLLLEEEESSso.....\n....OdHHoLLEEIEELLLLEEIESSso.....\n....OdHHoLLLEiELLLLLtEiESSso.....\n.....OdHHoBBLLLLLLLLLLLLBBBo.....\n.....OdHHoLLLLLLLLMmMLLSSso......\n......OdHHoLLLLLLLLLLLSSso.......\n.......OdH.oLLLLLLLLLSoTSo.o.....\n........O.oooooSSSSSooTTTSoso....\n.......oooLLLSsoTTTTTTTTToLSso...\n....oooLLLSSSSSsoTTTTTTToLSSSso..\n...oLLLSSSSSSSsoTTTTTTTosSSSsoo..\n..oLSSSSSSSsssoTTTTTTTTTosSSSLso.\n.oLSSSSSsssoooTTTTTTTTTTTosSSSSso\n.oLSSSssoooTTTTTTTTTTTTTuooLSSSso\noLSSSsoo..oTTTTTTTTTTTTTuoosSSSso\noLSSSso..ooTTTTTTTTTTTTTuo.ossso.\nosSSSso.oAoTTTTTTTTTTTTTuo..ooo..\n.ossso..oAouuuuuuuuuuuuoo........\n..ooo...oAouuuuuuuuuuuuoo........\n.......ooAAaPAaPAaPAaPAao........\n......osoAAaPAaPAaPAaPAao........\n.....osSoAAAAAAAAAAAAAAao........\n.....oKKKoAAAAAoAAAAAAAo.........\n....oKkkkKKosooooKkkkKKo.........\n...oKkkKKKxKooooKkkKKKxKo........\n...oKKKKKKxxo..oKKKKKKxxo........\n...oXXXXXXXXo..oXXXXXXXXo........\n....oooooooo....oooooooo........."],[2,30,28,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,38,50,".........oSSSo...\n........oSSSSSo..\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n...oVVVVVRRVVVVNo\n...oVVVVVRRVVVVNo\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\noNNNNNNNNNNNNo...\noNNNNNNNNNNNNo..."],[4,33,61,"....oCCCCCCCCCCCCCo.\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n...oCCQcCQcCQcCQcCQo\n..ooCCQcCQcCQcCQcCQo\n.ocoCCQcCQcCQcCQcCQo\nocCoCCCCCCCCCCCCCCQo\nocCCoCCCCCoCCCCCCCo.\noQCCCCQQoooQQQCCCQo.\n.oQQQQoooo.oooQQQo..\n..oooo........ooo..."],[5,31,68,"..oFFFFo......oFFFFo..\n.oFfffFFo....oFfffFFo.\noFffFFF9Fo..oFffFFF9Fo\noFFFFFF88o..oFFFFFF88o\noggggggggo..oggggggggo\n.oooooooo....oooooooo."],[6,55,57,".OO..................\nO22O.................\nO122OO...............\n.O1122O..............\n..O1122O.............\n...O1122O............\n....O1122OO..........\n.....O11222O.........\n......O1OOO5OO.......\n.......OOO3322O......\n........O23OO45OO....\n.........O2O33452O...\n..........O2333225OO.\n...........O23225555O\n............O2325555O\n............O1233555O\n.............O12335O.\n..............O1223O.\n...............O12O..\n................OO..."],[7,54,56,".Ss...\nSSSLs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[57,59],"ang":0.72,"len":20,"glow":0},"skl5":{"p":"player","L":[[1,29,27,"..........OOOOOOOO...........\n.......OOOOHHHHHOOOOO........\n.....OOOHHHhhhhhhHHHOOO......\n....OOHHhhJJGGGGJJhHHOOO.....\n...OOHHhJGGJhhhJJGGJhHHOO....\n..OOHhhJJhHHHHHHHHJJJhHHOO...\n.OOHHhJJhHHHHHHHHHHhJJhHOO...\n.OHHHHHHHHHHHHHHHHHHHHHHHHO..\n.OHHHHHHHHHHHHHHHHHHHHHHHHO..\n..HHHHHHHHdhHHHHHHHHHHHHHH...\n..HHHHHHHdOdHHHHHddhHHHHdh...\nOdHHHHHddOLOhHHHdOOdHHHdOd...\nOdHHHHdOOLLLdhHdOLLOhHdO.O...\nOdHHHdOrrrrrOddOLrrrddOo.....\nOdHHdOLLLEEELOOLLLEEEOSso....\nOdddOoLLEWWEELLLLEWWESSso....\nOdOOHoLLEWWEELLLLEWWESSso....\n.OdHHoLLEEEEELLLLEEEESSso....\n.OdHHoLLEEIEELLLLEEIESSso....\n.OdHHoLLLEiELLLLLtEiESSso....\n..OdHHoBBLLLLLLLLLLLLBBBo....\n..OdHHoLLLLLLLLMmMLLSSso.....\n...OdHHoLLLLLLLLLLLSSso......\n....OdH.oLLLLLLLLLSoSo.o.....\n.....O.oosooSSSSSooTTSoso....\n......oLLSsoTTTTTTTTuoLSso...\n....ooLSSSSsoTTTTTTToLSSSso..\n...oLLSSSSsoTTTTTTTToLSSSso..\n..oLSSSSSsoTTTTTTTTToLSSSso..\n.oLSSSSssoTTTTTTTTTToLSSSso..\noLSSSSsooTTTTTTTTTTTosSSSSso.\noLSSSsooTTTTTTTTTTTTTosSSSSso\noLSSSsoTTTTTTTTTTTTTuooLSSSso\noLSSSsoTTTTTTTTTTTTTuoosSSSso\nosSSSsoouuuuuuuuuuuuoaoossso.\n.osssooouuuuuuuuuuuuoao.ooo..\n..ooo.oAAaPAaPAaPAaPAao......\n......oAAaPAaPAaPAaPAao......\n......oAAAAAAAAAAAAAAao......\n.......oAAAAAoAAAAAAAo.......\n......osSoosSSSSSSSso........\n......oKKKKossoKKKKoo........\n.....oKkkkKKooKkkkKKo........\n....oKkkKKKxoKkkKKKxKo.......\n....oKKKKKKxoKKKKKKxxo.......\n....oXXXXXXXoXXXXXXXXo.......\n.....oooooooooooooooo........"],[2,28,26,".........OYYYYYYO.........\n.......OYYyyyyyyYYO.......\n......OYyzzzzzzzzzyYO.....\n.....OYYyzzYYYYzzzyYYO....\n....OYYyzzYZZZZZYzzyYYO...\n...OYYyzzYZyyyyYZzzyYYO...\n...OYyzzYZyYYYYyYzzyyYO...\n..OYYyzzYyYYYYYYyYzzyYYO..\n.OYYYyzzYYYZZZZYYYzzyYYYO.\nOYYYYyzzzzYYYYYYzzzzyYYYYO\nOZZZZZZZZZZZZZZZZZZZZZZZZO\n.OOOOOOOOOOOOOOOOOOOOOOOO."],[3,35,48,"........oSSSo....\n.......oSSSSSo...\n....oSSVVSSSVVSo.\n...oSSVVVSSSVVVSo\n..oVVVVVRRVVVVNo.\n..oVVVVVRRVVVVNo.\n.oRRRRRRRRRRRRReo\n.oRRRRRRRRRRRRReo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\n.oVVVVVVRRVVVVVNo\noVVVVVVRRVVVVVNo.\noVVVVVVRRVVVVVNo.\n.oNNNNNNNNNNNNo..\n.oNNNNNNNNNNNNo.."],[4,35,59,".oCCCCCCCCCCCCCo.\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCQcCQcCQcCQcCQo\noCCCCCCCCCCCCCCQo\n.oCCCCCoCCCCCCCo.\nocCooQCCCCCCCQo..\nocCCCoQQCCCCCQo..\noQCCCQooQQCCCQo..\n.oQQQoo.ooQQQo...\n..ooo.....ooo...."],[5,33,68,"..oFFFFo..oFFFFo..\n.oFfffFFooFfffFFo.\noFffFFF9oFffFFF9Fo\noFFFFFF8oFFFFFF88o\nogggggggoggggggggo\n.oooooooooooooooo."],[6,52,46,"...........................OO..\n.........................OO55O.\n......................OOO5555O.\n....................OO55455555O\n..................OO5544355333O\n................OO254433333322O\n..............OO52233333322221O\n............OO5442233322211OOO.\n.........OOO52O33322211OOOO....\n.......OO22O33O32211OOO........\n.....OO222OO32O1OOOO...........\n..OOO22211OOOOOO...............\n.O2221111OOO...................\nO22111OOO......................\nO11OOO.........................\n.OO............................"],[7,51,56,".SSs..\nSSSSs.\nsSSSSs\n.LSSSs\n.sSSSs\n..sss."]],"hx":[54,59],"ang":-0.35,"len":27,"glow":0},"npc_weapon_a":{"p":"weapon","L":[[1,21,26,".................OOOOOOO.................\n..............OOOOOHHHOOOOO..............\n.............OOHHHHhhhhHHHOOO............\n...........OOOHhhJJGGGGJJhHHOOO..........\n..........OOHHhJGGJhhhhJGGJhHHOO.........\n.........OOHHhJJhHHHHHHHHJJJhHHO.........\n.........OOHhhJhHHHHHHHHHHhJhhHOO........\n........OHHHHHHHHHHHHHHHHHHHHHHHHO.......\n........OHHHHHHHHdHHHHHHHHHHHHHHHO.......\n.........HHHHddHdOdHHHHddHHHHdHHH........\n.........HHHdOOdOsOdHHdOOdHHdOddH........\n.........HHdO.oOLLLOddOrrOddO.OOd........\n.........HdO.oLLLLLLOOLLLLOOso..O........\n.........dO.oLrrrrrLLLLLrrrrSso..........\n.........O..oLLLEEELLLLLLEEESSso.........\n............oLLEWWEELLLLEWWESSso.........\n............oLLEWWEELLLLEWWESSso.........\n............oLLEEEEELLLLEEEESSso.........\n............oLLEEIEELLLLEEIESSso.........\n............oLLLEiELLLLLtEiESSso.........\n.............oBBLLLLLLLLLLLLBBBo.........\n..........ooooLLLLLLLLMmMLLSSso..OO......\n.........oOOOVoLLLHHHHHHHHHHso..OkkO.....\n........oOVVVVVoHHHHHHHHHHoOo..OxkkO.....\n.......oOaVVVVVTTooHHHHHooSooo.OxkkO.....\n.......oOTTTTTTTTTRRRSSSRRRoVuoOxkkO.....\n......oOaTTTTTTTTTTTTTTTTToVTTVOxkkOOOOO.\n......oOaTTTTTTTTTTTTTTTTouOOOOOxeeRRRRRO\n......oOaauuuuuuuTTTTTTTTTOeeeeeeeeRRRRRO\n.....oOaaauuuuuuuTTVTTTVTTOeeeeeeeeRRRRRO\n.....oOaaaoVTuuoTTTVTTTVTTTOOOONTTVVOOOO.\n.....oOaaoVTTTuoTTTTTTTTTTTTuoONTTVVO....\n....oOaaaoVTTTuoNNNNNNNNNNNNNoONTTVVO....\n....oOaaaoVTTTuoNNNNNNNNNNNNNoONTTVVO....\n...oOaaaAouTTTuoTTTTTTTTTTTTuoONTTVVO....\n...oOaaaAAouuuoouuuuuuuuuuuuoOONTTVVO....\n...oOaaaAAAooooouuuuuuuuuuuuooONTTVVO....\n..oOaaaAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n..oOaaaAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n..oOaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n.oOaaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n.oOaaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\noOaaaaaaaaaaaaoKKKKooaaoKKKKooONTTVVO....\noOaaaaaaaaaaaoKkkkKKoaoKkkkKKoONNTVVO....\n.oOOOOOOOOOOoKkkKKKxKoKkkKKKxKoONTVO.....\n..oooooooooooKKKKKKxxoKKKKKKxxooOTO......\n...........ooXXXXXXXXoXXXXXXXXooOTO......\n............ooooooooooooooooooo.OTO......\n.............oooooooo.oooooooo...O......."]]},"npc_weapon_b":{"p":"weapon","L":[[1,21,26,".................OOOOOOO.................\n..............OOOOOHHHOOOOO..............\n.............OOHHHHhhhhHHHOOO............\n...........OOOHhhJJGGGGJJhHHOOO..........\n..........OOHHhJGGJhhhhJGGJhHHOO.........\n.........OOHHhJJhHHHHHHHHJJJhHHO.........\n.........OOHhhJhHHHHHHHHHHhJhhHOO........\n........OHHHHHHHHHHHHHHHHHHHHHHHHO.......\n........OHHHHHHHHdHHHHHHHHHHHHHHHO.......\n.........HHHHddHdOdHHHHddHHHHdHHH........\n.........HHHdOOdOsOdHHdOOdHHdOddH........\n.........HHdO.oOLLLOddOrrOddO.OOd........\n.........HdO.oLLLLLLOOLLLLOOso..O........\n.........dO.oLLLLLLLLLLLLLLSSso..........\n.........O..oLLLLLLLLLLLLLLLSSso.........\n............oLLLLLLLLLLLLLLLSSso.........\n............oLLEEEEELLLLEEEESSso.........\n............oLLELLLELLLLELLESSso.........\n............oLLLLLLLLLLLLLLLSSso.........\n............oLLLLLLLLLLLtLLLSSso.........\n.............oBBLLLLLLLLLLLLBBBo.........\n..........ooooLLLLLLLLMmMLLSSso..OO......\n.........oOOOVoLLLHHHHHHHHHHso..OkkO.....\n........oOVVVVVoHHHHHHHHHHoOo..OxkkO.....\n.......oOaVVVVVTTooHHHHHooSooo.OxkkO.....\n.......oOTTTTTTTTTRRRSSSRRRoVuoOxkkO.....\n......oOaTTTTTTTTTTTTTTTTToVTTVOxkkOOOOO.\n......oOaTTTTTTTTTTTTTTTTouOOOOOxeeRRRRRO\n......oOaauuuuuuuTTTTTTTTTOeeeeeeeeRRRRRO\n.....oOaaauuuuuuuTTVTTTVTTOeeeeeeeeRRRRRO\n.....oOaaaoVTuuoTTTVTTTVTTTOOOONTTVVOOOO.\n.....oOaaoVTTTuoTTTTTTTTTTTTuoONTTVVO....\n....oOaaaoVTTTuoNNNNNNNNNNNNNoONTTVVO....\n....oOaaaoVTTTuoNNNNNNNNNNNNNoONTTVVO....\n...oOaaaAouTTTuoTTTTTTTTTTTTuoONTTVVO....\n...oOaaaAAouuuoouuuuuuuuuuuuoOONTTVVO....\n...oOaaaAAAooooouuuuuuuuuuuuooONTTVVO....\n..oOaaaAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n..oOaaaAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n..oOaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n.oOaaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\n.oOaaaAAAAAAAAoVTTTuoAAoVTTTuoONTTVVO....\noOaaaaaaaaaaaaoKKKKooaaoKKKKooONTTVVO....\noOaaaaaaaaaaaoKkkkKKoaoKkkkKKoONNTVVO....\n.oOOOOOOOOOOoKkkKKKxKoKkkKKKxKoONTVO.....\n..oooooooooooKKKKKKxxoKKKKKKxxooOTO......\n...........ooXXXXXXXXoXXXXXXXXooOTO......\n............ooooooooooooooooooo.OTO......\n.............oooooooo.oooooooo...O......."]]},"npc_smith_a":{"p":"smith","L":[[1,29,26,".........OOOOOOOO.........OOOOOOOOOOOOOOOOOO.\n......OOOOOHHHHOOOOO.....OQQcccccccccccccQQQO\n....OOOHHHhhhhhHHHOOO....OQQcccccccccccccQQQO\n...OOHHhhJGGGGGJJhhHOOO..OQQcccccccccccccQQQO\n..OOHHhJGGJhhhhJGGJhHHOO.OQQCCCCCCCCCCCCCQQQO\n.OOHhJJJhHHHHHHHHhJJhHHOOOQQCCCCCCCCCCCCCQQQO\nOOHHhhJHHHHHHHHHHHHJhhHHOOQQCCCCCCCCCCCCCQQQO\nOHHHHHHHHHHHHHHHHHHHHHHHHOQQCCCCCCCCCCCCCQQQO\nOHHHHHHHddHHHHHddHHHHddHHOQQQQQQQQQQQQQQQQQQO\n.HHHHHddOOdHHddOOdHHdOOdHOQQQQQQQQQQQQQQQQQQO\n.HHHddOOosOddOOLSOddO..OdOQQQQQQQQQQQQQQQQQQO\n.HHdOOoLLLLOOrrrrrOOo...OOQQQQQQQQQQQQQQQQQQO\n.HdO.oLLLLLLLLLLLLSSso...OQQQQQQQQQQQQQQQQQQO\n.dO.oLrrrrrLLLLLrrrrSso..OQQQQQQQQQQQQQQQQQQO\n.O..oLLLEEELLLLLLEEESSso..OOOOOOOOOOOOOOOOOO.\n....oLLEWWEELLLLEWWESSso.....OGJJdO..........\n....oLLEWWEELLLLEWWESSso.....OGJJdO..........\n....oLLEEEEELLLLEEEESSso....OGJJdO...........\n....oLLEEIEELLLLEEIOSSso....OGJdO............\n....oLLLEOEdddddtEOHSSsO...OGJJdO............\n.....oBBLLLLLLLLLLLLHHHHO.OGJJdO.............\n.....oLLLLLLLOMmMLLSSsHHHOOGJJdO.............\n......OLLLLLLLHHLLSSsHHHHOGJJdO..............\n......OJLLLLLLLLLSHHHHJHHOGJJdO..............\n.....OHJHHHSSSSSHJHHHHJoOGJJdO...............\n....oOHJHHHHJHHHHJHooooLOGJJdO...............\n...oLLOJHHHHJHHHHJoLLLLOGJJdO................\n..oLSSOJHHHHJHHHHoLSSSSOGJdOo................\n..oLSSSOdddddddddoLSSSSOdddOo................\n.oLSSSSsOOOddddddosSSSSSOOOso................\n.oLSSSsoTTOdddddddosssssssoo.................\noLSSSSsoTTTOdddddddooooooo...................\noLSSSsoTTTTTOOOOOOOOOTTo.....................\nosSSSSsoTTTTTVVVTTTTTTTo.....................\n.oLSSSsoTTTTTVVVTTTTTTTo.....................\n.osSSSsoTTTTTVVVTTTTTTTo.....................\n..osssoTTTTTVVVVVTTTTTTo.....................\n...oooAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oxxxxoo....oxxxxoo......................\n....oxKKKxxo...oxKKKxxo......................\n...oxKKxxxDxo.oxKKxxxDxo.....................\n...oxxxxxxDDo.oxxxxxxDDo.....................\n...oXXXXXXXXo.oXXXXXXXXo.....................\n....oooooooo...oooooooo......................"]]},"npc_smith_b":{"p":"smith","L":[[1,29,26,".........OOOOOOOO.........OOOOOOOOOOOOOOOOOO.\n......OOOOOHHHHOOOOO.....OQQcccccccccccccQQQO\n....OOOHHHhhhhhHHHOOO....OQQcccccccccccccQQQO\n...OOHHhhJGGGGGJJhhHOOO..OQQcccccccccccccQQQO\n..OOHHhJGGJhhhhJGGJhHHOO.OQQCCCCCCCCCCCCCQQQO\n.OOHhJJJhHHHHHHHHhJJhHHOOOQQCCCCCCCCCCCCCQQQO\nOOHHhhJHHHHHHHHHHHHJhhHHOOQQCCCCCCCCCCCCCQQQO\nOHHHHHHHHHHHHHHHHHHHHHHHHOQQCCCCCCCCCCCCCQQQO\nOHHHHHHHddHHHHHddHHHHddHHOQQQQQQQQQQQQQQQQQQO\n.HHHHHddOOdHHddOOdHHdOOdHOQQQQQQQQQQQQQQQQQQO\n.HHHddOOosOddOOLSOddO..OdOQQQQQQQQQQQQQQQQQQO\n.HHdOOoLLLLOOrrrrrOOo...OOQQQQQQQQQQQQQQQQQQO\n.HdO.oLLLLLLLLLLLLSSso...OQQQQQQQQQQQQQQQQQQO\n.dO.oLLLLLLLLLLLLLLSSso..OQQQQQQQQQQQQQQQQQQO\n.O..oLLLLLLLLLLLLLLLSSso..OOOOOOOOOOOOOOOOOO.\n....oLLLLLLLLLLLLLLLSSso.....OGJJdO..........\n....oLLEEEEELLLLEEEESSso.....OGJJdO..........\n....oLLELLLELLLLELLESSso....OGJJdO...........\n....oLLLLLLLLLLLLLLLSSso....OGJdO............\n....oLLLLLddddddtdOLSSsO...OGJJdO............\n.....oBBLLLLLLLLLLLLHHHHO.OGJJdO.............\n.....oLLLLLLLOMmMLLSSsHHHOOGJJdO.............\n......OLLLLLLLHHLLSSsHHHHOGJJdO..............\n......OJLLLLLLLLLSHHHHJHHOGJJdO..............\n.....OHJHHHSSSSSHJHHHHJoOGJJdO...............\n....oOHJHHHHJHHHHJHooooLOGJJdO...............\n...oLLOJHHHHJHHHHJoLLLLOGJJdO................\n..oLSSOJHHHHJHHHHoLSSSSOGJdOo................\n..oLSSSOdddddddddoLSSSSOdddOo................\n.oLSSSSsOOOddddddosSSSSSOOOso................\n.oLSSSsoTTOdddddddosssssssoo.................\noLSSSSsoTTTOdddddddooooooo...................\noLSSSsoTTTTTOOOOOOOOOTTo.....................\nosSSSSsoTTTTTVVVTTTTTTTo.....................\n.oLSSSsoTTTTTVVVTTTTTTTo.....................\n.osSSSsoTTTTTVVVTTTTTTTo.....................\n..osssoTTTTTVVVVVTTTTTTo.....................\n...oooAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oAaaapo....oAaaapo......................\n.....oxxxxoo....oxxxxoo......................\n....oxKKKxxo...oxKKKxxo......................\n...oxKKxxxDxo.oxKKxxxDxo.....................\n...oxxxxxxDDo.oxxxxxxDDo.....................\n...oXXXXXXXXo.oXXXXXXXXo.....................\n....oooooooo...oooooooo......................"]]},"npc_loot_a":{"p":"loot","L":[[1,29,26,"..........OOOOO..............\n.......OOOOOOOOOOOO..........\n.....OOOHHHHHHHHHHOOO........\n...OOOHHhhJJGJJJhhHHOO.......\n..OOOHhJGGGJJJJGGGhhHOO......\n..OHHhJJJhHHHHHHhJJJhHOO.....\n.OOHhJJhHHHHHHHHHHhJhhHOO....\nOHHHHHHHHHHHHHHHHHHHHHHHH....\nOHHHHHHHHHHHHHHHHHHHHHHHHO...\n.HHHHHHdddHHHHHHHddddHHHH....\n.HHHHddOOOdHHHHddOOOOdHHd....\n.HHHdOOLLLOdHHdOOSSsoOddO....\n.HHdOoLLLLLOddOLLLSSsoOO.....\n.HdOoLrrrrrrOOLLrrrrrso......\n.dO.oLrrEEErrLLrrrEErrso.....\n.O..orrEWWEErrLrEWWESrro.....\n....orLEWWEELrrrEWWOOOOOOOOOO\n....orLEEEEELrrLEEEOVVVVRRRRO\n....orLEEIEELrrrEEIOVVVVeReRO\n....orrLEiELrrLrtEiOVVVVReReO\n.....oBBrLrrrLLLrrrOVVVVeReRO\n.....oLLrrrLLLMmMLLOVVVVReReO\n......oLLLLLLLLLLLSOVVVVeReRO\n.......oLLLLLLLLLSoOVVVVReReO\n......o.oooSSSSSooSOVVVVeReRO\n.....ouoSSTTTSSSTVVOVVVVReReO\n....oLTuoVVTTTTTVVoOVVVVNNNNO\n...oLTTTuoVVTTTVVouOOOOOOOOOO\n...oLTTuoVVVTTTVVVouTTTuoo...\n..oLTTTuoVVVTTTVVVVouTTTLuo..\n..oLTTuoVVVVTTTVVVVVouTTTTuo.\n.oLTTTuoVVVVTTTVVVVVNoLTTTuo.\n.oLTTTuoVVVVTTTVVVVVNouTTTuo.\n.oLTTTuoVVVVTTTVVVVVNoouuuo..\n.ouTTTuoTTTTTTTTTTTTuo.ooo...\n..ouuuoouuuuuuuuuuuuo........\n...ooooouuuuuuuuuuuuoo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oxxxxoo..oxxxxoo.......\n.....oxKKKxxo.oxKKKxxo.......\n....oxKKxxxDxoxKKxxxDxo......\n....oxxxxxxDDoxxxxxxDDo......\n....oXXXXXXXXoXXXXXXXXo......\n.....oooooooo.oooooooo......."]]},"npc_loot_b":{"p":"loot","L":[[1,29,26,"..........OOOOO..............\n.......OOOOOOOOOOOO..........\n.....OOOHHHHHHHHHHOOO........\n...OOOHHhhJJGJJJhhHHOO.......\n..OOOHhJGGGJJJJGGGhhHOO......\n..OHHhJJJhHHHHHHhJJJhHOO.....\n.OOHhJJhHHHHHHHHHHhJhhHOO....\nOHHHHHHHHHHHHHHHHHHHHHHHH....\nOHHHHHHHHHHHHHHHHHHHHHHHHO...\n.HHHHHHdddHHHHHHHddddHHHH....\n.HHHHddOOOdHHHHddOOOOdHHd....\n.HHHdOOLLLOdHHdOOSSsoOddO....\n.HHdOoLLLLLOddOLLLSSsoOO.....\n.HdOoLLrrrrrOOLLLrrrrso......\n.dO.oLrrLLLrrLLrrrLLrrso.....\n.O..orrLLLLLrrLrLLLLSrro.....\n....orLEEEEELrrrEEEOOOOOOOOOO\n....orLELLLELrrLELLOVVVVRRRRO\n....orLLLLLLLrrrLLLOVVVVeReRO\n....orrLLLLLrrLrtLLOVVVVReReO\n.....oBBrLrrrLLLrrrOVVVVeReRO\n.....oLLrrrLLLMmMLLOVVVVReReO\n......oLLLLLLLLLLLSOVVVVeReRO\n.......oLLLLLLLLLSoOVVVVReReO\n......o.oooSSSSSooSOVVVVeReRO\n.....ouoSSTTTSSSTVVOVVVVReReO\n....oLTuoVVTTTTTVVoOVVVVNNNNO\n...oLTTTuoVVTTTVVouOOOOOOOOOO\n...oLTTuoVVVTTTVVVouTTTuoo...\n..oLTTTuoVVVTTTVVVVouTTTLuo..\n..oLTTuoVVVVTTTVVVVVouTTTTuo.\n.oLTTTuoVVVVTTTVVVVVNoLTTTuo.\n.oLTTTuoVVVVTTTVVVVVNouTTTuo.\n.oLTTTuoVVVVTTTVVVVVNoouuuo..\n.ouTTTuoTTTTTTTTTTTTuo.ooo...\n..ouuuoouuuuuuuuuuuuo........\n...ooooouuuuuuuuuuuuoo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oAaaapo..oAaaapo.......\n......oxxxxoo..oxxxxoo.......\n.....oxKKKxxo.oxKKKxxo.......\n....oxKKxxxDxoxKKxxxDxo......\n....oxxxxxxDDoxxxxxxDDo......\n....oXXXXXXXXoXXXXXXXXo......\n.....oooooooo.oooooooo......."]]},"npc_potion_a":{"p":"potion","L":[[1,25,26,".............OOOOOOOO.................\n..........OOOOHHHHHOOOOO..............\n........OOOHHHhhhhhhHHHOOO............\n.......OOHHhhJJGGGGJJhHHOOO...........\n......OOHHhJGGJhhhJJGGJhHHOO..........\n.....OOHhhJJhHHHHHHHHJJJhHHOO.........\n....OOHHhJJhHHHHHHHHHHhJJhHOO.........\n....OHHHHHHHHHHHHHHHHHHHHHHHHO........\n....OHHHHHHHHHHHHHHHHHHHHHHHHO........\n.....HHeHReHHdHHHHHHHHHHHHHHH.........\n.....HHRRRHHdOdHHHHHddHHHHHdH.........\n.....HHHeHddOLOHHHHdOOdHHHdOd.........\n.....HHHHdOOLLLdHHdOLLOHHdO.O.........\n.....HHHdOrrrrrOddOLrrrddOo...........\n.....HHdOLLLEEELOOLLLEEEOSso..........\n.....ddOoLLEWWEELLLLEWWESSso..........\n.....OO.oLLEWWEELLLLEWWESSso..........\n...OOOO.oLLEEEEELLLLEEEESSso.........f\n..OJJJHOoLLEEIEELLLLEEIESSso........f.\n.OHHHHHHOLLLEiELLLLLtEiESSso..OOO.....\n.OHHHHHHOoBBLLLLLLLLLLLLBBBo.OeeeO....\n.OHHHJJHOoLLLLLLLLMmMLLSSso..O555O....\n..OdJJJHHOoLLLLLLLLLLLSSso...O555O....\n..OHHHHHHO.oLLLLLLLLLSo.....Of5555O...\n..OHHHHHHOo.oooSSSSSooSoo..Offfff55O..\n..OJJJHdOouoSSTTTSSSTTTouooO5577655O..\n.OHHHHHHOLTuoTTTTTTTTToLTLuO5666665O..\n.OHHHHHHOTTTuoTTTTTTTouTTTTO5666665O..\n.OdddJJHOTTuoVVVVVVVVVouTTTOc66666cO..\n..OOJJJHHOTuoVVVVVVVVVTouTTTOcQQQcO...\n..OHHHHHHOuoTVVVVVVVVVTTouuTTOOOOO....\n..OHHHHHHOuoTVVVVVVVVVTTuoouuuo.......\n.OJJJHddOTuoTVVVVVVVVVTTuooooo........\nOHHHHHHOTTuoTVVVVVVVVVTTuoo...........\nOHHHHHHOTTuoTTTTTTTTTTTTuono..........\n.OddJJHOuuoouuuuuuuuuuuuonno..........\n..OHHHHHOoVouuuuuuuuuuuuonno..........\n.OHHHHHHONVVVVVVVVVVVVVVVnno..........\n..OHReHHOVVVVVVVVVVVVVVVVVnno.........\n...RdddONVVVVVVVVVVVVVVVVVnno.........\n....OOONNVVVVVVVVVVVVVVVVVnno.........\n.....oNNNNNNNNNNNNNNNNNNNNNNo.........\n....oNNNNNNNNNNNNNNNNNNNNNNNNo........\n.....oooooooooooooooooooooooo.........\n........oKkkKKKxKoKkkKKKxKo...........\n........oKKKKKKxxoKKKKKKxxo...........\n........oXXXXXXXXoXXXXXXXXo...........\n.........oooooooo.oooooooo............"]]},"npc_potion_b":{"p":"potion","L":[[1,25,26,".............OOOOOOOO.................\n..........OOOOHHHHHOOOOO..............\n........OOOHHHhhhhhhHHHOOO............\n.......OOHHhhJJGGGGJJhHHOOO...........\n......OOHHhJGGJhhhJJGGJhHHOO..........\n.....OOHhhJJhHHHHHHHHJJJhHHOO.........\n....OOHHhJJhHHHHHHHHHHhJJhHOO.........\n....OHHHHHHHHHHHHHHHHHHHHHHHHO........\n....OHHHHHHHHHHHHHHHHHHHHHHHHO........\n.....HHeHReHHdHHHHHHHHHHHHHHH.........\n.....HHRRRHHdOdHHHHHddHHHHHdH.........\n.....HHHeHddOLOHHHHdOOdHHHdOd.........\n.....HHHHdOOLLLdHHdOLLOHHdO.O.........\n.....HHHdOLLLLLOddOLLLLddOo...........\n.....HHdOLLLLLLLOOLLLLLOOSso..........\n.....ddOoLLLLLLLLLLLLLLLSSso..........\n.....OO.oLLEEEEELLLLEEEESSso..........\n...OOOO.oLLELLLELLLLELLESSso.........f\n..OJJJHOoLLLLLLLLLLLLLLLSSso........f.\n.OHHHHHHOLLLLLLLLLLLtLLLSSso..OOO.....\n.OHHHHHHOoBBLLLLLLLLLLLLBBBo.OeeeO....\n.OHHHJJHOoLLLLLLLLMmMLLSSso..O555O....\n..OdJJJHHOoLLLLLLLLLLLSSso...O555O....\n..OHHHHHHO.oLLLLLLLLLSo.....Of5555O...\n..OHHHHHHOo.oooSSSSSooSoo..Offfff55O..\n..OJJJHdOouoSSTTTSSSTTTouooO5577655O..\n.OHHHHHHOLTuoTTTTTTTTToLTLuO5666665O..\n.OHHHHHHOTTTuoTTTTTTTouTTTTO5666665O..\n.OdddJJHOTTuoVVVVVVVVVouTTTOc66666cO..\n..OOJJJHHOTuoVVVVVVVVVTouTTTOcQQQcO...\n..OHHHHHHOuoTVVVVVVVVVTTouuTTOOOOO....\n..OHHHHHHOuoTVVVVVVVVVTTuoouuuo.......\n.OJJJHddOTuoTVVVVVVVVVTTuooooo........\nOHHHHHHOTTuoTVVVVVVVVVTTuoo...........\nOHHHHHHOTTuoTTTTTTTTTTTTuono..........\n.OddJJHOuuoouuuuuuuuuuuuonno..........\n..OHHHHHOoVouuuuuuuuuuuuonno..........\n.OHHHHHHONVVVVVVVVVVVVVVVnno..........\n..OHReHHOVVVVVVVVVVVVVVVVVnno.........\n...RdddONVVVVVVVVVVVVVVVVVnno.........\n....OOONNVVVVVVVVVVVVVVVVVnno.........\n.....oNNNNNNNNNNNNNNNNNNNNNNo.........\n....oNNNNNNNNNNNNNNNNNNNNNNNNo........\n.....oooooooooooooooooooooooo.........\n........oKkkKKKxKoKkkKKKxKo...........\n........oKKKKKKxxoKKKKKKxxo...........\n........oXXXXXXXXoXXXXXXXXo...........\n.........oooooooo.oooooooo............"]]},"npc_snooze_sit_a":{"p":"snooze","L":[[1,25,4,".............................f.....\n.............................f.....\n............................8f8....\n...........................c8f8c...\n..........................Cc8f8cC..\n.........................CCc888cCC.\n........................CCCc888cCCC\n.........................CCcccccCC.\n..........................CcccccC..\n...........................99999...\n...........................O999....\n...........................OJ9aO...\n...........................OJ9aO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n.............OOOOOOOOOO....OJJaO...\n...........OOJJJJJJJJJJOO..OJJaO...\n..........OJJhhhHHHHhhJJJO.OJJaO...\n.........OJhhHHHHHHHHHHhhJOOJJaO...\n........OJhHHHHHHHHHHHHHHhJOJJaO...\n.......OJhHHHHHHHHHHHHHHHHhJOJaO...\n......OJhHHHHHHHHHHHHHHHHHHhJOaO...\n......OJHdHHHHHHHHHHHHHHHHdHJOaO...\n.....OJHHddHHHHHHHHHHHHHHddHJOaO...\n.....OJHdHHdHHHHHHHHHHHHdHHdJOaO...\n....OJHHdHHddsooooooooHddHHdHJOO...\n....OJHHdHHoosLLLLLLSSsoHHHdHJOO...\n....OJHdHHoLLLLLLLLLLSSsoHHHdJOO...\n....OJHdHorrrrrLLLLLrrrrsoHHdJOO...\n....OJHdoLLLLLLLLLLLLLLSSsoHdJOO...\n....OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n....OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n........oLLEEEEELLLLEEEESSsoJJaO...\n........oLLELLLELLLLELLESSsoJJaO...\n........oLLLLLLLLLLLLLLLSSsoJJaO...\n........oLLLLLLLLLLLtLLLSSsoJJaO...\n.........o777777777777777BBoJJaO...\n.....OOOO77755555555555667oOJJaO...\n....OuuuTT777555555555667oTOJJaO...\n....OuuuTT777555555555667OOOJJaO...\n....OuuuTT777755585556667VVOJJaO...\n...OuuuTTT777755558556667TTOJJaOO..\n...OuuuTTTT7777555556667TTTOJJaOO..\n...OuuuTTTT7777555556667TTTOJJaOO..\n...OuuuTTTTT77755555667uTTTOJJaO...\n..OuuuTTTTTT77755555667OuuuOJJaO...\n..OuuuTTTTTTT777555667TTOOOOJJaO...\n..OuuuTTTTTTT777555667TTTTTTOJaO...\n..OuuuTTTTTTT777756667TTTTTTTOOO...\n.OuuuTTTTTTTT777756667TTTTTTTTUUO..\n.OuuuTTTTTTTTT7666667TTTTTTTTTUUO..\n.OuuuTTTTTTTTT7666667TTTTTTTTTUUO..\n.OuuuTTTTTTTTTT77777TTTTTTTTTTUUO..\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuNNNNNNNNNNVVVVVVVNNNNNNNNNNUUO.\nOuuNNNNNNNNNNNVVVVVVVNNNNNNNNNNNUUO\n.OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."]]},"npc_snooze_sit_b":{"p":"snooze","L":[[1,25,4,".............................f.....\n.............................f.....\n............................8f8....\n...........................c8f8c...\n..........................Cc8f8cC..\n.........................CCc888cCC.\n........................CCCc888cCCC\n.........................CCcccccCC.\n..........................CcccccC..\n...........................99999...\n...........................O999....\n...........................OJ9aO...\n...........................OJ9aO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n...........................OJJaO...\n.............OOOOOOOOOO....OJJaO...\n...........OOJJJJJJJJJJOO..OJJaO...\n..........OJJhhhHHHHhhJJJO.OJJaO...\n.........OJhhHHHHHHHHHHhhJOOJJaO...\n........OJhHHHHHHHHHHHHHHhJOJJaO...\n.......OJhHHHHHHHHHHHHHHHHhJOJaO...\n......OJhHHHHHHHHHHHHHHHHHHhJOaO...\n......OJHdHHHHHHHHHHHHHHHHdHJOaO...\n.....OJHHddHHHHHHHHHHHHHHddHJOaO...\n.....OJHdHHdHHHHHHHHHHHHdHHdJOaO...\n....OJHHdHHddsooooooooHddHHdHJOO...\n....OJHHdHHoosLLLLLLSSsoHHHdHJOO...\n....OJHdHHoLLLLLLLLLLSSsoHHHdJOO...\n....OJHdHorrrrrLLLLLrrrrsoHHdJOO...\n....OJHdoLLLLLLLLLLLLLLSSsoHdJOO...\n....OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n....OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n........oLLEEEEELLLLEEEESSsoJJaO...\n........oLLELLLELLLLELLESSsoJJaO...\n........oLLLLLLLLLLLLLLLSSsoJJaO...\n........oLLLLLLLLLLLtLLLSSsoJJaO...\n.........o777777777777777BBoJJaO...\n.....OOOO77755555555555667oOJJaO...\n....OuuuTT777555555555667oTOJJaO...\n....OuuuTT777555555555667OOOJJaO...\n....OuuuTT777755585556667VVOJJaO...\n...OuuuTTT777755558556667TTOJJaOO..\n...OuuuTTTT7777555556667TTTOJJaOO..\n...OuuuTTTT7777555556667TTTOJJaOO..\n...OuuuTTTTT77755555667uTTTOJJaO...\n..OuuuTTTTTT77755555667OuuuOJJaO...\n..OuuuTTTTTTT777555667TTOOOOJJaO...\n..OuuuTTTTTTT777555667TTTTTTOJaO...\n..OuuuTTTTTTT777756667TTTTTTTOOO...\n.OuuuTTTTTTTT777756667TTTTTTTTUUO..\n.OuuuTTTTTTTTT7666667TTTTTTTTTUUO..\n.OuuuTTTTTTTTT7666667TTTTTTTTTUUO..\n.OuuuTTTTTTTTTT77777TTTTTTTTTTUUO..\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuTTTTTTTTTTTTTuTTTTTTTTTTTTTUUO.\nOuuuNNNNNNNNNNVVVVVVVNNNNNNNNNNUUO.\nOuuNNNNNNNNNNNVVVVVVVNNNNNNNNNNNUUO\n.OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."]]},"npc_snooze_stand_a":{"p":"snooze","L":[[1,28,0,"..........................f.....\n..........................f.....\n.........................8f8....\n........................c8f8c...\n.......................Cc8f8cC..\n......................CCc888cCC.\n.....................CCCc888cCCC\n......................CCcccccCC.\n.......................CcccccC..\n........................99999...\n........................O999....\n........................OJ9aO...\n........................OJ9aO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n..........OOOOOOOOOO....OJJaO...\n........OOJJJJJJJJJJOO..OJJaO...\n.......OJJhhhHHHHhhJJJO.OJJaO...\n......OJhhHHHHHHHHHHhhJOOJJaO...\n.....OJhHHHHHHHHHHHHHHhJOJJaO...\n....OJhHHHHHHHHHHHHHHHHhJOJaO...\n...OJhHHHHHHHHHHHHHHHHHHhJOaO...\n...OJHdHHHHHHHHHHHHHHHHdHJOaO...\n..OJHHddHHHHHHHHHHHHHHddHJOaO...\n..OJHdHHdHHHHHHHHHHHHdHHdJOaO...\n.OJHHdHHddsooooooooHddHHdHJOO...\n.OJHHdHHoosLLLLLLSSsoHHHdHJOO...\n.OJHdHHoLLLLLLLLLLSSsoHHHdJOO...\n.OJHdHorrrrrLLLLLrrrrsoHHdJOO...\n.OJHdoLLLLLLLLLLLLLLSSsoHdJOO...\n.OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n.OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n.....oLLEEEEELLLLEEEESSsoJJaO...\n.....oLLELLLELLLLELLESSsoJJaO...\n.....oLLLLLLLLLLLLLLLSSsoJJaO...\n.....oLLLLLLLLLLLtLLLSSsoJJaO...\n......o777777777777777BBoJJaO...\n....OO77755555555555667oOJJaO...\n...Ouuu777555555555667oUOJJaO...\n...Ouuu777555555555667UUOJJaO...\n...Ouuu777755585556667OOOJJaO...\n...Ouuu777755558556667VuOJJaO...\n..OuuuTT7777555556667TTTOJJaO...\n..OuuuTT7777555556667TTTOJJaO...\n..OuuuTTT77755555667uTTTOJJaO...\n..OuuuTTT77755555667OuTTOJJaOO..\n..OuuuTTTT777555667TTOuuOJJaOO..\n..OuuuTTTT777555667TTTOOOJJaOO..\n..OuuuTTTT777756667TTTTUOJJaO...\n.OuuuTTTTT777756667TTTTTOJJaO...\n.OuuuTTTTTT7666667TTTTTTOJJaO...\n.OuuuTTTTTT7666667TTTTTTUOJaO...\n.OuuuTTTTTTT77777TTTTTTTUUOO....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuNNNNNNNVVVVVVVNNNNNNNUUO....\nOuuNNNNNNNNVVVVVVVNNNNNNNNUUO...\n.OOOOOOOOOOOOOOOOOOOOOOOOOOO...."]]},"npc_snooze_stand_b":{"p":"snooze","L":[[1,28,0,"..........................f.....\n..........................f.....\n.........................8f8....\n........................c8f8c...\n.......................Cc8f8cC..\n......................CCc888cCC.\n.....................CCCc888cCCC\n......................CCcccccCC.\n.......................CcccccC..\n........................99999...\n........................O999....\n........................OJ9aO...\n........................OJ9aO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n........................OJJaO...\n..........OOOOOOOOOO....OJJaO...\n........OOJJJJJJJJJJOO..OJJaO...\n.......OJJhhhHHHHhhJJJO.OJJaO...\n......OJhhHHHHHHHHHHhhJOOJJaO...\n.....OJhHHHHHHHHHHHHHHhJOJJaO...\n....OJhHHHHHHHHHHHHHHHHhJOJaO...\n...OJhHHHHHHHHHHHHHHHHHHhJOaO...\n...OJHdHHHHHHHHHHHHHHHHdHJOaO...\n..OJHHddHHHHHHHHHHHHHHddHJOaO...\n..OJHdHHdHHHHHHHHHHHHdHHdJOaO...\n.OJHHdHHddsooooooooHddHHdHJOO...\n.OJHHdHHoosLLLLLLSSsoHHHdHJOO...\n.OJHdHHoLLLLLLLLLLSSsoHHHdJOO...\n.OJHdHorrrrrLLLLLrrrrsoHHdJOO...\n.OJHdoLLLLLLLLLLLLLLSSsoHdJOO...\n.OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n.OJHHoLLLLLLLLLLLLLLLSSsoHJOO...\n.....oLLEEEEELLLLEEEESSsoJJaO...\n.....oLLELLLELLLLELLESSsoJJaO...\n.....oLLLLLLLLLLLLLLLSSsoJJaO...\n.....oLLLLLLLLLLLtLLLSSsoJJaO...\n......o777777777777777BBoJJaO...\n....OO77755555555555667oOJJaO...\n...Ouuu777555555555667oUOJJaO...\n...Ouuu777555555555667UUOJJaO...\n...Ouuu777755585556667OOOJJaO...\n...Ouuu777755558556667VuOJJaO...\n..OuuuTT7777555556667TTTOJJaO...\n..OuuuTT7777555556667TTTOJJaO...\n..OuuuTTT77755555667uTTTOJJaO...\n..OuuuTTT77755555667OuTTOJJaOO..\n..OuuuTTTT777555667TTOuuOJJaOO..\n..OuuuTTTT777555667TTTOOOJJaOO..\n..OuuuTTTT777756667TTTTUOJJaO...\n.OuuuTTTTT777756667TTTTTOJJaO...\n.OuuuTTTTTT7666667TTTTTTOJJaO...\n.OuuuTTTTTT7666667TTTTTTUOJaO...\n.OuuuTTTTTTT77777TTTTTTTUUOO....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\n.OuuuTTTTTTTTTuTTTTTTTTTUUO.....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuTTTTTTTTTTuTTTTTTTTTTUUO....\nOuuuNNNNNNNVVVVVVVNNNNNNNUUO....\nOuuNNNNNNNNVVVVVVVNNNNNNNNUUO...\n.OOOOOOOOOOOOOOOOOOOOOOOOOOO...."]]},"npc_guard_a":{"p":"guard","L":[[1,27,12,"...............................OO..\n..............................OTNO.\n.............................OVTNO.\n.............................OVTNO.\n............................OVTTNO.\n............................OVTTNO.\n...........................OVVTTNNO\n..........................OVVTTTNNO\n..........................OVVTTTNNO\n...........................OOTTTNNO\n............................OJJaOO.\n............OOOOOO..........OJJaO..\n........OOOOOOOOOOOOOO......OJJaO..\n......OOOOOOVVVVVVOOOOOO....OJaaO..\n....OOOOVVVVVVVVVVVTTTOOOO..OJaO...\n...OOOVVVVVVVVVVVVVTTTTTOOOOJJaO...\n..OOVVVVVVVVVVVVVVVTTTTTTTOOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\nOOTTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\nOOTTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJaaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJaO....\n..OOuuuuuuuuuuuuuuuuuuuuuuOOJaO....\n..OOOuuuuuuuuuuuuuuuuuuuuOOJJaO....\n.OONNNNNNNNNNNNNNNNNNNNNNNOJJaO....\n.OOVVVVVVVVVVVVVVVVNNNNNNNOJJaO....\n..OOOOOOOOOOOOOOOOOOOOOOOOOJJaO....\n...OOOOOOOOOOOOOOOOOOOOOOOOJJaO....\n......oLLEWWEELLLLEWWESSsoOJJaO....\n......oLLEWWEELLLLEWWESSsoOJaO.....\n......oLLEEEEELLLLEEEESSsoOJaO.....\n......oLLEEIEELLLLEEIESSsOJJaO.....\n......oLLLEiELLLLLtEiESSsOJJaO.....\n.......oBBLLLLLLLLLLLLBBBOJJaO.....\n.......oLLLLLLLLMmMLLSSsoOJJaO.....\n....oooVoLLLLLLLLLLLSSso.OJJaO.....\n...oVVVVVoLLLLLLLLLSoo...OJJaO.....\n...oVVVVVTTooSSSSSooSoo..OJaaO.....\n..oTTTTTTTTTVVVSSSVVVouooOJaO......\n..oTTTTTTTTTTTTTTTTToVTVOJJaO......\n..oTTTTTTTTTTTNTTNTouTTTOJJaO......\n...ouuuuuuuNTTNTTNTTouTTOJJaOo.....\n...ouuuuuuuNTTNTTNTTNouTOJJaOo.....\n...ooVTuuoTNTTNTTNTTNTouOJJaOo.....\n..ooVTTTuoNNNNNNNNNNNNNoOJJaO......\n..ooVTTTuoNNNNNNNNNNNNNoOJaaO......\n..ooVTTTuoTTTTTTTTTTTTuoOJaO.......\n..oouTTTuoTTTTTTTTTTTTuooOaO.......\n...oouuuoouuuuuuuuuuuuoo..O........\n....oooooouuuuuuuuuuuuooo..........\n.....ooooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooxxxxoooooxxxxooo..........\n......ooxKKKxxoooxKKKxxoo..........\n.....ooxKKxxxDxoxKKxxxDxoo.........\n.....ooxxxxxxDDoxxxxxxDDoo.........\n.....ooXXXXXXXXoXXXXXXXXoo.........\n......ooooooooooooooooooo..........\n.......oooooooo.oooooooo..........."]]},"npc_guard_b":{"p":"guard","L":[[1,27,12,"...............................OO..\n..............................OTNO.\n.............................OVTNO.\n.............................OVTNO.\n............................OVTTNO.\n............................OVTTNO.\n...........................OVVTTNNO\n..........................OVVTTTNNO\n..........................OVVTTTNNO\n...........................OOTTTNNO\n............................OJJaOO.\n............OOOOOO..........OJJaO..\n........OOOOOOOOOOOOOO......OJJaO..\n......OOOOOOVVVVVVOOOOOO....OJaaO..\n....OOOOVVVVVVVVVVVTTTOOOO..OJaO...\n...OOOVVVVVVVVVVVVVTTTTTOOOOJJaO...\n..OOVVVVVVVVVVVVVVVTTTTTTTOOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\nOOTTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\nOOTTTTTTTTTTTTTTTTTTTTTTTTTOJJaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJaaO...\n.OOTTTTTTTTTTTTTTTTTTTTTTTTOJaO....\n..OOuuuuuuuuuuuuuuuuuuuuuuOOJaO....\n..OOOuuuuuuuuuuuuuuuuuuuuOOJJaO....\n.OONNNNNNNNNNNNNNNNNNNNNNNOJJaO....\n.OOVVVVVVVVVVVVVVVVNNNNNNNOJJaO....\n..OOOOOOOOOOOOOOOOOOOOOOOOOJJaO....\n...OOOOOOOOOOOOOOOOOOOOOOOOJJaO....\n......oLLLLLLLLLLLLLLLSSsoOJJaO....\n......oLLEEEEELLLLEEEESSsoOJaO.....\n......oLLELLLELLLLELLESSsoOJaO.....\n......oLLLLLLLLLLLLLLLSSsOJJaO.....\n......oLLLLLLLLLLLtLLLSSsOJJaO.....\n.......oBBLLLLLLLLLLLLBBBOJJaO.....\n.......oLLLLLLLLMmMLLSSsoOJJaO.....\n....oooVoLLLLLLLLLLLSSso.OJJaO.....\n...oVVVVVoLLLLLLLLLSoo...OJJaO.....\n...oVVVVVTTooSSSSSooSoo..OJaaO.....\n..oTTTTTTTTTVVVSSSVVVouooOJaO......\n..oTTTTTTTTTTTTTTTTToVTVOJJaO......\n..oTTTTTTTTTTTNTTNTouTTTOJJaO......\n...ouuuuuuuNTTNTTNTTouTTOJJaOo.....\n...ouuuuuuuNTTNTTNTTNouTOJJaOo.....\n...ooVTuuoTNTTNTTNTTNTouOJJaOo.....\n..ooVTTTuoNNNNNNNNNNNNNoOJJaO......\n..ooVTTTuoNNNNNNNNNNNNNoOJaaO......\n..ooVTTTuoTTTTTTTTTTTTuoOJaO.......\n..oouTTTuoTTTTTTTTTTTTuooOaO.......\n...oouuuoouuuuuuuuuuuuoo..O........\n....oooooouuuuuuuuuuuuooo..........\n.....ooooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooTuuuUooooTuuuUoo..........\n.......ooxxxxoooooxxxxooo..........\n......ooxKKKxxoooxKKKxxoo..........\n.....ooxKKxxxDxoxKKxxxDxoo.........\n.....ooxxxxxxDDoxxxxxxDDoo.........\n.....ooXXXXXXXXoXXXXXXXXoo.........\n......ooooooooooooooooooo..........\n.......oooooooo.oooooooo..........."]]}}};
+  const R17_LOOK = { weapon: 'weapon', smith: 'smith', loot: 'loot', potion: 'potion', snooze: 'snooze', guard: 'guard' };
+  const R17_W = R17.W, R17_H = R17.H, R17_AX = R17.AX, R17_AY = R17.AY;
+  const R17_IMG = {};
+  let r17Scratch = null;
 
-  function r16Sq(ctx, px, py, n, c) {
-    const h = n >> 1;
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(px) - h, Math.round(py) - h, n, n);
-  }
-  function r16Stamps(ctx, x0, y0, x1, y1, n, col) {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
-    ctx.fillStyle = col;
-    const h = n >> 1;
-    for (let i = 0; i <= steps; i++) {
-      const k = i / steps;
-      ctx.fillRect(Math.round(x0 + (x1 - x0) * k) - h, Math.round(y0 + (y1 - y0) * k) - h, n, n);
-    }
-  }
-  /* 로컬 좌표(발 중심 0,0 · 위로 음수 · 오른쪽이 바라보는 방향) 펜 — s=-1 이면 픽셀 열 c → -c 로 정확히 거울 반전 */
-  function r16Pen(ctx, ox, oy, s) {
-    return {
-      ctx: ctx, ox: ox, oy: oy, s: s,
-      R: function (x, y, w, h, c) {
-        const left = this.ox + (this.s > 0 ? x : -(x + w - 1));
-        ctx.fillStyle = c; ctx.fillRect(Math.round(left), Math.round(this.oy + y), w, h);
-      },
-      P: function (x, y, c) { this.R(x, y, 1, 1, c); },
-    };
-  }
-
-  /* ---------- 포즈(관절 좌표) 유틸 ---------- */
-  function r16Def(o) {
-    return Object.assign({
-      hipX: 0, hipY: -19, lean: 0, torsoH: 15,
-      headDX: 0, headDY: 0, headTilt: 0,
-      handFx: 11, handFy: -21, handBx: -11, handBy: -21,
-      footFx: 5, footFy: 0, footBx: -5, footBy: 0,
-      wAng: -1.0, wLen: 25, glow: false, face: 'normal', ahoge: 0, armBack: 0,
-    }, o || {});
-  }
-  const R16_NUM = ['hipX', 'hipY', 'lean', 'torsoH', 'headDX', 'headDY', 'headTilt', 'handFx', 'handFy', 'handBx', 'handBy', 'footFx', 'footFy', 'footBx', 'footBy', 'wAng', 'wLen', 'ahoge'];
-  function r16Mix(a, b, k) {
-    if (k <= 0) return a;
-    if (k >= 1) return b;
-    const o = Object.assign({}, k < 0.5 ? a : b);
-    for (let i = 0; i < R16_NUM.length; i++) { const f = R16_NUM[i]; o[f] = a[f] + (b[f] - a[f]) * k; }
-    o.face = k < 0.5 ? a.face : b.face;
-    o.glow = !!(k < 0.65 ? a.glow : b.glow);
-    o.armBack = k < 0.5 ? a.armBack : b.armBack;
-    return o;
-  }
-  function r16Keys(keys, p) {
-    if (p <= keys[0][0]) return keys[0][1];
-    for (let i = 0; i < keys.length - 1; i++) {
-      if (p <= keys[i + 1][0]) {
-        const k = (p - keys[i][0]) / Math.max(1e-6, keys[i + 1][0] - keys[i][0]);
-        return r16Mix(keys[i][1], keys[i + 1][1], k);
+  function r17Bake(frName, fi) {
+    const key = frName + '|' + fi;
+    const hit = R17_IMG[key];
+    if (hit) return hit;
+    const F = R17.frames[frName];
+    const lay = F.L[fi];
+    const rows = lay[3].split('\n');
+    const w = rows[0].length, h = rows.length;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    const pal = R17.pal[F.p] || R17.pal.player;
+    for (let j = 0; j < h; j++) {
+      const row = rows[j];
+      for (let i = 0; i < w; i++) {
+        const ch = row.charAt(i);
+        if (ch === '.') continue;
+        const col = pal[ch];
+        if (!col) continue;
+        x.fillStyle = col;
+        x.fillRect(i, j, 1, 1);
       }
     }
-    return keys[keys.length - 1][1];
-  }
-  const R16_REST = r16Def({});
-
-  /* 대기 — 2~3프레임 호흡(몸 1px 솟음·머리·팔 흔들림·무기 미세 흔들림) + 가끔 눈 깜빡임 */
-  function r16IdlePose(t) {
-    const s = Math.sin(t * 2.3);
-    const b = s > 0.35 ? -1 : 0;
-    const blink = ((t + 0.9) % 3.7) > 3.48;
-    const sway = Math.sin(t * 1.15) > 0.55 ? 1 : (Math.sin(t * 1.15) < -0.55 ? -1 : 0);
-    return r16Def({
-      hipY: -19 + b, headDY: b + (s < -0.55 ? 1 : 0), headTilt: sway,
-      handFx: 11 + (b ? 0 : 1), handFy: -21 + b,
-      handBx: -12 + sway, handBy: -21 + b,
-      wAng: -1.0 + Math.sin(t * 2.3 + 0.5) * 0.06, wLen: 25,
-      face: blink ? 'blink' : 'normal', ahoge: Math.round(Math.sin(t * 2.1) * 1.2) * 0.5,
-    });
+    R17_IMG[key] = { c: c, x: lay[1], y: lay[2], w: w, h: h, id: lay[0] };
+    return R17_IMG[key];
   }
 
-  /* 걷기 4프레임 — 앞발 앞 → 모음 → 뒷발 앞 → 모음, 몸통 바운스 + 팔 반대 스윙 */
-  const R16_WALK = [
-    r16Def({ hipY: -19, lean: 1, footFx: 8, footBx: -7, handFx: 8, handFy: -21, handBx: -11, handBy: -23, wAng: -0.84, ahoge: -1 }),
-    r16Def({ hipY: -20, lean: 1, footFx: 3, footFy: -2, footBx: -3, handFx: 11, handFy: -22, handBx: -12, handBy: -21, wAng: -0.96, ahoge: 0 }),
-    r16Def({ hipY: -19, lean: 1, footFx: -6, footBx: 7, handFx: 13, handFy: -23, handBx: -9, handBy: -21, wAng: -1.1, ahoge: 1 }),
-    r16Def({ hipY: -20, lean: 1, footFx: -3, footBx: 3, footBy: -2, handFx: 12, handFy: -22, handBx: -11, handBy: -21, wAng: -0.98, ahoge: 0 }),
-  ];
+  function r17LayerOn(F, li, armor, hasWeapon) {
+    const id = F.L[li][0];
+    if (id === 0 || id === 6 || id === 7) return !!hasWeapon;
+    if (id === 2) return !!(armor && armor.head);
+    if (id === 3) return !!(armor && armor.body);
+    if (id === 4) return !!(armor && armor.legs);
+    if (id === 5) return !!(armor && armor.feet);
+    return true;   // 1 base
+  }
 
-  /* 점프(상승) · 하강 */
-  const R16_JUMP = r16Def({ hipY: -20, lean: 1, footFx: 5, footFy: -5, footBx: -5, footBy: -3, handFx: 12, handFy: -31, handBx: -11, handBy: -29, wAng: -1.4, face: 'focus', ahoge: -1 });
-  const R16_FALL = r16Def({ hipY: -19, lean: 0, footFx: 6, footFy: -2, footBx: -6, footBy: -4, handFx: 13, handFy: -38, handBx: -12, handBy: -36, wAng: -1.85, ahoge: 1 });
-  /* 착지 스쿼시 */
-  const R16_LAND = r16Def({ hipY: -17, torsoH: 14, lean: 1, footFx: 7, footBx: -7, handFx: 12, handFy: -24, handBx: -12, handBy: -23, wAng: -1.2, headDY: 1, face: 'focus' });
-
-  /* 피격 — 상체 뒤로 젖힘 + >< 눈 */
-  const R16_HURT = r16Def({ hipX: -1, hipY: -19, lean: -4, headDX: -1, headTilt: -2, handFx: 13, handFy: -30, handBx: -13, handBy: -28, footFx: 4, footBx: -6, wAng: -1.5, face: 'hurt', ahoge: -1 });
-
-  /* 평타 1타 — 오버헤드 내려치기: 준비(뒤로 젖힘·무기 머리 위) → 강타 → 임팩트 → 팔로스루 → 회수 */
-  const R16_ATK_OVER = [
-    [0.00, r16Def({ hipX: -2, hipY: -20, lean: -3, headDX: -1, headTilt: -1, handFx: 14, handFy: -47, handBx: -12, handBy: -24, footFx: 6, footBx: -8, wAng: -2.3, wLen: 27, face: 'focus', ahoge: -1.5 })],
-    [0.18, r16Def({ hipX: -3, hipY: -21, lean: -5, headDX: -1, headTilt: -1, handFx: 15, handFy: -50, handBx: -13, handBy: -25, footFx: 7, footBx: -9, wAng: -2.7, wLen: 28, face: 'focus', ahoge: -2 })],
-    [0.38, r16Def({ hipX: 3, hipY: -20, lean: 3, headTilt: 1, handFx: 13, handFy: -40, handBx: -6, handBy: -28, footFx: 11, footBx: -6, wAng: -1.3, wLen: 29, face: 'shout', ahoge: 1 })],
-    [0.52, r16Def({ hipX: 7, hipY: -18, torsoH: 14, lean: 7, headDX: 1, headDY: 1, headTilt: 1, handFx: 16, handFy: -22, handBx: -9, handBy: -24, footFx: 13, footBx: -7, wAng: 0.52, wLen: 29, face: 'shout', ahoge: 2 })],
-    [0.70, r16Def({ hipX: 7, hipY: -17, torsoH: 14, lean: 7, headDX: 1, headDY: 1, headTilt: 1, handFx: 15, handFy: -13, handBx: -9, handBy: -23, footFx: 13, footBx: -7, wAng: 1.0, wLen: 28, face: 'normal', ahoge: 1 })],
-  ];
-  R16_ATK_OVER.push([0.86, r16Mix(R16_ATK_OVER[4][1], R16_REST, 0.55)]);
-  R16_ATK_OVER.push([1.00, R16_REST]);
-
-  /* 평타 2타 — 횡베기/올려치기: 낮게 웅크려 뒤로 뺀 무기 → 앞으로 크게 쓸어올림 */
-  const R16_ATK_RISE = [
-    [0.00, r16Def({ hipX: -2, hipY: -17, torsoH: 14, lean: -2, headDY: 1, handFx: -9, handFy: -16, handBx: 11, handBy: -27, footFx: 6, footBx: -7, wAng: 2.55, wLen: 26, face: 'focus', ahoge: -1, armBack: 1 })],
-    [0.18, r16Def({ hipX: -3, hipY: -16, torsoH: 14, lean: -3, headDY: 1, handFx: -11, handFy: -15, handBx: 11, handBy: -26, footFx: 6, footBx: -8, wAng: 2.95, wLen: 26, face: 'focus', ahoge: -2, armBack: 1 })],
-    [0.38, r16Def({ hipX: 4, hipY: -19, lean: 3, handFx: 14, handFy: -26, handBx: -6, handBy: -28, footFx: 11, footBx: -5, wAng: -0.25, wLen: 29, face: 'shout', ahoge: 1 })],
-    [0.52, r16Def({ hipX: 6, hipY: -21, lean: 5, headDY: -1, handFx: 17, handFy: -38, handBx: -8, handBy: -26, footFx: 12, footBx: -6, wAng: -1.15, wLen: 29, face: 'shout', ahoge: 2 })],
-    [0.70, r16Def({ hipX: 5, hipY: -21, lean: 4, headDY: -1, handFx: 15, handFy: -46, handBx: -8, handBy: -24, footFx: 11, footBx: -6, wAng: -1.85, wLen: 28, face: 'normal', ahoge: 1 })],
-  ];
-  R16_ATK_RISE.push([0.86, r16Mix(R16_ATK_RISE[4][1], R16_REST, 0.55)]);
-  R16_ATK_RISE.push([1.00, R16_REST]);
-
-  /* 무기 스킬 — 기 모으기(무기를 머리 위로 치켜들어 빛남) → 도약 → 강한 내려찍기 → 임팩트 → 회수 */
-  const R16_SKL = [
-    [0.00, r16Def({ hipY: -17, torsoH: 14, headDY: 1, handFx: 14, handFy: -44, handBx: -11, handBy: -22, footFx: 6, footBx: -7, wAng: -1.57, wLen: 30, glow: true, face: 'focus', ahoge: 1 })],
-    [0.26, r16Def({ hipY: -16, torsoH: 14, lean: 1, headDY: 1, handFx: 14, handFy: -47, handBx: -12, handBy: -22, footFx: 6, footBx: -7, wAng: -1.62, wLen: 31, glow: true, face: 'focus', ahoge: 1 })],
-    [0.38, r16Def({ hipX: 2, hipY: -26, torsoH: 15, lean: 1, handFx: 12, handFy: -52, handBx: -13, handBy: -38, footFx: 5, footFy: -6, footBx: -5, footBy: -4, wAng: -2.2, wLen: 31, glow: true, face: 'shout', ahoge: -2 })],
-    [0.52, r16Def({ hipX: 6, hipY: -16, torsoH: 14, lean: 6, headDX: 1, headDY: 1, handFx: 16, handFy: -19, handBx: -9, handBy: -24, footFx: 12, footBx: -8, wAng: 0.62, wLen: 33, face: 'shout', ahoge: 2 })],
-    [0.70, r16Def({ hipX: 7, hipY: -15, torsoH: 14, lean: 7, headDX: 1, headDY: 1, handFx: 16, handFy: -12, handBx: -9, handBy: -23, footFx: 12, footBx: -8, wAng: 0.95, wLen: 32, face: 'shout', ahoge: 1 })],
-  ];
-  R16_SKL.push([0.86, r16Mix(R16_SKL[4][1], R16_REST, 0.5)]);
-  R16_SKL.push([1.00, R16_REST]);
-  /* 키프레임 시각 재배치 — 히트스톱 동안에도 공격 모션이 흘러, 히트스톱이 풀리는 순간 임팩트 프레임에 닿도록 앞당긴다 */
-  const R16_T_ATK = [0.00, 0.06, 0.15, 0.25, 0.46, 0.74, 1.00];
-  R16_ATK_OVER.forEach(function (k, i) { k[0] = R16_T_ATK[i]; });
-  R16_ATK_RISE.forEach(function (k, i) { k[0] = R16_T_ATK[i]; });
-  const R16_T_SKL = [0.00, 0.22, 0.34, 0.48, 0.68, 0.86, 1.00];
-  R16_SKL.forEach(function (k, i) { k[0] = R16_T_SKL[i]; });
-
-  /* ---------- 캐릭터 설정 (팔레트는 NB2 시트에서 뽑은 색을 이어받아 마을 색감 통일) ---------- */
-  const R16_CH = {
-    weapon: {   // 마커스 — 무기 상인 (은빛 판금 갑옷 · 갈색 머리 · 짧은 수염 · 땅에 세운 대검)
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#d99a8a', lip: '#9a5a44',
-      eye: '#2b2630', brow: '#553421', hair: '#7a4e32', hairHi: '#9a6a42', hairDk: '#553421',
-      body: 'armor', hairStyle: 'knight', beard: 'short',
-      armor: '#adaeb1', armorHi: '#c8c9cc', armorSh: '#8f9093', armorDk: '#9d9a99',
-      boots: '#553421', bootsHi: '#7a4e32', bootsDk: '#3a2416', sole: '#2a180f', legKind: 'greaves', tool: 'sword',
-    },
-    smith: {    // 브론 — 대장장이 (짙은 곰수염 · 올리브 셔츠 · 가죽 앞치마 · 어깨에 망치)
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#c98a7a', lip: '#8a5040',
-      eye: '#262230', brow: '#33200f', hair: '#472b1c', hairHi: '#6b4226', hairDk: '#33200f',
-      body: 'smith', hairStyle: 'smith', beard: 'full',
-      boots: '#3a2416', bootsHi: '#553421', bootsDk: '#28180f', sole: '#1e120a', legKind: 'pants', tool: 'hammer',
-    },
-    loot: {     // 알데릭 — 전리품 상인 (안경 · 주황 조끼 · 크림 셔츠 · 장부)
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#e09a8a', lip: '#9a5a44',
-      eye: '#2b2630', brow: '#4a3018', hair: '#6e4a2e', hairHi: '#946a45', hairDk: '#4a3018',
-      body: 'vest', hairStyle: 'scholar', glasses: true, shirt: '#e6ddb2', sleeve: '#e6ddb2',
-      boots: '#553421', bootsHi: '#7a4e32', bootsDk: '#3a2416', sole: '#2a180f', legKind: 'pants', tool: 'book',
-    },
-    potion: {   // 실비아 — 물약 상인 (땋은머리 · 크림 블라우스 · 올리브 앞치마 · 파란 물약병)
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#f29a96', lip: '#b05a52',
-      eye: '#2e2233', brow: '#5a3a22', hair: '#6e4a2e', hairHi: '#946a45', hairDk: '#4a3018',
-      body: 'dress', hairStyle: 'braid', shirt: '#e6ddb2', sleeve: '#e6ddb2',
-      boots: '#553421', bootsHi: '#7a4e32', bootsDk: '#3a2416', sole: '#2a180f', legKind: 'pants', tool: 'bottle',
-    },
-    snooze: {   // 스누즈 — 포탈지기 (남색 후드 로브 · 긴 회색 수염 · 수정 지팡이)
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#e09a90', lip: '#9a5a44',
-      eye: '#2b2630', brow: '#9d9a99', hair: '#9d9a99', hairHi: '#c8cacb', hairDk: '#7b7778',
-      body: 'robe', hairStyle: 'hood', beard: 'long',
-      robe: '#4b6b94', robeHi: '#5f80ac', robeSh: '#354c6e', trim: '#8fd3f4',
-      boots: '#3a2a4a', bootsHi: '#553421', bootsDk: '#2a1c30', sole: '#1e1424', legKind: 'robe', tool: 'staff',
-    },
-    guard: {    // 보스방 경호원 — 강철빛 남색 제복
-      skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#d99a8a', lip: '#9a5a44',
-      eye: '#2b2630', brow: '#33200f', hair: '#4a4a52', hairHi: '#6a6a76', hairDk: '#33333a',
-      body: 'armor', hairStyle: 'knight', beard: 'none', armorTint: 'guard',
-      armor: '#7f93aa', armorHi: '#a8bcd2', armorSh: '#5f7390', armorDk: '#4f637e',
-      boots: '#2a2a34', bootsHi: '#3f3f4c', bootsDk: '#1c1c24', sole: '#14141a', legKind: 'greaves', tool: 'spear',
-    },
-  };
-  R16_CH.player = {
-    skin: '#eab994', skinHi: '#f6cfa8', skinDk: '#c89c7a', blush: '#f29a96', lip: '#a8563e',
-    eye: '#2e2233', brow: '#5a3620', hair: '#6b4026', hairHi: '#9a6238', hairDk: '#472b1c',
-    body: 'tank', hairStyle: 'hero',
-    tank: '#f3f4f3', tankHi: '#ffffff', tankDk: '#cfd0cc',
-    stripeA: '#7e9fc4', stripeB: '#eef2f6',
-    boots: '#553421', bootsHi: '#7a4e32', bootsDk: '#3a2416', sole: '#2a180f', legKind: 'shorts',
-  };
-  const R16_LOOK = { weapon: 'weapon', smith: 'smith', loot: 'loot', potion: 'potion', snooze: 'snooze', guard: 'guard' };
-
-  /* ---------- 파츠 그리기 ---------- */
-  function r16Arm(pen, ch, sh, hand, back, ar) {
-    const ctx = pen.ctx, s = pen.s;
-    const ax = pen.ox + s * sh[0], ay = pen.oy + sh[1], bx = pen.ox + s * hand[0], by = pen.oy + hand[1];
-    const skin = back ? ch.skinDk : ch.skin;
-    const body = ch.body;
-    let slv = null, slvFrac = 0, w = 4, sw = 4;
-    if (body === 'armor') { slv = back ? (ch.armorSh || '#8f9093') : (ch.armor || '#adaeb1'); slvFrac = 1; }
-    else if (body === 'smith') { slv = '#8d8041'; slvFrac = 0.45; }
-    else if (body === 'vest' || body === 'dress') { slv = ch.sleeve || '#e6ddb2'; slvFrac = 1; }
-    else if (body === 'robe') { slv = back ? (ch.robeSh || '#354c6e') : (ch.robe || '#4b6b94'); slvFrac = 1; w = 6; sw = 6; }
-    // 외곽선
-    r16Stamps(ctx, ax, ay, bx, by, Math.max(w, sw) + 2, R16_OUT);
-    // 소매/맨팔
-    if (slv) {
-      const mx = ax + (bx - ax) * slvFrac, my = ay + (by - ay) * slvFrac;
-      r16Stamps(ctx, ax, ay, mx, my, sw, slv);
-      if (body === 'robe') {
-        r16Stamps(ctx, mx, my, mx, my, sw, ch.trim || '#8fd3f4');
-        r16Stamps(ctx, mx, my, bx, by, w, skin);
-      } else if (slvFrac < 1) {
-        r16Stamps(ctx, mx, my, bx, by, w, skin);
-      }
+  function r17BlitLayer(ctx, frName, li, sx, footY, flip) {
+    const im = r17Bake(frName, li);
+    const sy = footY - R17_AY + im.y;
+    if (flip >= 0) {
+      ctx.drawImage(im.c, sx - R17_AX + im.x, sy);
     } else {
-      r16Stamps(ctx, ax, ay, bx, by, w, skin);
-    }
-    // 견갑 (갑옷)
-    if (body === 'armor' && !back) {
-      r16Sq(ctx, ax, ay, 9, R16_OUT); r16Sq(ctx, ax, ay, 7, ch.armorHi || '#c8c9cc');
-      r16Sq(ctx, ax, ay + 1, 3, ch.armor || '#adaeb1');
-    }
-    // 주먹
-    r16Sq(ctx, bx, by, 7, R16_OUT); r16Sq(ctx, bx, by, 5, skin);
-  }
-
-  function r16Shoe(pen, ch, fx, fy, back, ar) {
-    const sneaker = !!(ar && ar.feet);
-    const c = sneaker
-      ? { main: '#f2f0e8', hi: '#ffffff', sole: '#8a8880', stripe: '#d9534a', cuff: '#d0cec6' }
-      : { main: back ? (ch.bootsDk || ch.boots) : ch.boots, hi: back ? ch.boots : (ch.bootsHi || ch.boots), sole: ch.sole || '#2e1c12', stripe: null, cuff: back ? ch.boots : (ch.bootsDk || ch.boots) };
-    const x0 = Math.round(fx) - 4, y0 = Math.round(fy) - 5;
-    pen.R(x0 - 1, y0 - 1, 11, 6, R16_OUT);     // 외곽선
-    pen.R(x0, y0, 9, 5, c.main);                // 몸통
-    pen.R(x0 + 1, y0, 6, 1, c.hi);              // 윗면
-    pen.R(x0, y0 + 4, 9, 1, c.sole);            // 밑창
-    pen.R(x0, y0, 2, 1, c.cuff);                // 뒤축
-    if (c.stripe) pen.R(x0 + 5, y0 + 1, 1, 3, c.stripe);
-  }
-
-  function r16Leg(pen, ch, hip, foot, back, ar) {
-    const ctx = pen.ctx, s = pen.s;
-    const ax = pen.ox + s * hip[0], ay = pen.oy + hip[1];
-    const fx = foot[0], fy = Math.round(foot[1]);
-    const bx = pen.ox + s * fx, by = pen.oy + (fy - 3);
-    const w = 4;
-    let col;
-    if (ch.legKind === 'greaves') col = back ? (ch.armorSh || '#8f9093') : (ch.armor || '#adaeb1');
-    else if (ch.legKind === 'pants') col = back ? '#3f3228' : '#544133';
-    else if (ch.legKind === 'robe') col = back ? (ch.robeSh || '#354c6e') : (ch.robe || '#4b6b94');
-    else col = back ? ch.skinDk : ch.skin;
-    if (ar && ar.legs) col = back ? '#3f5680' : '#46618e';
-    r16Stamps(ctx, ax, ay, bx, by, w + 2, R16_OUT);
-    r16Stamps(ctx, ax, ay, bx, by, w, col);
-    if (ar && ar.legs) {   // 청바지 밝은 면
-      r16Stamps(ctx, ax - 1, ay, bx - 1, by, 1, back ? '#46618e' : '#5c7fb0');
-    } else if (ch.legKind === 'greaves') {
-      r16Stamps(ctx, ax - 1, ay, bx - 1, by, 1, back ? (ch.armorDk || '#9d9a99') : (ch.armorHi || '#c8c9cc'));
-    }
-    r16Shoe(pen, ch, fx, fy, back, ar);
-  }
-
-  /* 허리 아래 블록 — 반바지·청바지·스커트·앞치마 자락·로브 */
-  function r16HipBlock(pen, ch, hipX, hipY, ar) {
-    const body = ch.body;
-    const rows = function (n, fn) { for (let r = 0; r < n; r++) fn(r, hipY - 2 + r); };
-    if (ch.legKind === 'shorts' || (ar && ar.legs)) {
-      const jeans = !!(ar && ar.legs);
-      rows(7, function (r, y) {
-        const hw = r < 4 ? 9 : 8;
-        const split = r >= 4;      // 아래 3행은 두 바짓단으로 갈라진다 (가운데 1px 틈)
-        pen.R(hipX - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-        if (split) pen.R(hipX - 1, y, 3, 1, R16_OUT), pen.R(hipX, y, 1, 1, R16_OUT);
-        if (jeans) {
-          pen.R(hipX - hw, y, hw * 2 + 1, 1, r === 0 ? '#3a4f74' : '#46618e');
-          pen.R(hipX - hw + 1, y, 3, 1, '#5c7fb0');
-          pen.R(hipX + hw - 2, y, 3, 1, '#3f5680');
-          if (split) pen.R(hipX, y, 1, 1, R16_OUT);
-        } else {
-          for (let x = -hw; x <= hw; x++) {
-            const j = Math.floor((x + 40) / 2);
-            let c = (j % 2 === 0) ? ch.stripeB : ch.stripeA;
-            if (x >= hw - 1) c = (j % 2 === 0) ? '#cfd6de' : '#6484ac';
-            pen.R(hipX + x, y, 1, 1, c);
-          }
-          pen.R(hipX - hw, y, 2, 1, ch.stripeB);
-          if (split) pen.R(hipX, y, 1, 1, R16_OUT);
-        }
-      });
-    } else if (body === 'smith') {
-      rows(8, function (r, y) {
-        const hw = r < 5 ? 5 : 4;
-        pen.R(hipX - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-        pen.R(hipX - hw, y, hw * 2 + 1, 1, '#553421');
-        pen.R(hipX - hw, y, 1, 1, '#695c3b');
-        pen.R(hipX + hw - 1, y, 2, 1, '#402715');
-      });
-    } else if (body === 'dress') {
-      rows(12, function (r, y) {
-        const hw = 9 + Math.floor(r * 0.42);
-        pen.R(hipX - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-        pen.R(hipX - hw, y, hw * 2 + 1, 1, r === 11 ? '#a89a55' : '#8d8041');
-        pen.R(hipX - hw + 1, y, 2, 1, '#a89a55');
-        pen.R(hipX - hw + 5 + Math.floor(r * 0.2), y, 1, 1, '#695c3b');
-        pen.R(hipX + hw - 5 - Math.floor(r * 0.2), y, 1, 1, '#695c3b');
-        pen.R(hipX + hw - 2, y, 3, 1, '#695c3b');
-      });
-    } else if (body === 'robe') {
-      rows(17, function (r, y) {
-        const hw = 10 + Math.floor(r * 0.2);
-        pen.R(hipX - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-        pen.R(hipX - hw, y, hw * 2 + 1, 1, r === 16 ? '#8fd3f4' : '#4b6b94');
-        pen.R(hipX - hw + 1, y, 2, 1, r === 16 ? '#b9e6fb' : '#5f80ac');
-        pen.R(hipX + hw - 2, y, 3, 1, r === 16 ? '#5aa8d0' : '#354c6e');
-        if (r > 1 && r < 16) { pen.R(hipX - 5, y, 1, 1, '#354c6e'); pen.R(hipX + 5, y, 1, 1, '#354c6e'); }
-      });
-    } else if (body === 'armor') {
-      rows(4, function (r, y) {
-        const hw = 9 - r;
-        pen.R(hipX - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-        pen.R(hipX - hw, y, hw * 2 + 1, 1, r === 3 ? (ch.armorDk || '#9d9a99') : (ch.armorSh || '#8f9093'));
-        pen.R(hipX - hw + 1, y, 2, 1, ch.armor || '#adaeb1');
-      });
+      ctx.save();
+      ctx.translate(sx + R17_AX + 1, 0);   // 픽셀 셀 [x,x+1) 반전: 화면 x = sx + AX − px (정확한 42열 거울)
+      ctx.scale(-1, 1);
+      ctx.drawImage(im.c, im.x, sy);
+      ctx.restore();
     }
   }
 
-  /* 몸통 — 허리(hip)에서 어깨(H)까지 행 스팬 + 행마다 기울기(lean) 보간으로 상체 젖힘·숙임을 만든다 */
-  function r16Torso(pen, ch, pose, ar) {
-    const hipX = Math.round(pose.hipX), hipY = Math.round(pose.hipY), H = Math.round(pose.torsoH), lean = pose.lean;
-    const body = ch.body, arVest = !!(ar && ar.body);
-    let base, hi, sh;
-    if (body === 'tank') { base = ch.tank; hi = ch.tankHi; sh = ch.tankDk; }
-    else if (body === 'armor') { base = ch.armor; hi = ch.armorHi; sh = ch.armorSh; }
-    else if (body === 'smith') { base = '#8d8041'; hi = '#a89a55'; sh = '#6e6330'; }
-    else if (body === 'vest' || body === 'dress') { base = ch.shirt || '#e6ddb2'; hi = '#f7f0cc'; sh = '#c9bf96'; }
-    else { base = ch.robe || '#4b6b94'; hi = ch.robeHi || '#5f80ac'; sh = ch.robeSh || '#354c6e'; }
-    if (arVest) { base = '#f08a2c'; hi = '#ffb45a'; sh = '#c9661a'; }
-    const xAt = function (t) { return hipX + Math.round(lean * t); };
-    const hwAt = function (t) { if (t > 0.97) return 9; if (t > 0.88) return 9; if (t > 0.5) return 9; return 8; };
-    for (let i = 0; i <= H; i++) {
-      const t = H ? i / H : 0, cx = xAt(t), hw = hwAt(t), y = hipY - i;
-      pen.R(cx - hw - 1, y, hw * 2 + 3, 1, R16_OUT);
-      pen.R(cx - hw, y, hw * 2 + 1, 1, base);
-      pen.R(cx - hw + 1, y, 2, 1, hi);
-      pen.R(cx + hw - 1, y, 2, 1, sh);
+  function r17DrawFrame(ctx, frName, sx, footY, flip, armor, hasWeapon) {
+    const F = R17.frames[frName];
+    if (!F) return false;
+    for (let i = 0; i < F.L.length; i++) {
+      if (!r17LayerOn(F, i, armor, hasWeapon)) continue;
+      r17BlitLayer(ctx, frName, i, sx, footY, flip);
     }
-    // 상단 모서리 둥글게 (어깨 끝 1px 깎기)
-    const cxT = xAt(1);
-    pen.R(cxT - 10, hipY - H, 1, 1, R16_OUT); pen.R(cxT + 10, hipY - H, 1, 1, R16_OUT);
-    const TB = function (u, i, w, h, c) {
-      const t = H ? (i + (h - 1) / 2) / H : 0;
-      pen.R(xAt(t) + u, hipY - i - h + 1, w, h, c);
-    };
-    if (arVest) {
-      // 안전제일 조끼 — 주황 몸판 + 노란/크림 반사띠 + 앞주머니
-      TB(-2, H, 5, 1, ch.skin); TB(-1, H - 1, 3, 1, ch.skin); TB(0, H - 2, 1, 1, ch.skin);
-      TB(-9, H - 4, 19, 2, '#fff6cc'); TB(-9, H - 5, 19, 1, '#ffe066');
-      TB(-9, H - 9, 19, 1, '#ffe066');
-      TB(0, 2, 1, H - 4, '#c9661a');
-      TB(-7, 2, 5, 3, '#ffb45a'); TB(3, 2, 5, 3, '#ffb45a');
-      TB(-7, 4, 5, 1, '#c9661a'); TB(3, 4, 5, 1, '#c9661a');
-      return;
-    }
-    if (body === 'tank') {
-      TB(-2, H, 5, 1, ch.skin); TB(-1, H - 1, 3, 1, ch.skin); TB(0, H - 2, 1, 1, ch.skin);
-      TB(-8, H, 2, 1, ch.tankHi); TB(7, H, 2, 1, ch.tank);
-      TB(-8, 2, 1, H - 4, ch.tankHi);
-      TB(-8, 2, 1, 1, ch.tankDk);
-    } else if (body === 'armor') {
-      TB(-6, H - 4, 13, 1, ch.armorSh);
-      TB(-1, H - 2, 3, 2, '#ffd23f'); TB(0, H - 2, 1, 1, '#fff2a8');
-      TB(-9, 2, 19, 2, '#553421'); TB(-2, 2, 5, 1, '#ffd23f'); TB(0, 2, 1, 1, '#fff2a8');
-      TB(-8, H - 1, 2, 1, ch.armorHi);
-      if (ch.armorTint === 'guard') { TB(-9, H - 1, 4, 2, '#2f3c55'); TB(6, H - 1, 4, 2, '#2f3c55'); }
-    } else if (body === 'smith') {
-      TB(-1, H, 3, 1, ch.skin);
-      TB(-4, 2, 9, H - 3, '#553421');
-      TB(-4, 2, 1, H - 3, '#695c3b');
-      TB(3, 2, 2, H - 4, '#402715');
-      TB(-8, H - 1, 2, 2, '#553421'); TB(7, H - 1, 2, 2, '#553421');
-      TB(-9, 2, 19, 1, '#3a2416');
-    } else if (body === 'vest') {
-      TB(-2, H, 5, 1, ch.skin); TB(-1, H - 1, 3, 1, ch.skin);
-      for (let i = 0; i <= H; i++) {
-        const t = H ? i / H : 0, d = i >= H - 1 ? 6 : (i === H - 2 ? 4 : 2), cx = xAt(t), y = hipY - i;
-        pen.R(cx - 9, y, 9 - d + 1, 1, '#9e5724'); pen.R(cx - 9, y, 1, 1, '#b86a30');
-        pen.R(cx + d - 1, y, 9 - d + 1, 1, '#9e5724'); pen.R(cx + 8, y, 1, 1, '#7e4218');
-      }
-      TB(-9, 2, 19, 1, '#553421'); TB(-1, 2, 3, 1, '#e6ddb2');
-    } else if (body === 'dress') {
-      TB(-1, H, 4, 1, ch.skin); TB(-1, H - 1, 2, 1, ch.skin);
-      for (let i = 0; i < H - 2; i++) { TB(-4, i, 9, 1, '#8d8041'); TB(-4, i, 1, 1, '#a89a55'); TB(3, i, 2, 1, '#695c3b'); }
-      TB(-5, H - 2, 2, 2, '#8d8041'); TB(4, H - 2, 2, 2, '#8d8041');
-      TB(-9, 2, 19, 2, '#695c3b'); TB(-2, 2, 4, 2, '#8d8041'); TB(0, 2, 2, 1, '#a89a55');
-    } else if (body === 'robe') {
-      TB(-5, 2, 1, H - 4, '#354c6e'); TB(5, 2, 1, H - 4, '#354c6e');
-      TB(-8, H - 1, 2, 1, '#5f80ac');
-      TB(-9, 3, 19, 2, '#8fd3f4'); TB(-9, 3, 3, 2, '#b9e6fb'); TB(7, 3, 3, 2, '#5aa8d0');
-      TB(-1, 3, 3, 2, '#b39cff'); TB(0, 3, 1, 1, '#e8dcff');
-      TB(-2, H, 5, 1, '#354c6e');
+    return true;
+  }
+
+  /* 프레임 하나를 프레임 좌표(0,0 기준 68×64) 그대로 오프스크린에 합성 — 피격 실루엣 플래시용 */
+  function r17ComposeRaw(sc, frName, armor, hasWeapon) {
+    const F = R17.frames[frName];
+    if (!F) return;
+    for (let i = 0; i < F.L.length; i++) {
+      if (!r17LayerOn(F, i, armor, hasWeapon)) continue;
+      const im = r17Bake(frName, i);
+      sc.drawImage(im.c, im.x, im.y);
     }
   }
 
-  /* ---------- 얼굴 · 머리칼 · 머리 ---------- */
-  function r16Hair(pen, ch, HQ, pose) {
-    const M = ch.hair, HI = ch.hairHi, DK = ch.hairDk;
-    const style = ch.hairStyle || 'short';
-    // 공통 둥근 정수리 (외곽선 → 채움 → 하이라이트)
-    const dome = function (w1, w2, w3, w4) {
-      HQ(-w1, -13, w1 * 2 + 1, 1, R16_OUT); HQ(-w2, -12, w2 * 2 + 1, 1, R16_OUT);
-      HQ(-w3, -11, w3 * 2 + 1, 1, R16_OUT); HQ(-w4, -10, w4 * 2 + 1, 1, R16_OUT);
-      HQ(-w4, -9, w4 * 2 + 1, 1, R16_OUT); HQ(-w4, -8, w4 * 2 + 1, 1, R16_OUT);
-      HQ(-w1, -12, w1 * 2 + 1, 1, M); HQ(-w2, -11, w2 * 2 + 1, 1, M);
-      HQ(-w3, -10, w3 * 2 + 1, 1, M); HQ(-w4, -9, w4 * 2 + 1, 1, M); HQ(-w4, -8, w4 * 2 + 1, 1, M);
-    };
-    if (style === 'hero') {
-      // 부드러운 둥근 정수리 (위로 갈수록 좁아지는 5단)
-      HQ(-2, -14, 5, 1, R16_OUT); HQ(-5, -13, 11, 1, R16_OUT); HQ(-8, -12, 17, 1, R16_OUT);
-      HQ(-10, -11, 21, 1, R16_OUT); HQ(-11, -10, 23, 1, R16_OUT); HQ(-11, -9, 23, 1, R16_OUT); HQ(-11, -8, 23, 1, R16_OUT);
-      HQ(-2, -13, 5, 1, M); HQ(-5, -12, 11, 1, M); HQ(-8, -11, 17, 1, M); HQ(-10, -10, 21, 1, M); HQ(-11, -9, 23, 1, M); HQ(-11, -8, 23, 1, M);
-      // 하이라이트 (왼쪽 위 둥근 광택)
-      HQ(-4, -13, 4, 1, HI); HQ(-7, -12, 6, 1, HI); HQ(-9, -11, 4, 1, HI); HQ(-10, -10, 2, 1, HI);
-      // 옆머리 — 귀 앞까지 내려오는 가닥 + 거친 끝
-      HQ(-12, -9, 3, 9, M); HQ(10, -9, 3, 9, M);
-      HQ(-12, -9, 1, 8, DK); HQ(12, -9, 1, 8, DK);
-      HQ(-13, -3, 1, 4, R16_OUT); HQ(13, -3, 1, 4, R16_OUT);
-      HQ(-12, 0, 3, 1, DK); HQ(10, 0, 3, 1, DK);
-      // 앞머리 — 오른쪽으로 쓸리며 끝이 뾰족한 가닥들
-      HQ(-11, -8, 6, 3, M); HQ(-5, -8, 5, 4, M); HQ(0, -8, 5, 3, M); HQ(5, -8, 5, 4, M); HQ(10, -8, 2, 3, M);
-      HQ(-7, -4, 2, 1, M); HQ(4, -4, 2, 2, M); HQ(9, -5, 2, 1, M);
-      HQ(-6, -8, 2, 2, HI); HQ(-4, -6, 1, 2, HI); HQ(1, -8, 2, 1, HI); HQ(6, -8, 1, 2, HI);
-      HQ(-9, -5, 1, 1, DK); HQ(0, -5, 1, 1, DK);
-      // 아호게 (꼭대기 삐침 — 포즈에 따라 흔들림)
-      const a = Math.round(pose.ahoge || 0);
-      HQ(-1 + a, -15, 3, 3, M); HQ(0 + a, -16, 3, 1, HI); HQ(-1 + a, -16, 1, 1, M);
-      HQ(-2 + a, -13, 4, 1, R16_OUT);
-    } else if (style === 'knight') {
-      dome(4, 7, 10, 11);
-      HQ(-6, -12, 7, 1, HI); HQ(-8, -11, 4, 1, HI);
-      // 넘긴 머리 — 오른쪽으로 흐르는 결
-      HQ(-12, -9, 3, 8, M); HQ(10, -9, 3, 8, M);
-      HQ(-12, -9, 1, 7, DK); HQ(12, -9, 1, 7, DK);
-      HQ(-13, -3, 1, 4, R16_OUT); HQ(13, -3, 1, 4, R16_OUT);
-      HQ(-11, -8, 7, 3, M); HQ(-4, -8, 6, 2, M); HQ(2, -8, 4, 4, M); HQ(6, -8, 4, 3, M); HQ(10, -8, 2, 3, M);
-      HQ(-9, -5, 2, 1, DK); HQ(2, -4, 2, 1, DK);
-      HQ(-8, -8, 3, 1, HI); HQ(0, -8, 2, 1, HI);
-    } else if (style === 'smith') {
-      dome(4, 7, 9, 11);
-      HQ(-7, -12, 6, 1, HI); HQ(-9, -11, 3, 1, HI);
-      HQ(-12, -9, 2, 6, M); HQ(11, -9, 2, 6, M); HQ(-12, -9, 1, 5, DK); HQ(12, -9, 1, 5, DK);
-      HQ(-11, -8, 4, 3, M); HQ(-7, -8, 4, 2, M); HQ(-3, -8, 5, 3, M); HQ(2, -8, 4, 2, M); HQ(6, -8, 4, 3, M); HQ(10, -8, 2, 3, M);
-      HQ(-8, -5, 2, 1, DK); HQ(5, -5, 2, 1, DK);
-      HQ(-5, -8, 2, 1, HI);
-    } else if (style === 'scholar') {
-      dome(3, 6, 9, 11);
-      // 살짝 앞으로 솟은 앞머리
-      HQ(-5, -14, 11, 1, R16_OUT); HQ(-4, -14, 9, 1, M); HQ(-3, -14, 4, 1, HI);
-      HQ(-6, -12, 7, 1, HI); HQ(-8, -11, 4, 1, HI);
-      HQ(-12, -9, 3, 8, M); HQ(10, -9, 3, 8, M);
-      HQ(-12, -9, 1, 7, DK); HQ(12, -9, 1, 7, DK);
-      HQ(-13, -3, 1, 4, R16_OUT); HQ(13, -3, 1, 4, R16_OUT);
-      // 옆가르마 — 왼쪽에서 갈라 오른쪽으로 쓸어 넘김
-      HQ(-11, -8, 5, 3, M); HQ(-6, -8, 6, 2, M); HQ(0, -8, 4, 4, M); HQ(4, -8, 4, 3, M); HQ(8, -8, 4, 2, M);
-      HQ(-11, -5, 2, 1, DK); HQ(0, -4, 2, 1, DK);
-      HQ(-8, -8, 3, 1, HI); HQ(1, -8, 2, 1, HI);
-      HQ(0, -11, 1, 3, DK);
-    } else if (style === 'braid') {
-      dome(4, 7, 9, 11);
-      HQ(-7, -12, 6, 1, HI); HQ(1, -12, 5, 1, HI);
-      HQ(0, -12, 1, 5, DK);    // 가르마
-      HQ(-12, -9, 3, 11, M); HQ(10, -9, 3, 11, M);
-      HQ(-12, -9, 1, 10, DK); HQ(12, -9, 1, 10, DK);
-      HQ(-13, -3, 1, 5, R16_OUT); HQ(13, -3, 1, 5, R16_OUT);
-      HQ(-12, 2, 3, 1, DK); HQ(10, 2, 3, 1, DK);
-      // 가르마 양쪽으로 부드럽게 갈라지는 앞머리
-      HQ(-11, -8, 5, 3, M); HQ(-6, -8, 4, 4, M); HQ(-2, -8, 3, 2, M);
-      HQ(1, -8, 3, 2, M); HQ(4, -8, 4, 4, M); HQ(8, -8, 4, 3, M);
-      HQ(-9, -5, 2, 1, M); HQ(8, -5, 2, 1, M);
-      HQ(-8, -8, 2, 1, HI); HQ(4, -8, 2, 1, HI);
-    }
-  }
-  /* 땋은머리 (머리 아래로 늘어뜨림 — 머리·몸통 위에 그린다) */
-  function r16Braid(pen, ch, hx, hy, tilt, t) {
-    const sway = Math.sin(t * 1.6) > 0.3 ? 1 : (Math.sin(t * 1.6) < -0.3 ? -1 : 0);
-    const HQ = function (u, v, w, h, c) { const sh = Math.round(tilt * ((10 - v) / 22)); pen.R(hx + u + sh, hy + v, w, h, c); };
-    const segs = [[-15, 4, 6, 5], [-14 - sway, 9, 6, 5], [-14 - sway, 14, 5, 5], [-13 - sway, 19, 5, 5], [-13 - sway, 24, 4, 4]];
-    segs.forEach(function (s, i) {
-      HQ(s[0] - 1, s[1] - 1, s[2] + 2, s[3] + 2, R16_OUT);
-      HQ(s[0], s[1], s[2], s[3], i % 2 ? ch.hair : ch.hairDk);
-      HQ(s[0] + 1, s[1] + 1, 2, 1, ch.hairHi);
-    });
-    HQ(-14 - sway, 28, 5, 2, '#d9534a');   // 머리끈
-  }
-
-  function r16HoodBack(pen, ch, HQ) {
-    const R = ch.robe || '#4b6b94', HI = ch.robeHi || '#5f80ac', SH = ch.robeSh || '#354c6e';
-    HQ(-2, -16, 5, 1, R16_OUT); HQ(-6, -15, 13, 1, R16_OUT); HQ(-10, -14, 21, 1, R16_OUT);
-    HQ(-13, -13, 27, 1, R16_OUT); HQ(-14, -12, 29, 1, R16_OUT);
-    HQ(-14, -11, 29, 19, R16_OUT);
-    HQ(-2, -15, 5, 1, R); HQ(-6, -14, 13, 1, R); HQ(-10, -13, 21, 1, R); HQ(-13, -12, 27, 1, R);
-    HQ(-13, -11, 27, 17, R);
-    HQ(-9, -14, 10, 1, HI); HQ(-12, -12, 2, 10, HI); HQ(10, -12, 3, 14, SH);
-    for (let v = -11; v <= 7; v++) { const hw = Math.round(12 * Math.sqrt(Math.max(0, 1 - (v * v) / 121))); HQ(-hw - 1, v, hw * 2 + 3, 1, SH); }
-    for (let v = -11; v <= 7; v++) { const hw = Math.round(12 * Math.sqrt(Math.max(0, 1 - (v * v) / 121))); HQ(-hw, v, hw * 2 + 1, 1, '#26374f'); }
-  }
-  function r16HoodRim(pen, ch, HQ) {
-    const SH = ch.robeSh || '#354c6e';
-    for (let v = -12; v <= 8; v++) {
-      const hw = Math.round(12 * Math.sqrt(Math.max(0, 1 - (v * v) / 121))) + 1;
-      HQ(-hw - 1, v, 2, 1, SH); HQ(hw, v, 2, 1, SH);
-    }
-    HQ(-12, 8, 25, 1, R16_OUT);
-  }
-
-  function r16Head(pen, ch, pose, opt, ar) {
-    const hx = Math.round(pose.hipX + pose.lean + pose.headDX);
-    const hy = Math.round(pose.hipY - Math.round(pose.torsoH) - 9 + pose.headDY);
-    const tilt = pose.headTilt || 0;
-    const HQ = function (u, v, w, h, c) { const sh = Math.round(tilt * ((10 - v) / 22)); pen.R(hx + u + sh, hy + v, w, h, c); };
-    const hwv = function (v) { return Math.round(12 * Math.sqrt(Math.max(0, 1 - (v * v) / 132))) ; };
-    const hooded = ch.hairStyle === 'hood';
-
-    if (hooded) r16HoodBack(pen, ch, HQ);
-
-    // 얼굴 외곽 + 피부 (타원 24×22)
-    for (let v = -11; v <= 11; v++) { const hw = hwv(v); HQ(-hw - 1, v, hw * 2 + 3, 1, R16_OUT); }
-    for (let v = -11; v <= 11; v++) {
-      const hw = hwv(v);
-      HQ(-hw, v, hw * 2 + 1, 1, v === 11 ? ch.skinDk : ch.skin);
-      if (v >= -3) HQ(hw - 1, v, 2, 1, ch.skinDk);
-    }
-    // 귀
-    if (!hooded) {
-      HQ(-hwv(0) - 2, 0, 2, 3, R16_OUT); HQ(-hwv(0) - 1, 0, 1, 2, ch.skinDk);
-      HQ(hwv(0) + 1, 0, 2, 3, R16_OUT); HQ(hwv(0) + 1, 0, 1, 2, ch.skinDk);
-    }
-
-    // 머리칼
-    if (!hooded) r16Hair(pen, ch, HQ, pose);
-
-    // 얼굴 표정
-    const ex = pose.face || 'normal';
-    const E1 = -8, E2 = 4;   // 좌·우 눈 좌측 열 (4폭: -8..-5 ↔ 4..7 — 거울 대칭)
-    HQ(-11, 5, 2, 1, ch.blush); HQ(10, 5, 2, 1, ch.blush);
-    HQ(0, 4, 1, 1, ch.skinDk);
-    if (ex === 'hurt') {
-      for (const u of [E1, E2]) for (let k = 0; k < 4; k++) { HQ(u + k, 1 + k, 1, 1, ch.eye); HQ(u + 3 - k, 1 + k, 1, 1, ch.eye); }
-      HQ(-2, 7, 5, 2, '#7a2a26'); HQ(-1, 7, 2, 1, '#d96a6a');
-    } else if (ex === 'blink') {
-      for (const u of [E1, E2]) { HQ(u - 1, 3, 6, 1, ch.hairDk); HQ(u - 1, 4, 1, 1, ch.hairDk); HQ(u + 4, 4, 1, 1, ch.hairDk); }
-      HQ(-1, 7, 3, 1, ch.lip);
-    } else if (ex === 'happy') {
-      for (const u of [E1, E2]) { HQ(u, 4, 1, 1, ch.eye); HQ(u + 1, 3, 2, 1, ch.eye); HQ(u + 3, 4, 1, 1, ch.eye); }
-      HQ(-2, 7, 1, 1, ch.lip); HQ(-1, 8, 3, 1, ch.lip); HQ(2, 7, 1, 1, ch.lip);
-    } else {
-      for (const u of [E1, E2]) {
-        HQ(u - 1, 0, 6, 1, ch.hairDk);      // 윗 속눈썹
-        HQ(u, 1, 4, 5, ch.eye);             // 큰 눈동자 4×5
-        HQ(u, 1, 1, 2, '#ffffff');          // 반짝임
-        HQ(u + 2, 4, 2, 1, '#9a7f78');      // 아래 반사광
-      }
-      if (ex === 'focus') {
-        // 찌푸린 눈썹 (안쪽이 아래로)
-        HQ(-10, -2, 4, 1, ch.brow || ch.hairDk); HQ(-7, -1, 3, 1, ch.brow || ch.hairDk);
-        HQ(7, -2, 4, 1, ch.brow || ch.hairDk); HQ(5, -1, 3, 1, ch.brow || ch.hairDk);
-        HQ(-1, 7, 3, 1, ch.lip);
-      } else if (ex === 'shout') {
-        HQ(-3, 6, 7, 5, R16_OUT); HQ(-2, 7, 5, 3, '#6a2420'); HQ(-1, 9, 3, 1, '#e07a7a');
-      } else {
-        HQ(-1, 7, 3, 1, ch.lip); HQ(0, 8, 1, 1, ch.lip);
-      }
-    }
-
-    // 수염
-    if (ch.beard === 'short') {
-      const B = ch.hair, BD = ch.hairDk;
-      HQ(-6, 9, 13, 1, B); HQ(-7, 10, 15, 1, B); HQ(-5, 11, 11, 1, B); HQ(-3, 12, 7, 1, BD);
-      HQ(-4, 6, 4, 1, B); HQ(1, 6, 4, 1, B); HQ(-3, 7, 3, 1, B); HQ(1, 7, 3, 1, B);
-    } else if (ch.beard === 'full') {
-      const B = ch.hair, BH = ch.hairHi, BD = ch.hairDk;
-      HQ(-4, 6, 9, 1, B); HQ(-6, 7, 13, 1, B);
-      HQ(-9, 8, 19, 1, B); HQ(-10, 9, 21, 1, B); HQ(-10, 10, 21, 1, BD); HQ(-9, 11, 19, 1, B);
-      HQ(-8, 12, 17, 1, B); HQ(-6, 13, 13, 1, BD); HQ(-4, 14, 9, 1, B); HQ(-2, 15, 5, 1, BD);
-      HQ(-7, 9, 4, 1, BH); HQ(-5, 11, 3, 1, BH); HQ(3, 10, 1, 2, BD);
-      HQ(-7, 8, 1, 1, R16_OUT); HQ(7, 8, 1, 1, R16_OUT); HQ(-3, 16, 7, 1, R16_OUT);
-    } else if (ch.beard === 'long') {
-      const B = ch.hair, BH = ch.hairHi, BD = ch.hairDk;
-      HQ(-4, 6, 9, 1, B); HQ(-6, 7, 13, 1, B); HQ(-9, 8, 19, 1, B); HQ(-10, 9, 21, 1, B);
-      HQ(-9, 10, 19, 1, B); HQ(-8, 11, 17, 1, B); HQ(-7, 12, 15, 1, BD); HQ(-7, 13, 15, 1, B);
-      HQ(-6, 14, 13, 1, B); HQ(-6, 15, 13, 1, B); HQ(-5, 16, 11, 1, BD); HQ(-5, 17, 11, 1, B);
-      HQ(-4, 18, 9, 1, B); HQ(-4, 19, 9, 1, B); HQ(-3, 20, 7, 1, BD); HQ(-3, 21, 7, 1, B);
-      HQ(-2, 22, 5, 1, B); HQ(-2, 23, 5, 1, B); HQ(-1, 24, 3, 1, BD);
-      HQ(-8, 9, 4, 1, BH); HQ(-6, 12, 3, 1, BH); HQ(-4, 17, 2, 1, BH); HQ(-3, 22, 2, 1, BH);
-      HQ(4, 13, 2, 4, BD); HQ(3, 18, 2, 4, BD);
-      HQ(-6, 8, 1, 1, R16_OUT); HQ(6, 8, 1, 1, R16_OUT);
-    }
-    // 안경 (알데릭) — 렌즈 테두리 + 반짝임
-    if (ch.glasses) {
-      const G = '#2f2a36';
-      for (const u of [E1, E2]) {
-        HQ(u - 2, 0, 8, 1, G); HQ(u - 2, 6, 8, 1, G); HQ(u - 2, 1, 1, 5, G); HQ(u + 5, 1, 1, 5, G);
-      }
-      HQ(-2, 1, 4, 1, G);
-      HQ(E1, 1, 1, 2, '#ffffff'); HQ(E2 + 2, 2, 1, 1, '#ffffff');
-    }
-    // 후드 테두리
-    if (hooded) r16HoodRim(pen, ch, HQ);
-    // 안전모 (보호구 head) — 머리 위 노란 헬멧 + 챙
-    if (ar && ar.head) {
-      const Y = '#f4c63c', YH = '#ffe27a', YD = '#e2b132';
-      HQ(-8, -13, 17, 1, R16_OUT); HQ(-11, -12, 23, 1, R16_OUT); HQ(-12, -11, 25, 1, R16_OUT);
-      HQ(-8, -12, 17, 1, Y); HQ(-11, -11, 23, 1, Y); HQ(-12, -10, 25, 1, Y); HQ(-12, -9, 25, 1, Y);
-      HQ(-7, -12, 6, 1, YH); HQ(-10, -11, 4, 2, YH); HQ(-12, -10, 2, 3, Y);
-      HQ(-12, -8, 25, 1, YD); HQ(6, -9, 5, 1, YD);
-      HQ(-13, -7, 27, 1, R16_OUT); HQ(-12, -8, 25, 1, YD); HQ(10, -7, 5, 1, R16_OUT);
-      HQ(-12, -6, 25, 1, R16_OUT);
-    }
-    // 땋은머리 (실비아) — 얼굴·머리 위에
-    if (ch.hairStyle === 'braid') r16Braid(pen, ch, hx, hy, tilt, opt.t || 0);
-  }
-
-  /* ---------- 무기 / NPC 직업 도구 ---------- */
-  function r16Tool(pen, ch, pose, opt, hand) {
-    const ctx = pen.ctx, s = pen.s, t = opt.t || 0;
-    const hx = pen.ox + s * hand[0], hy = pen.oy + hand[1];
-    if (opt.hasWeapon) {
-      // 플레이어 무기 — 손 피벗에서 포즈 각도대로 (어떤 무기가 와도 같은 궤적을 휜다)
-      const ang = pose.wAng, len = pose.wLen;
-      const tx = hx + Math.cos(ang) * len * s, ty = hy + Math.sin(ang) * len;
-      drawStickLine(ctx, hx, hy, tx, ty, 1);
-      if (pose.glow) {
-        ctx.fillStyle = '#fff2a8';
-        ctx.fillRect(Math.round(tx) - 1, Math.round(ty) - 4, 2, 2); ctx.fillRect(Math.round(tx) + 3, Math.round(ty) + 1, 2, 2);
-        ctx.fillStyle = '#ffd94a';
-        ctx.fillRect(Math.round(tx) - 5, Math.round(ty) + 2, 2, 2); ctx.fillRect(Math.round(tx) - 1, Math.round(ty) + 4, 2, 2);
-      }
-      return;
-    }
-    if (ch.tool === 'sword') {
-      // 마커스 — 대검을 세워 칼자루를 짚는다 (칼끝은 땅에)
-      const gx = hx;
-      // 칼자루 (손 위로)
-      r16Stamps(ctx, gx, hy - 2, gx, hy - 9, 4, R16_OUT); r16Stamps(ctx, gx, hy - 2, gx, hy - 9, 2, '#6e4a2e');
-      // 가드
-      ctx.fillStyle = R16_OUT; ctx.fillRect(Math.round(gx) - 6, Math.round(hy) - 1, 12, 4);
-      ctx.fillStyle = '#ffd23f'; ctx.fillRect(Math.round(gx) - 5, Math.round(hy), 10, 2);
-      ctx.fillStyle = '#fff2a8'; ctx.fillRect(Math.round(gx) - 5, Math.round(hy), 10, 1);
-      // 칼날 (손 아래 → 땅)
-      r16Stamps(ctx, gx, hy + 3, gx, pen.oy - 2, 4, R16_OUT);
-      r16Stamps(ctx, gx, hy + 3, gx, pen.oy - 2, 2, '#c8d6dc');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(gx) - 1, Math.round(hy) + 5, 1, Math.max(2, Math.round(pen.oy - hy - 7)));
-      // 칼끝 반짝임
-      const q = (t * 0.55) % 1;
-      if (q < 0.22) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(gx) + 2, Math.round(hy) + 10, 1, 6); ctx.fillRect(Math.round(gx), Math.round(hy) + 12, 5, 1); }
-    } else if (ch.tool === 'hammer') {
-      // 브론 — 어깨 위 망치를 살짝 까딱
-      const ang = -1.22 + Math.sin(t * 1.7) * 0.10;
-      const len = 19;
-      const tx = hx + Math.cos(ang) * len * s, ty = hy + Math.sin(ang) * len;
-      r16Stamps(ctx, hx, hy, tx, ty, 6, R16_OUT); r16Stamps(ctx, hx, hy, tx, ty, 4, '#7a4e32'); r16Stamps(ctx, hx, hy, tx, ty, 2, '#9a6a42');
-      const px = Math.round(tx), py = Math.round(ty);
-      ctx.fillStyle = R16_OUT; ctx.fillRect(px - 8, py - 7, 16, 11);
-      ctx.fillStyle = '#8f93a0'; ctx.fillRect(px - 6, py - 5, 12, 7);
-      ctx.fillStyle = '#cfd4e0'; ctx.fillRect(px - 6, py - 5, 12, 2);
-      ctx.fillStyle = '#5c6070'; ctx.fillRect(px - 6, py + 1, 12, 1);
-      if (Math.floor(t * 2.2) % 4 === 0) { ctx.fillStyle = '#ffd94a'; ctx.fillRect(px + 9, py - 6, 2, 2); ctx.fillRect(px - 11, py + 2, 2, 2); }
-    } else if (ch.tool === 'book') {
-      // 알데릭 — 장부를 든 채 페이지를 넘긴다
-      const bx = Math.round(hx) - 2, by = Math.round(hy) - 8;
-      const flip = (Math.floor(t * 1.1) % 2 === 0);
-      ctx.fillStyle = R16_OUT; ctx.fillRect(bx - 1, by - 1, 12, 14);
-      ctx.fillStyle = '#8a4b22'; ctx.fillRect(bx, by, 10, 12);
-      ctx.fillStyle = '#a8663a'; ctx.fillRect(bx, by, 10, 2);
-      ctx.fillStyle = '#e6ddb2'; ctx.fillRect(bx + 1, by + 2, 8, 9);
-      ctx.fillStyle = '#b8a878'; for (let k = 0; k < 4; k++) ctx.fillRect(bx + 2, by + 3 + k * 2, 5, 1);
-      if (flip) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + 8, by + 1, 2, 8); ctx.fillStyle = '#c9bf96'; ctx.fillRect(bx + 9, by + 1, 1, 8); }
-      else { ctx.fillStyle = '#fff6d8'; ctx.fillRect(bx + 1, by + 1, 8, 1); }
-      if (Math.floor(t * 0.8) % 4 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + 2, by - 10, 2, 2); ctx.fillRect(bx + 1, by - 9, 4, 1); }
-    } else if (ch.tool === 'bottle') {
-      // 실비아 — 물약병이 반짝이며 기포가 올라온다
-      const bx = Math.round(hx) - 2, by = Math.round(hy) - 9;
-      ctx.fillStyle = R16_OUT; ctx.fillRect(bx - 1, by - 1, 10, 12);
-      ctx.fillStyle = '#d8f0f8'; ctx.fillRect(bx, by, 8, 10);
-      ctx.fillStyle = '#3956b0'; ctx.fillRect(bx + 1, by + 4, 6, 5);
-      ctx.fillStyle = '#6c8ce0'; ctx.fillRect(bx + 1, by + 4, 6, 1);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + 1, by + 1, 1, 5);
-      ctx.fillStyle = '#c9961a'; ctx.fillRect(bx + 2, by - 3, 4, 3); ctx.fillStyle = R16_OUT; ctx.fillRect(bx + 2, by - 4, 4, 1);
-      const bub = Math.floor(t * 2) % 4;
-      ctx.fillStyle = '#bfe2ff'; ctx.fillRect(bx + 2 + bub, by + 6 - bub, 1, 1);
-      if (Math.floor(t * 1.3) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + 10, by - 2, 1, 5); ctx.fillRect(bx + 8, by, 5, 1); }
-    } else if (ch.tool === 'staff') {
-      // 스누즈 — 나무 지팡이 + 보라 수정 (수정이 호흡하듯 빛난다)
-      const gx = Math.round(hx), gy = Math.round(hy);
-      r16Stamps(ctx, gx, gy - 12, gx, pen.oy - 1, 5, R16_OUT);
-      r16Stamps(ctx, gx, gy - 12, gx, pen.oy - 1, 3, '#946a45');
-      r16Stamps(ctx, gx - 1, gy - 12, gx - 1, pen.oy - 2, 1, '#b98a5c');
-      const pulse = 0.6 + 0.4 * Math.sin(t * 3);
-      ctx.fillStyle = R16_OUT; ctx.fillRect(gx - 5, gy - 22, 11, 11);
-      ctx.fillStyle = pulse > 0.8 ? '#c9b6ff' : '#b39cff'; ctx.fillRect(gx - 4, gy - 21, 9, 9);
-      ctx.fillStyle = '#8fe0ff'; ctx.fillRect(gx - 1, gy - 20, 3, 5);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 2, gy - 20, 1, 2);
-      ctx.fillStyle = '#e8dcff'; ctx.fillRect(gx - 4, gy - 24, 1, 4); ctx.fillRect(gx + 1, gy - 26, 1, 4);
-      ctx.fillStyle = '#7a5230'; ctx.fillRect(gx - 4, gy - 13, 9, 3); ctx.fillStyle = R16_OUT; ctx.fillRect(gx - 4, gy - 14, 9, 1);
-    } else if (ch.tool === 'spear') {
-      const gx = Math.round(hx), gy = Math.round(hy);
-      r16Stamps(ctx, gx, gy - 24, gx, pen.oy - 1, 4, R16_OUT); r16Stamps(ctx, gx, gy - 24, gx, pen.oy - 1, 2, '#7a4e32');
-      ctx.fillStyle = R16_OUT; ctx.fillRect(gx - 4, gy - 33, 9, 12);
-      ctx.fillStyle = '#cfd8e6'; ctx.fillRect(gx - 2, gy - 32, 5, 10); ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 1, gy - 31, 2, 6);
-      ctx.fillStyle = '#9fb6c8'; ctx.fillRect(gx - 4, gy - 23, 9, 2);
-    }
-  }
-
-  /* ---------- 한 캐릭터 조립 ---------- */
-  function r16Draw(ctx, ox, oy, s, ch, pose, opt) {
-    opt = opt || {};
-    const pen = r16Pen(ctx, ox, oy, s);
-    const ar = opt.armor || null;
-    const hipX = Math.round(pose.hipX), hipY = Math.round(pose.hipY), H = Math.round(pose.torsoH), lean = pose.lean;
-    const shX = hipX + lean, shY = hipY - H;
-    const pShF = [shX + 7, shY + 2], pShB = [shX - 7, shY + 2];
-    const pHandF = [pose.handFx, pose.handFy], pHandB = [pose.handBx, pose.handBy];
-    const pHipF = [hipX + 4, hipY + 1], pHipB = [hipX - 4, hipY + 1];
-    // 1) 뒷팔
-    r16Arm(pen, ch, pShB, pHandB, true, ar);
-    // 2) 뒷다리 → 앞다리
-    r16Leg(pen, ch, pHipB, [pose.footBx, pose.footBy], true, ar);
-    r16Leg(pen, ch, pHipF, [pose.footFx, pose.footFy], false, ar);
-    // 3) 허리 아래 블록
-    r16HipBlock(pen, ch, hipX, hipY, ar);
-    // 4) 몸통
-    r16Torso(pen, ch, pose, ar);
-    // 4.5) 목 (머리와 몸통 사이)
-    pen.R(shX - 3, shY - 2, 7, 3, R16_OUT);
-    pen.R(shX - 2, shY - 2, 5, 3, ch.skinDk);
-    pen.R(shX - 2, shY - 2, 2, 2, ch.skin);
-    // 5) 앞팔을 머리 뒤로 넘길지 (무기를 등 뒤로 뺀 포즈)
-    const armFrontFirst = !!pose.armBack;
-    const drawFrontArm = function () {
-      r16Arm(pen, ch, pShF, pHandF, false, ar);
-      if (opt.hasWeapon || ch.tool) r16Tool(pen, ch, pose, opt, pHandF);
-      if (opt.hasWeapon || ch.tool) {
-        const bx = pen.ox + s * pHandF[0], by = pen.oy + pHandF[1];
-        r16Sq(ctx, bx, by, 7, R16_OUT); r16Sq(ctx, bx, by, 5, ch.skin);
-      }
-    };
-    if (armFrontFirst) drawFrontArm();
-    // 6) 머리
-    r16Head(pen, ch, pose, opt, ar);
-    // 7) 앞팔 + 무기
-    if (!armFrontFirst) drawFrontArm();
-    return { hipX: hipX, hipY: hipY, headHy: pose.hipY - H - 9 };
-  }
-
-  /* 피격 순간 흰색/붉은 실루엣 플래시 — 오프스크린에 그린 뒤 필터로 실루엣만 합성 */
-  function r16Flash(ctx, ox, oy, s, ch, pose, opt, alpha, tint) {
+  function r17Flash(ctx, sx, footY, flip, frName, armor, hasWeapon, alpha, tint) {
     if (alpha <= 0.02) return;
-    if (!r16Scratch) { r16Scratch = document.createElement('canvas'); r16Scratch.width = R16_W; r16Scratch.height = R16_H; }
-    const sc = r16Scratch.getContext('2d');
+    if (!r17Scratch) { r17Scratch = document.createElement('canvas'); r17Scratch.width = R17_W; r17Scratch.height = R17_H; }
+    const sc = r17Scratch.getContext('2d');
     sc.setTransform(1, 0, 0, 1, 0, 0);
-    sc.clearRect(0, 0, R16_W, R16_H);
+    sc.clearRect(0, 0, R17_W, R17_H);
     sc.imageSmoothingEnabled = false;
-    r16Draw(sc, R16_AX, R16_AY, s, ch, pose, opt);
+    r17ComposeRaw(sc, frName, armor, hasWeapon);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = Math.min(1, alpha);
     ctx.filter = tint === 'red' ? 'brightness(0) invert(20%) sepia(100%) saturate(8000%) hue-rotate(340deg)' : 'brightness(0) invert(1)';
-    ctx.drawImage(r16Scratch, ox - R16_AX, oy - R16_AY);
+    if (flip >= 0) {
+      ctx.drawImage(r17Scratch, sx - R17_AX, footY - R17_AY);
+    } else {
+      ctx.translate(sx + R17_AX + 1, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(r17Scratch, 0, footY - R17_AY);
+    }
     ctx.restore();
   }
 
-  /* 플레이어 포즈 선택 — 애니메이션 상태(스킬 → 평타 → 피격 → 공중 → 착지 → 걷기 → 대기) */
-  function r16PlayerPose(P, t, attackAnim, skillAnim, hurtAnim) {
-    if (skillAnim > 0) return r16Keys(R16_SKL, 1 - Math.min(1, skillAnim / SKL_ANIM));
-    if (attackAnim > 0) return r16Keys(P.attackKind === 'rise' ? R16_ATK_RISE : R16_ATK_OVER, 1 - Math.min(1, attackAnim / ATT_ANIM));
-    if (hurtAnim > 0) {
-      const pr = 1 - Math.min(1, hurtAnim / 0.25);
-      return pr < 0.45 ? R16_HURT : r16Mix(R16_HURT, R16_REST, (pr - 0.45) / 0.55);
-    }
-    if (!P.onGround) return (P.vy || 0) > 40 ? R16_FALL : R16_JUMP;
-    if ((P.landT || 0) > 0) return R16_LAND;
-    if (P.moving) { const animT = (P.animT != null ? P.animT : t); return R16_WALK[Math.floor(animT * 12) & 3]; }
-    return r16IdlePose(t);
+  /* 애니메이션 시간 → 프레임 이름 (라운드 16 키프레임 타이밍을 그대로 이어받았다) */
+  const R17_T_ATK = [0.06, 0.15, 0.25, 0.46, 0.74];
+  const R17_T_SKL = [0.22, 0.34, 0.48, 0.68, 0.86];
+  function r17Bucket(p, th) {
+    for (let i = 0; i < th.length; i++) { if (p < th[i]) return i; }
+    return th.length;
   }
-
-  /* ---------- NPC 포즈 + 직업 모션 ---------- */
-  function r16NpcPose(look, ch, t, stand) {
-    const ph = ({ weapon: 0, smith: 1.1, loot: 2.3, potion: 3.4, snooze: 4.6, guard: 5.2 })[look] || 0;
-    const s = Math.sin(t * 1.7 + ph);
-    const b = s > 0.35 ? -1 : 0;
-    const blink = ((t + ph * 0.7) % 3.9) > 3.68;
-    const face = blink ? 'blink' : 'normal';
-    if (look === 'snooze') {
-      const sitting = !stand;
-      const slow = sitting ? (Math.floor(t * 1.4) % 2 === 0 ? 0 : 1) : b;
-      return r16Def({
-        hipY: (sitting ? -13 : -19) + slow, torsoH: sitting ? 14 : 15, headDY: slow,
-        handFx: 16, handFy: sitting ? -20 : -21, handBx: -11, handBy: sitting ? -18 : -21,
-        footFx: 5, footBx: -5, face: face, ahoge: 0,
-      });
+  function r17PickFrame(P, t, attackAnim, skillAnim, hurtAnim) {
+    if (skillAnim > 0) {
+      const p = 1 - Math.min(1, skillAnim / SKL_ANIM);
+      return 'skl' + Math.min(5, r17Bucket(p, R17_T_SKL));
     }
-    const p = r16Def({ hipY: -19 + b, headDY: b, handFy: -21 + b, handBy: -21 + b, face: face });
-    if (look === 'weapon') { p.handFx = 13; p.handFy = -22 + b; p.handBx = -11; }
-    else if (look === 'smith') { p.handFx = 14; p.handFy = -29 + b; p.handBx = -11 + (b ? 0 : 1); }
-    else if (look === 'loot') { p.handFx = 13; p.handFy = -25 + b; p.handBx = -10; }
-    else if (look === 'potion') { p.handFx = 13; p.handFy = -27 + b; p.handBx = -10; p.headTilt = Math.sin(t * 1.15 + ph) > 0.6 ? 1 : 0; }
-    else if (look === 'guard') { p.handFx = 14; p.handFy = -22 + b; p.handBx = -11; }
-    return p;
+    if (attackAnim > 0) {
+      const p = 1 - Math.min(1, attackAnim / ATT_ANIM);
+      const k = P.attackKind === 'rise' ? 'rise' : 'over';
+      return k + Math.min(5, r17Bucket(p, R17_T_ATK));
+    }
+    if (hurtAnim > 0) return 'hurt';
+    if (!P.onGround) return (P.vy || 0) > 40 ? 'fall' : 'jump';
+    if ((P.landT || 0) > 0) return 'land';
+    if (P.moving) {
+      const animT = (P.animT != null ? P.animT : t);
+      return 'walk' + (Math.floor(animT * 12) & 3);
+    }
+    const s = Math.sin(t * 2.3);
+    const blink = ((t + 0.9) % 3.7) > 3.48;
+    if (blink) return 'idle0b';
+    return s > 0.35 ? 'idle1' : 'idle0';
   }
 
   function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal, armor) {
     const sx = Math.round(P.x - (camX || 0)), footY = Math.round(P.y);
     const f = P.facing >= 0 ? 1 : -1;
-    // 다른 플레이어(멀티) 색 변형 — 머리칼 색만 바꿔 개성 유지
-    let ch = R16_CH.player;
-    if (pal && pal.hair) ch = Object.assign({}, R16_CH.player, { hair: pal.hair, hairHi: pal.hairHi || pal.hair, hairDk: pal.hairDk || pal.hair });
-    const pose = r16PlayerPose(P, t, attackAnim || 0, skillAnim || 0, hurtAnim || 0);
     // 바닥 그림자 (점프 높이에 따라 작아진다)
     const shY = (P.onGround ? footY : GY) + 1;
     const shW = P.onGround ? 26 : Math.max(10, Math.round(26 - (GY - footY) * 0.28));
     ellPx(ctx, sx, shY, Math.round(shW / 2), 2, 'rgba(12,20,14,0.26)');
     ellPx(ctx, sx, shY, Math.round(shW / 3.4), 1, 'rgba(8,14,10,0.28)');
-
-    const drawOpt = { armor: armor || null, hasWeapon: !!hasWeapon, t: t };
-    r16Draw(ctx, sx, footY, f, ch, pose, drawOpt);
-    // 피격 순간 — 흰색/붉은 실루엣 플래시 + 붉은 기운 + 충격선
+    const fr = r17PickFrame(P, t, attackAnim || 0, skillAnim || 0, hurtAnim || 0);
+    r17DrawFrame(ctx, fr, sx, footY, f, armor || null, !!hasWeapon);
+    // 피격 순간 — 붉은 실루엣 섬광(첫 25%) → 흰 실루엣 잔광(25~55%) + 충격선
     if (hurtAnim > 0) {
       const pr = 1 - Math.min(1, hurtAnim / 0.25);
-      // 피격 순간 — 붉은 실루엣 섬광(첫 25%) → 흰 실루엣 잔광(25~55%) + 충격선 (사각 박스 없음)
       const fa = pr < 0.25 ? (0.25 - pr) / 0.25 * 0.5 + 0.4 : (pr < 0.55 ? (0.55 - pr) / 0.3 * 0.45 : 0);
-      r16Flash(ctx, sx, footY, f, ch, pose, drawOpt, fa, pr < 0.25 ? 'red' : 'white');
+      r17Flash(ctx, sx, footY, f, fr, armor || null, !!hasWeapon, fa, pr < 0.25 ? 'red' : 'white');
       ctx.fillStyle = '#ff8a70';
       ctx.fillRect(sx - 25, footY - 46, 2, 2); ctx.fillRect(sx + 23, footY - 36, 2, 2);
       ctx.fillStyle = '#ffe8e0';
@@ -4252,14 +3577,56 @@
     }
   }
 
+  /* NPC 직업별 글린트 — 시간에 따라 움직이는 1px 반짝임 2개(항상 변화) + 도구 별 반짝임 */
+  function r17NpcGlint(ctx, key, ox, oy, t) {
+    const pal = ({ weapon: ['#ffffff', '#bfe6ff'], smith: ['#ffd94a', '#ff9a3c'], loot: ['#fff6c8', '#ffe08a'],
+                   potion: ['#bfe2ff', '#ffffff'], snooze: ['#e8dcff', '#9fe0ff'], guard: ['#ffffff', '#bfe6ff'] })[key] || ['#ffffff', '#bfe6ff'];
+    const m1 = Math.floor(t * 3) % 7, m2 = Math.floor(t * 5) % 6;
+    ctx.fillStyle = pal[0]; ctx.fillRect(ox + 13 + (m2 % 2), oy - 36 - m1, 1, 1);
+    ctx.fillStyle = pal[1]; ctx.fillRect(ox - 12 - (m1 % 3), oy - 24 - (m2 % 3), 1, 1);
+    if (key === 'weapon') {
+      const q = (t * 0.55) % 1;
+      if (q < 0.22) {
+        const gx = ox + 13, gy = oy - 34;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 2, gy, 5, 1); ctx.fillRect(gx, gy - 2, 1, 5);
+      }
+    } else if (key === 'smith') {
+      const q = (t * 1.7) % 1;
+      ctx.fillStyle = (Math.floor(t * 2.2) % 4 === 0) ? '#ffd94a' : '#ff9a3c';
+      ctx.fillRect(ox + 18 + Math.round(Math.sin(t * 3) * 1), oy - 42 - Math.round(q * 5), 2, 2);
+    } else if (key === 'loot') {
+      const q = (t * 0.9) % 1;
+      if (q < 0.25) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(ox + 14, oy - 32, 2, 2); ctx.fillRect(ox + 12, oy - 34, 1, 1); }
+    } else if (key === 'potion') {
+      const b = Math.floor(t * 2) % 4;
+      ctx.fillStyle = '#bfe2ff'; ctx.fillRect(ox + 16 - b, oy - 30 - b * 2, 1, 1);
+      if (Math.floor(t * 1.3) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(ox + 22, oy - 36, 1, 3); ctx.fillRect(ox + 21, oy - 35, 3, 1); }
+    } else if (key === 'snooze') {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+      ctx.fillStyle = pulse > 0.6 ? '#e8dcff' : '#9fe0ff';
+      ctx.fillRect(ox + 16, oy - 60 - Math.round(pulse * 2), 1, 2);
+      ctx.fillRect(ox + 9, oy - 56 + Math.round(pulse * 2), 1, 2);
+    } else if (key === 'guard') {
+      const q = (t * 0.7) % 1;
+      if (q < 0.2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(ox + 10, oy - 44, 1, 3); ctx.fillRect(ox + 9, oy - 43, 3, 1); }
+    }
+  }
+
+  function r17NpcFrame(key, stand, t) {
+    const ph = ({ weapon: 0, smith: 1.1, loot: 2.3, potion: 3.4, snooze: 4.6, guard: 5.2 })[key] || 0;
+    const blink = ((t + ph * 0.7) % 3.9) > 3.68;
+    let nm = 'npc_' + key;
+    if (key === 'snooze') nm += (stand ? '_stand' : '_sit');
+    return nm + (blink ? '_b' : '_a');
+  }
+
   function drawNpc(ctx, look, x, footY, t, opt) {
-    const key = R16_LOOK[look] || 'guard';
-    const ch = R16_CH[key];
+    const key = R17_LOOK[look] || 'guard';
     const stand = !!(opt && opt.stand);
-    const pose = r16NpcPose(key, ch, t || 0, stand);
     const ox = Math.round(x), oy = Math.round(footY);
     ellPx(ctx, ox, oy + 1, 12, 2, 'rgba(12,20,14,0.24)');
-    r16Draw(ctx, ox, oy, 1, ch, pose, { hasWeapon: false, t: t || 0 });
+    r17DrawFrame(ctx, r17NpcFrame(key, stand, t || 0), ox, oy, 1, null, false);
+    r17NpcGlint(ctx, key, ox, oy, t || 0);
     if (key === 'snooze' && !stand) drawSnoozeZzz(ctx, ox, oy, t || 0);
     return true;
   }
@@ -4270,7 +3637,8 @@
     drawItemIcon, drawUiIcon, drawTree, drawBush, drawFlower, THEMES, hash, SLIME_COLORS,
     heroPalette, drawChibi, ATT_ANIM, SKL_ANIM, drawSkillIcon, STICK_ART, drawStickLine,
     NB2, drawNb2, drawNb2Armor, drawSnoozeZzz,
-    /* 라운드 16 네이티브 픽셀 캐릭터 리그 (테스트·검증용 공개) */
-    R16_CH, R16_WALK, R16_LOOK, R16_ATK_OVER, R16_ATK_RISE, R16_SKL, r16Draw, r16IdlePose, r16PlayerPose, r16NpcPose, r16Keys, r16Mix,
+    /* 라운드 17 메이플풍 3/4 SD 정픽셀 스프라이트 (테스트·검증용 공개) */
+    R17, R17_LOOK, R17_W, R17_H, R17_AX, R17_AY, r17Bake, r17BakeAll: r17Bake, r17DrawFrame, r17PickFrame, r17Flash, r17NpcFrame, r17NpcGlint,
+    r17Frames: Object.keys(R17.frames),
   };
 })(window);
