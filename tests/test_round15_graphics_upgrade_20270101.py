@@ -50,7 +50,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101e'
+VER = '?v=20270101f'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 NB2_HASH = {
     'player.png': '200cf1cd17d677f21e789e85bd10d7e4789878820f06350368f1925d8ca9a2d8',
@@ -421,8 +421,8 @@ with sync_playwright() as p:
     step(20); ev("__SLIME__.Engine.debug.skipCutscene()"); step(4)
     ph3 = ev("SL.Engine.rt.king.phase")
     ev("(() => { const k = SL.Engine.rt.king; k.mode = 'dizzy'; })()"); step(4)
-    p3Px = count_colors(['#ff9aa4', '#ffc63a', '#ffe066', '#45f0b8', '#1cc79b'], [0, 0, 480, 215])   # 라운드 18 미니 킹: 분홍 X 눈·골드 왕관·에메랄드 젤리
-    check('C13. 보스 컷신·페이즈 전환 렌더 오류 0 — 1→2 분열 컷신(p1to2) → 2페이즈 검은 슬라임 3종(램프 픽셀 ≥ 200) → 2→3 합체 컷신(p2to3) → 3페이즈 헤롱헤롱(라운드 18 미니 킹 램프 픽셀 ≥ 60)',
+    p3Px = count_colors(['#ff9aa4', '#ffc63a', '#ffe066', '#232733', '#2c3140'], [0, 0, 480, 215])   # 라운드 18b 미니 킹: 분홍 X 눈·골드 왕관·흑요석 블랙 젤리
+    check('C13. 보스 컷신·페이즈 전환 렌더 오류 0 — 1→2 분열 컷신(p1to2) → 2페이즈 검은 슬라임 3종(램프 픽셀 ≥ 200) → 2→3 합체 컷신(p2to3) → 3페이즈 헤롱헤롱(라운드 18b 블랙 미니 킹 램프 픽셀 ≥ 60)',
           cutA == 'p1to2' and ph2 == 2 and cutB == 'p2to3' and ph3 == 3 and p2Px >= 200 and p3Px >= 60 and errors == [], (cutA, ph2, cutB, ph3, p2Px, p3Px))
 
     # ---- C14: HUD 잔상 게이지·테두리 ----

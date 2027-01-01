@@ -82,6 +82,6 @@
  {
   "name": "C9. 대표 스크린샷 7종 저장 — r17_player_before_after(라운드16↔17 6배 비교) · r17_player_attack_frames(2112×1014) · r17_player_move_armor_sheet(3520×688) · r17_village_and_npcs(1280×1074) · r17_meadow_swing_impact(1440×810) · r17_boss_skill_epic(1440×810) · r17_mobile_play(780×1688)",
   "ok": true,
-  "extra": "{'r17_player_before_after.png': ((2212, 640), 31147), 'r17_player_attack_frames.png': ((2112, 1038), 53425), 'r17_player_move_armor_sheet.png': ((3520, 688), 51741), 'r17_village_and_npcs.png': ((1280, 1074), 88987), 'r17_meadow_swing_impact.png': ((1440, 810), 97948), 'r17_boss_skill_epic.png': ((1440, 810), 105283), 'r17_mobile_play.png': ((780, 1688), 85707)}"
+  "extra": "{'r17_player_before_after.png': ((2212, 640), 31147), 'r17_player_attack_frames.png': ((2112, 1038), 53425), 'r17_player_move_armor_sheet.png': ((3520, 688), 51741), 'r17_village_and_npcs.png': ((1280, 1074), 88657), 'r17_meadow_swing_impact.png': ((1440, 810), 98258), 'r17_boss_skill_epic.png': ((1440, 810), 104961), 'r17_mobile_play.png': ((780, 1688), 85705)}"
  }
 ]

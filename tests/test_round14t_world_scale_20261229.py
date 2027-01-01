@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101e'
+VER = '?v=20270101f'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 # 2026-12-29 라운드 14r 에서 굽은 NB2 PNG 10장의 해시 — 14t 에서 1픽셀도 바뀌지 않았음을 확인한다
 NB2_HASH = {

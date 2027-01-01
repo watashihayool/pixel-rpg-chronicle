@@ -7,7 +7,8 @@ REPO = os.environ.get('RPG_REPO', os.path.abspath(os.path.join(HERE, '..', '..')
 ART = os.path.join(REPO, 'js', 'art.js')
 
 START_OLD = '  /* ---------- 킹 슬라임 (1페이즈 — 101×79 + 보석 왕관) ---------- */'
-START_NEW = '  /* ---------- 킹 슬라임 (라운드 18 — 메이플풍 로열 에메랄드 젤리 + 보석 왕관) ----------'
+START_NEW = '  /* ---------- 킹 슬라임 (라운드 18b — 흑요석 블랙 젤리 + 보석 왕관) ----------'
+START_R18 = '  /* ---------- 킹 슬라임 (라운드 18 — 메이플풍 로열 에메랄드 젤리 + 보석 왕관) ----------'
 END = '  /* ---------- 보스 페이즈 전환 컷신 (2026-12-28 라운드 12) ----------'
 
 
@@ -17,6 +18,8 @@ def main():
     block = open(os.path.join(HERE, 'king_block.js'), encoding='utf-8').read()
     block = block.replace('__R18_DATA__', data)
     i0 = art.find(START_NEW)
+    if i0 < 0:
+        i0 = art.find(START_R18)
     if i0 < 0:
         i0 = art.find(START_OLD)
     i1 = art.find(END)

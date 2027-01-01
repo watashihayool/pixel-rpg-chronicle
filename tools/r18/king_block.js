@@ -1,9 +1,9 @@
-  /* ---------- 킹 슬라임 (라운드 18 — 메이플풍 로열 에메랄드 젤리 + 보석 왕관) ----------
+  /* ---------- 킹 슬라임 (라운드 18b — 흑요석 블랙 젤리 + 보석 왕관) ----------
    * 2027-01-01 라운드 18: Python 픽셀 스튜디오(tools/r18)에서 젤리 돔·표정·보석 왕관·미니 킹을
    *  프레임 레이어로 굽고, 런타임은 굽힌 레이어를 그대로 블릿한다 (런타임 도형 그리기 없음).
    *  · 프레임 128×136 · 기준점 (64,128)=바닥 행 · 히트박스 KING 101×79 / KING_FINAL 26×26 불변
    *  · 레이어 id: 0 몸통(얼굴·기포·광택·접지 포함) · 1 왕관
-   *  · 팔레트 'k' 로열 에메랄드-틸 · 'r' 광폭화(크림슨-바이올렛 — HP 35% 이하·컷신)
+   *  · 팔레트 'k' 흑요석 블랙 젤리(은회색 림/글로스) · 'r' 광폭화(블랙-크림슨 — HP 35% 이하·컷신)
    *  · 미니 킹 mini 세트 44×40 · 기준점 (22,38) — dizzy 3프레임 + roll 4프레임
    * ============================================================ */
   const R18 = __R18_DATA__;
@@ -108,7 +108,7 @@
     }
   }
 
-  /* 광폭화 오라 — 프레임 실루엣을 크림슨·바이올렛으로 물들여 몸 뒤에 겹쳐 그린다 (맥동) */
+  /* 광폭화 오라 — 프레임 실루엣을 딥크림슨·진홍으로 물들여 몸 뒤에 겹쳐 그린다 (맥동) */
   const R18_SIL = {};
   function r18Sil(frName, color) {
     const ck = 'sil|' + frName + '|' + color;
@@ -131,8 +131,8 @@
     const pulse = 0.5 + 0.5 * Math.sin(t * 6.2);
     const sc1 = 1.085 + pulse * 0.022;
     const sc2 = 1.035 + pulse * 0.016;
-    const a = r18Sil(frName, '#9a3cff');
-    const b = r18Sil(frName, '#ff2a5e');
+    const a = r18Sil(frName, '#7a1030');
+    const b = r18Sil(frName, '#ff3d5a');
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (a) { ctx.globalAlpha = 0.30 + 0.12 * pulse; ctx.drawImage(a, Math.round(sx - R18.AX * sc1), Math.round(footY - (R18.AY - 3) * sc1 - 3 * sc1), Math.round(R18.W * sc1), Math.round(R18.H * sc1)); }
@@ -144,7 +144,7 @@
       const px = Math.round(sx + Math.sin(i * 2.3 + t * 3) * (44 - i * 3));
       const py = Math.round(footY - 66 - ph * 26 + Math.sin(i + t * 4) * 2);
       if (ph < 0.55) { R(ctx, px - 1, py - 2, 2, 3, '#ff5a7a'); R(ctx, px - 1, py - 3, 2, 1, '#ffd0a0'); }
-      else R(ctx, px - 1, py - 1, 2, 2, '#a33cff');
+      else R(ctx, px - 1, py - 1, 2, 2, '#c81e56');
     }
   }
 
