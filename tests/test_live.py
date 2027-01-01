@@ -139,36 +139,36 @@ with sync_playwright() as p:
           (s0['map'], s0['x'], s0['equipHidden']))
 
     cmp = json.loads(ev(CMP_JS))
-    check('라이브 라운드 16 캐릭터 리그 — R16_CH 7인(player·weapon·smith·loot·potion·snooze·guard) · 걷기 4프레임 모두 다름 · 평타 1타(over)≠2타(rise) · 스킬·점프 임팩트 픽셀 변화 · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) 장착 시 존재·민몸 0 · NPC 6인 고유 외형(최소 쌍 차이 ≥150)·시간 변화·스누즈 앉음≠섬',
-          cmp['ch'] == ['weapon', 'smith', 'loot', 'potion', 'snooze', 'guard', 'player'] and min(cmp['walkDiff']) > 20 and cmp['overDiff'] > 20 and cmp['riseDiff'] > 20
+    check('라이브 라운드 17 메이플풍 3/4 SD 손그림 스프라이트 — R17 팔레트 7인(player·weapon·smith·loot·potion·snooze·guard) · 걷기 4프레임 모두 다름 · 평타 1타(over)≠2타(rise) · 스킬·점프 픽셀 변화 · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) 장착 시 존재·민몸 0 · NPC 6인 고유 외형(최소 쌍 차이 ≥150)·시간 변화(글린트)·스누즈 앉음≠섬',
+          cmp['rig'] and cmp['ch'] == ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'] and cmp['walk'] == 4 and min(cmp['walkDiff']) > 20 and cmp['overDiff'] > 20 and cmp['riseDiff'] > 20
           and cmp['skillDiff'] > 20 and cmp['jumpDiff'] > 20 and cmp['armorHasCols'] and cmp['bareArmorFree']
           and cmp['npcMinPair'] >= 150 and all(v > 0 for v in cmp['npcSelf']) and cmp['snoozeSit'] > 50 and 55 <= cmp['idleN'] <= 1800,
-          {k: cmp[k] for k in ('ch', 'walkDiff', 'overDiff', 'riseDiff', 'skillDiff', 'jumpDiff', 'npcMinPair', 'npcSelf', 'snoozeSit', 'idleN', 'armorHasCols', 'bareArmorFree')})
+          {k: cmp[k] for k in ('rig', 'ch', 'walk', 'walkDiff', 'overDiff', 'riseDiff', 'skillDiff', 'jumpDiff', 'npcMinPair', 'npcSelf', 'snoozeSit', 'idleN', 'armorHasCols', 'bareArmorFree')})
 
-    # 마을 왼쪽(카메라 0) — 플레이어 44 · 마커스 118 · 브론 218
+    # 마을 왼쪽(카메라 0) — 플레이어 44 · 마커스 118 · 브론 218  (라운드 17 팔레트)
     ev("__SLIME__.Engine.debug.warp('town', 44)"); page.wait_for_timeout(450)
     im0 = game_img()
-    c_player = span_has(im0, 25, 68, ['#f3f4f3', '#7e9fc4'])
-    c_marcus = span_has(im0, 99, 142, ['#adaeb1', '#9d9a99'])
-    c_bron = span_has(im0, 199, 242, ['#553421', '#695c3b'])
+    c_player = span_has(im0, 20, 72, ['#fafaf6', '#7398cc'])
+    c_marcus = span_has(im0, 98, 144, ['#b9bcc4', '#9397a1'])
+    c_bron = span_has(im0, 196, 244, ['#8d8041', '#7a5230'])
     page.screenshot(path=f'{SHOTS}/live_02_town.png')
-    check('라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #f3f4f3·파란 줄무늬 #7e9fc4) · 마커스 118(은빛 갑옷 #adaeb1/#9d9a99) · 브론 218(가죽 앞치마 #553421/#695c3b) 라운드 16 네이티브 픽셀 리그 표시',
-          ev("Math.round(SL.Engine.rt.cam.x)") == 0 and c_player['#f3f4f3'] >= 60 and c_player['#7e9fc4'] >= 15
-          and c_marcus['#adaeb1'] >= 60 and c_marcus['#9d9a99'] >= 10 and c_bron['#553421'] >= 30 and c_bron['#695c3b'] >= 10,
+    check('라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #fafaf6·파란 줄무늬 #7398cc) · 마커스 118(은빛 판금 #b9bcc4/#9397a1) · 브론 218(올리브 셔츠 #8d8041·가죽 앞치마 #7a5230) 라운드 17 3/4 SD 스프라이트 표시',
+          ev("Math.round(SL.Engine.rt.cam.x)") == 0 and c_player['#fafaf6'] >= 40 and c_player['#7398cc'] >= 10
+          and c_marcus['#b9bcc4'] >= 40 and c_marcus['#9397a1'] >= 6 and c_bron['#8d8041'] >= 30 and c_bron['#7a5230'] >= 10,
           (c_player, c_marcus, c_bron))
     # 마을 오른쪽(카메라 160) — 알데릭 · 실비아 · 스누즈 · 포탈
     ev("__SLIME__.Engine.debug.warp('town', 480)"); page.wait_for_timeout(700)
     im1 = game_img()
     cam1 = ev("Math.round(SL.Engine.rt.cam.x)")
-    c_alderic = span_has(im1, 336 - 160 - 21, 336 - 160 + 21, ['#9e5724', '#e6ddb2', '#544133'])
-    c_sylvia = span_has(im1, 432 - 160 - 21, 432 - 160 + 21, ['#8d8041', '#e6ddb2', '#3956b0'])
-    c_snooze = span_has(im1, 562 - 160 - 21, 562 - 160 + 21, ['#4b6b94', '#354c6e', '#9d9a99'])
+    c_alderic = span_has(im1, 336 - 160 - 24, 336 - 160 + 24, ['#c8742e', '#f0e6bf', '#5a4030'])
+    c_sylvia = span_has(im1, 432 - 160 - 24, 432 - 160 + 24, ['#8d8041', '#f4ecd0', '#3956b0'])
+    c_snooze = span_has(im1, 562 - 160 - 26, 562 - 160 + 26, ['#4b6b94', '#354c6e', '#eef1f6'])
     c_portal = span_has(im1, 615 - 160, 480, ['#a48cff', '#b9a6ff', '#7a5ce0', '#c8f2ff'])   # 라운드 15: 룬 석조 아치 + 소용돌이 코어(보랏빛·청백)
     page.screenshot(path=f'{SHOTS}/live_03_town_right.png')
-    check('라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #9e5724·크림 셔츠 #e6ddb2) · 실비아 432(올리브 앞치마 #8d8041·파란 물약 #3956b0) · 스누즈 562(파란 후드 로브 #4b6b94·회색 수염 #9d9a99) · 1-1 포탈',
-          cam1 == 160 and c_alderic['#9e5724'] >= 50 and c_alderic['#e6ddb2'] >= 15
-          and c_sylvia['#8d8041'] >= 50 and c_sylvia['#e6ddb2'] >= 20 and c_sylvia['#3956b0'] >= 3
-          and c_snooze['#4b6b94'] >= 150 and c_snooze['#9d9a99'] >= 20 and c_portal['#a48cff'] + c_portal['#b9a6ff'] + c_portal['#7a5ce0'] + c_portal['#c8f2ff'] >= 20,
+    check('라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #c8742e·크림 셔츠 #f0e6bf) · 실비아 432(올리브 앞치마 #8d8041·크림 블라우스 #f4ecd0·파란 물약 #3956b0) · 스누즈 562(파란 후드 로브 #4b6b94·흰 수염 #eef1f6) · 1-1 포탈',
+          cam1 == 160 and c_alderic['#c8742e'] >= 40 and c_alderic['#f0e6bf'] >= 10
+          and c_sylvia['#8d8041'] >= 40 and c_sylvia['#f4ecd0'] >= 15 and c_sylvia['#3956b0'] >= 3
+          and c_snooze['#4b6b94'] >= 150 and c_snooze['#eef1f6'] >= 20 and c_portal['#a48cff'] + c_portal['#b9a6ff'] + c_portal['#7a5ce0'] + c_portal['#c8f2ff'] >= 20,
           (cam1, c_alderic, c_sylvia, c_snooze))
 
     # 대화 초상화 NB2 크롭 ×2 + 실비아 기본 문구
