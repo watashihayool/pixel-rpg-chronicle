@@ -12,12 +12,12 @@
  {
   "name": "라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)",
   "ok": true,
-  "extra": "(942430, True)"
+  "extra": "(940301, True)"
  },
  {
   "name": "라이브 소스 14t/15 — WORLD_SCALE(portal 32×80·slime 1.75·shard 1.75·king 1.8·prop 1.7) · Fmt.floor1 · fullMaxHp · 포탈 라벨 GY-88 · 소품 prop(12, 26, 46 …) · 라운드 15 네이티브 픽셀 아트(SLIME_ART · drawBlobSlime · drawSquareSlime · drawKingBody · drawKingCrown · BG 캐시 · bakeSky/bakeBossWall · TILE_W 96 · PIXFONT/FSTYLES/floatSprite · 잔상 ghost)",
   "ok": true,
-  "extra": "(942430, False)"
+  "extra": "(940301, False)"
  },
  {
   "name": "타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음",
@@ -37,17 +37,17 @@
  {
   "name": "라이브 라운드 17 메이플풍 3/4 SD 손그림 스프라이트 — R17 팔레트 7인(player·weapon·smith·loot·potion·snooze·guard) · 걷기 4프레임 모두 다름 · 평타 1타(over)≠2타(rise) · 스킬·점프 픽셀 변화 · 보호구 4색(#f4c63c/#f08a2c/#46618e/#f2f0e8) 장착 시 존재·민몸 0 · NPC 6인 고유 외형(최소 쌍 차이 ≥150)·시간 변화(글린트)·스누즈 앉음≠섬",
   "ok": true,
-  "extra": "{'rig': True, 'ch': ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'], 'walk': 4, 'walkDiff': [590, 878, 596, 982], 'overDiff': 1294, 'riseDiff': 924, 'skillDiff': 1340, 'jumpDiff': 1000, 'npcMinPair': 887, 'npcSelf': [13, 12, 4, 11, 12, 4], 'snoozeSit': 1053, 'idleN': 1128, 'armorHasCols': True, 'bareArmorFree': True}"
+  "extra": "{'rig': True, 'ch': ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'], 'walk': 4, 'walkDiff': [501, 910, 507, 1017], 'overDiff': 1330, 'riseDiff': 1010, 'skillDiff': 1391, 'jumpDiff': 1127, 'npcMinPair': 904, 'npcSelf': [13, 12, 4, 11, 12, 4], 'snoozeSit': 1060, 'idleN': 1105, 'armorHasCols': True, 'bareArmorFree': True}"
  },
  {
   "name": "라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #fafaf6·파란 줄무늬 #7398cc) · 마커스 118(은빛 판금 #b9bcc4/#9397a1) · 브론 218(올리브 셔츠 #8d8041·가죽 앞치마 #7a5230) 라운드 17 3/4 SD 스프라이트 표시",
   "ok": true,
-  "extra": "({'#fafaf6': 119, '#7398cc': 24}, {'#b9bcc4': 118, '#9397a1': 42}, {'#8d8041': 48, '#7a5230': 44})"
+  "extra": "({'#fafaf6': 116, '#7398cc': 24}, {'#b9bcc4': 119, '#9397a1': 42}, {'#8d8041': 54, '#7a5230': 37})"
  },
  {
   "name": "라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #c8742e·크림 셔츠 #f0e6bf) · 실비아 432(올리브 앞치마 #8d8041·크림 블라우스 #f4ecd0·파란 물약 #3956b0) · 스누즈 562(파란 후드 로브 #4b6b94·흰 수염 #eef1f6) · 1-1 포탈",
   "ok": true,
-  "extra": "(160, {'#c8742e': 70, '#f0e6bf': 51, '#5a4030': 10}, {'#8d8041': 115, '#f4ecd0': 73, '#3956b0': 13}, {'#4b6b94': 283, '#354c6e': 78, '#eef1f6': 59})"
+  "extra": "(160, {'#c8742e': 74, '#f0e6bf': 54, '#5a4030': 10}, {'#8d8041': 115, '#f4ecd0': 75, '#3956b0': 13}, {'#4b6b94': 328, '#354c6e': 88, '#eef1f6': 59})"
  },
  {
   "name": "라이브 대화 초상화 — 56×80 == NB2 PNG 크롭(5,0,28,40) 2배 정픽셀 확대와 픽셀 동일(마커스) · 실비아 기본 문구 유지",
@@ -57,7 +57,7 @@
  {
   "name": "라이브 보호구 4종 외형 — 장착 시 게임 캔버스에 안전모 #f4c63c·조끼 #f08a2c·바지 #46618e·운동화 #f2f0e8(민몸 0) · 눈 토글 안전모만 숨김 → 나머지 3 · 4종 모두 숨김 → 게임 캔버스 색 0(원본 표시)",
   "ok": true,
-  "extra": "({'#f4c63c': 0, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, {'#f4c63c': 95, '#f08a2c': 54, '#46618e': 64, '#f2f0e8': 38}, {'#f4c63c': 0, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, ['body', 'legs', 'feet'], [])"
+  "extra": "({'#f4c63c': 0, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, {'#f4c63c': 74, '#f08a2c': 71, '#46618e': 64, '#f2f0e8': 38}, {'#f4c63c': 0, '#f08a2c': 0, '#46618e': 0, '#f2f0e8': 0}, ['body', 'legs', 'feet'], [])"
  },
  {
   "name": "라이브 메인 퀘스트 보상(#34475) — m6 퀘스트 창 「보수 : 일반 강화석 ★ ×2」 · 교환 후 1+2=3개 · 대사 「일반 강화석★ 2개를 획득했다!」 · m7 강화 후 3−1+3=5개 · 메인 8 진행",
@@ -92,7 +92,7 @@
  {
   "name": "라이브 14t 스크린샷 — live_07_meadow_scale.png · live_08_boss_scale.png (> 8000 bytes)",
   "ok": true,
-  "extra": "[95060, 105528]"
+  "extra": "[94898, 105580]"
  },
  {
   "name": "BGM 2곡 유지 — 마을 village 재생 · boss 등록",

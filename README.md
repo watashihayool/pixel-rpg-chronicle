@@ -1028,7 +1028,9 @@ python3 tests/test_live.py              # 라이브 GitHub Pages 검증
 - 스크린샷(`work/slime-rpg-shots/`): `r22_player_all_frames_sheet.png`(전 29프레임 4배 확대 시트) · `r22_player_before_after.png`(r21↔r22 4배 — 대기·걷기·평타1·스킬·보호구 풀장착·보호구 걷기) · `r22_npcs_before_after.png`(NPC 6인 4배) · `r22_village_live.png` · `r22_meadow_combat_live.png` · `r22_boss_room_live.png`(라이브 3종 1440×810).
 
 ### 5. 라이브 검증 (GitHub Pages `built`)
-- (배포 후 갱신 예정)
+- 커밋 `4d7e76d`(feat) · `main` = `gh-pages` 동기화 · Pages `built`(`4d7e76d`, 2027-01-02T14:07:15Z) · 라이브 `js/art.js` sha256 `302bda69…eb071a8b` = 로컬과 완전 동일.
+- 라이브 `tests/test_live.py` **22/22 PASS** (`?v=20270102c` 10곳 · 실서버 R17 팔레트 7인 · 걷기 4프레임 diff [501, 910, 507, 1017] · 평타 1,330 · 올려치기 1,010 · 스킬 1,391 · 점프 1,127 · idle 1,105 · NPC 최소 쌍 차이 **904** · 스누즈 앉음≠섬 **1,060** · 보호구 74/71/64/38 · 콘솔/페이지 에러 0 · 실패 요청 0 · 마을 색: 플레이어 `#fafaf6` 116 / `#7398cc` 24 · 마커스 `#b9bcc4` 119 / `#9397a1` 42 · 브론 `#8d8041` 54 / `#7a5230` 37 · 알데릭 `#c8742e` 74 / `#f0e6bf` 54 · 실비아 `#8d8041` 115 / `#f4ecd0` 75 / `#3956b0` 13 · 스누즈 `#4b6b94` 328 / `#eef1f6` 59).
+- 라이브 URL: `https://watashihayool.github.io/pixel-rpg-chronicle/?v=20270102c`
 
 ### 6. 남은 제한
 - 머리 기울기는 픽셀 격자를 지키려고 **행별 가로 시어**로만 표현합니다(리샘플 회전 없음) — 3px 를 넘기면 턱이 어긋나 보여 최대 ±3px 로 제한했습니다.
