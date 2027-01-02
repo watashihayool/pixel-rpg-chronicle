@@ -26,7 +26,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102c'   # 라운드 22(?v=20270102c)에서 캐시 쿼리 갱신
+VER = '?v=20270102d'   # 라운드 22(?v=20270102c)에서 캐시 쿼리 갱신
 R18_SHA = '77ce091d827bf60b0a98b3e7d0ce25be58175843ce33614df728702155ccee9a'
 R18_DATA_SHA = '087c2c33256be9ce04b4298064dd3b79213f7f0cc17f56d946f6cdf92503ac5d'
 results = []

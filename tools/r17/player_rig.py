@@ -105,8 +105,8 @@ oFggggggggo
 
 
 def make_helmet():
-    """안전모 — 라운드 22 두개골 돔(중심 17.0,13.6 · 반지름 11.4)에 맞춘 둥근 셸 + 앞챙 + 정수리 리브.
-    머리와 같은 턱 기준점(CHIN_CX, CHIN_Y)으로 tilt 시어를 적용받아 머리를 따라 함께 기운다."""
+    """안전모 — 라운드 23 매끄러운 두개골 돔(중심 17.0 · 반지름 12.0)에 맞춘 둥근 셸 + 앞챙 + 정수리 리브.
+    라운드 23: 시어 없이 머리와 같은 무왜곡 곡선 — 어떤 프레임에서도 머리 위에 그대로 얹힌다."""
     s = Spr()
     cx, cy, rx, ry = 17.0, 12.2, 12.5, 11.6
     for y in range(0, 10):
@@ -151,16 +151,16 @@ def torso_dx(wx):
 
 
 def head_frame(p):
-    """라운드 22 척추(spine) → 목·머리 기준점 (모든 프레임 공통 계약).
+    """라운드 22 척추(spine) → 목·머리 기준점 (모든 프레임 공통 계약 · 라운드 23 에서 기울기 폐기).
 
     척추: 골반/허리 (wx, wy) → 몸통 시어(lean) → 어깨 중심 (wx+lean, ty) → 목 밑동(넥라인)
-          → 목 중심 (neck_x, chin_y) → 턱(CHIN_CX, CHIN_Y) → 정수리(tilt 만큼 기울어짐)
+          → 목 중심 (neck_x, chin_y) → 턱(CHIN_CX, CHIN_Y) → 정수리
     · ty        몸통 첫 행 (= wy-11+torso_dy)
     · shoulder_x 어깨 중심 x = wx + lean (몸통 시어의 꼭대기)
     · neck_x    목 기둥 중심 x = 어깨 중심 + 1.4(3/4 시점 목이 살짝 앞) + head_fwd
     · chin_y    턱 아래 피부 마지막 행 = ty + head_dip (기본 ty — 목이 3행 드러난다)
     · hx, hy    머리 스프라이트 붙임 좌표 (턱이 neck_x/chin_y 에 정확히 닿는다)
-    · tilt      정수리 가로 시어 px (+면 오른쪽=앞쪽으로 기움)
+    · tilt      라운드 23: 가로 시어 폐기 — 어떤 프레임에서도 0 (계약 확인용 상수)
     """
     ty = p['wy'] - 11 + p['torso_dy']
     shoulder_x = p['wx'] + p['lean']
@@ -169,7 +169,7 @@ def head_frame(p):
     hx = int(round(neck_x - PH.CHIN_CX))
     hy = chin_y - 25
     return dict(ty=ty, shoulder_x=shoulder_x, neck_x=neck_x, chin_y=chin_y, hx=hx, hy=hy,
-                tilt=p.get('tilt', 0.0), collar_y=ty + 4)
+                tilt=0.0, collar_y=ty + 4)
 
 
 def neck_center_col(p, hf, y):
@@ -218,7 +218,7 @@ def neck_straight(cx, top_y, bot_y, chin_y):
 def pose(**kw):
     p = dict(
         wx=AX, wy=47, lean=0, torso_dy=0, wy_stretch=0,
-        head_fwd=0.0, head_dip=0, tilt=0.0, expr='normal',
+        head_fwd=0.0, head_dip=0, expr='normal',
         aF=dict(sh=None, el=(42, 44), hand=(43, 48), hw=3.4, hr=2.3),
         aB=dict(sh=None, el=(26, 44), hand=(26, 48), hw=3.4, hr=2.3),
         lF=dict(hip=(30, 52), foot=(30, FOOTY), knee=None, w=4.6),
@@ -416,7 +416,6 @@ def build_layers(p, weapon=True):
     base = Spr()
     hf = head_frame(p)
     ty = hf['ty']
-    tilt = hf['tilt']
     # 다리 + 신발 (뒤 → 앞)
     base.paste(draw_leg(p, 'lB', back=True))
     base.paste(boot_at(p['lB']['foot']))
@@ -433,8 +432,8 @@ def build_layers(p, weapon=True):
     # 왼팔(가까운 쪽 팔) — 몸통 위 · 머리 뒤
     armB = draw_arm(p, 'aB', front=False)
     base.paste(armB)
-    # 머리 — 턱을 목 위에 정확히 얹고, 척추 기울기(tilt)만큼 정수리를 기울인다
-    head = PH.build(p['expr'], tilt=tilt)
+    # 머리 — 턱을 목 위에 정확히 얹는다. 라운드 23: 기울기 시어 없이 원형 그대로(무왜곡)
+    head = PH.build(p['expr'])
     base.paste(head, hf['hx'], hf['hy'])
     # 앞팔
     armF = draw_arm(p, 'aF', front=True)
@@ -445,7 +444,7 @@ def build_layers(p, weapon=True):
     L['_head'] = head
     L['_ty'] = ty
     # ---- 보호구 오버레이 ----
-    hel = PH.tilt_sprite(make_helmet(), tilt, pivot=(PH.CHIN_CX, PH.CHIN_Y))
+    hel = make_helmet()                      # 라운드 23: 시어 없이 머리와 같은 무왜곡 곡선
     L['ahead'] = hel.shift(hf['hx'], hf['hy'])
     vest = place_center(make_vest(), p['wx'], ty)
     L['abody'] = torso_rows_shift(vest, p['lean'])

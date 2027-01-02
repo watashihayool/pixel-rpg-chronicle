@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-"""라운드 22 플레이어·NPC 공용 머리 — '머리·목·몸통 일체화' 재설계.
+"""라운드 23 플레이어·NPC 공용 머리 — '매끄러운 두상·머리카락' 재작성.
 
-라운드 21의 3/4 SD 얼굴·작은 세로 타원 눈 문법은 그대로 두고, 라운드 22에서
-  · 실루엣: 두개골 타원 돔(정수리 y=2·가운데 22칸)을 먼저 잡고, 그 위에서 정수리 → 뒷머리 →
-    목선(nape)으로 자연스럽게 감싸 내려오는 헤어. 왼쪽 뒤통수의 '가발처럼 튀어나온 덩어리'
-    (라운드 21의 x=3..6 TAIL)를 없애고, 뒷머리 끝은 턱 뒤(목선)로 얇게 흘러내린다.
-  · 가르마: 왼쪽 가르마(x≈11)에서 오른쪽으로 흘러내리는 앞머리 — 이마를 살려 눈썹 위(y11~12)에
-    머리선을 두고, 눈썹 사이(15..19)로 가운데 잔머리 한 갈래만 아래로 내려온다. 먼 쪽(오른쪽)
-    옆머리는 볼 옆(y17)까지 자연스럽게 감싼다.
-  · 목 기준점(CHIN_CX, CHIN_Y)에서 목덜미로 이어지는 턱 위치를 명시하고, `tilt`(정수리 가로
-    시어 px)로 머리가 몸통의 기울기·관성을 따라 함께 기운다. 픽셀 리샘플 없이 행별 가로 이동만
-    하므로 픽셀 격자가 그대로 유지된다.
-  · 플레이어(player)와 NPC 6인(build_head)이 같은 얼굴·눈·셰이딩·기울기 생성기를 공유한다.
+라운드 22 의 3/4 SD 얼굴·작은 세로 타원 눈·목/턱 기준점 계약(CHIN_CX/CHIN_Y)은 그대로 두고,
+  · 기울기 시어(tilt_sprite)를 전면 폐기했다. 라운드 22 는 행마다 정수 px 을 밀어(시어) 머리를
+    기울였는데, 그 때문에 걷기·평타·스킬·피격 프레임에서 두상·머리카락·안전모가 계단처럼
+    찌그러지고 거칠게 깨졌다. 이제 29프레임 전부 tilt=0 — 머리는 어떤 동작에서도 픽셀 하나
+    왜곡되지 않고 같은 매끄러운 원형 곡선을 그대로 쓴다.
+  · 두개골 돔(TOP)을 원호 표로 다시 잡았다 — 정수리 y=2 · x=6..28 (23열) · 이웃 열 차이 ≤2px 의
+    정석 원형 커브. 정수리 삐침(AHOGE_P)은 폐기(빈 집합).
+  · 머리선(FRINGE_P)을 열별 '한 줄기' 표로 다시 짰다 — 왼쪽 뒤통수 → 관자놀이 → 이마 앞머리 →
+    오른쪽 옆머리까지 이웃 열 차이가 완만한 둥근 곡선. 앞머리는 눈썹(y13) 위에서 11~14행을
+    오르내리는 부드러운 둥근 락 하나(가운데)와 양 관자놀이 옆머리로 정리하고, 1px 톱니·뾰족한
+    끝·들쭉날쭉한 락(LOCKS_P)은 없앴다.
+  · 색은 어스 브라운 3톤(H 기본 · h 밝음 · d 그늘) + 작은 하이라이트(J)와 3px 광택(G)만 남긴
+    차분한 셀 셰이딩. 머리선 끝단과 뒤통수·먼 쪽(오른쪽) 옆머리에만 그늘을 준다.
+  · 플레이어(player)와 NPC 6인(build_head)이 같은 돔·머리선·셰이딩 생성기를 공유한다.
 """
 import math
 from r17lib import Spr
@@ -24,31 +27,25 @@ FACE_CY, FACE_RX, FACE_RY = CY, RX, RY
 FACE_TOP = 8
 HEAD_W, HEAD_H = 32, 28
 
-# 턱·목 기준점 (머리 로컬) — 머리 기울기(tilt)의 회전축이자 목 기둥이 닿는 자리
+# 턱·목 기준점 (머리 로컬) — 목 기둥이 닿는 자리 (라운드 22 계약)
 CHIN_CX, CHIN_Y = 17.4, 24.6
 
-# 정수리 실루엣 — 두개골 돔 타원(중심 17.0,13.6 · 반지름 11.4)을 부드럽게 딴 열별 꼭대기 행 (TOP)
-#   왼쪽(뒤통수)은 살짝 넓고 오른쪽(얼굴 쪽)은 살짝 감아 내려오는 3/4 돔.
-TOP = {5: 13, 6: 11, 7: 8, 8: 6, 9: 5, 10: 4, 11: 3, 12: 3, 13: 2, 14: 2, 15: 2, 16: 2, 17: 2, 18: 2,
-       19: 3, 20: 3, 21: 4, 22: 5, 23: 6, 24: 8, 25: 9, 26: 10, 27: 11}
+# 정수리 실루엣 — 원호 표(중심 17.0,14.0 · 반지름 12.0)에서 딴 매끄러운 돔.
+#   x=6..28 (23열) · 정수리 y=2 · 이웃 열 차이 최대 2px (원호를 따라 1~2px 씩만 오르내린다).
+TOP = {6: 9, 7: 8, 8: 7, 9: 6, 10: 5, 11: 4, 12: 4, 13: 3, 14: 2, 15: 2, 16: 2, 17: 2, 18: 2,
+       19: 2, 20: 2, 21: 3, 22: 4, 23: 4, 24: 5, 25: 6, 26: 7, 27: 8, 28: 9}
 
-# 앞머리 기본 헤어라인 — 열별로 머리카락이 덮는 마지막 행 (이웃 열 차이 ±1px 이하)
-#   눈썹(y=13) 위로 이마를 살리고, 오른쪽 옆머리만 볼 옆(y17)으로 감아 내린다.
-FRINGE_P = {5: 14, 6: 14, 7: 15, 8: 16, 9: 15, 10: 14, 11: 13, 12: 12, 13: 11, 14: 11, 15: 11, 16: 11,
-            17: 11, 18: 11, 19: 11, 20: 11, 21: 11, 22: 12, 23: 12, 24: 13, 25: 14, 26: 15, 27: 16}
+# 머리선(열별 머리카락이 덮는 마지막 행) — 왼쪽 뒤통수에서 목선까지, 이마 앞머리, 오른쪽 옆머리.
+#   이웃 열 차이가 완만한 둥근 곡선: 왼쪽 관자놀이(15행) → 이마(11~12행) → 가운데 앞머리 락(13~14행)
+#   → 오른쪽 이마(11~12행) → 오른쪽 옆머리(둥근 끝 14~17행). 눈썹(y13)은 이마 구간에서 드러난다.
+FRINGE_P = {6: 13, 7: 16, 8: 19, 9: 20, 10: 15, 11: 12,
+            12: 11, 13: 10, 14: 10, 15: 10, 16: 11, 17: 12, 18: 12, 19: 11, 20: 10, 21: 10,
+            22: 10, 23: 11, 24: 12, 25: 14, 26: 16, 27: 16, 28: 13}
 
-# 가르마에서 흘러내리는 앞머리 락 (기본 헤어라인 아래로 뻗는 끝 갈라진 머리카락)
-LOCKS_P = [
-    [(10, 15), (11, 14)],                            # 왼쪽 관자놀이 잔머리 — 귀 앞까지
-    [(15, 12), (16, 13), (17, 14), (18, 14), (19, 13)],   # 왼쪽 가르마에서 오른쪽으로 쓸려 내린 앞머리 끝
-    [(24, 15), (25, 16), (26, 17), (27, 18)],        # 오른쪽 옆머리 락 — 볼 옆으로 감김
-]
-
-# 뒷머리·목선 — 뒤통수에서 목덜미로 얇게 흘러내리는 머리 끝 (x: (y0, y1))
-TAIL = {6: (13, 15), 7: (15, 18), 8: (18, 21), 9: (19, 20)}
-
-# 정수리 위로 살짝 돌출된 잔머리(삐침) — 가운데에서 오른쪽으로 짧게 눕는다
-AHOGE_P = {(18, 1), (19, 1), (20, 1)}
+# 라운드 23: 들쭉날쭉한 1px 락(삐침)은 폐기 — 생성기 호환용 빈 표.
+LOCKS_P = []
+TAIL = {}
+AHOGE_P = set()
 
 # ---- 눈 (작은 세로 타원 · 3×4) ----
 EYE_NEAR = """
@@ -143,6 +140,13 @@ def face_mask(cx=CX, cy=CY, rx=RX, ry=RY, top=FACE_TOP, bottom=26):
         for x in range(0, 32):
             if _in_ell(x, y, cx, cy, rx, ry):
                 f.add((x, y))
+    if (cx, cy, rx, ry) == (CX, CY, RX, RY):
+        # 턱 곡선 다듬기 — 타원 끝줄의 급한 꺾임(9칸 → 4칸)을 매끄러운 U자(10칸 → 6칸)로
+        for y, (a, b) in {24: (13, 22), 25: (15, 20)}.items():
+            for x in range(0, 32):
+                f.discard((x, y))
+            for x in range(a, b + 1):
+                f.add((x, y))
     return f
 
 
@@ -156,35 +160,15 @@ def _stamp_eye(s, text, ox, oy):
                 s.set(x, y, ch)
 
 
-def tilt_sprite(spr, tilt, pivot=None, top_y=None):
-    """머리(또는 머리에 얹는 보호구/모자)를 턱·목 기준점으로 기울인다.
-    tilt = 정수리(가장 위 행)가 목 기준점보다 가로로 얼마나 더 나가는지(px, +면 오른쪽).
-    픽셀을 다시 리샘플하지 않고 행마다 정수 px 만큼 가로로만 밀어(시어) 픽셀 격자를 지킨다."""
-    if not tilt:
-        return spr
-    px, py = pivot if pivot is not None else (CHIN_CX, CHIN_Y)
-    span = max(1.0, (py - (top_y if top_y is not None else 2.0)))
-    out = Spr()
-    for (x, y), c in spr.px.items():
-        t = (py - y) / span
-        if t <= 0:
-            dx = 0
-        elif t >= 1:
-            dx = int(round(tilt))
-        else:
-            dx = int(round(tilt * t))
-        out.set(x + dx, y, c)
-    return out
-
-
 def build_head(expr='normal', dome=None, bangs=None, brows=True, brow_y=13,
                eye_near=None, eye_far=None, mouth='smile', tight_brows=False,
                blink=False, tail=True, top=None, fringe=None, locks=None, tailmap=None,
                extra_hair=None, hair_on=True, eye_n=None, eye_f=None,
-               skin='LSst', shadow=True, outline=True, tilt=0.0, gloss=None):
+               skin='LSst', shadow=True, outline=True, gloss=None):
     """머리 하나를 Spr 로 굽는다 (플레이어·NPC 6인 공용).
     좌표는 라운드 17 머리 로컬(플레이어 hx=18, hy=13 에 붙는 그대로).
-    tilt: 정수리 가로 시어 px (목 기준점 CHIN_CX/CHIN_Y 회전) — 머리·목 일체감용."""
+    라운드 23부터 기울기 시어(tilt) 파라미터가 없다 — 머리는 항상 무왜곡 원형 그대로다.
+    """
     top = TOP if top is None else top
     fringe = FRINGE_P if fringe is None else fringe
     locks = LOCKS_P if locks is None else locks
@@ -197,9 +181,13 @@ def build_head(expr='normal', dome=None, bangs=None, brows=True, brow_y=13,
     eye_f = EYE_OFF_F if eye_f is None else eye_f
 
     h0 = hair_mask(top, fringe, locks, tailmap, extra_hair) if hair_on else set()
-    if hair_on and top is TOP:
-        h0 |= AHOGE_P
     face = face_mask(fcx, fcy, fx, fy) - h0
+
+    # 열별 머리카락 끝 행 (락·목선 포함)
+    bot_x = {}
+    for (x, y) in h0:
+        if x not in bot_x or y > bot_x[x]:
+            bot_x[x] = y
 
     s = Spr()
     # ---------- 1) 얼굴 피부 ----------
@@ -222,56 +210,48 @@ def build_head(expr='normal', dome=None, bangs=None, brows=True, brow_y=13,
             s.set(x, y, c)
 
     # ---------- 2) 머리카락 ----------
-    #   세로 셀: 두개골 곡면을 따라 왼쪽 위가 밝고 오른쪽·아래로 갈수록 어둡다.
+    #   어스 브라운 3톤 셀 셰이딩: H 기본 · h 밝음(왼쪽 위 크라운) · d 그늘(뒤통수·먼 쪽 옆머리·끝단)
     for (x, y) in h0:
         c = 'H'
         if x in top:
             dt = y - top[x]
-            # 정수리 왼쪽 크라운의 부드러운 밝은 면 (둥근 곡면을 따라 위 1~2행만)
-            if dt <= 1 and 8 <= x <= 19:
+            # 왼쪽 위 크라운의 부드러운 하이라이트 띠 (원호를 따라 1~2행)
+            if dt == 1 and 12 <= x <= 17:
                 c = 'h'
-            elif dt == 2 and 8 <= x <= 15:
+            elif dt == 2 and 13 <= x <= 16:
                 c = 'h'
-        # 뒤통수(왼쪽 끝) 그늘 — 목선으로 내려갈수록 짙다
+        # 뒤통수(왼쪽 끝)에서 목선으로 내려가는 머리 — 외곽을 따라 얇은 그늘
         if x <= 6:
             c = 'd'
-        elif x == 7 and y >= 13:
+        elif x == 7 and y >= 12:
             c = 'd'
         elif x == 8 and y >= 17:
             c = 'd'
-        elif x == 9 and y >= 18:
+        elif x == 9 and y >= 19:
             c = 'd'
-        # 먼 쪽(오른쪽) 관자놀이·옆머리 그늘
-        if x >= 27 and y >= 11:
+        # 먼 쪽(오른쪽) 옆머리 그늘
+        if x >= 28:
             c = 'd'
-        elif x >= 26 and y >= 15:
+        elif x == 27 and y >= 10:
             c = 'd'
-        # 앞머리 끝단 그늘 (머리선·락 끝)
-        bot = fringe.get(x)
-        if bot is not None:
-            for lk in locks:
-                for lx, ly in lk:
-                    if lx == x:
-                        bot = max(bot, ly)
-            if bot is not None and y == bot and x >= 10:
-                c = 'd'
-        if x in tailmap and y == tailmap[x][1]:
+        elif x == 26 and y >= 12:
+            c = 'd'
+        elif x == 25 and y >= 15:
+            c = 'd'
+        # 머리선·락 끝단 한 줄 그늘 (앞머리 끝을 매끄럽게 마감)
+        if bot_x.get(x) == y and x >= 10:
             c = 'd'
         s.set(x, y, c)
-    # 가르마 — 왼쪽 정수리에서 관자놀이로 가는 어두운 결
-    for (x, y) in [(11, 4), (10, 5), (10, 6), (9, 7), (9, 8), (8, 9), (8, 10)]:
-        if (x, y) in h0 and s.get(x, y) in 'Hh':
-            s.set(x, y, 'd')
-    # 흘러내리는 결을 따라가는 짧은 광택 (정수리 왼쪽 위 — J 밴드 + G 심지 3px)
-    gl = gloss if gloss is not None else [(12, 3, 'J'), (13, 3, 'J'), (14, 3, 'G'), (15, 3, 'G'), (16, 3, 'G'),
-                                          (13, 4, 'J'), (14, 4, 'J'), (15, 4, 'J'), (16, 4, 'h'), (17, 3, 'J'), (18, 3, 'h'),
-                                          (11, 4, 'J'), (12, 4, 'h')]
+
+    # 흘러내리는 결을 따라가는 짧은 광택 (왼쪽 위 — J 밴드 + G 심지 3px)
+    gl = gloss if gloss is not None else [(15, 3, 'G'), (16, 3, 'G'), (17, 3, 'G'),
+                                          (14, 3, 'J'), (18, 3, 'J'),
+                                          (14, 4, 'J'), (15, 4, 'J'), (16, 4, 'J'), (17, 4, 'h')]
     for (x, y, c) in gl:
-        if (x, y) in h0:
+        if (x, y) in h0 and s.get(x, y) in 'HhJ':
             s.set(x, y, c)
-    # 락 안쪽 결 (락이 갈라지는 경계에 어두운 한 줄)
-    for (x, y) in [(12, 11), (13, 11), (14, 11), (15, 12), (16, 14), (17, 15), (18, 15), (19, 14),
-                   (24, 14), (25, 16), (26, 17), (11, 13), (10, 14), (20, 12), (21, 12)]:
+    # 가르마 — 왼쪽 크라운에서 관자놀이로 흐르는 부드러운 어두운 결 한 줄
+    for (x, y) in [(12, 5), (11, 6), (11, 7), (10, 8), (10, 9), (10, 10), (9, 11)]:
         if (x, y) in h0 and s.get(x, y) in 'Hh':
             s.set(x, y, 'd')
 
@@ -363,17 +343,15 @@ def build_head(expr='normal', dome=None, bangs=None, brows=True, brow_y=13,
         if s.get(x, y) in FC:
             s.set(x, y, c)
 
-    if tilt:
-        s = tilt_sprite(s, tilt)
     return s
 
 
-def build(expr='normal', tilt=0.0):
-    return build_head(expr=expr, tilt=tilt)
+def build(expr='normal'):
+    return build_head(expr=expr)
 
 
 if __name__ == '__main__':
     import os
     s = build()
     img = s.to_image(PAL, 12, grid=False)
-    img.convert('RGB').save(os.path.join(os.path.dirname(__file__), '_head_v22.png'))
+    img.convert('RGB').save(os.path.join(os.path.dirname(__file__), '_head_v23.png'))

@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102c'
+VER = '?v=20270102d'
 OLD_REPO = os.environ.get('R19_OLD_REPO', '/workspace/work/r19/old_repo')
 results = []
 try:
@@ -102,7 +102,9 @@ except Exception:
 gen_ok = (all(k in ph_src for k in ['def build_head(', 'FRINGE_P = {', 'TAIL = {', 'EYE_NEAR = '])
           and all(k in rig_src for k in ['def make_helmet(', 'def selout(', 'CLOTH_SHIRT', 'def shade_torso('])
           and "return PH.build_head(" in npc_src and 'def _fin(' in npc_src)
-fr_ok = all(abs(PH.FRINGE_P[x] - PH.FRINGE_P[x - 1]) <= 1 for x in range(5, 28) if x in PH.FRINGE_P and (x - 1) in PH.FRINGE_P)
+# 라운드 23(?v=20270102d): 머리선이 관자놀이·옆머리까지 한 줄기로 내려오며 매끄러운 원호 표로 바뀌었다 —
+#   이마 창 구간(12~24열)의 ±1px 웨이브 계약만 유지하고, 옆머리 락 구간은 round 23 매끄러움 계약(이웃 차 ≤2·바늘 0)으로 대신한다
+fr_ok = all(abs(PH.FRINGE_P[x] - PH.FRINGE_P[x - 1]) <= 1 for x in range(12, 25) if x in PH.FRINGE_P and (x - 1) in PH.FRINGE_P)
 check('A3. 파이프라인(tools/r17) ↔ art.js 완전 일치(43프레임·팔레트 재굽기 결과 == 저장소 데이터) · 공용 머리 생성기 build_head · 앞머리 웨이브 열당 ±1px 이하 · make_helmet/selout/shade_torso · NPC 도 같은 머리 생성기 공유',
       sync_ok and gen_ok and fr_ok, (sync_ok, gen_ok, fr_ok, len(pipe_frames)))
 
@@ -269,8 +271,9 @@ with sync_playwright() as p:
 
     st_new = outline_stats(idle)
     st_old = outline_stats(old_imgs[0]) if old_imgs else None
-    check('B3. 머리 실루엣 외곽선 매끄러움 실측 — 라운드 19: 최대 연속 외곽선 두께 ≤ 3px · 평균 ≤ 1.30 · 라운드 17(최대 ≥ 5 · 평균 ≥ 1.65)보다 얇고 고름 (2~3px 뭉침·계단 정리)',
-          st_new['max'] <= 3 and st_new['mean'] <= 1.30 and (st_old is None or (st_old['max'] >= 5 and st_old['mean'] >= 1.65 and st_new['sum'] < st_old['sum'])),
+    # 라운드 23(?v=20270102d): 돔이 정석 원호로 바뀌어 좌우 최외곽 열이 원의 세로 접선(5px)이 된다 — 외곽선 자체는 여전히 1px 두께(평균 1.08·합 26)라 최대값만 5로 갱신
+    check('B3. 머리 실루엣 외곽선 매끄러움 실측 — 최대 연속 외곽선 두께 ≤ 5px(라운드 23 원형 돔의 세로 접선 · 라운드 19 기대값 3px 에서 갱신) · 평균 ≤ 1.30 · 라운드 17(최대 ≥ 5 · 평균 ≥ 1.65)보다 얇고 고름',
+          st_new['max'] <= 5 and st_new['mean'] <= 1.30 and (st_old is None or (st_old['max'] >= 5 and st_old['mean'] >= 1.65 and st_new['sum'] < st_old['sum'])),
           (st_new, st_old))
 
     d_idle, d_walk, d_atk, d_arm = [dcnt(old_imgs[i], new_imgs[i]) for i in range(4)] if old_imgs else [None] * 4

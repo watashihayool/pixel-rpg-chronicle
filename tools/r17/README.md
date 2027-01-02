@@ -65,3 +65,12 @@ python3 preview.py attack      # (선택) _poses_attack.png 미리보기
 - `npc_rig.py`: 헤어 맵 6인 새 돔 기준 재작성 · `fr.paste(R.neck_straight(35, 33, 42, 36))` 목을 몸통보다 먼저 · `fr.paste(head, 18, 11)` · 스누즈 `hy0 = 11 + LIFT`.
 - 다시 굽기: `python3 export.py && python3 apply_to_repo.py` → `../r18`: `python3 export.py && python3 apply_to_repo.py` (R18 블록 sha256 동일 확인).
 - 검증: `tests/test_round22_head_body_unity_20270102.py` (16/16) — 29프레임 넥라인 구멍 빈칸 0 · 목 노출 ≥6px · 턱↔목 중심 정렬 · tilt 분포 · 돔 실루엣 · 보호구 정합.
+
+## 라운드 23 메모 (2027-01-02 · `?v=20270102d`)
+하율 님 요청 **“머리 및 머리카락좀 어떻게 해봐 / 캐릭터 엄청 역동적으로 안해도 되니까 매끄럽게만”** — 머리 가로 시어를 전면 폐기하고 두상·머리카락을 매끄러운 원호로 다시 구웠습니다.
+- `player_head.py`: **`tilt_sprite()` 삭제 · `build_head()`/`build()` 에서 `tilt` 인자 제거**(`build(expr='normal')`). `TOP` = 원호 표 `{6:9, 7:8, 8:7, 9:6, 10:5, 11:4, 12:4, 13:3, 14..20:2, 21:3, 22:4, 23:4, 24:5, 25:6, 26:7, 27:8, 28:9}` (23열 · 정수리 y=2 · 이웃 차 ≤1). `FRINGE_P` = 열별 한 줄기 머리선 `{6:13, 7:16, 8:19, 9:20, 10:15, 11:12, 12:11, 13:10, 14:10, 15:10, 16:11, 17:12, 18:12, 19:11, 20:10, 21:10, 22:10, 23:11, 24:12, 25:14, 26:16, 27:16, 28:13}`. `LOCKS_P = []` · `TAIL = {}` · `AHOGE_P = set()`(삐침 폐기). `face_mask()` 턱 U자(24행 13..22 · 25행 15..20). 셰이딩: 3톤(H/h/d) + `J` 밴드 + `G` 3px(`(15,3),(16,3),(17,3)`), 가르마 결 한 줄.
+- `player_rig.py`: `head_frame()['tilt']` 는 항상 `0.0` · `PH.build(p['expr'])` · `make_helmet()` 무시어 그대로.
+- `player_poses.py`: 모든 `tilt=` 제거, 차분한 `lean`(`over3/skl3 3 · over4/skl4 2 · over1 -1 · rise3 2 · walk 1/0 · hurt -1`) · `hurt head_fwd 1.5`.
+- `npc_rig.py`: NPC 6인 머리선 표 전면 재작성(돔 열 6..28 · 이마 창 ≤2px · 1px 바늘 0 · LOCKS/TAIL 없음). 브론 `TOP` 1칸 높음(y=1) · 실비아 6~8·26~27열 19~25행.
+- 다시 굽기: `python3 export.py && python3 apply_to_repo.py` → `../r18`: `python3 export.py && python3 apply_to_repo.py` (R18 블록 sha256 동일 확인).
+- 검증: `tests/test_round23_smooth_head_hair_20270102.py` (17/17) — 전 29프레임 tilt==0 · 안전모 전 프레임 동일 · 두상 원호·머리선 곡선 실측 · NPC 6인 헤어 표 · 킹슬라임 sha256 불변.

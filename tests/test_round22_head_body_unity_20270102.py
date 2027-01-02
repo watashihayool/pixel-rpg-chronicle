@@ -30,7 +30,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102c'
+VER = '?v=20270102d'
 R18_SHA = '77ce091d827bf60b0a98b3e7d0ce25be58175843ce33614df728702155ccee9a'
 R18_DATA_SHA = '087c2c33256be9ce04b4298064dd3b79213f7f0cc17f56d946f6cdf92503ac5d'
 results = []
@@ -50,8 +50,8 @@ art = js_src['art.js']; eng = js_src['engine.js']; cfg = js_src['config.js']; rn
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 r17_readme = open(os.path.join(ROOT, 'tools', 'r17', 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270102c 10곳 · 이전 ?v=20270102b 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
-      index_html.count(VER) == 10 and '?v=20270102b' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
+check('A1. index.html 캐시 쿼리 ?v=20270102d 10곳(라운드 23에서 갱신) · 이전 ?v=20270102c 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
+      index_html.count(VER) == 10 and '?v=20270102c' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
       and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art, index_html.count(VER))
 
 i0 = art.index('const R18 = '); i1 = art.index('/* ---------- 보스 페이즈', i0)
@@ -81,11 +81,14 @@ art_r17 = json.loads(art[j0:j1])
 sync_ok = (art_r17['frames'] == pipe_frames and art_r17['W'] == 88 and art_r17['H'] == 80 and art_r17['AX'] == 42 and art_r17['AY'] == 73
            and len(pipe_frames) == 43 and list(art_r17['pal'].keys()) == ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'])
 src = {f: open(os.path.join(ROOT, 'tools', 'r17', f), encoding='utf-8').read() for f in ['player_head.py', 'player_rig.py', 'player_poses.py', 'npc_rig.py']}
-gen_ok = (all(k in src['player_head.py'] for k in ['def tilt_sprite(', 'CHIN_CX, CHIN_Y = 17.4, 24.6', 'def build_head(', 'tilt=0.0', 'FRINGE_P = {', 'TAIL = {', 'EYE_NEAR = ', 'def build(expr=\'normal\', tilt=0.0)'])
-          and all(k in src['player_rig.py'] for k in ['def torso_dx(', 'def head_frame(p):', 'def draw_neck(p, hf):', 'def neck_straight(', 'def _neck_cell(', 'PH.tilt_sprite(make_helmet()', 'PH.build(p[\'expr\'], tilt=tilt)', 'def make_helmet(', 'def make_vest('])
-          and all(k in src['player_poses.py'] for k in ['head_fwd', 'head_dip', 'tilt=3', 'head_fwd=3.0'])
+# 라운드 23(?v=20270102d)에서 머리 기울기 시어(tilt_sprite)를 폐기 — 생성기 토큰을 라운드 23 계약으로 최소 갱신
+gen_ok = (all(k in src['player_head.py'] for k in ['CHIN_CX, CHIN_Y = 17.4, 24.6', 'def build_head(', 'FRINGE_P = {', 'TAIL = {', 'EYE_NEAR = ', "def build(expr='normal')"])
+          and 'def tilt_sprite(' not in src['player_head.py']
+          and all(k in src['player_rig.py'] for k in ['def torso_dx(', 'def head_frame(p):', 'def draw_neck(p, hf):', 'def neck_straight(', 'def _neck_cell(', 'tilt=0.0', "PH.build(p['expr'])", 'def make_helmet(', 'def make_vest('])
+          and all(k in src['player_poses.py'] for k in ['head_fwd', 'head_dip', 'lean=3', 'head_fwd=1.5'])
+          and 'tilt=' not in src['player_poses.py']
           and all(k in src['npc_rig.py'] for k in ['R.neck_straight(35, 33, 42, 36)', 'fr.paste(head, 18, 11)', 'def add_beard(', 'def _ring(', 'def _snooze_hat(']))
-check('A3. 파이프라인(tools/r17) ↔ art.js 완전 일치(43프레임 · 88×80 (42,73) · 팔레트 7인) + 라운드 22 생성기(척추 head_frame · 목 draw_neck/neck_straight · 머리 기울기 tilt_sprite · 넥라인 구멍 TORSO · NPC 목·머리 2px 상향)',
+check('A3. 파이프라인(tools/r17) ↔ art.js 완전 일치(43프레임 · 88×80 (42,73) · 팔레트 7인) + 라운드 22 생성기(척추 head_frame · 목 draw_neck/neck_straight · 넥라인 구멍 TORSO · NPC 목·머리 2px 상향 — 라운드 23 에서 tilt_sprite 폐기로 토큰만 갱신)',
       sync_ok and gen_ok, (sync_ok, gen_ok, len(pipe_frames)))
 
 tools_files = sorted(os.listdir(os.path.join(ROOT, 'tools', 'r17')))
@@ -139,19 +142,19 @@ a6_ok = (all(v == 0 for v in uncovered.values()) and all(v >= 6 for v in neck_px
 check('A6. 척추→목→턱 계약(전 29프레임) — 넥라인 구멍 100% 목으로 메움(빈칸 0) · 턱 아래 목 피부 ≥ 6px 노출 · 턱↔목 중심 정렬(기본 ±0.6px, 피격 반동 ≤2.5, 강경사 over3·skl3 ≤1.5) · chin_y == ty + head_dip',
       a6_ok, (max(uncovered.values()), min(neck_px.values()), {k: chin_d[k] for k in ['idle0', 'walk0', 'over3', 'skl3', 'hurt']}))
 
-tilt_ok = (sum(1 for v in tiltmap.values() if v != 0) >= 14 and tiltmap['over3'] >= 3 and tiltmap['skl3'] >= 3
-           and tiltmap['walk0'] > 0 and tiltmap['walk2'] > 0 and tiltmap['walk1'] == 0 and tiltmap['walk3'] == 0
-           and tiltmap['hurt'] < 0 and tiltmap['rise3'] < 0 and tiltmap['jump'] < 0 and max(abs(v) for v in tiltmap.values()) <= 3
+# 라운드 23(?v=20270102d): 머리 가로 시어(tilt) 전면 폐기 — 전 29프레임 tilt == 0 (라운드 22 기대값 '비영 tilt ≥ 14' 를 의도적으로 갱신)
+tilt_ok = (all(v == 0 for v in tiltmap.values())
+           and all('tilt' not in PP.FRAMES[n] for n in PP.FRAMES)
            and PP.FRAMES['jump']['head_dip'] < 0 and PP.FRAMES['land']['head_dip'] > 0 and PP.FRAMES['over3']['head_dip'] > 0 and PP.FRAMES['idle1']['head_dip'] > 0)
-# 기울기 실제 시어 검증: over3 머리 스프라이트(tilt 3)와 tilt 0 의 정수리 무게중심 x 차이 ≥ 2
-h0 = PH.build(PP.FRAMES['over3']['expr'], tilt=0.0); h3 = PH.build(PP.FRAMES['over3']['expr'], tilt=tiltmap['over3'])
+# 무왜곡 확인: 같은 머리(over3 의 shout 표정)는 기울기 없이 한 번만 구워지고, 표정만 다르면 정수리 무게중심이 같다
+h0 = PH.build(PP.FRAMES['over3']['expr']); h3 = PH.build(PP.FRAMES['over3']['expr'])
 def crown_cx(sp):
     ys = sorted({y for (x, y) in sp.px}); top = ys[0]
     xs = [x for (x, y) in sp.px if y <= top + 2]
     return sum(xs) / len(xs)
-shear_ok = (crown_cx(h3) - crown_cx(h0)) >= 2.0
-check('A7. 머리 기울기(tilt)·바운스 분포 — 비영 tilt ≥ 14프레임 · over3/skl3 ≥ +3 · 걷기 성큼 walk0/2 > 0 · 모음 walk1/3 = 0 · 피격/점프/올려치기 rise3 < 0 · |tilt| ≤ 3 · head_dip 음(jump)/양(land·over3·idle1) · 실제 정수리 시어 이동 ≥ 2px',
-      tilt_ok and shear_ok, (sum(1 for v in tiltmap.values() if v != 0), tiltmap['over3'], tiltmap['skl3'], round(crown_cx(h3) - crown_cx(h0), 2)))
+shear_ok = (crown_cx(h3) - crown_cx(h0)) == 0.0 and crown_cx(PH.build('normal')) == crown_cx(PH.build('shout'))
+check('A7. (라운드 23 갱신) 머리 기울기 폐기 — 전 29프레임 head_frame tilt == 0.0 · pose 에 tilt 키 없음 · 머리 스프라이트 무왜곡(표정과 무관하게 정수리 무게중심 동일) · head_dip 음(jump)/양(land·over3·idle1)',
+      tilt_ok and shear_ok, (sum(1 for v in tiltmap.values() if v != 0), max(abs(v) for v in tiltmap.values()), round(crown_cx(h3) - crown_cx(h0), 2)))
 
 # ---- A8: 가발 윤곽 제거 (둥근 두개골 돔) ----
 hd = PH.build()
@@ -200,8 +203,9 @@ for n, p in PP.FRAMES.items():
             break
     if not (L.get('alegs') and L.get('afeet')):
         gear_bad.append(n + ':legs')
-helm_follow = 2 <= (helm_shift['over3'] - helm_shift['idle0']) <= 4 and (helm_shift['skl3'] - helm_shift['idle0']) >= 2 and (helm_shift['over1'] - helm_shift['idle0']) <= -1
-check('A9. 보호구 정합(전 29프레임) — 안전모가 정수리 덮음 · 머리 폭과 ±5px · 꼭대기 정합 · 안전모 중심이 머리 tilt 를 그대로 따라 이동(over3 +3 · skl3 ≥ +2) · 조끼는 넥라인 구멍 불침범 · 청바지/운동화 레이어 존재',
+# 라운드 23(?v=20270102d): 시어 폐기로 안전모는 머리 위에 늘 같은 위치(프레임 간 중심 이동 0) — 라운드 22 기대값 'over3 +3' 에서 갱신
+helm_follow = all(abs(v - helm_shift['idle0']) == 0 for v in helm_shift.values())
+check('A9. 보호구 정합(전 29프레임) — 안전모가 정수리 덮음 · 머리 폭과 ±5px · 꼭대기 정합 · (라운드 23 갱신) 안전모는 시어 없이 머리 위 같은 위치(전 프레임 중심 이동 0) · 조끼는 넥라인 구멍 불침범 · 청바지/운동화 레이어 존재',
       not gear_bad and helm_follow, (gear_bad[:4], helm_shift['idle0'], helm_shift['over3'], helm_shift['skl3']))
 
 
