@@ -23,23 +23,25 @@ FOOTY = 57
 FRAME_W, FRAME_H, FRAME_AX, FRAME_AY = 88, 80, 42, 73
 SHIFT_X, SHIFT_Y = 8, 12
 
-# 몸통 — 20칸 × 15행 (민소매 흰 티 · 3/4 어깨 경사 · 넓은 암홀)
+# 몸통 — 20칸 × 15행 (흰 반소매 티 · 둥근 어깨선 · 크루넥 목둘레 구멍)
+#   라운드 22: 목둘레(9~13열)를 실제 구멍으로 비워 두고, 목 기둥(draw_neck)을 그 뒤에 세워
+#   턱 → 목 → 넥라인(@ 테두리) → 셔츠가 한 줄로 이어진다. 목둘레 테두리는 셀아웃 톤 '@'.
 TORSO = """
-..........oSSSo.....
-.........oSSSSSo....
-......oTTTSSSSTTo...
-....oTTTTTTSSSTTTo..
-...oTTTTTTTTTTTTTTo.
-..oTTTTTTTTTTTTTTTTo
-..oTTTTTTTTTTTTTTTTo
-..oTTTTTTTTTTTTTTTTo
-..oTTTTTTTTTTTTTTTTo
-..oTTTTTTTTTTTTTTTTo
-..oTTTTTTTTTTTTTTTTo
-..o7TTTTTTTTTTTTTTTo
-...o7TTTTTTTTTTTTTo.
-...o7TTTTTTTTTTTTo..
-....o7TTTTTTTTTTo...
+....oTTT@.....@TTTo.
+...oTTTT@.....@TTTo.
+..oTTTTT@.....@TTTo.
+..oTTTTT@.....@TTTTo
+.oTTTTTTT@...@TTTTTo
+oTTTTTTTTT@@@TTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+oTTTTTTTTTTTTTTTTTTo
+.oTTTTTTTTTTTTTTTTo.
+..oTTTTTTTTTTTTTTo..
+...oTTTTTTTTTTTTo...
 """
 
 # 반바지 — 밝은 하늘빛 바탕 + 흰 가로 줄 2개 + 밑단 커프스 (17칸 × 8행)
@@ -103,47 +105,120 @@ oFggggggggo
 
 
 def make_helmet():
-    """안전모 — 새 머리 실루엣(정수리 y0 · x 5..26)을 덮는 둥근 셸 + 앞챙 + 정수리 골."""
+    """안전모 — 라운드 22 두개골 돔(중심 17.0,13.6 · 반지름 11.4)에 맞춘 둥근 셸 + 앞챙 + 정수리 리브.
+    머리와 같은 턱 기준점(CHIN_CX, CHIN_Y)으로 tilt 시어를 적용받아 머리를 따라 함께 기운다."""
     s = Spr()
-    cx, cy, rx, ry = 15.6, 11.6, 14.2, 12.2
-    for y in range(0, 12):
-        for x in range(0, 31):
+    cx, cy, rx, ry = 17.0, 12.2, 12.5, 11.6
+    for y in range(0, 10):
+        for x in range(2, 32):
             r2 = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
             if r2 > 1.0:
                 continue
             rd = math.sqrt(r2)
             c = 'Y'
-            if rd < 0.52:
+            if rd < 0.42:
                 c = 'y'                       # 정수리 밝은 크라운
-            elif rd < 0.60:
-                c = 'Z'                       # 골(패널 홈)
-            if x > cx + 4.6 and rd >= 0.52:
+            elif rd < 0.52:
+                c = 'Z'                       # 패널 홈
+            if x > cx + 4.6 and rd >= 0.42:
                 c = 'Z'
-            if x > cx + 9.2:
+            if x > cx + 8.8:
                 c = 'z'
+            if y >= 7 and x > cx - 1 and c in 'Yy':
+                c = 'Z'                       # 셸 아랫단 그늘
             # 왼쪽 위 부드러운 광택
-            if 2 <= y <= 5 and x <= cx - 1 and 0.62 <= rd < 0.92:
-                if ((x - (cx - 5.6)) ** 2 / 36.0 + (y - 2.6) ** 2 / 6.4) <= 1.0:
+            if 2 <= y <= 5 and x <= cx - 1 and 0.60 <= rd < 0.92:
+                if ((x - (cx - 5.8)) ** 2 / 34.0 + (y - 2.8) ** 2 / 6.0) <= 1.0:
                     c = 'y'
-            # 정수리 앞쪽 리브(세로 홈)
-            if abs(x - (cx + 1.0)) <= 0.6 and y <= 5:
+            # 정수리 앞쪽 리브(세로 홈) — 곡면을 따라 아래로 갈수록 오른쪽으로
+            if abs(x - (cx + 1.0 + (y - 3) * 0.18)) <= 0.6 and y <= 7:
                 c = 'Z'
             s.set(x, y, c)
-    # 앞챙 — 셸 아래로 살짝 앞으로 나온 띠 (오른쪽으로 길게)
-    for x in range(1, 31):
-        s.set(x, 11, 'Y' if x < 20 else 'Z')
-    for x in range(2, 30):
-        s.set(x, 12, 'Z' if x < 17 else 'z')
-    for x in range(24, 32):
-        s.set(x, 13, 'z')
+    # 앞챙 — 셸 아래로 앞(오른쪽)으로 길게 나온 띠
+    for x in range(4, 29):
+        s.set(x, 9, 'Y' if x < 19 else 'Z')
+    for x in range(5, 28):
+        s.set(x, 10, 'Z' if x < 17 else 'z')
+    for x in range(20, 30):
+        s.set(x, 11, 'z')
     s.outline('O')
+    return s
+
+
+def torso_dx(wx):
+    """몸통(TORSO bbox 0..19 · 중심 9.5)을 place_center 로 놓을 때의 가로 이동량."""
+    return int(round(wx - 9.5))
+
+
+def head_frame(p):
+    """라운드 22 척추(spine) → 목·머리 기준점 (모든 프레임 공통 계약).
+
+    척추: 골반/허리 (wx, wy) → 몸통 시어(lean) → 어깨 중심 (wx+lean, ty) → 목 밑동(넥라인)
+          → 목 중심 (neck_x, chin_y) → 턱(CHIN_CX, CHIN_Y) → 정수리(tilt 만큼 기울어짐)
+    · ty        몸통 첫 행 (= wy-11+torso_dy)
+    · shoulder_x 어깨 중심 x = wx + lean (몸통 시어의 꼭대기)
+    · neck_x    목 기둥 중심 x = 어깨 중심 + 1.4(3/4 시점 목이 살짝 앞) + head_fwd
+    · chin_y    턱 아래 피부 마지막 행 = ty + head_dip (기본 ty — 목이 3행 드러난다)
+    · hx, hy    머리 스프라이트 붙임 좌표 (턱이 neck_x/chin_y 에 정확히 닿는다)
+    · tilt      정수리 가로 시어 px (+면 오른쪽=앞쪽으로 기움)
+    """
+    ty = p['wy'] - 11 + p['torso_dy']
+    shoulder_x = p['wx'] + p['lean']
+    neck_x = 11 + torso_dx(p['wx']) + p['lean'] + 0.4 + p.get('head_fwd', 0.0)
+    chin_y = ty + p.get('head_dip', 0)
+    hx = int(round(neck_x - PH.CHIN_CX))
+    hy = chin_y - 25
+    return dict(ty=ty, shoulder_x=shoulder_x, neck_x=neck_x, chin_y=chin_y, hx=hx, hy=hy,
+                tilt=p.get('tilt', 0.0), collar_y=ty + 4)
+
+
+def neck_center_col(p, hf, y):
+    """행 y 에서의 목 기둥 중심 열 — 몸통 넥라인 구멍(같은 시어)에서 턱으로 이어진다."""
+    ty = hf['ty']
+    if y >= ty:
+        t = max(0.0, min(1.0, (ty + 14 - y) / 14.0))
+        return 11 + torso_dx(p['wx']) + int(round(p['lean'] * t))
+    return int(round(hf['neck_x']))
+
+
+def _neck_cell(dx, d):
+    """목 기둥 한 칸 색 — 턱 아래 그늘(d=2) → 그늘진 목살 → 오른쪽·아래 그늘.
+    얼굴의 밝은 살색(L)보다 한 톤 낮은 S/s/t 만 써서 턱과 목이 구분되게 한다."""
+    if d <= 1:
+        return 's'
+    if d == 2:
+        return 's' if dx <= 0 else 't'          # 턱 밑 그림자
+    if d == 3:
+        return 'S' if dx <= -1 else ('s' if dx <= 1 else 't')
+    return {-2: 'S', -1: 'S', 0: 'S', 1: 's', 2: 't'}[dx]
+
+
+def draw_neck(p, hf):
+    """목 기둥(5칸 × 3~5행) — 턱 아래 그늘 → 밝은 목 → 넥라인. 몸통보다 먼저 그려
+    셔츠 넥라인(@)이 목 밑동을 덮게 한다. 몸통 넥라인 구멍과 같은 시어를 따라간다."""
+    s = Spr()
+    ty, chin_y = hf['ty'], hf['chin_y']
+    top = min(chin_y - 2, ty - 2)
+    for y in range(top, ty + 6):
+        cx = neck_center_col(p, hf, y)
+        for dx in range(-2, 3):
+            s.set(cx + dx, y, _neck_cell(dx, y - chin_y))
+    return s
+
+
+def neck_straight(cx, top_y, bot_y, chin_y):
+    """NPC 용 곧은 목 기둥 — 플레이어와 같은 색 계약(_neck_cell)."""
+    s = Spr()
+    for y in range(top_y, bot_y + 1):
+        for dx in range(-2, 3):
+            s.set(cx + dx, y, _neck_cell(dx, y - chin_y))
     return s
 
 
 def pose(**kw):
     p = dict(
         wx=AX, wy=47, lean=0, torso_dy=0, wy_stretch=0,
-        hx=18, hy=13, expr='normal',
+        head_fwd=0.0, head_dip=0, tilt=0.0, expr='normal',
         aF=dict(sh=None, el=(42, 44), hand=(43, 48), hw=3.4, hr=2.3),
         aB=dict(sh=None, el=(26, 44), hand=(26, 48), hw=3.4, hr=2.3),
         lF=dict(hip=(30, 52), foot=(30, FOOTY), knee=None, w=4.6),
@@ -154,6 +229,10 @@ def pose(**kw):
         leg_hip_y=None,
     )
     p.update(kw)
+    hf = head_frame(p)
+    p['hx'], p['hy'] = hf['hx'], hf['hy']
+    p['neck_x'] = hf['neck_x']
+    p['chin_y'] = hf['chin_y']
     return p
 
 
@@ -237,21 +316,24 @@ def place_center(spr, cx, top):
 
 
 def make_vest():
-    """안전 조끼 — 흰 티 몸통과 같은 실루엣에 오렌지 + 반사띠(가로 1줄 + 세로 2줄) + 지퍼."""
+    """안전 조끼 — 흰 티 몸통과 같은 실루엣(넥라인 구멍 그대로)에 오렌지 + 반사띠(가로 2줄 + 세로 2줄) + 지퍼."""
     t = shade_torso(Spr.from_ascii(TORSO))
-    v = t.recolor({'T': 'V', '7': 'v', 'u': 'N', 'U': 'n'})
+    rim = {pos for pos, c in t.px.items() if c == '@'}
+    v = t.recolor({'T': 'V', '7': 'v', 'u': 'N', 'U': 'n', '@': 'n'})
     bb = v.bbox()
     cx = (bb[0] + bb[2]) // 2
     for y in range(bb[1], bb[3] + 1):
         for x in range(bb[0], bb[2] + 1):
+            if (x, y) in rim:
+                continue
             c = v.get(x, y)
             if c not in ('V', 'N', 'n', 'v'):
                 continue
             if y in (bb[1] + 6, bb[1] + 7):
                 v.set(x, y, 'R' if c in ('V', 'v') else 'e')      # 가로 반사띠
-            if x in (cx - 3, cx + 3) and bb[1] + 1 <= y <= bb[3] - 1:
+            if x in (cx - 4, cx + 3) and bb[1] + 2 <= y <= bb[3] - 1:
                 v.set(x, y, 'R' if c in ('V', 'v') else 'e')      # 세로 반사띠 2줄
-            if x == cx and y >= bb[1] + 1:
+            if x == cx - 1 and y >= bb[1] + 2:
                 v.set(x, y, 'n' if c in ('V', 'v', 'N') else c)   # 지퍼 한 줄
     return v
 
@@ -328,10 +410,13 @@ def selout(spr):
 
 
 def build_layers(p, weapon=True):
-    """프레임 하나의 레이어 묶음 반환."""
+    """프레임 하나의 레이어 묶음 반환 — 척추 → 목 → 몸통(넥라인) → 머리(기울기) → 앞팔 순으로
+    한 덩어리가 되게 조립한다."""
     L = {}
     base = Spr()
-    ty = p['wy'] - 11 + p['torso_dy']
+    hf = head_frame(p)
+    ty = hf['ty']
+    tilt = hf['tilt']
     # 다리 + 신발 (뒤 → 앞)
     base.paste(draw_leg(p, 'lB', back=True))
     base.paste(boot_at(p['lB']['foot']))
@@ -340,15 +425,17 @@ def build_layers(p, weapon=True):
     # 반바지 — 줄무늬 + 밑단 커프스
     shorts = place_center(make_shorts(), p['wx'], p['wy'])
     base.paste(shorts)
-    # 몸통
+    # 목 기둥 — 몸통보다 먼저 그려 셔츠 넥라인이 목 밑동을 덮는다
+    base.paste(draw_neck(p, hf))
+    # 몸통 (크루넥 구멍 + 시어)
     torso = place_center(shade_torso(Spr.from_ascii(TORSO)), p['wx'], ty)
     base.paste(torso_rows_shift(torso, p['lean']))
     # 왼팔(가까운 쪽 팔) — 몸통 위 · 머리 뒤
     armB = draw_arm(p, 'aB', front=False)
     base.paste(armB)
-    # 머리
-    head = PH.build(p['expr'])
-    base.paste(head, p['hx'], p['hy'])
+    # 머리 — 턱을 목 위에 정확히 얹고, 척추 기울기(tilt)만큼 정수리를 기울인다
+    head = PH.build(p['expr'], tilt=tilt)
+    base.paste(head, hf['hx'], hf['hy'])
     # 앞팔
     armF = draw_arm(p, 'aF', front=True)
     if p['arm_layer'] == 'front':
@@ -358,7 +445,8 @@ def build_layers(p, weapon=True):
     L['_head'] = head
     L['_ty'] = ty
     # ---- 보호구 오버레이 ----
-    L['ahead'] = make_helmet().shift(p['hx'], p['hy'])
+    hel = PH.tilt_sprite(make_helmet(), tilt, pivot=(PH.CHIN_CX, PH.CHIN_Y))
+    L['ahead'] = hel.shift(hf['hx'], hf['hy'])
     vest = place_center(make_vest(), p['wx'], ty)
     L['abody'] = torso_rows_shift(vest, p['lean'])
     legs = Spr()

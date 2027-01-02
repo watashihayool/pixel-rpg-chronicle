@@ -26,7 +26,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102b'
+VER = '?v=20270102c'   # 라운드 22(?v=20270102c)에서 캐시 쿼리 갱신
 R18_SHA = '77ce091d827bf60b0a98b3e7d0ce25be58175843ce33614df728702155ccee9a'
 R18_DATA_SHA = '087c2c33256be9ce04b4298064dd3b79213f7f0cc17f56d946f6cdf92503ac5d'
 results = []
@@ -46,8 +46,8 @@ art = js_src['art.js']; eng = js_src['engine.js']; cfg = js_src['config.js']; rn
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 r17_readme = open(os.path.join(ROOT, 'tools', 'r17', 'README.md'), encoding='utf-8').read()
 
-check('A1. index.html 캐시 쿼리 ?v=20270102b 10곳 · 이전 ?v=20270102a 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
-      index_html.count(VER) == 10 and '?v=20270102a' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
+check('A1. index.html 캐시 쿼리 ?v=20270102c 10곳(라운드 22에서 갱신) · 이전 ?v=20270102b 0곳 · 타이틀 「모험의 숲 RPG 0.2v」 · NB2 URL ?v=20261229r 유지',
+      index_html.count(VER) == 10 and '?v=20270102b' not in index_html and '<title>모험의 숲 RPG 0.2v</title>' in index_html
       and "assets/sprites/nb2/' + name + '.png?v=20261229r'" in art, index_html.count(VER))
 
 i0 = art.index('const R18 = '); i1 = art.index('/* ---------- 보스 페이즈', i0)

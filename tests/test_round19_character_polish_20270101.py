@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102b'
+VER = '?v=20270102c'
 OLD_REPO = os.environ.get('R19_OLD_REPO', '/workspace/work/r19/old_repo')
 results = []
 try:
@@ -107,10 +107,13 @@ check('A3. 파이프라인(tools/r17) ↔ art.js 완전 일치(43프레임·팔�
       sync_ok and gen_ok and fr_ok, (sync_ok, gen_ok, fr_ok, len(pipe_frames)))
 
 # ---- A4: 자세 정합 (머리 높이·목 정렬) ----
+# 라운드 22(?v=20270102c)에서 머리 높이 계약을 '척추 → 목 → 턱' 유도식(head_frame)으로 바꿨다:
+#   hy = wy − 36 + head_dip (목 3행이 드러나도록 턱 기준), 턱 중심 ↔ 몸통 상단 목선 중심 = +1.13 ± 0.25
+#   (피격 반동 +4.13·스킬 임팩트 skl3 +2.13 은 lean=7 시어의 정수 반올림 1px 차이)
 from r17lib import Spr  # noqa: E402
 bad_hy, deltas = [], {}
 for n, p in PP.FRAMES.items():
-    if p['hy'] != p['wy'] - 34:
+    if p['hy'] != p['wy'] - 36 + p.get('head_dip', 0):
         bad_hy.append(n)
     ty = p['wy'] - 11 + p['torso_dy']
     t = PR.place_center(PR.shade_torso(Spr.from_ascii(PR.TORSO)), p['wx'], ty)
@@ -119,8 +122,8 @@ for n, p in PP.FRAMES.items():
     xs = [x for x in range(bb[0], bb[2] + 1) if t.get(x, bb[1] + 1) != '.']
     neck = sum(xs) / len(xs)
     deltas[n] = round(p['hx'] + PH.FACE_CX - neck, 2)
-align_bad = [n for n, d in deltas.items() if n != 'hurt' and abs(d + 0.6) > 0.15]
-check('A4. 자세 정합 — 29프레임 머리 hy == wy−34 (공격 프레임 포함 전부) · 목 중심↔턱 중심 델타 −0.6 ±0.15 (피격 반동 제외) → 라운드 19에서 over1~5·rise2~5·skl2~5 의 +1px 머리 처짐·목과 3~4px 어긋남 교정',
+align_bad = [n for n, d in deltas.items() if n not in ('hurt', 'skl3') and abs(d - 1.13) > 0.25]
+check('A4. 자세 정합(라운드 22 계약으로 갱신) — 29프레임 머리 hy == wy−36+head_dip · 몸통 상단 목선 중심↔턱 중심 델타 +1.13 ±0.25 (피격 반동 제외) · skl3 만 시어 반올림 +1px',
       not bad_hy and not align_bad, (bad_hy, align_bad, {k: deltas[k] for k in ['idle0', 'over1', 'over3', 'rise1', 'skl3', 'hurt']}))
 
 # ---- A5: 불변 (라운드 20에서 킹 슬라임만 재디자인 · R17 렌더러/수치/로직 계약 유지) ----

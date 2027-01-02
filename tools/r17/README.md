@@ -56,3 +56,12 @@ python3 preview.py attack      # (선택) _poses_attack.png 미리보기
 - `player_poses.py`: 걷기 4프레임 큰 보폭 스트라이드 + 팔 스윙, `over3` lean 6 · `over4` lean 5 · `skl3` lean 7 (`hx` 재정렬, `hy=wy−34` 유지).
 - `npc_rig.py`: `npc_head_blinkable()` 래퍼 · `add_beard()`(neat/full) · 마커스(판금·견갑 금테·망토·장검) · 브론(민소매 근육 팔·앞치마·어깨 뒤 망치) · 알데릭(테두리 픽셀 링 안경 `_ring`·조끼·넥타이·장부) · 실비아(긴 머리·땋은머리·앞치마 원피스·물약) · 경호원(투구 볏·방패·창 `_spear`) · 스누즈(`_snooze_hat` 별 마법사 모자·감은 눈·수염·수정 지팡이, 앉음/섬).
 - 다시 굽기: `python3 export.py && python3 apply_to_repo.py` → `../r18`: `python3 export.py && python3 apply_to_repo.py` (R18 블록 sha256 동일 확인).
+
+## 라운드 22 메모 (2027-01-02 · `?v=20270102c`)
+하율 님 요청 **“머리랑 따로 놀고 그렇잖아”** — 머리·목·몸통 일체화와 전 프레임 마감.
+- `player_head.py`: `CHIN_CX, CHIN_Y = 17.4, 24.6` 턱 기준점 · `tilt_sprite(spr, tilt, pivot, top_y)` 행별 정수 가로 시어 · `build_head(..., tilt=0.0)` · `build(expr, tilt)`. 두개골 돔 `TOP`(5~27열 · 정수리 y=2 · 이웃 차 ≤3px) · 헤어라인 `FRINGE_P` 이웃 ±1px · 락 `LOCKS_P` 3갈래 · 목선 `TAIL {6:(13,15),7:(15,18),8:(18,21),9:(19,20)}` · `AHOGE_P {(18,1),(19,1),(20,1)}`. outline 을 y=26 까지 허용(턱 밑선).
+- `player_rig.py`: `TORSO` 크루넥 구멍(9~13열, 행0~3·행4 10~12열, `@` 테두리) · `torso_dx(wx)` · `head_frame(p)` (ty·shoulder_x·neck_x·chin_y·hx·hy·tilt·collar_y) · `neck_center_col` · `_neck_cell` · `draw_neck` · `neck_straight` · `pose()` 가 `hx,hy` 를 유도하고 `neck_x, chin_y` 기록 · `make_helmet` 새 돔(17.0,12.2,12.5,11.6) · `make_vest` 넥라인 테두리 보존 · `build_layers`: 목→몸통→머리(`tilt`)→앞팔, 안전모에 같은 `tilt_sprite`.
+- `player_poses.py`: `hx/hy` 제거 → `head_fwd`(기본 0 · hurt +3) · `head_dip`(−1 jump/skl2/rise3/rise4, +1 land/hurt/over3/over4/rise1/skl3/skl4/idle1/walk1/walk3) · `tilt`(over3·skl3 +3, over4 +3, walk0/2 +2, over1/rise1/skl1 −2, hurt/rise3 −2 …).
+- `npc_rig.py`: 헤어 맵 6인 새 돔 기준 재작성 · `fr.paste(R.neck_straight(35, 33, 42, 36))` 목을 몸통보다 먼저 · `fr.paste(head, 18, 11)` · 스누즈 `hy0 = 11 + LIFT`.
+- 다시 굽기: `python3 export.py && python3 apply_to_repo.py` → `../r18`: `python3 export.py && python3 apply_to_repo.py` (R18 블록 sha256 동일 확인).
+- 검증: `tests/test_round22_head_body_unity_20270102.py` (16/16) — 29프레임 넥라인 구멍 빈칸 0 · 목 노출 ≥6px · 턱↔목 중심 정렬 · tilt 분포 · 돔 실루엣 · 보호구 정합.

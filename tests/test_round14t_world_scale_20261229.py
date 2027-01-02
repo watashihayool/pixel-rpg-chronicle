@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102b'
+VER = '?v=20270102c'
 NB2_DIR = os.path.join(ROOT, 'assets', 'sprites', 'nb2')
 # 2026-12-29 라운드 14r 에서 굽은 NB2 PNG 10장의 해시 — 14t 에서 1픽셀도 바뀌지 않았음을 확인한다
 NB2_HASH = {
@@ -234,10 +234,10 @@ with sync_playwright() as p:
           and (bg['w'], bg['h']) == (33, 28) and (by['w'], by['h']) == (33, 34) and (br['w'], br['h']) == (37, 50)
           and abs(g['w'] - 28) <= 5 and abs(rd['w'] - 35) <= 5 and abs(br['w'] - 39) <= 5,
           nowbb)
-    check('C5. 분열체 렌더 bbox 17×19 (레드·블랙 동일) · 킹 슬라임 1페이즈 bbox 103×111 (라운드 18 메이플풍 로열 젤리 + 보석 왕관 · 바닥 접지 점액 포함) · 캐릭터 drawPlayer bbox 28×53(라운드 21 3/4 SD 스프라이트 · 88×80 프레임 · 그림자 포함 y1=76)',
+    check('C5. 분열체 렌더 bbox 17×19 (레드·블랙 동일) · 킹 슬라임 1페이즈 bbox 103×111 (라운드 18 메이플풍 로열 젤리 + 보석 왕관 · 바닥 접지 점액 포함) · 캐릭터 drawPlayer bbox 27×54(라운드 22 둥근 두개골 돔 머리·목 3행 노출로 1px 좁고 1px 높아짐 · 88×80 프레임 · 그림자 포함 y1=76)',
           (BB['shard_r']['w'], BB['shard_r']['h']) == (17, 19) and (BB['shard_b']['w'], BB['shard_b']['h']) == (17, 19)
           and (BB['king']['w'], BB['king']['h']) == (103, 111) and abs(BB['king']['w'] - 101) <= 5
-          and BB['king']['y1'] == 212 and BB['player']['w'] == 28 and BB['player']['h'] == 53 and BB['player']['y1'] == 76,
+          and BB['king']['y1'] == 212 and BB['player']['w'] == 27 and BB['player']['h'] == 54 and BB['player']['y1'] == 76,
           (BB['shard_r'], BB['king'], BB['player']))
     pw = BB['prop_weapon']; ps = BB['prop_smith']; pl = BB['prop_loot']; pp = BB['prop_potion']
     check('C6. 마을 소품 렌더 bbox(라운드 15 고급 픽셀 아트) — 무기 거치대 26×45 · 모루 25×21 · 자루 26×24 · 물약 선반 28×42 · NPC 중심 100 에서 x0 ≥ 124 = +24px (NB2 스프라이트 오른쪽 끝 cx+24 와 겹치지 않음)',

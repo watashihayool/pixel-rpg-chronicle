@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102b'
+VER = '?v=20270102c'
 OLD_REPO = os.environ.get('R20_OLD_REPO', '/workspace/work/r20/old_repo')
 results = []
 try:
