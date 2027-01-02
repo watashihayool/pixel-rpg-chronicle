@@ -12,12 +12,12 @@
  {
   "name": "라이브 소스 14r — NB2 모듈(43×57 · AX 19 · FOOT_ROW 56 · SCALE 1) · drawNb2Armor · drawSnoozeZzz · assets/sprites/nb2/ · 소스 14p 강화(STONE_COST·ATK_STEP·gradeMult·monAtkOf) · awayGuard · LOOT_NORMAL_ORDER · armorVisuals · 퀘스트 보상(m6 common 2 ×2 · m7 common 3 ×3)",
   "ok": true,
-  "extra": "(942443, True)"
+  "extra": "(942430, True)"
  },
  {
   "name": "라이브 소스 14t/15 — WORLD_SCALE(portal 32×80·slime 1.75·shard 1.75·king 1.8·prop 1.7) · Fmt.floor1 · fullMaxHp · 포탈 라벨 GY-88 · 소품 prop(12, 26, 46 …) · 라운드 15 네이티브 픽셀 아트(SLIME_ART · drawBlobSlime · drawSquareSlime · drawKingBody · drawKingCrown · BG 캐시 · bakeSky/bakeBossWall · TILE_W 96 · PIXFONT/FSTYLES/floatSprite · 잔상 ghost)",
   "ok": true,
-  "extra": "(942443, False)"
+  "extra": "(942430, False)"
  },
  {
   "name": "타이틀 UI: Google 로그인/게스트 · 대화 초상화 캔버스 56×80 · #btn-talk 없음",
@@ -41,8 +41,8 @@
  },
  {
   "name": "라이브 마을(카메라 0) — 플레이어 44(흰 란닝구 #fafaf6·파란 줄무늬 #7398cc) · 마커스 118(은빛 판금 #b9bcc4/#9397a1) · 브론 218(올리브 셔츠 #8d8041·가죽 앞치마 #7a5230) 라운드 17 3/4 SD 스프라이트 표시",
-  "ok": false,
-  "extra": "({'#fafaf6': 119, '#7398cc': 24}, {'#b9bcc4': 118, '#9397a1': 42}, {'#8d8041': 27, '#7a5230': 61})"
+  "ok": true,
+  "extra": "({'#fafaf6': 119, '#7398cc': 24}, {'#b9bcc4': 118, '#9397a1': 42}, {'#8d8041': 48, '#7a5230': 44})"
  },
  {
   "name": "라이브 마을(카메라 160) — 알데릭 336(주황 조끼 #c8742e·크림 셔츠 #f0e6bf) · 실비아 432(올리브 앞치마 #8d8041·크림 블라우스 #f4ecd0·파란 물약 #3956b0) · 스누즈 562(파란 후드 로브 #4b6b94·흰 수염 #eef1f6) · 1-1 포탈",
@@ -92,7 +92,7 @@
  {
   "name": "라이브 14t 스크린샷 — live_07_meadow_scale.png · live_08_boss_scale.png (> 8000 bytes)",
   "ok": true,
-  "extra": "[95017, 105251]"
+  "extra": "[95060, 105528]"
  },
  {
   "name": "BGM 2곡 유지 — 마을 village 재생 · boss 등록",
