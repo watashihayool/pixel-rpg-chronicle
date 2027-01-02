@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270102a'
+VER = '?v=20270102b'
 OLD_REPO = os.environ.get('R20_OLD_REPO', '/workspace/work/r20/old_repo')
 results = []
 try:
@@ -82,9 +82,10 @@ i1 = art.index(';\n', i0)
 art_r17 = json.loads(art[i0:i1])
 sync_ok = (art_r17['frames'] == pipe_frames and art_r17['W'] == 88 and art_r17['H'] == 80 and art_r17['AX'] == 42 and art_r17['AY'] == 73)
 src17 = {f: open(os.path.join(ROOT, 'tools', 'r17', f), encoding='utf-8').read() for f in ['player_head.py', 'player_rig.py', 'player_poses.py', 'npc_rig.py']}
-fresh_ok = all(k in src17['player_head.py'] for k in ['EWWII', 'TAIL = {', 'EYE_NEAR_FOCUS = ']) and \
-           all(k in src17['player_rig.py'] for k in ['int(round(lean * t))', "x >= x1 - 3", 'oAAAAAoAAAAAAAo']) and \
-           all(k in src17['npc_rig.py'] for k in ['0.90 <= rd <= 1.07', 'def mini_placeholder' if False else 'hx, hy = 45, 44', 'blob(braid', 'ccx, ccy, crx, cry = 15.4, 9.6, 12.9, 8.2']) and \
+# 라운드 21(?v=20270102b)에서 캐릭터·NPC 머리/몸/포즈 생성기를 전면 재설계 — 라운드 20 소스 토큰 기대값만 최소 갱신
+fresh_ok = all(k in src17['player_head.py'] for k in ['def build_head(', 'FRINGE_P = {', 'EYE_NEAR = ', 'TAIL = {', 'EYE_NEAR_FOCUS = ']) and \
+           all(k in src17['player_rig.py'] for k in ['int(round(lean * t))', "x >= x1 - 3", 'def make_helmet(', 'def selout(']) and \
+           all(k in src17['npc_rig.py'] for k in ['def npc_head_blinkable(', 'def add_beard(', 'blob(braid', 'def _snooze_hat(', 'def _fin(']) and \
            'GLOSS_BEAN' in open(os.path.join(ROOT, 'tools', 'r18', 'king_body.py'), encoding='utf-8').read()
 check('A3. 파이프라인 ↔ art.js 일치(R17 43프레임 · 88×80 (42,73)) · 라운드 20 손질(흘러내리는 앞머리 락·둥근 홍채 눈·정수 시어 torso_rows_shift·짧은 반바지·1px 얇은 안경·브론 손에 쥔 망치·실비아 가는 땋기·경호원 반구 모자·킹 콩 광택)',
       sync_ok and fresh_ok, (sync_ok, fresh_ok, len(pipe_frames)))

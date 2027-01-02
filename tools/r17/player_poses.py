@@ -16,22 +16,22 @@ IDLE_BLINK = [
 
 # ---------- 걷기 4프레임 ----------
 WALK = [
-    # 1) 가까운 다리 앞으로 · 몸 살짝 아래
-    pose(wy=47, hx=19, hy=13, lean=1,
-         lF=dict(hip=(30, 52), foot=(36, FOOTY)), lB=dict(hip=(38, 52), foot=(34, 55)),
-         aB=dict(el=(24, 45), hand=(22, 49)), aF=dict(el=(43, 45), hand=(44, 48)), w_ang=-0.86),
-    # 2) 모음 (바운스 업)
-    pose(wy=46, hx=19, hy=12, lean=1,
-         lF=dict(hip=(30, 51), foot=(32, FOOTY - 1)), lB=dict(hip=(38, 51), foot=(37, FOOTY)),
-         aB=dict(el=(25, 44), hand=(26, 47)), aF=dict(el=(43, 44), hand=(43, 47)), w_ang=-0.96),
-    # 3) 먼 다리 앞으로 · 가까운 다리 뒤로(들림)
-    pose(wy=47, hx=19, hy=13, lean=1,
-         lF=dict(hip=(30, 52), foot=(33, 55)), lB=dict(hip=(38, 52), foot=(42, FOOTY)),
-         aB=dict(el=(27, 45), hand=(29, 47)), aF=dict(el=(42, 45), hand=(43, 49)), w_ang=-1.08),
-    # 4) 모음 (바운스 업)
-    pose(wy=46, hx=19, hy=12, lean=1,
-         lF=dict(hip=(30, 51), foot=(31, FOOTY)), lB=dict(hip=(38, 51), foot=(36, FOOTY - 1)),
-         aB=dict(el=(25, 44), hand=(26, 47)), aF=dict(el=(43, 44), hand=(44, 48)), w_ang=-1.0),
+    # 1) 앞다리 쭉 뻗고 뒷다리 밀어내기 · 몸 앞으로
+    pose(wx=34, wy=47, hx=20, hy=13, lean=2,
+         lF=dict(hip=(30, 52), foot=(40, FOOTY)), lB=dict(hip=(37, 52), foot=(26, 56)),
+         aB=dict(el=(24, 45), hand=(20, 48)), aF=dict(el=(42, 44), hand=(44, 47)), w_ang=-0.85),
+    # 2) 다리 모음 (바운스 업)
+    pose(wx=34, wy=46, hx=19, hy=12, lean=1,
+         lF=dict(hip=(30, 51), foot=(34, 56)), lB=dict(hip=(37, 51), foot=(31, FOOTY)),
+         aB=dict(el=(25, 44), hand=(26, 47)), aF=dict(el=(43, 44), hand=(44, 47)), w_ang=-0.95),
+    # 3) 반대 발 앞으로 · 몸 살짝 앞으로
+    pose(wx=34, wy=47, hx=20, hy=13, lean=2,
+         lF=dict(hip=(30, 52), foot=(27, 56)), lB=dict(hip=(37, 52), foot=(40, FOOTY)),
+         aB=dict(el=(26, 45), hand=(29, 48)), aF=dict(el=(41, 45), hand=(42, 49)), w_ang=-1.05),
+    # 4) 다리 모음 (바운스 업)
+    pose(wx=34, wy=46, hx=19, hy=12, lean=1,
+         lF=dict(hip=(30, 51), foot=(32, FOOTY)), lB=dict(hip=(37, 51), foot=(34, 56)),
+         aB=dict(el=(25, 44), hand=(25, 47)), aF=dict(el=(43, 44), hand=(44, 48)), w_ang=-1.0),
 ]
 
 # ---------- 점프 / 하강 / 착지 ----------
@@ -65,11 +65,11 @@ ATK_OVER = [
          lF=dict(hip=(31, 52), foot=(35, FOOTY)), lB=dict(hip=(39, 52), foot=(34, FOOTY)),
          aB=dict(el=(24, 44), hand=(22, 47)), aF=dict(el=(46, 31), hand=(48, 25)), w_ang=-1.05, w_len=29),
     # 3 임팩트: 깊게 내려찍기
-    pose(wx=36, wy=48, hx=24, hy=14, lean=4, expr='shout',
+    pose(wx=36, wy=48, hx=26, hy=14, lean=6, expr='shout',
          lF=dict(hip=(32, 53), foot=(40, FOOTY)), lB=dict(hip=(40, 53), foot=(28, FOOTY)),
          aB=dict(el=(25, 44), hand=(24, 47)), aF=dict(el=(47, 42), hand=(51, 45)), w_ang=0.5, w_len=28),
     # 4 팔로스루
-    pose(wx=36, wy=48, hx=24, hy=14, lean=4, expr='normal',
+    pose(wx=36, wy=48, hx=25, hy=14, lean=5, expr='normal',
          lF=dict(hip=(32, 53), foot=(40, FOOTY)), lB=dict(hip=(40, 53), foot=(28, FOOTY)),
          aB=dict(el=(25, 44), hand=(24, 47)), aF=dict(el=(47, 44), hand=(49, 47)), w_ang=0.8, w_len=20),
     # 5 회수
@@ -121,7 +121,7 @@ SKILL = [
          lF=dict(hip=(30, 47), foot=(34, 50)), lB=dict(hip=(38, 47), foot=(40, 51)),
          aB=dict(el=(23, 41), hand=(21, 38)), aF=dict(el=(45, 30), hand=(43, 22)), w_ang=-2.25, w_len=26, w_glow=True, w_behind=True),
     # 3 강한 내려찍기 임팩트
-    pose(wx=36, wy=47, hx=25, hy=13, lean=5, expr='shout',
+    pose(wx=36, wy=48, hx=26, hy=14, lean=7, expr='shout',
          lF=dict(hip=(32, 52), foot=(41, FOOTY)), lB=dict(hip=(40, 52), foot=(27, FOOTY)),
          aB=dict(el=(25, 43), hand=(24, 46)), aF=dict(el=(47, 41), hand=(52, 46)), w_ang=0.55, w_len=28),
     # 4 착지 여운

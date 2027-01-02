@@ -48,3 +48,11 @@ python3 preview.py attack      # (선택) _poses_attack.png 미리보기
 - **팔**: 기본 폭 4.2 → 3.6·손 2.6 → 2.4, 어깨 기준을 몸통 어깨선(`ty+4`)에 맞춤, 포즈별로 `hw` 를 안 준 경우의 기본값도 3.6 으로 통일.
 - **시어**: `torso_rows_shift` 를 정수 픽셀 이동(`int(round(lean*t))`)으로 바꿔 기울인 프레임의 몸통 구멍(배경색 점) 제거.
 - **NPC**: 알데릭 — 2~3px 링 → 정확히 1px 얇은 둥근 안경(0.90~1.07 밴드, 렌즈는 비워 눈이 보임) + 장부를 몸 옆 낮게(9×11). 브론 — 콧수염·수염을 입이 보이는 턱수염으로 다시 그리고(가장자리 `d`), 망치는 손(45,44)에 자루를 쥐고 머리 크기 14×9로 줄여 각도 −1.18rad. 마커스 — 턱선 수염 + 세워 든 검(칼날 세로·가드·폼멜). 실비아 — 9마디 가는 랕기 + A라인 스커트 주름. 경호원 — 돔 타원(15.4, 9.6, 12.9, 8.2) 반구 모자 + 챙. 스누즈 — 얇아진 감은 눈·둥근 어깨 로브. 전 NPC 발밑 그림자 `ground_shadow`.
+
+## 라운드 21 메모 (2027-01-02 · `?v=20270102b`)
+하율 님 요청 **“캐릭터 좀만 더 열심히 해줘 솔직히 바뀐게 없즎아”** — 1~2px 손질이 아니라 전면 재작성.
+- `player_head.py`: 3/4 측면 실루엣(`TOP`·`FRINGE_P`·`LOCKS_P`·`TAIL`·`AHOGE_P`) · 왼쪽 가르마(`D`)에서 흘러내리는 끝 갈라진 앞머리 락 3갈래 · 작은 세로 타원 눈 3×4(`EYE_NEAR`/`EYE_FAR`, `EYE_NEAR_FOCUS`, `EYE_HURT`, blink) · 4px 아치 눈썹 · 1px 코 · 작은 미소 · 2px 홍조. `build_head(top=, fringe=, locks=, tailmap=, eye_n=, eye_f=, brow_y=…)` 를 플레이어·NPC 6인이 공유.
+- `player_rig.py`: 20칸 `TORSO`(둥근 어깨선 흰 티) · `make_shorts()`(하늘빛+흰 가로 줄 2 + 커프스 + 허리 끈 + 포켓, 오른쪽 'o' 셀아웃) · `BOOT`/`SNEAKER` 11×6 · `draw_arm()` 이 어깨 5px 를 흰 티 소매로 덮는다 · `make_helmet()` 새 정수리(리브·앞챙) · `make_vest()` 반사띠 2+1줄·지퍼.
+- `player_poses.py`: 걷기 4프레임 큰 보폭 스트라이드 + 팔 스윙, `over3` lean 6 · `over4` lean 5 · `skl3` lean 7 (`hx` 재정렬, `hy=wy−34` 유지).
+- `npc_rig.py`: `npc_head_blinkable()` 래퍼 · `add_beard()`(neat/full) · 마커스(판금·견갑 금테·망토·장검) · 브론(민소매 근육 팔·앞치마·어깨 뒤 망치) · 알데릭(테두리 픽셀 링 안경 `_ring`·조끼·넥타이·장부) · 실비아(긴 머리·땋은머리·앞치마 원피스·물약) · 경호원(투구 볏·방패·창 `_spear`) · 스누즈(`_snooze_hat` 별 마법사 모자·감은 눈·수염·수정 지팡이, 앉음/섬).
+- 다시 굽기: `python3 export.py && python3 apply_to_repo.py` → `../r18`: `python3 export.py && python3 apply_to_repo.py` (R18 블록 sha256 동일 확인).

@@ -27,7 +27,7 @@
  {
   "name": "A6. README 라운드 18b 절(?v=20270101f · 흑요석 블랙 복원 · 검증) · tools/r18 파이프라인(팔레트·몸통·얼굴·왕관·미니·프레임·export·king_block.js·apply_to_repo) 존재",
   "ok": true,
-  "extra": "(True, ['README.md', '__pycache__', '_preview_dizzy0.png', '_preview_dizzy1.png'])"
+  "extra": "(True, ['README.md', '__pycache__', '_r18_data.js', 'apply_to_repo.py'])"
  },
  {
   "name": "B1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔/페이지 에러 0 · 실패 요청 0 · R18 API(대형 10+미니 7프레임 · 128×136 (64,128) · 44×40 (22,38) · 라운드 20 팔레트 17키×2 · idle0 레이어 2(몸통+왕관) · 왕관 밑단 cb=53 · 루비 글린트 3점 · r18Bake 실제 캔버스 생성)",
@@ -62,7 +62,7 @@
  {
   "name": "B7. 보스방 실제 렌더(1440×810) — 어두운 남보라 석조 위 심플 블랙 젤리 픽셀 ≥ 2500(#1e212b/#2c313f/#13151d) · 작은 광택 콩/점(#77819a/#eef2ff) ≥ 20 · 클래식 골드 왕관 ≥ 350 · 옛 에메랄드 0 · 콘솔 에러 0 · r18b_boss_room_live.png 저장",
   "ok": true,
-  "extra": "(6034, 48, 450, 0, [])"
+  "extra": "(6034, 57, 450, 0, [])"
  },
  {
   "name": "B7b. 광폭화 인게임 — HP 300/1000(30% ≤ 35%) 이면 화면에 검은 베이스+딥크림슨 림(#2a1018/#4a1522 ≥ 1800) · 붉은 눈·크림슨 글로스(#b82a46/#ff4a38 ≥ 60) · 옛 에메랄드 0 · 보스 HP 바·수치 로직은 그대로(phase 1 · hp 300)",
@@ -77,7 +77,7 @@
  {
   "name": "B8. 컷신·3페이즈 — 1→2 분열 컷신(p1to2)이 광폭화 블랙-크림슨 roar 로 부풀며 터짐(크림슨 ≥ 800) · 2→3 합체(p2to3) 미니 킹 형성 중 블랙 몸통 ≥ 30 · 3페이즈 dizzy 히트박스 26×22 · 미니 킹 픽셀 ≥ 120 · 에러 0 · r18b_boss_phase3.png(1440×810) 저장",
   "ok": true,
-  "extra": "('p1to2', 4577, 2, 'p2to3', 82, 3, {'x': 309.33, 'y': 186, 'w': 26, 'h': 22}, 295, [])"
+  "extra": "('p1to2', 4577, 2, 'p2to3', 83, 3, {'x': 309.33, 'y': 186, 'w': 26, 'h': 22}, 295, [])"
  },
  {
   "name": "B8b. 3페이즈 구르기 히트박스 26×26 그대로 (y 182~208) · 미니 킹 roll 프레임이 그 자리에 렌더됨",
@@ -87,6 +87,6 @@
  {
   "name": "B9. 대표 스크린샷 5종 — r18b_king_before_after(라운드18 에메랄드↔18b 블랙 3배 비교 · 1페이즈 기본+광폭화+3페이즈 미니 킹) · r18b_king_frames_sheet(대형 12컷 3배 + 미니 7컷 5배) · r18b_boss_room_live(1440×810) · r18b_boss_skill_epic(1440×810) · r18b_boss_phase3(1440×810)",
   "ok": true,
-  "extra": "({'r18b_king_before_after.png': ((1170, 1894), 56803), 'r18b_king_frames_sheet.png': ((3044, 1610), 57502), 'r18b_boss_room_live.png': ((1440, 810), 99916), 'r18b_boss_skill_epic.png': ((1440, 810), 102840), 'r18b_boss_phase3.png': ((1440, 810), 101405)}, True)"
+  "extra": "({'r18b_king_before_after.png': ((1170, 1894), 56803), 'r18b_king_frames_sheet.png': ((3044, 1610), 57502), 'r18b_boss_room_live.png': ((1440, 810), 99898), 'r18b_boss_skill_epic.png': ((1440, 810), 102669), 'r18b_boss_phase3.png': ((1440, 810), 101298)}, True)"
  }
 ]

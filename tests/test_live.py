@@ -18,7 +18,7 @@ from PIL import Image
 
 URL = 'https://watashihayool.github.io/pixel-rpg-chronicle/'
 SHOTS = os.environ.get('SLIME_SHOTS', '/workspace/work/slime-rpg-shots')
-VER = '?v=20270102a'
+VER = '?v=20270102b'
 os.makedirs(SHOTS, exist_ok=True)
 res = []
 
