@@ -37,12 +37,12 @@
  {
   "name": "C2. 플레이어 픽셀 모션 — 대기 호흡(idle0↔idle1)·깜빡임(idle0b)으로 픽셀 변화 · 걷기 4프레임 모두 기본 자세와 다르고 인접 프레임도 다름 · 점프≠하강≠착지≠대기 · 피격≠대기 · 키 47~56px(무기 포함 · 88×80 프레임)",
   "ok": true,
-  "extra": "{'n': 1191, 'h': 50, 'w': 44, 'y1': 73, 'idleBreath': True, 'idleBlink': True, 'walk': [466, 799, 590, 858], 'walkAdj': [758, 818, 747, 786], 'jump': 989, 'fall': 649, 'jumpFall': 785, 'land': 990, 'landJump': 1277, 'hurt': 1341, 'hurtLate': 872, 'hurtAdj': 1205}"
+  "extra": "{'n': 1180, 'h': 50, 'w': 44, 'y1': 73, 'idleBreath': True, 'idleBlink': True, 'walk': [457, 781, 578, 832], 'walkAdj': [717, 777, 699, 738], 'jump': 975, 'fall': 674, 'jumpFall': 754, 'land': 938, 'landJump': 1242, 'hurt': 1331, 'hurtLate': 827, 'hurtAdj': 1200}"
  },
  {
   "name": "C3. 보호구 4종 레이어 정합 — 민몸·모두 숨김엔 4색 0px · 장착 시 안전모 #f4c63c ≥ 30 · 조끼 #f08a2c ≥ 30 · 청바지 #46618e ≥ 30 · 운동화 #f2f0e8 ≥ 15 · 점프해도 안전모 픽셀 수 유지(머리를 따라감) · 공격 임팩트 프레임에서도 4종 그려짐 · 민몸엔 안전모 0",
   "ok": true,
-  "extra": "{'bare': [0, 0, 0, 0], 'full': [87, 39, 81, 34], 'hidden': [0, 0, 0, 0], 'helmIdle': {'n': 87, 'x0': 31, 'x1': 51, 'y0': 32, 'y1': 41}, 'helmJump': {'n': 87, 'x0': 32, 'x1': 52, 'y0': 31, 'y1': 40}, 'helmImpact': {'n': 87, 'x0': 37, 'x1': 57, 'y0': 34, 'y1': 43}, 'bareHelm': {'n': 0, 'x0': 999, 'x1': -1, 'y0': 999, 'y1': -1}, 'vestIdle': {'n': 39, 'x0': 43, 'x1': 50, 'y0': 56, 'y1': 64}, 'vestImpact': {'n': 39, 'x0': 46, 'x1': 55, 'y0': 58, 'y1': 66}, 'jeansIdle': {'n': 81, 'x0': 39, 'x1': 52, 'y0': 65, 'y1': 74}, 'jeansImpact': {'n': 72, 'x0': 39, 'x1': 54, 'y0': 67, 'y1': 75}, 'sneakerIdle': {'n': 34, 'x0': 38, 'x1': 53, 'y0': 75, 'y1': 78}}"
+  "extra": "{'bare': [0, 0, 0, 0], 'full': [87, 46, 105, 34], 'hidden': [0, 0, 0, 0], 'helmIdle': {'n': 87, 'x0': 31, 'x1': 51, 'y0': 32, 'y1': 41}, 'helmJump': {'n': 87, 'x0': 32, 'x1': 52, 'y0': 31, 'y1': 40}, 'helmImpact': {'n': 87, 'x0': 37, 'x1': 57, 'y0': 34, 'y1': 43}, 'bareHelm': {'n': 0, 'x0': 999, 'x1': -1, 'y0': 999, 'y1': -1}, 'vestIdle': {'n': 46, 'x0': 40, 'x1': 50, 'y0': 56, 'y1': 64}, 'vestImpact': {'n': 46, 'x0': 43, 'x1': 54, 'y0': 58, 'y1': 66}, 'jeansIdle': {'n': 105, 'x0': 39, 'x1': 52, 'y0': 65, 'y1': 74}, 'jeansImpact': {'n': 103, 'x0': 39, 'x1': 54, 'y0': 67, 'y1': 75}, 'sneakerIdle': {'n': 34, 'x0': 38, 'x1': 53, 'y0': 75, 'y1': 78}}"
  },
  {
   "name": "C4. 평타 모션·타격감(엔진 불변) — 1타 attackKind over → 프레임 over0 · slash kind over · impact 섬광 crit·t<0 지연 · 치명 히트스톱 0.05·흔들림 ≥0.55 · 데미지 즉시 적용 · 히트스톱 중에도 attackAnim 진행 · 2타 rise → 프레임 rise0 · 히트스톱 0.035·흔들림 0.3",
@@ -57,12 +57,12 @@
  {
   "name": "C6. 착지 스쿼시 — 낙하 착지 시 onGround=true · P.landT>0(≤0.12) · 그때 r17PickFrame = land 프레임",
   "ok": true,
-  "extra": "{\"ground\":true,\"landT\":0.05333319999999936}"
+  "extra": "{\"ground\":true,\"landT\":0.053333200000000025}"
  },
  {
   "name": "C6b. NPC 6인(마커스·브론·알데릭·실비아·스누즈·경호원) 픽셀 — 모든 쌍 고유 외형(≥150px 차이) · 시간(0.4→1.9)에 따라 호흡/글린트 픽셀 변화(각 > 0) · 스누즈 앉음≠섬 · 각 프레임 500~2400px",
   "ok": true,
-  "extra": "{'selfDiff': [13, 12, 4, 11, 12, 4], 'minPair': 902, 'pair': {'weapon/smith': 1483, 'weapon/loot': 1194, 'weapon/potion': 1161, 'weapon/snooze': 1466, 'weapon/guard': 1254, 'smith/loot': 1259, 'smith/potion': 1375, 'smith/snooze': 1657, 'smith/guard': 1347, 'loot/potion': 902, 'loot/snooze': 1413, 'loot/guard': 1122, 'potion/snooze': 1512, 'potion/guard': 1246, 'snooze/guard': 1439}, 'sitDiff': 1025, 'counts': [1351, 1393, 1064, 1283, 1448, 1313], 'sitN': 1391, 'frames': ['npc_weapon_a', 'npc_smith_a', 'npc_loot_a', 'npc_potion_a', 'npc_snooze_stand_a', 'npc_guard_a']}"
+  "extra": "{'selfDiff': [13, 12, 4, 11, 12, 4], 'minPair': 847, 'pair': {'weapon/smith': 1247, 'weapon/loot': 1160, 'weapon/potion': 1137, 'weapon/snooze': 1421, 'weapon/guard': 1170, 'smith/loot': 1117, 'smith/potion': 1211, 'smith/snooze': 1453, 'smith/guard': 1200, 'loot/potion': 847, 'loot/snooze': 1406, 'loot/guard': 1056, 'potion/snooze': 1462, 'potion/guard': 1218, 'snooze/guard': 1410}, 'sitDiff': 1015, 'counts': [1351, 1216, 1077, 1298, 1429, 1238], 'sitN': 1391, 'frames': ['npc_weapon_a', 'npc_smith_a', 'npc_loot_a', 'npc_potion_a', 'npc_snooze_stand_a', 'npc_guard_a']}"
  },
  {
   "name": "C7. 좌우 반전 거울 대칭 — facing=-1 스프라이트가 facing=+1 을 42열(AX) 기준으로 뒤집은 것과 픽셀 일치(대기·걷기·평타 오버임팩트·스킬·점프 5종 · 다른 픽셀 ≤ 12)",
@@ -72,7 +72,7 @@
  {
   "name": "C8. R17 프레임 내용 무결성 — 43프레임 모두 레이어 ≥1 · 모든 레이어 픽셀이 88×80 안(최대 right ≤ 88 · bottom ≤ 80) · 접지선 AY=73 대비 아래로 5px 이내 · 레이어 id 0~7 사용 · 팔레트 7인(player 색 40개 이상)",
   "ok": true,
-  "extra": "{'W': 88, 'H': 80, 'AX': 42, 'AY': 73, 'frames': 43, 'empty': 0, 'right': 88, 'bottom': 78, 'top': 0, 'left': 12, 'layers': {'0': 5, '1': 43, '2': 29, '3': 29, '4': 29, '5': 29, '6': 24, '7': 24}, 'palKeys': ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'], 'sample': 55}"
+  "extra": "{'W': 88, 'H': 80, 'AX': 42, 'AY': 73, 'frames': 43, 'empty': 0, 'right': 88, 'bottom': 78, 'top': 0, 'left': 12, 'layers': {'0': 5, '1': 43, '2': 29, '3': 29, '4': 29, '5': 29, '6': 24, '7': 24}, 'palKeys': ['player', 'weapon', 'smith', 'loot', 'potion', 'snooze', 'guard'], 'sample': 54}"
  },
  {
   "name": "D. 모바일 390×844 — 하단 UI(스킬·퀵·독·터치·소통창·HUD) 0px 겹침 · 조작 UI 는 캔버스 아래 · 모두 화면 안 · 콘솔 에러 0 · 페이지 에러 0 · 실패 요청 0",
@@ -82,6 +82,6 @@
  {
   "name": "C9. 대표 스크린샷 7종 저장 — r17_player_before_after(라운드16↔17 6배 비교) · r17_player_attack_frames(2112×1014) · r17_player_move_armor_sheet(3520×688) · r17_village_and_npcs(1280×1074) · r17_meadow_swing_impact(1440×810) · r17_boss_skill_epic(1440×810) · r17_mobile_play(780×1688)",
   "ok": true,
-  "extra": "{'r17_player_before_after.png': ((2212, 640), 31262), 'r17_player_attack_frames.png': ((2112, 1038), 54820), 'r17_player_move_armor_sheet.png': ((3520, 688), 52764), 'r17_village_and_npcs.png': ((1280, 1074), 90315), 'r17_meadow_swing_impact.png': ((1440, 810), 97937), 'r17_boss_skill_epic.png': ((1440, 810), 104891), 'r17_mobile_play.png': ((780, 1688), 85673)}"
+  "extra": "{'r17_player_before_after.png': ((2212, 640), 31097), 'r17_player_attack_frames.png': ((2112, 1038), 54301), 'r17_player_move_armor_sheet.png': ((3520, 688), 51660), 'r17_village_and_npcs.png': ((1280, 1074), 89619), 'r17_meadow_swing_impact.png': ((1440, 810), 97792), 'r17_boss_skill_epic.png': ((1440, 810), 102555), 'r17_mobile_play.png': ((780, 1688), 86096)}"
  }
 ]

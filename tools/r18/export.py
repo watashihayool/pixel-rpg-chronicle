@@ -26,16 +26,14 @@ def build():
     frames = {}
     for nm, (body, crown) in allf['big'].items():
         cfg = KF.BIG[nm]
-        cb = (KB.AY - cfg['H']) + cfg.get('gap', 10) - cfg['bounce']
+        cb = (KB.AY - cfg['H']) + cfg.get('gap', 4) - cfg['bounce']
         L = []
         e = layer_entry(0, body)
         if e: L.append(e)
         e = layer_entry(1, crown)
         if e: L.append(e)
-        gl = []
-        for ox in (0, -17, 17, -24, 24):
-            bot = __import__('king_crown').crown_bottom_row(KB.CX + ox, KB.CX, cb, 27, 5.0)
-            gl.append([ox, int(bot - 5 - cb)])
+        import king_crown as KC
+        gl = [[dx, dy] for dx, dy in KC.GL_TIPS]
         frames[nm] = {'L': L, 'cb': cb, 'gl': gl}
     mini = {}
     for nm, s in allf['mini'].items():

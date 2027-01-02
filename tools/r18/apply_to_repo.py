@@ -17,7 +17,9 @@ def main():
     data = open(os.path.join(HERE, '_r18_data.js'), encoding='utf-8').read()
     block = open(os.path.join(HERE, 'king_block.js'), encoding='utf-8').read()
     block = block.replace('__R18_DATA__', data)
-    i0 = art.find(START_NEW)
+    i0 = art.find('  /* ---------- 킹 슬라임 (')
+    if i0 < 0:
+        i0 = art.find(START_NEW)
     if i0 < 0:
         i0 = art.find(START_R18)
     if i0 < 0:

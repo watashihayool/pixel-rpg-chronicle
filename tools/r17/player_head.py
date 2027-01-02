@@ -1,8 +1,16 @@
 # -*- coding: utf-8 -*-
-"""라운드 19 플레이어 머리 — 매끄러운 타원 실루엣 · 정돈된 앞머리 웨이브 · 광택 아크 · 부드러운 눈.
+"""라운드 20 플레이어 머리 — 자연스러운 실루엣 · 흘러내리는 앞머리/옆머리 · 생기 있는 눈.
 
-r17 규격(로컬 좌표 x 0..30 · y 1..25 · 프레임 기준점 유지) 그대로이며,
+r17/r19 규격(로컬 좌표 x 0..30 · y 1..25 · 프레임 기준점 유지) 그대로이며,
 플레이어(`build`)와 NPC 6인(`build_head`)이 같은 머리 생성기를 공유한다.
+
+라운드 20 리파인:
+  · 앞머리: 이마를 드러내는 얕은 구간(y 10~12)과 관자놀이·눈썹 위로 흘러내리는 잠긴 머리 락 3개
+    (x≈4~5 · 15~16 · 24~25) — 열당 ±1px 이하 웨이브 유지.
+  · 옆머리 TAIL: 굵은 기둥 → 볼 옆으로 가늘게 흘러내리며 끝이 뾰족한 잔머리.
+  · 머리 광택: 머리띠처럼 보이던 3단 아크 → 왼쪽 위 짧고 부드러운 하이라이트 한 줄(h→J).
+  · 눈: 네모난 블록 → 위 눈꺼풀 한 줄 + 2×2 흰 하이라이트 + 아래로 갈수록 밝아지는 둥근 홍채.
+  · 입꼬리·홍조 위치 정돈, 턱선 자연스러운 타원.
 """
 import math
 from r17lib import Spr
@@ -10,55 +18,52 @@ from player_pal import PAL
 
 # ---- 기본 두상 (플레이어) ----
 DOME_P = (15.4, 12.0, 13.5, 11.2)          # cx, cy, rx, ry — 머리카락 돔
-FACE_CX, FACE_CY, FACE_RX, FACE_RY = 16.4, 17.35, 9.2, 8.2
+FACE_CX, FACE_CY, FACE_RX, FACE_RY = 16.4, 17.45, 9.2, 8.35
 FACE_TOP = 9                               # 얼굴 타원이 시작되는 행
 
-# 앞머리 끝 높이(열별) — 열마다 ±1px 이하로만 변하는 부드러운 웨이브.
-# 깊은 곳(모발 끝) x≈5 · 12~13 · 20, 얕은 곳(이마 드러남) x≈9~10 · 16~17 · 23~24.
+# 앞머리 끝 높이(열별) — 열마다 ±1px 이하.
+# 이마가 드러나는 얕은 곳(x≈10~12 · 19~20) / 눈썹 위로 흘러내리는 락(x≈4~5 · 15~16 · 24~25)
 FRINGE_P = {
-    4: 17, 5: 17, 6: 16, 7: 15, 8: 14, 9: 13, 10: 12, 11: 11, 12: 11, 13: 12, 14: 13,
-    15: 14, 16: 15, 17: 14, 18: 13, 19: 12, 20: 12, 21: 13, 22: 14, 23: 15, 24: 14,
-    25: 13, 26: 12, 27: 11,
+    4: 16, 5: 16, 6: 15, 7: 14, 8: 13, 9: 12, 10: 11, 11: 10, 12: 10, 13: 11, 14: 12,
+    15: 13, 16: 13, 17: 12, 18: 11, 19: 10, 20: 10, 21: 10, 22: 11, 23: 11, 24: 12,
+    25: 13, 26: 13, 27: 12,
 }
 # 앞머리 범위 밖 오른쪽 열 — 돔 테두리를 따라 내려가며 마무리
 EDGE_R = {28: 11, 29: 10}
 
-# 3/4 측면 옆머리(왼쪽 볼 앞으로 흘러내리는 머리 띀) — 행별 [왼끝, 오른끝]
+# 3/4 측면 옆머리 — 왼쪽 관자놀이에서 볼 옆으로 가늘게 흘러내리며 끝이 좁아지는 잔머리
 TAIL = {
-    12: (3, 7), 13: (3, 7), 14: (3, 6), 15: (3, 6), 16: (3, 6), 17: (3, 6),
-    18: (4, 6), 19: (4, 6), 20: (4, 6), 21: (5, 7), 22: (5, 7), 23: (6, 8), 24: (7, 8),
+    12: (3, 6), 13: (3, 6), 14: (3, 6), 15: (3, 5), 16: (3, 5), 17: (4, 5),
+    18: (4, 5), 19: (4, 5), 20: (5, 6), 21: (5, 6), 22: (6, 6), 23: (6, 7), 24: (7, 7),
 }
 
+# 눈 — 둥근 홍채 + 위 눈꺼풀 한 줄 + 2×2 흰 하이라이트 (오른쪽·아래는 부드러운 홍채 톤)
 EYE_NEAR = """
 .EEE.
-EWWEE
 EWWII
-EEIII
-.EiEE
-..i..
+EWWII
+EIIii
+.Eii.
 """
 EYE_FAR = """
 .EEE
-EWWE
 EWWI
-EEII
-.EiE
-..i.
+EWWI
+EIIi
+.Ei.
 """
-# 감은 눈 (깜빡임) — 가늘게 내려온 눈꺼풀
+# 감은 눈 (깜빡임) — 가늘게 내려온 눈꺼풀 (살짝 아치)
 EYE_NEAR_BLINK = """
 .....
-.....
 EEEEE
-E...E
+.....
 .....
 .....
 """
 EYE_FAR_BLINK = """
 ....
-....
 EEEE
-E..E
+....
 ....
 ....
 """
@@ -69,7 +74,6 @@ E...
 ..E.
 .E..
 E...
-....
 """
 EYE_FAR_HURT = """
 ...E
@@ -77,24 +81,21 @@ EYE_FAR_HURT = """
 .E..
 ..E.
 ...E
-....
 """
 # 힘준 눈 (공격) — 위 눈꺼풀이 내려온 날카로운 눈
 EYE_NEAR_FOCUS = """
 .EEE.
-EEEEE
-EWWEE
-EEIII
-.EiEE
-..i..
+EEWWE
+EWWII
+EIIii
+.Eii.
 """
 EYE_FAR_FOCUS = """
 .EEE
-EEEE
-EWWE
-EEII
-.EiE
-..i.
+EEWW
+EWWI
+EIIi
+.Ei.
 """
 
 
@@ -102,7 +103,7 @@ def _in_ell(x, y, cx, cy, rx, ry):
     return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0
 
 
-def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
+def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=13,
                eye_near=None, eye_far=None, mouth='smile', tight_brows=False,
                blink=False, tail=False):
     """머리 하나를 Spr 로 굽는다. 좌표는 r17 머리 로컬(플레이어 18,13 에 붙는 그대로)."""
@@ -111,12 +112,12 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
 
     # ---------- 1) 마스크 ----------
     face = set()
-    for y in range(FACE_TOP, 26):
+    for y in range(FACE_TOP, 27):
         for x in range(2, 31):
             if _in_ell(x, y, FACE_CX, FACE_CY, FACE_RX, FACE_RY):
                 face.add((x, y))
     hair = set()
-    for y in range(1, 26):
+    for y in range(1, 27):
         for x in range(1, 31):
             if not _in_ell(x, y, cx, cy, rx, ry):
                 continue
@@ -135,19 +136,19 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
 
     s = Spr()
     # ---------- 2) 얼굴 피부 ----------
-    for y in range(FACE_TOP, 26):
+    for y in range(FACE_TOP, 27):
         row = sorted(x for (x, yy) in face if yy == y and (x, y) not in hair)
         if not row:
             continue
         xmax = row[-1]
         for x in row:
-            if y == 25:
-                c = 's' if x >= xmax else 'S'
+            if y == 26:
+                c = 's'
             elif x >= xmax:
                 c = 's'
             elif x >= xmax - 4:
                 c = 'S'
-            elif y >= 24:
+            elif y >= 25:
                 c = 'S'
             else:
                 c = 'L'
@@ -165,19 +166,6 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
     elif expr in ('focus', 'shout'):
         near, far = EYE_NEAR_FOCUS, EYE_FAR_FOCUS
 
-    def patch(text, ox, oy, only_over_skin=True):
-        """피부(또는 이목구비) 위에만 덧칠 — 머리카락은 건드리지 않는다."""
-        for j, row in enumerate([r for r in text.split('\n') if r.strip() != '']):
-            for i, ch in enumerate(row):
-                if ch in '. ':
-                    continue
-                x, y = ox + i, oy + j
-                if (x, y) in hair or (x, y) not in face:
-                    continue
-                if only_over_skin and s.get(x, y) not in 'LSsltb':
-                    continue
-                s.set(x, y, ch if ch not in 'XY' else s.get(x, y))
-
     if expr in ('blink', 'hurt') or blink:
         # 감은/찡그린 눈은 눈 영역을 먼저 비운다
         for x in range(9, 15):
@@ -188,7 +176,7 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
             for y in range(15, 21):
                 if s.get(x, y) in 'EIiWw':
                     s.set(x, y, 'S')
-    # 눈: 흰 하이라이트·아이리스는 피부 위에 직접, 테두리(E)는 기존 픽셀 위에도 덮는다
+    # 눈: 흰 하이라이트·홍채는 피부 위에 직접, 테두리(E)는 기존 픽셀 위에도 덮는다
     for text, ox, oy in ((near, 10, 15), (far, 19, 15)):
         for j, row in enumerate([r for r in text.split('\n') if r.strip() != '']):
             for i, ch in enumerate(row):
@@ -199,18 +187,20 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
                     continue
                 s.set(x, y, ch)
 
-    # 눈썹 — 살짝 아치형(바깥쪽이 1px 높다)
+    # 눈썹 — 짧고 부드러운 아치 (가운데가 1px 높다)
     if brows:
-        for x in range(9, 14):
-            c = s.get(x, brow_y)
-            if c in 'SLstl':
+        for x in range(9, 12):
+            if s.get(x, brow_y) in 'SLstl':
                 s.set(x, brow_y, 'r')
-        for x in range(19, 23):
-            c = s.get(x, brow_y)
-            if c in 'SLstl':
+        if s.get(10, brow_y - 1) in 'SLstl':
+            s.set(10, brow_y - 1, 'r')
+        for x in range(19, 22):
+            if s.get(x, brow_y) in 'SLstl':
                 s.set(x, brow_y, 'r')
+        if s.get(20, brow_y - 1) in 'SLstl':
+            s.set(20, brow_y - 1, 'r')
         if tight_brows:
-            for x in range(9, 14):
+            for x in range(9, 12):
                 if s.get(x, brow_y + 1) in 'SLstl':
                     s.set(x, brow_y + 1, 'r')
 
@@ -218,7 +208,7 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
     if s.get(19, 20) in 'LSsl':
         s.set(19, 20, 't')
 
-    # 입
+    # 입 — 입꼬리가 살짝 올라간 작은 미소
     if mouth == 'grin':
         s.set(16, 22, 'M'); s.set(17, 22, 'm'); s.set(18, 22, 'm'); s.set(19, 22, 'M')
         s.set(17, 23, 'M'); s.set(18, 23, 'M')
@@ -237,15 +227,15 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
     elif expr == 'focus':
         s.set(17, 22, 'M'); s.set(18, 22, 'M')
     elif mouth == 'smile':
-        s.set(16, 22, 'm'); s.set(17, 22, 'M'); s.set(18, 22, 'M'); s.set(19, 22, 'm')
+        s.set(15, 21, 'm'); s.set(16, 22, 'm'); s.set(17, 22, 'M'); s.set(18, 22, 'M'); s.set(19, 22, 'm'); s.set(20, 21, 'm')
 
-    # 홍조 — 부드럽게 4px(양 끝 b, 가운데 B)
-    for x in (9, 10, 11, 12):
-        if s.get(x, 21) in 'LSsl':
-            s.set(x, 21, 'b' if x in (9, 12) else 'B')
-    for x in (21, 22, 23, 24):
-        if s.get(x, 21) in 'LSsl':
-            s.set(x, 21, 'b' if x in (21, 24) else 'B')
+    # 홍조 — 볼 옆 3px, 아주 부드럽게 (가운데 B, 양 끝 b)
+    for x in (9, 10, 11):
+        if s.get(x, 23) in 'LSsl':
+            s.set(x, 23, 'b' if x in (9, 11) else 'B')
+    for x in (21, 22, 23):
+        if s.get(x, 23) in 'LSsl':
+            s.set(x, 23, 'b' if x in (21, 23) else 'B')
 
     # ---------- 4) 머리카락 ----------
     for (x, y) in hair:
@@ -253,18 +243,17 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
         nx, ny = (x - cx) / rx, (y - cy) / ry
         rd = math.hypot(nx, ny)
         ang = math.degrees(math.atan2(ny, nx))
-        if y <= 10:
+        if y <= 11:
             # 돔 셰이딩 — 오른쪽·아래 어두운 면(d)
-            if rd > 0.86 and ang > -58:
+            if rd > 0.87 and ang > -50:
                 c = 'd'
-            # 광택 아크: 머리 윗면을 가로지르는 3단 아크 — 바깥 h → J → 심지 G
-            if -150 <= ang <= -36 and 0.60 <= rd <= 0.80:
-                if -118 <= ang <= -60 and 0.655 <= rd <= 0.735:
-                    c = 'G'
-                elif -134 <= ang <= -46 and 0.625 <= rd <= 0.765:
-                    c = 'J'
-                else:
-                    c = 'h'
+            # 왼쪽 위 짧고 부드러운 광택 — 머리띠처럼 보이지 않게 짧은 아크 한 줄에 밝은 점 몇 개
+            if -124 <= ang <= -74 and 0.615 <= rd <= 0.685:
+                c = 'J'
+            if -118 <= ang <= -80 and 0.635 <= rd <= 0.705:
+                c = 'G'
+            elif -130 <= ang <= -70 and 0.56 <= rd < 0.615:
+                c = 'h'
         s.set(x, y, c)
 
     # ---------- 5) 머리카락 ↔ 피부 경계 ----------
@@ -272,7 +261,6 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
     for (x, y) in sorted(hair):
         if y < 11:
             continue
-        below = [(x, y + 1), (x - 1, y), (x + 1, y), (x, y - 1)]
         touch = None
         for (bx, by) in ((x, y + 1), (x + 1, y), (x - 1, y)):
             if (bx, by) in face and (bx, by) not in hair:
@@ -280,9 +268,7 @@ def build_head(expr='normal', dome=DOME_P, bangs=None, brows=True, brow_y=14,
                 break
         if touch is None:
             continue
-        # 왼쪽 옆머리 띀의 바깥쪽 절반은 피부와 안 닿지만 안쪽 끝은 외곽선
-        if y >= 11:
-            s.set(x, y, 'O')
+        s.set(x, y, 'O')
         bx, by = touch
         cur = s.get(bx, by)
         if cur == 'L':
@@ -316,4 +302,4 @@ if __name__ == '__main__':
     import os
     s = build()
     img = s.to_image(PAL, 10, grid=False)
-    img.convert('RGB').save(os.path.join(os.path.dirname(__file__), '_head_v7.png'))
+    img.convert('RGB').save(os.path.join(os.path.dirname(__file__), '_head_v8.png'))

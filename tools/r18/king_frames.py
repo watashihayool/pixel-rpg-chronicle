@@ -14,12 +14,12 @@ BIG = {
     'idle1': dict(W=99,  H=81, expr='idle', frame=1, bounce=1),
     'idle2': dict(W=102, H=77, expr='idle', frame=2, bounce=0),
     'idle3': dict(W=100, H=80, expr='idle', frame=3, bounce=1),
-    'squash': dict(W=113, H=65, expr='focus', frame=0, bounce=0, gap=8),
-    'jump':   dict(W=89,  H=94, expr='jump',  frame=1, bounce=2, gap=9),
-    'slam':   dict(W=121, H=57, expr='slam',  frame=2, bounce=1, gap=7),
-    'recover': dict(W=97, H=83, expr='idle', frame=1, bounce=1, gap=10),
-    'hurt':   dict(W=103, H=75, expr='hurt', frame=3, bounce=1, gap=10),
-    'roar':   dict(W=101, H=81, expr='roar', frame=1, bounce=0, gap=10),
+    'squash': dict(W=113, H=65, expr='focus', frame=0, bounce=0, gap=2),
+    'jump':   dict(W=89,  H=94, expr='jump',  frame=1, bounce=2, gap=3),
+    'slam':   dict(W=121, H=57, expr='slam',  frame=2, bounce=1, gap=1),
+    'recover': dict(W=97, H=83, expr='idle', frame=1, bounce=1, gap=4),
+    'hurt':   dict(W=103, H=75, expr='hurt', frame=3, bounce=1, gap=4),
+    'roar':   dict(W=101, H=81, expr='roar', frame=1, bounce=0, gap=4),
     'crown_only': None,
 }
 
@@ -27,7 +27,7 @@ BIG = {
 def build_big(name):
     cfg = BIG[name]
     W, H = cfg['W'], cfg['H']
-    gap = cfg.get('gap', 10)
+    gap = cfg.get('gap', 4)
     top = AY - H
     crown_base = top + gap
     s, _ = KA.build_body_sprite(W=W, H=H, expr=cfg['expr'], frame=cfg['frame'], crown=True,
@@ -54,7 +54,7 @@ def build_all():
             continue
         cfg = BIG[name]
         W, H = cfg['W'], cfg['H']
-        gap = cfg.get('gap', 10)
+        gap = cfg.get('gap', 4)
         top = AY - H
         crown_base = top + gap
         s, _ = KA.build_body_sprite(W=W, H=H, expr=cfg['expr'], frame=cfg['frame'], crown=False)

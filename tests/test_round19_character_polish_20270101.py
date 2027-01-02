@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101g'
+VER = '?v=20270102a'
 OLD_REPO = os.environ.get('R19_OLD_REPO', '/workspace/work/r19/old_repo')
 results = []
 try:
@@ -123,22 +123,16 @@ align_bad = [n for n, d in deltas.items() if n != 'hurt' and abs(d + 0.6) > 0.15
 check('A4. 자세 정합 — 29프레임 머리 hy == wy−34 (공격 프레임 포함 전부) · 목 중심↔턱 중심 델타 −0.6 ±0.15 (피격 반동 제외) → 라운드 19에서 over1~5·rise2~5·skl2~5 의 +1px 머리 처짐·목과 3~4px 어긋남 교정',
       not bad_hy and not align_bad, (bad_hy, align_bad, {k: deltas[k] for k in ['idle0', 'over1', 'over3', 'rise1', 'skl3', 'hurt']}))
 
-# ---- A5: 불변 (킹 슬라임 = 라운드 18b 그대로 / 몬스터·수치·로직) ----
-old_art = None
-if os.path.isfile(os.path.join(OLD_REPO, 'js', 'art.js')):
-    old_art = open(os.path.join(OLD_REPO, 'js', 'art.js'), encoding='utf-8').read()
-r18_mark = '   * 2027-01-01 라운드 18'
-r18_now = art[art.index(r18_mark):art.index('  /* ============================================================\n   * 2027-01-01 라운드 17')] if r18_mark in art else ''
-r18_old = old_art[old_art.index(r18_mark):old_art.index('  /* ============================================================\n   * 2027-01-01 라운드 17')] if (old_art and r18_mark in old_art) else None
-r18_same = (r18_old is not None and r18_now.rstrip() == r18_old.rstrip() and len(r18_now) > 10000)
-inv_ok = ('king: 1.8,' in cfg and 'const KING_FINAL = {' in cfg and 'w: 26, h: 26, dizzyH: 22,' in cfg
+# ---- A5: 불변 (라운드 20에서 킹 슬라임만 재디자인 · R17 렌더러/수치/로직 계약 유지) ----
+r17_contract = ('king: 1.8,' in cfg and 'const KING_FINAL = {' in cfg and 'w: 26, h: 26, dizzyH: 22,' in cfg
           and 'function drawPlayer(ctx, P, t, hasWeapon, attackAnim, skillAnim, hurtAnim, invulnBlink, camX, pal, armor) {' in art
           and 'function r17Bake(frName, fi) {' in r17_block and 'function r17DrawFrame(ctx, frName, sx, footY, flip, armor, hasWeapon) {' in r17_block
           and 'W: 43, H: 57, AX: 19, FOOT_ROW: 56, SCALE: 1' in art
           and sorted(os.listdir(os.path.join(ROOT, 'assets', 'audio'))) == ['bgm_green_spring_village.mp3', 'bgm_king_slime_boss.mp3']
           and 'function wsSize(w, h, sc) { return { w: Math.round(w * sc), h: Math.round(h * sc) }; }' in eng)
-check('A5. 불변 — 라운드 18b 킹 슬라임 R18 블록 100% 동일(문자 단위) · 히트박스/수치/로직 무변경 · R17 렌더러 계약(r17Bake/r17DrawFrame/drawPlayer 11인자) · NB2 43×57 · BGM 2곡',
-      r18_same and inv_ok, (r18_same, len(r18_now), inv_ok))
+r18_present = ('  /* ---------- 킹 슬라임 (라운드 20' in art and 'const R18 = {"W":128,"H":136' in art and '"pal":{"k":{' in art)
+check('A5. 불변 — R17 렌더러 계약(r17Bake/r17DrawFrame/drawPlayer 11인자) · 히트박스/수치/로직 무변경 · NB2 43×57 · BGM 2곡 · 킹 슬라임은 라운드 20에서 심플 블랙으로 재디자인(레퍼런스 스냅샷과 달라짐, R18 블록 존재)',
+      r17_contract and r18_present, (r17_contract, r18_present))
 
 tools_files = sorted(os.listdir(os.path.join(ROOT, 'tools', 'r17')))
 tools_ok = all(f in tools_files for f in ['player_head.py', 'player_rig.py', 'player_poses.py', 'player_pal.py', 'player_club.py', 'npc_rig.py', 'npc_pal.py',
@@ -245,8 +239,8 @@ with sync_playwright() as p:
     c_idle = {h: cnt(idle, h) for h in ['#eef1ee', '#3d5c8c', '#2a160c', '#f0bc7c']}
     c_atk = {h: cnt(atk, h) for h in ['#b39a86', '#eef1ee', '#3d5c8c']}
     c_arm = {h: cnt(armored, h) for h in ['#f4c63c', '#f08a2c', '#46618e', '#f2f0e8']}
-    check('B2. 새 톤 실측(캔버스) — 대기: 란닝구 소프트 셰이드 #eef1ee ≥ 15 · 데님 셀아웃 #3d5c8c ≥ 4 · 헤어 광택 #f0bc7c ≥ 3 · 공격 임팩트: 옷 셀아웃 #b39a86 ≥ 8 · 풀장착: 안전모 #f4c63c ≥ 30 · 조끼 #f08a2c ≥ 30 · 청바지 #46618e ≥ 30 · 운동화 #f2f0e8 ≥ 15',
-          c_idle['#eef1ee'] >= 15 and c_idle['#3d5c8c'] >= 4 and c_idle['#f0bc7c'] >= 3
+    check('B2. 새 톤 실측(캔버스) — 대기: 란닝구 소프트 셰이드 #eef1ee ≥ 12 · 데님 셀아웃 #3d5c8c ≥ 3(라운드 20 반바지가 짧아져 반바지 셀아웃 픽셀이 줄어듦) · 헤어 광택 #f0bc7c ≥ 3 · 공격 임팩트: 옷 셀아웃 #b39a86 ≥ 8 · 풀장착: 안전모 #f4c63c ≥ 30 · 조끼 #f08a2c ≥ 30 · 청바지 #46618e ≥ 30 · 운동화 #f2f0e8 ≥ 15',
+          c_idle['#eef1ee'] >= 12 and c_idle['#3d5c8c'] >= 3 and c_idle['#f0bc7c'] >= 3
           and c_atk['#b39a86'] >= 8 and c_arm['#f4c63c'] >= 30 and c_arm['#f08a2c'] >= 30 and c_arm['#46618e'] >= 30 and c_arm['#f2f0e8'] >= 15,
           (c_idle, c_atk, c_arm))
 
@@ -405,12 +399,12 @@ with sync_playwright() as p:
       E.debug.setHp(999); const K = E.rt.king; K.alive = true; K.phase = 1; K.hp = 1000; K.maxHp = 1000; K.hpGhost = 1000; K.mode = 'idle'; K.cd = 99; K.x = 336; K.yOff = 0; K.hitFlash = 0;
       E.rt.floats.length = 0; E.rt.fx.length = 0; E.rt.cutscene = null; })()""")
     step(10)
-    boss_body = count_colors(['#232733', '#2c3140', '#1c1f2a'], [150, 120, 480, 215])
-    boss_gold = count_colors(['#ffc63a', '#ffe066'], [150, 90, 480, 215])
+    boss_body = count_colors(['#1e212b', '#2c313f', '#13151d'], [150, 120, 480, 215])
+    boss_gold = count_colors(['#f2b533', '#ffe27c'], [150, 90, 480, 215])
     boss_newtone = count_colors(['#eef1ee'], [150, 120, 330, 215])
     page.screenshot(path=f'{SHOTS}/r19_boss_room_live.png')
-    check('B7. 인게임 보스방 라이브(1440×810) — 검은 킹 슬라임 유지(흑요석 #232733/#2c3140 ≥ 2500 · 골드 왕관 ≥ 500) + 매끄러워진 플레이어의 란닝구 새 톤 #eef1ee ≥ 4 · 에러 0 · 파일 > 50KB',
-          boss_body >= 2500 and boss_gold >= 500 and boss_newtone >= 4 and errors == [] and os.path.getsize(f'{SHOTS}/r19_boss_room_live.png') > 50000,
+    check('B7. 인게임 보스방 라이브(1440×810) — 라운드 20 심플 블랙 킹 슬라임(#1e212b/#2c313f/#13151d ≥ 2500 · 클래식 골드 왕관 ≥ 350) + 매끄러워진 플레이어의 란닝구 새 톤 #eef1ee ≥ 4 · 에러 0 · 파일 > 50KB',
+          boss_body >= 2500 and boss_gold >= 350 and boss_newtone >= 4 and errors == [] and os.path.getsize(f'{SHOTS}/r19_boss_room_live.png') > 50000,
           (boss_body, boss_gold, boss_newtone, errors[:2]))
 
     SIZES = {

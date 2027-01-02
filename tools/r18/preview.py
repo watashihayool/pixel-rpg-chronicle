@@ -32,8 +32,8 @@ def frame_img(spr, pal=None, scale=4, bg=BGC, w=FX, h=FY):
     return img.resize((w * scale, h * scale), Image.NEAREST)
 
 
-def save_preview(spr, name='_preview.png', scale=4, bg=BGC, pal=None):
-    frame_img(spr, pal, scale, bg).convert('RGB').save(name)
+def save_preview(spr, name='_preview.png', scale=4, bg=BGC, pal=None, w=FX, h=FY):
+    frame_img(spr, pal, scale, bg, w=w, h=h).convert('RGB').save(name)
     return name
 
 

@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""라운드 18 킹 슬라임 — 젤리 몸통 래스터 v7 (둥근 접지 + 코어 섀도 + 투과광 림)."""
+"""라운드 20 킹 슬라임 — 몸통 래스터: 4톤 클래식 셀 셰이딩 흑색 젤리.
+
+라운드 18b 의 6~7단 구면 그라데이션·초승달 글로스·기포·투과광 림·코어를 덜어내고,
+면(silhouette)은 그대로 두되 색 면을 깔끔한 3~4톤 셀로만 나눈다:
+  L 상단 밝은 면 → B 기본 → D 어두운 아랫면 → O 1px 외곽선, 좌상단에 작은 콩 모양 광택 1~2개.
+"""
 import math
 from r18lib import Spr
 
@@ -33,6 +38,10 @@ def bottom_curve(x, half_max, dip=15, pw=1.9, cx=CX, ay=AY):
     return (ay - 1) - int(round(dip * (dxn ** pw)))
 
 
+LIT_T = 0.86       # 이 위는 상단 밝은 면 'L' (왼쪽 위 초승달 면 ~20%)
+DARK_T = 0.12      # 이 아래는 어두운 아랫면 'D' (오른쪽 아래·바닥 ~16%)
+
+
 def build_body(W=101, H=79, cx=CX, ay=AY, dip=None):
     s = Spr(FW, FH)
     top = ay - H
@@ -50,9 +59,8 @@ def build_body(W=101, H=79, cx=CX, ay=AY, dip=None):
             if r > bottom_curve(x, half_max, cx=cx, dip=dip, ay=ay):
                 continue
             mask[(x, r)] = True
-            d = light_val(x, r, top, W, H, cx=cx)
-            s.set(x, r, 'c' if d >= 0.745 else 'b')
-    # ---- 가장자리 거리 ----
+            s.set(x, r, 'B')
+    # ---- 가장자리 거리 (아래 접지 그늘용) ----
     INF = 99
     dist = {}
     queue = []
@@ -68,51 +76,34 @@ def build_body(W=101, H=79, cx=CX, ay=AY, dip=None):
         for (nx, ny) in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if (nx, ny) in mask and dist[(nx, ny)] > dd:
                 dist[(nx, ny)] = dd; queue.append((nx, ny))
+    # ---- 바닥 열 (아래 접지 그늘 밴드) ----
+    col_bot = {}
+    for (x, y) in mask:
+        if x not in col_bot or y > col_bot[x]:
+            col_bot[x] = y
     s._cx = cx; s._W = W; s._H = H; s._top = top
-    s._mask = mask; s._dist = dist
+    s._mask = mask; s._dist = dist; s._colbot = col_bot
     return s, top, rows
 
 
-def add_cel_shading(s, top, W, H, rimT=5.0, coreT=6.0):
-    """그림자 셀 — 빛 필드 + 가장자리 방향 가중(셀렉티브)으로 만든 부드러운 셀 밴드."""
-    mask = s._mask; dist = s._dist
+def add_cel_shading(s, top, W, H, litT=LIT_T, darkT=DARK_T):
+    """깔끔한 3톤 셀 — 상단 밝은 면 'L' · 기본 'B' · 어두운 아랫면 'D' (넓고 단순한 두 면)."""
+    mask = s._mask; col_bot = s._colbot
     cx = getattr(s, '_cx', CX)
-    for (x, y), dd in dist.items():
+    for (x, y) in mask:
         d = light_val(x, y, top, W, H, cx=cx)
-        ux = (x - cx) / (W / 2.0)
-        vv = (y - top) / max(1.0, H)
-        wdir = 0.35 + 0.65 * max(0.0, min(1.0, ux * 0.55 + vv * 0.45 + 0.45))
-        edge = max(0.0, 1.0 - dd / 11.0) ** 1.3 * wdir
-        d2 = d - 0.46 * edge
-        if d2 >= 0.745: ch = 'c'
-        elif d2 >= 0.50: ch = 'b'
-        elif d2 >= 0.33: ch = 't'
-        elif d2 >= 0.16: ch = 'u'
-        elif d2 >= 0.05: ch = 'v'
-        else: ch = 'w'
+        if d >= litT:
+            ch = 'L'
+        elif d <= darkT or y >= col_bot[x] - 1:
+            ch = 'D'
+        else:
+            ch = 'B'
         s.set(x, y, ch)
     return s
 
 
-def add_bottom_rim(s, top, W, H, rimT=5.0):
-    """아래 가장자리 투과광 — 바닥 윤곽을 따라 밝게 빛나는 렌즈형 젤리 림."""
-    mask = s._mask
-    cx = getattr(s, '_cx', CX)
-    cols = {}
-    for (x, y) in mask:
-        if x not in cols or y > cols[x]:
-            cols[x] = y
-    for x, yb in cols.items():
-        dxn = abs(x - cx) / (W / 2.0)
-        rim = int(round(1.0 + (rimT - 1.0) * math.sqrt(max(0.0, 1 - min(1.0, dxn / 0.66) ** 2))))
-        for k in range(rim):
-            yy = yb - k
-            if yy <= top: continue
-            cur = s.get(x, yy)
-            if cur in ('.', 'O', 'K', 'w'): continue
-            if k == 0: s.set(x, yy, 'l')
-            elif k <= 2: s.set(x, yy, 'c')
-            else: s.set(x, yy, 't')
+def add_bottom_rim(s, top, W, H, rimT=0):
+    """라운드 20: 투과광 림 없음(심플). 호환용 빈 함수."""
     return s
 
 
@@ -131,19 +122,27 @@ def add_edge_line(s, top):
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
             if s.get(x + sx, y) != '.' and s.get(x, y + sy) != '.' and s.get(x + sx, y + sy) != '.':
                 s.set(x, y, 'O'); break
-    # 그늘 쪽(오른쪽·아래) 안쪽 경계 K
-    for (x, y), dd in s._dist.items():
-        if dd != 1: continue
-        if s.get(x + 1, y) == 'O' or s.get(x, y + 1) == 'O':
-            s.set(x, y, 'K')
     return s
 
 
-B3 = ["..hhh..", ".hWWll.", "hWllllt", "hlllltt", "hlllttt", ".hlttt.", "..ttt.."]
-B2 = [".hhh.", "hWllt", "hlltt", "hlttt", ".ttt."]
+# 작은 콩 모양 광택 (7×5) — h 테두리 + W 속
+GLOSS_BEAN = [
+    "..hhhh...",
+    ".hWWWWh..",
+    "hWWWWWWh.",
+    ".hWWWWWh.",
+    "..hhh.Wh.",
+    "......h..",
+]
+# 작은 곁점 광택 (3×3)
+GLOSS_DOT = [
+    ".h.",
+    "hWh",
+    ".h.",
+]
 
 
-def stamp(s, pattern, bx, by, skip='.OK'):
+def stamp(s, pattern, bx, by, skip='.O'):
     h = len(pattern)
     for j, row in enumerate(pattern):
         for i, ch in enumerate(row):
@@ -155,57 +154,25 @@ def stamp(s, pattern, bx, by, skip='.OK'):
     return s
 
 
-def add_bubble(s, bx, by, r=3):
-    return stamp(s, B3 if r >= 3 else B2, bx, by)
-
-
-def add_bubbles(s, top, W, H, frame=0):
-    cx = getattr(s, '_cx', CX)
-    pts = [
-        (cx - 36, top + int(H * 0.42), 3, 0),
-        (cx + 31, top + int(H * 0.34), 2, 1),
-        (cx - 17, top + int(H * 0.16), 2, 2),
-        (cx + 39, top + int(H * 0.58), 2, 3),
-    ]
-    for i, (bx, by, r, ph) in enumerate(pts):
-        yy = by + [0, -2, -3, -1][(frame + ph) % 4]
-        add_bubble(s, bx, yy, r)
-    return s
-
-
 def add_gloss(s, top, W, H):
-    """좌상단 큰 초승달 광택(크림→화이트) + 흰 스펙큘러 + 작은 점 광택."""
+    """좌상단에 작고 쫀득한 콩 모양 광택 1개 + 작은 곁점 1개 (사람이 찍은 듯 단순하게)."""
     cx = getattr(s, '_cx', CX)
-    hcx, hcy = cx - W * 0.095, top + H * 0.520
-    rx, ry = W * 0.295, H * 0.335
-    for ang_deg in range(198, 262, 1):
-        a = math.radians(ang_deg)
-        wgt = math.sin(math.pi * (ang_deg - 198) / (262 - 198)) ** 0.45
-        th = 1.0 + 8.4 * wgt
-        for k in range(int(round(th))):
-            x = int(round(hcx + math.cos(a) * (rx - k * 0.95)))
-            y = int(round(hcy + math.sin(a) * (ry - k * 0.95)))
-            if s.get(x, y) in ('.', 'O', 'K'): continue
-            s.set(x, y, 'h' if k <= 1 else ('m' if k <= 3 else ('l' if k <= 5 else 'c')))
-    # 흰 스펙큘러 (초승달 꼭대기 안쪽)
-    for (dx, dy, c) in [(-1, -1, 'W'), (0, -1, 'W'), (1, -1, 'W'), (-2, 0, 'W'), (-1, 0, 'W'), (0, 0, 'W'), (1, 0, 'W'), (0, 1, 'W'), (1, 1, 'h'), (-1, 1, 'W')]:
-        x = int(cx - W * 0.205 + dx); y = int(top + H * 0.245 + dy)
-        if s.get(x, y) not in ('.', 'O', 'K'):
-            s.set(x, y, c)
-    gx, gy = int(cx + W * 0.20), int(top + H * 0.185)
-    for (dx, dy, c) in [(0, 0, 'W'), (1, 0, 'h'), (0, 1, 'h'), (1, 1, 'm'), (2, 1, 'l'), (1, 2, 'l')]:
-        if s.get(gx + dx, gy + dy) not in ('.', 'O', 'K'):
-            s.set(gx + dx, gy + dy, c)
+    bx = int(round(cx - W * 0.190))
+    by = int(round(top + H * 0.225))
+    stamp(s, GLOSS_BEAN, bx, by)
+    # 작은 곁점 — 콩 광택 오른쪽 아래에 살짝 떨어뜨린 1점
+    stamp(s, GLOSS_DOT, bx + int(round(W * 0.105)), by + int(round(H * 0.115)))
     return s
 
 
 def add_puddle(s, W=101, cx=CX):
+    """바닥 접지 — 단순한 두 톤 타원 그림자 (기존 좌표 그대로 → bbox 유지)."""
     rows = [
-        (128, 0.40, '1', 0.60, '2'),
-        (129, 0.46, '1', 0.55, '2'),
-        (130, 0.38, '1', 0.30, '3'),
-        (131, 0.27, '1', 0.0, None),
-        (132, 0.14, '1', 0.0, None),
+        (128, 0.42, 'D', 0.30, 'L'),
+        (129, 0.47, 'D', 0.26, 'B'),
+        (130, 0.38, 'D', 0.0, None),
+        (131, 0.25, 'D', 0.0, None),
+        (132, 0.12, 'D', 0.0, None),
     ]
     for (r, frac, c1, f2, c2) in rows:
         hw = int(round(W * 0.5 * frac))
@@ -215,6 +182,4 @@ def add_puddle(s, W=101, cx=CX):
             hw2 = int(round(hw * f2))
             for x in range(cx - hw2, cx + hw2 + 1):
                 s.set(x, r, c2)
-    s.set(cx - int(W * 0.24), 128, '3')
-    s.set(cx + int(W * 0.20), 129, '3')
     return s

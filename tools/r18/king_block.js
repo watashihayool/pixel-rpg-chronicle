@@ -1,10 +1,11 @@
-  /* ---------- 킹 슬라임 (라운드 18b — 흑요석 블랙 젤리 + 보석 왕관) ----------
-   * 2027-01-01 라운드 18: Python 픽셀 스튜디오(tools/r18)에서 젤리 돔·표정·보석 왕관·미니 킹을
-   *  프레임 레이어로 굽고, 런타임은 굽힌 레이어를 그대로 블릿한다 (런타임 도형 그리기 없음).
+  /* ---------- 킹 슬라임 (라운드 20 — 심플 클래식 수제 도트 블랙 젤리 + 3봉우리 금왕관) ----------
+   * 2027-01-02 라운드 20: Python 픽셀 스튜디오(tools/r18)에서 4톤 셀 셰이딩 흑색 젤리·단순한 얼굴·
+   *  깔끔한 3봉우리 금왕관·미니 킹을 프레임 레이어로 굽고, 런타임은 굽힌 레이어를 그대로 블릿한다.
    *  · 프레임 128×136 · 기준점 (64,128)=바닥 행 · 히트박스 KING 101×79 / KING_FINAL 26×26 불변
-   *  · 레이어 id: 0 몸통(얼굴·기포·광택·접지 포함) · 1 왕관
-   *  · 팔레트 'k' 흑요석 블랙 젤리(은회색 림/글로스) · 'r' 광폭화(블랙-크림슨 — HP 35% 이하·컷신)
-   *  · 미니 킹 mini 세트 44×40 · 기준점 (22,38) — dizzy 3프레임 + roll 4프레임
+   *  · 레이어 id: 0 몸통(얼굴·광택·접지 포함) · 1 왕관
+   *  · 팔레트 'k' 블랙 젤리(O#08090f · D#13151d · B#1e212b · L#2c313f · 글로스 h/W · 연노랑 눈 f · 골드 Y/Z/y · 루비 r)
+   *    'r' 광폭화(검은 베이스 + 딥크림슨 림·붉은 눈 — HP 35% 이하·컷신)
+   *  · 미니 킹 mini 세트 44×40 · 기준점 (22,38) — dizzy 3프레임(헤롱 x 눈) + roll 4프레임(구르는 o 눈)
    * ============================================================ */
   const R18 = __R18_DATA__;
   const R18_IMG = {};
@@ -131,29 +132,29 @@
     const pulse = 0.5 + 0.5 * Math.sin(t * 6.2);
     const sc1 = 1.085 + pulse * 0.022;
     const sc2 = 1.035 + pulse * 0.016;
-    const a = r18Sil(frName, '#7a1030');
-    const b = r18Sil(frName, '#ff3d5a');
+    const a = r18Sil(frName, '#5a0d1e');
+    const b = r18Sil(frName, '#d4203e');
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (a) { ctx.globalAlpha = 0.30 + 0.12 * pulse; ctx.drawImage(a, Math.round(sx - R18.AX * sc1), Math.round(footY - (R18.AY - 3) * sc1 - 3 * sc1), Math.round(R18.W * sc1), Math.round(R18.H * sc1)); }
-    if (b) { ctx.globalAlpha = 0.34 + 0.18 * pulse; ctx.drawImage(b, Math.round(sx - R18.AX * sc2), Math.round(footY - (R18.AY - 3) * sc2 - 3 * sc2), Math.round(R18.W * sc2), Math.round(R18.H * sc2)); }
+    if (a) { ctx.globalAlpha = 0.26 + 0.10 * pulse; ctx.drawImage(a, Math.round(sx - R18.AX * sc1), Math.round(footY - (R18.AY - 3) * sc1 - 3 * sc1), Math.round(R18.W * sc1), Math.round(R18.H * sc1)); }
+    if (b) { ctx.globalAlpha = 0.26 + 0.14 * pulse; ctx.drawImage(b, Math.round(sx - R18.AX * sc2), Math.round(footY - (R18.AY - 3) * sc2 - 3 * sc2), Math.round(R18.W * sc2), Math.round(R18.H * sc2)); }
     ctx.restore();
-    // 타오르는 불티 (위쪽으로 피어오르는 작은 잔불)
-    for (let i = 0; i < 7; i++) {
-      const ph = (t * 1.7 + i * 0.29) % 1;
-      const px = Math.round(sx + Math.sin(i * 2.3 + t * 3) * (44 - i * 3));
-      const py = Math.round(footY - 66 - ph * 26 + Math.sin(i + t * 4) * 2);
-      if (ph < 0.55) { R(ctx, px - 1, py - 2, 2, 3, '#ff5a7a'); R(ctx, px - 1, py - 3, 2, 1, '#ffd0a0'); }
-      else R(ctx, px - 1, py - 1, 2, 2, '#c81e56');
+    // 가벼운 잔불 3점 (과장하지 않고 조용히 피어오르는 딥크림슨 불티)
+    for (let i = 0; i < 3; i++) {
+      const ph = (t * 1.4 + i * 0.33) % 1;
+      const px = Math.round(sx + Math.sin(i * 2.3 + t * 2.6) * (34 - i * 6));
+      const py = Math.round(footY - 60 - ph * 20 + Math.sin(i + t * 3) * 2);
+      if (ph < 0.55) { R(ctx, px, py - 2, 2, 3, '#d4203e'); R(ctx, px, py - 3, 2, 1, '#ff9a8a'); }
+      else R(ctx, px, py - 1, 2, 2, '#8a1430');
     }
   }
 
   /* 왕관 — 컷신에서 부르는 굽힌 보석 왕관 레이어 블릿 (baseY = 밴드 아랫면 중심) */
   function drawKingCrown(ctx, cx, baseY, t, small, scaleMul) {
     const s = (small ? 0.55 : 1) * (scaleMul || 1);
-    // 컷신은 '돔 꼭대기 + 3px' 를 baseY 로 넘긴다 — R18 왕관은 젤리에 7px 눌려 박히므로 그만큼 내려 앉힌다
+    // 컷신은 '돔 꼭대기 + 3px(큰 왕관) / +2px(작은 왕관)' 를 baseY 로 넘긴다 — R20 왕관은 젤리 꼭대기에 4px 얹힌다
     const ay = R18.frames.roar.cb;
-    r18DrawScaled(ctx, 'big', 'roar', 1, small ? 'k' : 'r', R18.AX, ay, Math.round(cx), Math.round(baseY + 7 * s), s, s);
+    r18DrawScaled(ctx, 'big', 'roar', 1, small ? 'k' : 'r', R18.AX, ay, Math.round(cx), Math.round(baseY + (small ? 2 : 1) * s), s, s);
   }
   /* 젤리 몸통 — 컷신(1→2 부풀기·2→3 합체)에서 부르는 굽힌 레이어 스케일 블릿 */
   function drawKingBody(ctx, cx, footY, w, h, t, hitFlash, mode, eyeGlow) {

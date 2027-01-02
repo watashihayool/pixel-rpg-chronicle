@@ -19,7 +19,7 @@ SHIFT_X, SHIFT_Y = 8, 12
 TORSO = """
 .........oSSSo.....
 ........oSSSSSo....
-.....oSSTTSSSTTSo..
+......oSSTTSSSTTo..
 ....oSSTTTSSSTTTSo.
 ....oTTTTTTTTTTTTo.
 ....oTTTTTTTTTTTTo.
@@ -36,11 +36,9 @@ TORSO = """
 
 SHORTS = """
 ..oAAAAAAAAAAAAAo..
-.oAAaPAaPAaPAaPAao.
-.oAAaPAaPAaPAaPAao.
-.oAAaPAaPAaPAaPAao.
-.oAAaPAaPAaPAaPAao.
-.oAAaPAaPAaPAaPAao.
+.oAAAAAAAAAAAAAAao.
+.oAAAAAAAAAAAAAAao.
+.oAAAAAAAAAAAAAAao.
 .oAAAAAAAAAAAAAAao.
 ..oAAAAAoAAAAAAAo..
 """
@@ -104,8 +102,8 @@ def pose(**kw):
     p = dict(
         wx=AX, wy=47, lean=0, torso_dy=0, wy_stretch=0,
         hx=18, hy=13, expr='normal',
-        aF=dict(sh=None, el=(43, 45), hand=(43, 48), hw=4.2, hr=2.6),
-        aB=dict(sh=None, el=(25, 45), hand=(26, 48), hw=4.2, hr=2.6),
+        aF=dict(sh=None, el=(42, 44), hand=(43, 48), hw=3.6, hr=2.4),
+        aB=dict(sh=None, el=(26, 44), hand=(26, 48), hw=3.6, hr=2.4),
         lF=dict(hip=(30, 52), foot=(30, FOOTY), knee=None, w=5.0),
         lB=dict(hip=(38, 52), foot=(38, FOOTY), knee=None, w=5.0),
         arm_layer='front',    # 근접 팔(앞팔)을 머리 앞에 그릴지
@@ -118,14 +116,14 @@ def pose(**kw):
 
 
 def torso_rows_shift(spr, lean):
-    """행별로 기울기(lean) 시어 — 아래 0 → 위 lean."""
+    """행별로 기울기(lean) 시어 — 아래 0 → 위 lean. 행마다 정수 픽셀만큼만 밀어 구멍·겹침을 만들지 않는다."""
     if lean == 0:
         return spr
     bb = spr.bbox()
     out = Spr()
     for (x, y), c in spr.px.items():
         t = (bb[3] - y) / max(1.0, (bb[3] - bb[1]))
-        out.set(int(round(x + lean * t)), y, c)
+        out.set(x + int(round(lean * t)), y, c)
     return out
 
 
@@ -165,25 +163,24 @@ def _limb_spr(pts, w, main, hi, shade, out, hand=None, hand_r=2.6):
 
 
 def shade_torso(spr):
-    """란닝구 원통 음영 — 가운데는 밝게(T), 좌우 가장자리와 밑단으로 갈수록 '7' → 'u' 로 부드럽게."""
+    """란닝구 원통 음영 — 가운데는 밝게(T), 오른쪽 가장자리와 밑단으로 갈수록 '7' → 'u' 로 부드럽게 (점박이 없이 면으로)."""
     bb = spr.bbox()
-    cx = (bb[0] + bb[2]) / 2.0
     for y in range(bb[1], bb[3] + 1):
         row = [x for x in range(bb[0], bb[2] + 1) if spr.get(x, y) != '.']
         if not row:
             continue
         dyb = bb[3] - y
+        x1 = row[-1]
         for x in row:
             if spr.get(x, y) != 'T':
                 continue
-            dx = abs(x - cx)
             if dyb == 0:
                 c = 'u'
             elif dyb == 1:
                 c = '7'
-            elif dx >= 5.4:
+            elif x >= x1:
                 c = 'u'
-            elif dx >= 3.6:
+            elif x >= x1 - 3:
                 c = '7'
             else:
                 c = 'T'
@@ -232,13 +229,13 @@ def draw_arm(p, key, front=True):
     if sh is None:
         ty = p['wy'] - 11 + p['torso_dy']
         # aF = 무기 든 팔(오른쪽·정면), aB = 다른 팔(왼쪽)
-        sh = (p['wx'] + 7 + p['lean'], ty + 5) if key == 'aF' else (p['wx'] - 7 + p['lean'], ty + 5)
+        sh = (p['wx'] + 6 + p['lean'], ty + 4) if key == 'aF' else (p['wx'] - 6 + p['lean'], ty + 4)
     el = a['el']; hand = a['hand']
     if key == 'aB':
         main, hi, sh2 = 'S', 'L', 's'
     else:
         main, hi, sh2 = 'S', 'L', 's'
-    return _limb_spr([sh, el, hand], a.get('hw', 4.2), main, hi, sh2, 'o', hand=hand, hand_r=a.get('hr', 2.6))
+    return _limb_spr([sh, el, hand], a.get('hw', 3.6), main, hi, sh2, 'o', hand=hand, hand_r=a.get('hr', 2.4))
 
 
 def boot_at(foot, spr_text=BOOT):
@@ -283,8 +280,12 @@ def build_layers(p, weapon=True):
     base.paste(boot_at(p['lB']['foot']))
     base.paste(draw_leg(p, 'lF'))
     base.paste(boot_at(p['lF']['foot']))
-    # 반바지
+    # 반바지 — 바깥쪽 두 열에 밝은 옆줄(운동복 반바지)
     shorts = place_center(Spr.from_ascii(SHORTS), p['wx'], p['wy'])
+    sb = shorts.bbox()
+    for (x, y), c in list(shorts.px.items()):
+        if c in 'Aa' and x in (sb[0] + 3, sb[2] - 3):
+            shorts.set(x, y, 'P')
     base.paste(shorts)
     # 몸통
     torso = place_center(shade_torso(Spr.from_ascii(TORSO)), p['wx'], ty)
@@ -332,7 +333,7 @@ def build_layers(p, weapon=True):
             L['wfront'] = wk
             # 손가락(그립)을 무기 위에 다시 — 손 중심 반경만큼 base 픽셀 복사
             grip = Spr()
-            r = p['aF'].get('hr', 2.6) + 1.2
+            r = p['aF'].get('hr', 2.4) + 1.2
             for (x, y), c in base.px.items():
                 if (x - hand[0]) ** 2 + (y - hand[1]) ** 2 <= r * r and c in 'SLst':
                     grip.set(x, y, c)

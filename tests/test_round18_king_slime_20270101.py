@@ -35,7 +35,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SLIME_SHOTS', os.path.join(os.path.dirname(ROOT), 'slime-rpg-shots'))
 os.makedirs(SHOTS, exist_ok=True)
-VER = '?v=20270101g'
+VER = '?v=20270102a'
 OLD_REPO = os.environ.get('R18B_OLD_REPO', '/workspace/work/r18b/old_repo')
 results = []
 try:
@@ -68,10 +68,10 @@ BIG_FRAMES = ['idle0', 'idle1', 'idle2', 'idle3', 'squash', 'jump', 'slam', 'rec
 MINI_FRAMES = ['dizzy0', 'dizzy1', 'dizzy2', 'roll0', 'roll1', 'roll2', 'roll3']
 big_found = [f for f in BIG_FRAMES if ('"%s":{"L":[' % f) in art]
 mini_found = [f for f in MINI_FRAMES if ('"%s":{"L":[' % f) in art]
-pal_ok = all(k in art for k in ['"pal":{"k":{', '"r":{', '"O":"#06070a"', '"b":"#232733"', '"c":"#2c3140"', '"h":"#aeb6c8"', '"m":"#6f768a"', '"l":"#3e4356"', '"W":"#eef2ff"', '"Y":"#ffc63a"', '"z":"#ffe066"', '"R":"#4a240e"',
-                                '"A":"#ff4d5e"', '"D":"#3fa0ff"', '"X":"#2fd68a"', '"e":"#b8203c"'])
-rage_ok = all(k in art for k in ['"b":"#31101c"', '"c":"#9a1a3c"', '"5":"#ff5a3a"', '"O":"#120406"', '"l":"#c81e56"', '"m":"#ff3d5a"'])
-check('A2. art.js R18 데이터 — 대형 10프레임(idle0~3 · squash · jump · slam · recover · hurt · roar) · 미니 7프레임(dizzy0~2 · roll0~3) · 128×136 기준점 (64,128) · 미니 44×40 기준점 (22,38) · 팔레트 k(흑요석 블랙 57키)/r(광폭화 블랙-크림슨) · 골드 왕관(#ffc63a/#ffe066) + 밤색 외곽(#4a240e) + 루비/사파이어/에메랄드 보석',
+pal_ok = all(k in art for k in ['"pal":{"k":{', '"r":{', '"O":"#08090f"', '"D":"#13151d"', '"B":"#1e212b"', '"L":"#2c313f"', '"h":"#77819a"', '"W":"#eef2ff"', '"f":"#ffeaa0"', '"E":"#e3c472"', '"P":"#14151c"',
+                                '"G":"#5c3a12"', '"y":"#c48a1e"', '"Y":"#f2b533"', '"Z":"#ffe27c"', '"R":"#b82339"', '"r":"#f04b5c"', '"p":"#ffb0ba"', '"T":"#c4475a"'])
+rage_ok = all(k in art for k in ['"B":"#2a1018"', '"L":"#4a1522"', '"D":"#1a0a10"', '"O":"#12060a"', '"h":"#b82a46"', '"P":"#ff4a38"', '"f":"#ffe4d4"'])
+check('A2. art.js R18 데이터 — 대형 10프레임(idle0~3 · squash · jump · slam · recover · hurt · roar) · 미니 7프레임(dizzy0~2 · roll0~3) · 128×136 기준점 (64,128) · 미니 44×40 기준점 (22,38) · 팔레트 k(라운드 20 심플 블랙 17키: 몸통 4톤 O/D/B/L · 광택 h/W · 연노랑 눈 f/E/P · 골드 G/y/Y/Z · 루비 R/r/p · 혀 T)/r(광폭화 검은 베이스+딥크림슨)',
       len(big_found) == 10 and len(mini_found) == 7 and '"W":128,"H":136,"AX":64,"AY":128' in art
       and '"W":44,"H":40,"AX":22,"AY":38' in art and pal_ok and rage_ok,
       (len(big_found), len(mini_found), pal_ok, rage_ok))
@@ -143,7 +143,7 @@ errors, fails = [], []
 CELLS_JS = """(cells) => {
   const A = SL.Art; const out = {};
   const W = 200, H = 260, OX = 100, OY = 248;
-  const cols = ['#232733','#2c3140','#06070a','#eef2ff','#aeb6c8','#6f768a','#3e4356','#ffc63a','#4a240e','#ff4d5e','#3fa0ff','#2fd68a','#9a1a3c','#31101c','#c81e56','#ff3d5a','#ffe066','#ff9aa4','#ff5a3a','#ffb02e'];
+  const cols = ['#08090f','#13151d','#1e212b','#2c313f','#77819a','#eef2ff','#ffeaa0','#e3c472','#14151c','#5c3a12','#c48a1e','#f2b533','#ffe27c','#b82339','#f04b5c','#ffb0ba','#2a1018','#4a1522','#b82a46','#ff4a38','#1a0a10','#12060a','#232733','#ffc63a','#3fa0ff','#2fd68a'];
   cells.forEach((c, i) => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -205,11 +205,11 @@ with sync_playwright() as p:
       l0: SL.Art.R18.frames.idle0.L.length, c0: SL.Art.R18.frames.idle0.L[0].length, cb: SL.Art.R18.frames.idle0.cb,
       gl: SL.Art.R18.frames.idle0.gl.length, miniL: SL.Art.R18.mini.frames.dizzy0.L.length,
       bake: (() => { const im = SL.Art.r18Bake('big', 'idle0', 0, 'k'); return im ? [im.w, im.h, im.x, im.y] : null; })() })"""))
-    check('B1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔/페이지 에러 0 · 실패 요청 0 · R18 API(대형 10+미니 7프레임 · 128×136 (64,128) · 44×40 (22,38) · 팔레트 57키×2 · idle0 레이어 2(몸통+왕관) · 왕관 밑단 cb=59 · 보석 글린트 5점 · r18Bake 실제 캔버스 생성)',
+    check('B1. 로컬 HTTP 200 · 타이틀 「모험의 숲 RPG 0.2v」 · 콘솔/페이지 에러 0 · 실패 요청 0 · R18 API(대형 10+미니 7프레임 · 128×136 (64,128) · 44×40 (22,38) · 라운드 20 팔레트 17키×2 · idle0 레이어 2(몸통+왕관) · 왕관 밑단 cb=53 · 루비 글린트 3점 · r18Bake 실제 캔버스 생성)',
           resp.status == 200 and page.title() == '모험의 숲 RPG 0.2v' and errors == [] and fails == []
           and info['frames'] == BIG_FRAMES and info['mini'] == MINI_FRAMES and (info['W'], info['H'], info['AX'], info['AY']) == (128, 136, 64, 128)
-          and (info['mW'], info['mH'], info['mAX'], info['mAY']) == (44, 40, 22, 38) and info['palK'] == 57 and info['palR'] == 57
-          and info['l0'] == 2 and info['c0'] == 4 and info['cb'] == 59 and info['gl'] == 5 and info['miniL'] == 1 and info['bake'] is not None,
+          and (info['mW'], info['mH'], info['mAX'], info['mAY']) == (44, 40, 22, 38) and info['palK'] == 17 and info['palR'] == 17
+          and info['l0'] == 2 and info['c0'] == 4 and info['cb'] == 53 and info['gl'] == 3 and info['miniL'] == 1 and info['bake'] is not None,
           (resp.status, info, errors[:2], fails[:2]))
 
     # ---------- B2~B6: 셀 렌더 측정 ----------
@@ -220,10 +220,12 @@ with sync_playwright() as p:
           (idle['w'], idle['h']) == (103, 111) and idle['x0'] == 49 and idle['x1'] == 151 and idle['y1'] == 212 and idle['y0'] == 102
           and idle['x0'] >= 0 and idle['x1'] < 128 + 80 and (idle['w'], idle['h']) != (0, 0), (idle['x0'], idle['y0'], idle['x1'], idle['y1']))
     cc = idle['cc']
-    check('B3. 팔레트 실측 — 흑요석 블랙 몸통(#232733 1305 · #2c3140 1116) · 진흑 아웃라인(#06070a 198) · 골드 왕관(#ffc63a 325 · #ffe066 181) · 밤색 왕관 외곽(#4a240e 250) · 루비(#ff4d5e 13) · 사파이어(#3fa0ff 10) · 에메랄드 보석(#2fd68a 10) · 은백 스펙큘러(#eef2ff 34) · 은회색 글로스(#aeb6c8 62 · #3e4356) · 금빛 링 눈(#ffb02e 107) · 에메랄드/틸 몸통 0',
-          cc['#232733'] >= 1200 and cc['#2c3140'] >= 1000 and cc['#06070a'] >= 150 and cc['#ffc63a'] >= 300 and cc['#ffe066'] >= 150
-          and cc['#4a240e'] >= 200 and cc['#ff4d5e'] >= 10 and cc['#3fa0ff'] >= 8 and cc['#2fd68a'] >= 8 and cc['#eef2ff'] >= 25 and cc['#aeb6c8'] >= 50 and cc['#ffb02e'] >= 90,
-          {k: cc[k] for k in ['#232733', '#2c3140', '#06070a', '#ffc63a', '#4a240e', '#ff4d5e', '#3fa0ff', '#2fd68a', '#eef2ff', '#aeb6c8', '#ffb02e']})
+    check('B3. 팔레트 실측(라운드 20 심플 블랙) — 몸통 4톤: 기본 #1e212b ≥ 3000 · 상단 밝은 면 #2c313f ≥ 900 · 어두운 아랫면 #13151d ≥ 1100 · 외곽선 #08090f ≥ 200 · 광택 회청 #77819a ≥ 12 · 흰 스펙큘러 #eef2ff ≥ 18 · 연노랑 눈 #ffeaa0 ≥ 150 · 눈 아래 그늘 #e3c472 ≥ 40 · 클래식 골드 왕관 #f2b533 ≥ 150 · #ffe27c ≥ 150 · #c48a1e ≥ 200 · 외곽 #5c3a12 ≥ 140 · 루비 #f04b5c ≥ 6 · 옛 흑요석 링 눈·사파이어·에메랄드(#232733/#ffc63a/#3fa0ff/#2fd68a) 0',
+          cc['#1e212b'] >= 3000 and cc['#2c313f'] >= 900 and cc['#13151d'] >= 1100 and cc['#08090f'] >= 200
+          and cc['#77819a'] >= 12 and cc['#eef2ff'] >= 18 and cc['#ffeaa0'] >= 150 and cc['#e3c472'] >= 40
+          and cc['#f2b533'] >= 150 and cc['#ffe27c'] >= 150 and cc['#c48a1e'] >= 200 and cc['#5c3a12'] >= 140 and cc['#f04b5c'] >= 6
+          and cc['#232733'] == 0 and cc['#ffc63a'] == 0 and cc['#3fa0ff'] == 0 and cc['#2fd68a'] == 0,
+          {k: cc[k] for k in ['#1e212b', '#2c313f', '#13151d', '#08090f', '#77819a', '#eef2ff', '#ffeaa0', '#f2b533', '#ffe27c', '#5c3a12', '#f04b5c']})
 
     hs = [C['idle%d' % i]['hash'] for i in range(4)]
     sq, jp, sl, rc, hu, ro = C['squash'], C['jump'], C['slam'], C['recover'], C['hurt'], C['roar']
@@ -235,19 +237,21 @@ with sync_playwright() as p:
           (hs, (sq['w'], sq['h']), (jp['w'], jp['h']), (sl['w'], sl['h']), (rc['w'], rc['h'])))
 
     ri, rr = C['rage_idle'], C['rage_roar']
-    check('B5. 광폭화(HP≤35%) — 블랙-크림슨(#9a1a3c 1116 · #31101c 1305 · #c81e56 68 · #ff3d5a 32) 등장 · 기본 블랙/에메랄드(#232733/#2c3140) 0 · 골드 왕관 유지(#ffc63a 325 · #ffe066 181) · 타오르는 눈(#ff5a3a 107) · 크림슨 실루엣 오라로 bbox 115×124 로 부풀고 y0 90→(idle 102) 위로 번짐 · rage_roar 도 블랙-크림슨+왕관 골드',
-          ri['cc']['#9a1a3c'] >= 1000 and ri['cc']['#31101c'] >= 1200 and ri['cc']['#232733'] == 0 and ri['cc']['#2c3140'] == 0
-          and ri['cc']['#ffc63a'] >= 300 and ri['cc']['#ffe066'] >= 150 and ri['cc']['#ff5a3a'] >= 90
-          and ri['cc']['#c81e56'] >= 50 and ri['cc']['#ff3d5a'] >= 25
-          and ri['w'] > idle['w'] and ri['y0'] < idle['y0'] and rr['cc']['#9a1a3c'] >= 1000 and rr['cc']['#ffc63a'] >= 300,
-          ({k: ri['cc'][k] for k in ['#9a1a3c', '#31101c', '#232733', '#ffc63a', '#ff5a3a', '#c81e56', '#ff3d5a']}, (ri['w'], ri['h']), (rr['w'], rr['h'])))
+    rcc = ri['cc']
+    check('B5. 광폭화(HP≤35%) — 검은 베이스 유지(#2a1018 ≥ 3000 · #4a1522 딥크림슨 림 ≥ 900 · #1a0a10 ≥ 1100 · #12060a ≥ 200) · 기본 블랙(#1e212b/#2c313f) 0 · 클래식 골드 왕관 유지(#f2b533 ≥ 150 · #ffe27c ≥ 150) · 붉게 타는 눈(#ff4a38 ≥ 80) · 크림슨 글로스(#b82a46 ≥ 12) · 가벼운 크림슨 실루엣 오라로 bbox 115×124 로 부풀고 y0 102→90 위로 번짐 · rage_roar 도 블랙-크림슨+왕관 골드',
+          rcc['#2a1018'] >= 3000 and rcc['#4a1522'] >= 900 and rcc['#1a0a10'] >= 1100 and rcc['#12060a'] >= 200
+          and rcc['#1e212b'] == 0 and rcc['#2c313f'] == 0 and rcc['#232733'] == 0
+          and rcc['#f2b533'] >= 150 and rcc['#ffe27c'] >= 150 and rcc['#ff4a38'] >= 80 and rcc['#b82a46'] >= 12
+          and ri['w'] > idle['w'] and ri['y0'] < idle['y0'] and rr['cc']['#4a1522'] >= 900 and rr['cc']['#f2b533'] >= 150,
+          ({k: rcc[k] for k in ['#2a1018', '#4a1522', '#1a0a10', '#1e212b', '#f2b533', '#ff4a38', '#b82a46']}, (ri['w'], ri['h']), ri['y0'], (rr['w'], rr['h'])))
 
     dz, rl = C['dizzy'], C['roll']
-    check('B6. 미니 킹(3페이즈) — 헤롱헤롱 폭 30(≤32 · 히트박스 26×22 정합) 바닥 y1=212 · 구르기 폭 37(≤38 · 26Ø 공+속도선) · 골드 왕관띠/보석(#ffc63a 33·48 · #4a240e 55) · 흑요석 블랙 몸통(#232733 92·73 · #2c3140 70·92) · 분홍 X 눈(#ff9aa4 27)',
+    check('B6. 미니 킹(3페이즈) — 헤롱헤롱 폭 30(≤32 · 히트박스 26×22 정합) 바닥 y1=212 · 구르기 폭 37(≤38 · 26Ø 공+속도선) · 작은 3봉우리 금왕관(#f2b533 16·16 · #ffe27c 22·24 · 외곽 #5c3a12 37·36) · 심플 블랙 몸통(#1e212b ≥180·≥230 · #2c313f ≥40·≥40) · 헤롱헤롱 x 눈 연노랑(#ffeaa0 ≥ 15)',
           dz['w'] <= 32 and dz['w'] >= 24 and dz['y1'] == 212 and rl['w'] <= 38 and rl['w'] >= 26
-          and dz['cc']['#ffc63a'] >= 25 and rl['cc']['#ffc63a'] >= 30 and dz['cc']['#ff9aa4'] >= 15
-          and dz['cc']['#232733'] >= 50 and dz['cc']['#2c3140'] >= 50 and rl['cc']['#232733'] >= 40 and rl['cc']['#2c3140'] >= 60 and dz['cc']['#4a240e'] >= 30,
-          ((dz['w'], dz['h']), (rl['w'], rl['h']), {k: dz['cc'][k] for k in ['#ffc63a', '#ff9aa4', '#232733', '#2c3140']}, rl['cc']['#ffc63a']))
+          and dz['cc']['#f2b533'] >= 12 and rl['cc']['#f2b533'] >= 12 and dz['cc']['#ffe27c'] >= 15 and rl['cc']['#ffe27c'] >= 15
+          and dz['cc']['#ffeaa0'] >= 15 and dz['cc']['#1e212b'] >= 180 and dz['cc']['#2c313f'] >= 40
+          and rl['cc']['#1e212b'] >= 230 and rl['cc']['#2c313f'] >= 40 and dz['cc']['#5c3a12'] >= 25 and rl['cc']['#5c3a12'] >= 25,
+          ((dz['w'], dz['h']), (rl['w'], rl['h']), {k: dz['cc'][k] for k in ['#f2b533', '#ffeaa0', '#1e212b', '#2c313f']}, rl['cc']['#1e212b']))
 
     # ---------- B7: 실제 보스방 렌더 ----------
     page.click('#btn-new'); page.wait_for_timeout(450)
@@ -275,20 +279,20 @@ with sync_playwright() as p:
           E.rt.floats.length = 0; E.rt.fx.length = 0; E.rt.cutscene = null; }""", [hp])
 
     boss_idle(); step(8)
-    g_body = count_colors(['#232733', '#2c3140', '#1c1f2a'], [150, 120, 480, 215])
-    g_gloss = count_colors(['#aeb6c8', '#6f768a', '#eef2ff'], [150, 90, 480, 215])
-    g_gold = count_colors(['#ffc63a', '#ffe066'], [150, 90, 480, 215])
+    g_body = count_colors(['#1e212b', '#2c313f', '#13151d'], [150, 120, 480, 215])
+    g_gloss = count_colors(['#77819a', '#eef2ff'], [150, 90, 480, 215])
+    g_gold = count_colors(['#f2b533', '#ffe27c'], [150, 90, 480, 215])
     g_em_old = count_colors(['#45f0b8', '#1cc79b'], [150, 90, 480, 215])
     page.screenshot(path=f'{SHOTS}/r18b_boss_room_live.png')
-    check('B7. 보스방 실제 렌더(1440×810) — 어두운 남보라 석조 위 흑요석 블랙 젤리 픽셀 ≥ 2500 · 은회색 림/글로스 ≥ 150 · 골드 왕관 ≥ 500 · 옛 에메랄드 0 · 콘솔 에러 0 · r18b_boss_room_live.png 저장',
-          g_body >= 2500 and g_gloss >= 150 and g_gold >= 500 and g_em_old == 0 and errors == [] and os.path.getsize(f'{SHOTS}/r18b_boss_room_live.png') > 40000, (g_body, g_gloss, g_gold, g_em_old, errors[:2]))
+    check('B7. 보스방 실제 렌더(1440×810) — 어두운 남보라 석조 위 심플 블랙 젤리 픽셀 ≥ 2500(#1e212b/#2c313f/#13151d) · 작은 광택 콩/점(#77819a/#eef2ff) ≥ 20 · 클래식 골드 왕관 ≥ 350 · 옛 에메랄드 0 · 콘솔 에러 0 · r18b_boss_room_live.png 저장',
+          g_body >= 2500 and g_gloss >= 20 and g_gold >= 350 and g_em_old == 0 and errors == [] and os.path.getsize(f'{SHOTS}/r18b_boss_room_live.png') > 40000, (g_body, g_gloss, g_gold, g_em_old, errors[:2]))
 
     # 광폭화 인게임 확인 (hp 300)
     boss_idle(300); step(6)
-    g_rage = count_colors(['#9a1a3c', '#31101c'], [150, 90, 480, 215])
-    g_crim = count_colors(['#c81e56', '#ff3d5a'], [150, 90, 480, 215])
+    g_rage = count_colors(['#2a1018', '#4a1522'], [150, 90, 480, 215])
+    g_crim = count_colors(['#b82a46', '#ff4a38'], [150, 90, 480, 215])
     g_em2 = count_colors(['#45f0b8', '#1cc79b'], [150, 90, 480, 215])
-    check('B7b. 광폭화 인게임 — HP 300/1000(30% ≤ 35%) 이면 화면에 블랙-크림슨 젤리(#9a1a3c/#31101c ≥ 1800) · 크림슨 열기(#c81e56/#ff3d5a ≥ 60) · 옛 에메랄드 0 · 보스 HP 바·수치 로직은 그대로(phase 1 · hp 300)',
+    check('B7b. 광폭화 인게임 — HP 300/1000(30% ≤ 35%) 이면 화면에 검은 베이스+딥크림슨 림(#2a1018/#4a1522 ≥ 1800) · 붉은 눈·크림슨 글로스(#b82a46/#ff4a38 ≥ 60) · 옛 에메랄드 0 · 보스 HP 바·수치 로직은 그대로(phase 1 · hp 300)',
           g_rage >= 1800 and g_crim >= 60 and g_em2 == 0 and json.loads(ev("JSON.stringify((() => { const s = __SLIME__.Engine.debug.state(); return { phase: s.king.phase, hp: s.king.hp, max: s.king.maxHp }; })())"))['phase'] == 1,
           (g_rage, g_crim, g_em2))
 
@@ -308,20 +312,20 @@ with sync_playwright() as p:
     ev("__SLIME__.Engine.rt.king.hp = 1; __SLIME__.Engine.debug.hurt('king', 9999)")
     step(10)
     cutA = ev("SL.Engine.rt.cutscene ? SL.Engine.rt.cutscene.kind : null")
-    cut_px = count_colors(['#9a1a3c', '#31101c', '#c81e56'], [60, 60, 470, 215])
+    cut_px = count_colors(['#4a1522', '#2a1018', '#b82a46'], [60, 60, 470, 215])
     step(14)
     ev("__SLIME__.Engine.debug.skipCutscene()"); step(4)
     ph2 = ev("SL.Engine.rt.king.phase")
     ev("__SLIME__.Engine.debug.finishPhase2()"); step(8)
     cutB = ev("SL.Engine.rt.cutscene ? SL.Engine.rt.cutscene.kind : null")
     step(95)   # p2to3 3초 컷신 중 합체 형성 구간(1.5~2.16s) — 미니 킹 몸통이 자라난다
-    p3_fx = count_colors(['#232733', '#2c3140'], [150, 120, 480, 215])
+    p3_fx = count_colors(['#1e212b', '#2c313f'], [150, 120, 480, 215])
     ev("__SLIME__.Engine.debug.skipCutscene()"); step(4)
     ev("(() => { const K = SL.Engine.rt.king; K.mode = 'dizzy'; K.t = 3; })()"); step(4)
     ph3 = ev("SL.Engine.rt.king.phase")
     kh_d = json.loads(ev("JSON.stringify(SL.Engine.debug.state().kingHit)"))
     page.screenshot(path=f'{SHOTS}/r18b_boss_phase3.png')
-    p3_px = count_colors(['#232733', '#2c3140', '#ff9aa4'], [0, 0, 480, 215])
+    p3_px = count_colors(['#1e212b', '#2c313f', '#ffeaa0'], [0, 0, 480, 215])
     check('B8. 컷신·3페이즈 — 1→2 분열 컷신(p1to2)이 광폭화 블랙-크림슨 roar 로 부풀며 터짐(크림슨 ≥ 800) · 2→3 합체(p2to3) 미니 킹 형성 중 블랙 몸통 ≥ 30 · 3페이즈 dizzy 히트박스 26×22 · 미니 킹 픽셀 ≥ 120 · 에러 0 · r18b_boss_phase3.png(1440×810) 저장',
           cutA == 'p1to2' and cut_px >= 800 and ph2 == 2 and cutB == 'p2to3' and p3_fx >= 30 and ph3 == 3
           and (kh_d['w'], kh_d['h']) == (26, 22) and p3_px >= 120 and errors == [] and os.path.getsize(f'{SHOTS}/r18b_boss_phase3.png') > 40000,
