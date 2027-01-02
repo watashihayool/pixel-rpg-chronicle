@@ -262,14 +262,14 @@ def build_bron(blink=False):
                 continue
             lx = x - (bb[0] + bb[2]) / 2.0
             # 가죽 앞치마 — 가슴 받침(멜빵 2줄) + 배 앞 판
-            if abs(lx) <= 2.6 and y >= bb[1] + 2:
+            if abs(lx) <= 2.0 and y >= bb[1] + 2:
                 t.set(x, y, 'V' if c in 'T7' else ('N' if c in 'u' else 'n'))
-            elif abs(lx) in (3.5, 4.5) and y <= bb[1] + 4:
+            elif abs(lx) in (3.0, 4.0) and y <= bb[1] + 4:
                 t.set(x, y, 'N')
-            if y == bb[1] + 9 and abs(lx) <= 2.6 and c in 'Tu7':
+            if y == bb[1] + 9 and abs(lx) <= 2.0 and c in 'Tu7':
                 t.set(x, y, 'n')                     # 앞치마 주머니 선
             if y >= bb[3] - 1 and c in 'T7u':
-                t.set(x, y, 'n' if abs(lx) <= 2.6 else 'u')
+                t.set(x, y, 'n' if abs(lx) <= 2.0 else 'u')
     fr.paste(t)
     # ---- 왼팔 (두툼한 민소매 근육 팔) ----
     armL = R._limb_spr([(28, 41), (24, 45)], 4.8, 'S', 'L', 's', 'o', hand=(25, 48), hand_r=2.8)
